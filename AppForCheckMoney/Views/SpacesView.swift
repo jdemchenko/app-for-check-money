@@ -12,6 +12,17 @@ struct SpacesView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
+                        VStack(alignment: .leading, spacing: 6) {
+                            Text(L10n.string("space.experimentalBadge"))
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.accent)
+                            Text(L10n.string("space.experimentalBody"))
+                                .font(.footnote)
+                                .themeSecondary()
+                        }
+                    }
+
                     QuietSectionLabel(text: L10n.string("space.yours"))
                     ForEach(spaces, id: \.id) { space in
                         GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
@@ -48,7 +59,12 @@ struct SpacesView: View {
                         .font(.footnote)
                         .themeTertiary()
                     GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                        Toggle(L10n.string("icloud.prefer"), isOn: $settings.preferiCloudSync)
+                        VStack(alignment: .leading, spacing: 8) {
+                            Toggle(L10n.string("icloud.prefer"), isOn: $settings.preferiCloudSync)
+                            Text(L10n.string("icloud.experimentalGate"))
+                                .font(.caption2)
+                                .themeTertiary()
+                        }
                     }
                     Text(L10n.string("space.developerNeeded"))
                         .font(.caption2)

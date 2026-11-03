@@ -123,7 +123,7 @@ struct CategoriesView: View {
 
     private var deleteMessage: String {
         if pendingDeleteCount > 0 {
-            return String(format: L10n.string("categories.deleteReassignCount"), pendingDeleteCount)
+            return L10n.deleteReassignCount(pendingDeleteCount)
         }
         return L10n.string("categories.deleteReassign")
     }

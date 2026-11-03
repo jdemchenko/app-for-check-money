@@ -46,22 +46,19 @@ struct LedgerHubView: View {
                     VStack(spacing: AppTheme.spaceItem) {
                         row(
                             title: L10n.string("accounts.title"),
-                            subtitle: String(
-                                format: L10n.string("accounts.countFormat"),
-                                accounts.filter { !$0.isArchived }.count
-                            ),
+                            subtitle: L10n.activeAccountsCount(accounts.filter { !$0.isArchived }.count),
                             symbol: "creditcard"
                         ) { showAccounts = true }
 
                         row(
                             title: L10n.string("goals.title"),
-                            subtitle: String(format: L10n.string("goals.countFormat"), goals.count),
+                            subtitle: L10n.goalsCount(goals.count),
                             symbol: "target"
                         ) { showGoals = true }
 
                         row(
                             title: L10n.string("debt.title"),
-                            subtitle: String(format: L10n.string("debt.openFormat"), openDebts),
+                            subtitle: L10n.openDebtsCount(openDebts),
                             symbol: "person.2"
                         ) { showDebts = true }
 

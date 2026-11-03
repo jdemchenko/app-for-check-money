@@ -90,6 +90,7 @@ struct CheckMoneyWidgetView: View {
                 .font(.title2.weight(.semibold).monospacedDigit())
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
+                .privacySensitive()
                 .accessibilityLabel("Balance")
 
             HStack(spacing: 4) {
@@ -99,6 +100,7 @@ struct CheckMoneyWidgetView: View {
                 Text("−\(entry.snapshot.currencySymbol) \(format(entry.snapshot.todayExpense))")
                     .font(.caption.weight(.medium).monospacedDigit())
                     .foregroundStyle(.secondary)
+                    .privacySensitive()
             }
 
             if entry.snapshot.budgetEnabled, entry.snapshot.budgetAmount > 0 {
@@ -121,6 +123,7 @@ struct CheckMoneyWidgetView: View {
                     .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
                     .minimumScaleFactor(0.65)
                     .lineLimit(1)
+                    .privacySensitive()
                     .accessibilityLabel("Balance")
 
                 VStack(alignment: .leading, spacing: 4) {
@@ -157,6 +160,7 @@ struct CheckMoneyWidgetView: View {
             Text("−\(entry.snapshot.currencySymbol) \(format(value))")
                 .font(.caption.weight(.medium).monospacedDigit())
                 .foregroundStyle(.secondary)
+                .privacySensitive()
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
         }

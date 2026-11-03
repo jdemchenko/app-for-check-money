@@ -59,7 +59,16 @@ final class AppSettingsStore: ObservableObject {
     @Published var reminderEnabled: Bool {
         didSet {
             defaults.set(reminderEnabled, forKey: Key.reminderEnabled)
-            Task { await ReminderService.apply(enabled: reminderEnabled, hour: reminderHour) }
+            guard !suppressReminderSideEffects else { return }
+            Task { @MainActor in
+                let ok = await ReminderService.apply(enabled: reminderEnabled, hour: reminderHour)
+                if reminderEnabled && !ok {
+                    suppressReminderSideEffects = true
+                    reminderEnabled = false
+                    suppressReminderSideEffects = false
+                    reminderDeniedBanner = true
+                }
+            }
         }
     }
 
@@ -67,9 +76,22 @@ final class AppSettingsStore: ObservableObject {
     @Published var reminderHour: Int {
         didSet {
             defaults.set(reminderHour, forKey: Key.reminderHour)
-            Task { await ReminderService.apply(enabled: reminderEnabled, hour: reminderHour) }
+            guard !suppressReminderSideEffects else { return }
+            Task { @MainActor in
+                let ok = await ReminderService.apply(enabled: reminderEnabled, hour: reminderHour)
+                if reminderEnabled && !ok {
+                    suppressReminderSideEffects = true
+                    reminderEnabled = false
+                    suppressReminderSideEffects = false
+                    reminderDeniedBanner = true
+                }
+            }
         }
     }
+
+    /// UI: show “open Settings” after notification permission deny.
+    @Published var reminderDeniedBanner: Bool = false
+    private var suppressReminderSideEffects = false
 
     private init(defaults: UserDefaults = .standard) {
         self.defaults = defaults

@@ -4,7 +4,8 @@ import SwiftData
 enum DataStore {
     /// Builds the SwiftData container.
     /// CloudKit (`.automatic`) needs a **paid** Apple Developer team + iCloud capability.
-    /// Personal Team keeps **local-only** storage so signing/run still works.
+    /// Personal Team launch always stays **local-only** so a prefer-flag never orphans the ledger
+    /// into an empty CloudKit store. The preference is stored for a future paid-team build.
     static func makeContainer() throws -> ModelContainer {
         let schema = Schema([
             MoneyTransaction.self,
@@ -16,20 +17,7 @@ enum DataStore {
             MoneySpace.self,
         ])
 
-        let preferCloud = UserDefaults.standard.bool(forKey: "settings.icloud.prefer")
-        if preferCloud {
-            do {
-                let cloud = ModelConfiguration(
-                    schema: schema,
-                    isStoredInMemoryOnly: false,
-                    cloudKitDatabase: .automatic
-                )
-                return try ModelContainer(for: schema, configurations: [cloud])
-            } catch {
-                // Fall through to local — CloudKit often unavailable on Personal Team.
-            }
-        }
-
+        // Personal Team: never open CloudKit — prefer flag is aspirational until paid team.
         let local = ModelConfiguration(
             schema: schema,
             isStoredInMemoryOnly: false,
@@ -45,5 +33,10 @@ enum DataStore {
             return L10n.string("icloud.off")
         }
         return L10n.string("icloud.personalTeamNote")
+    }
+
+    /// True when the prefer flag is on but CloudKit is gated (Personal Team).
+    static var iCloudPreferGated: Bool {
+        UserDefaults.standard.bool(forKey: "settings.icloud.prefer")
     }
 }

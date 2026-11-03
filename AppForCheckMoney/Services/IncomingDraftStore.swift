@@ -17,6 +17,7 @@ final class IncomingDraftStore: ObservableObject {
     }
 
     func offer(_ text: String) {
+        guard AppLockService.allowsDataWrites else { return }
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         pendingText = trimmed
@@ -42,6 +43,7 @@ final class IncomingDraftStore: ObservableObject {
     }
 
     func handleOpenedFile(url: URL) {
+        guard AppLockService.allowsDataWrites else { return }
         guard url.startAccessingSecurityScopedResource() else {
             loadFile(url)
             return

@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 struct SettingsView: View {
     @ObservedObject private var currencySettings = CurrencySettings.shared
@@ -252,6 +253,16 @@ struct SettingsView: View {
                             .font(.subheadline)
                         }
                     }
+
+                    if settings.reminderDeniedBanner {
+                        Text(L10n.string("reminder.denied"))
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            Link(L10n.string("reminder.openSettings"), destination: url)
+                                .font(.caption.weight(.semibold))
+                        }
+                    }
                 }
             }
         }
@@ -301,7 +312,12 @@ struct SettingsView: View {
                 .themeTertiary()
 
             GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                Toggle(L10n.string("icloud.prefer"), isOn: $settings.preferiCloudSync)
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggle(L10n.string("icloud.prefer"), isOn: $settings.preferiCloudSync)
+                    Text(L10n.string("icloud.experimentalGate"))
+                        .font(.caption2)
+                        .themeTertiary()
+                }
             }
 
             Text(L10n.string("icloud.restartNote"))

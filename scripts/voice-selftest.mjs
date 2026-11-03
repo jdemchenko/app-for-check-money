@@ -86,8 +86,8 @@ const CATEGORIES = [
       "продукт", "продукты", "grocery", "groceries", "пицца", "pizza",
       "бургер", "burger", "снек", "snack", "столовая", "супермаркет",
       "supermarket", "макдональдс", "mcdonalds", "картошк", "огурц",
-      "гарнир", "доставка еды", "доставку еды", "доставка", "доставку",
-      "доставк", "delivery", "food delivery", "food order", "заказ еды",
+      "гарнир", "доставка еды", "доставку еды",
+      "delivery", "food delivery", "food order", "заказ еды",
       "поесть", "поел", "поела", "пообедал", "пообедала", "поужинал", "поужинала",
       "пятёрочка", "пятерочка",
     ],
@@ -151,7 +151,7 @@ const CATEGORIES = [
       "программа", "программу", "программе",
       "netflix", "spotify",
       "яндекс music", "yandex music", "яндекс музык", "яндекс plus", "яндекс плюс",
-      "yandex plus", "apple music", "apple",
+      "yandex plus", "apple music",
       "эпл мьюзик", "эппл мьюзик", "эпл music",
       "youtube premium", "youtube music", "ютюб премиум", "ютуб премиум",
     ],
@@ -293,7 +293,15 @@ const NOTE_COMMANDS = [
 ];
 
 const INCOME_CUES = new RegExp(
-  `${WB}(got|received|earned|salary|income|получил|получила|зарплат[аыуеой]|доход|заработал|заработала)${WA}`,
+  `${WB}(got|received|earned|salary|income|получил|получила|зарплат[аыуеой]|доход|заработал|заработала|вернул[аи]?|вернули|мне\\s+вернули|refunded|returned|кэшбек|кешбек|cashback|кэшбэк)${WA}`,
+  "i"
+);
+const NEGATION_CUE = new RegExp(
+  `${WB}(?:не\\s+(?:потратил[аи]?|купил[аи]?|стал[аи]?|стала|оплатил[аи]?|заказал[аи]?|пополнил[аи]?)|did(?:\\s+not|n't)\\s+(?:buy|spend|pay|order)|didn't\\s+(?:buy|spend|pay))${WA}`,
+  "i"
+);
+const REFUND_CONFIRM_CUE = new RegExp(
+  `${WB}(?:вернул[аи]?|вернули|мне\\s+вернули|refunded|returned|кэшбек|кешбек|cashback|кэшбэк)${WA}`,
   "i"
 );
 const EXPENSE_CUES = new RegExp(
@@ -303,7 +311,7 @@ const EXPENSE_CUES = new RegExp(
 /** ASCII `\w` misses Cyrillic endings — use an explicit letter class. */
 const LETTER = "[а-яёА-ЯЁa-zA-Z]";
 const FOOD_DELIVERY_CUE = new RegExp(
-  `${WB}(?:доставк${LETTER}*\\s+ед${LETTER}*|ед${LETTER}*\\s+доставк${LETTER}*|заказ${LETTER}*\\s+(?:доставк${LETTER}*|ед${LETTER}*)|order(?:ed)?\\s+food|food\\s+order|food\\s+delivery|delivery\\s+food|доставк${LETTER}*)${WA}`,
+  `${WB}(?:доставк${LETTER}*\\s+ед${LETTER}*|ед${LETTER}*\\s+доставк${LETTER}*|заказ${LETTER}*\\s+(?:доставк${LETTER}*\\s+)?ед${LETTER}*|order(?:ed)?\\s+food|food\\s+order|food\\s+delivery|delivery\\s+food)${WA}`,
   "i"
 );
 /** «поесть» / «сходил поесть» → Еда (never housing). */
@@ -642,8 +650,8 @@ function looksLikeCurrencyToken(s) {
   return !/^\d/.test(t);
 }
 
-/** Amount-attached currency wins over trailing commodity words. */
-function inferCurrency(text) {
+/** Amount-attached currency wins over trailing commodity words. Returns {currency, unitFound}. */
+function inferCurrencyDetailed(text) {
   const patterns = [
     new RegExp(`${AMOUNT_NUMBER}\\s*${CURRENCY_TOKEN}`, "gi"),
     new RegExp(`${CURRENCY_TOKEN}\\s*${AMOUNT_NUMBER}`, "gi"),
@@ -658,31 +666,44 @@ function inferCurrency(text) {
     }
   }
   if (best) {
-    return resolveCurrencyToken(best.token);
+    return { currency: resolveCurrencyToken(best.token), unitFound: true };
   }
 
-  // No unit on amount: ignore «покупка долларов» commodity phrases.
   let working = text.replace(COMMODITY_CURRENCY, " ");
-  if (new RegExp(`${WB}(dollars?|usd|доллар(?:ов|а|ы)?|\\$)${WA}`, "i").test(working)) return "usd";
-  if (new RegExp(`${WB}(euros?|eur|евро|€)${WA}`, "i").test(working)) return "eur";
-  if (new RegExp(`${WB}(pounds?|gbp|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|£)${WA}`, "i").test(working)) {
-    return "gbp";
+  if (new RegExp(`${WB}(dollars?|usd|доллар(?:ов|а|ы)?|\\$)${WA}`, "i").test(working)) {
+    return { currency: "usd", unitFound: true };
   }
-  if (new RegExp(`${WB}(byn|br|белорусск\\w*|бел(?:\\.?\\s*)?руб(?:л(?:ей|я|ь)?)?)${WA}`, "i").test(working)) return "byn";
-  return null;
+  if (new RegExp(`${WB}(euros?|eur|евро|€)${WA}`, "i").test(working)) {
+    return { currency: "eur", unitFound: true };
+  }
+  if (new RegExp(`${WB}(pounds?|gbp|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|£)${WA}`, "i").test(working)) {
+    return { currency: "gbp", unitFound: true };
+  }
+  if (new RegExp(`${WB}(byn|br|белорусск\\w*|бел(?:\\.?\\s*)?руб(?:л(?:ей|я|ь)?)?)${WA}`, "i").test(working)) {
+    return { currency: "byn", unitFound: true };
+  }
+  return { currency: null, unitFound: false };
+}
+
+function inferCurrency(text) {
+  return inferCurrencyDetailed(text).currency;
 }
 
 const MONTHLY_RE =
   new RegExp(`${WB}(every\\s+month|each\\s+month|monthly|per\\s+month|раз\\s+в\\s+месяц|каждый\\s+месяц|каждую\\s+месяц|ежемесячно|раз\\s+в\\s+мес)${WA}`, "i");
 const WEEKLY_RE =
   new RegExp(`${WB}(every\\s+week|each\\s+week|weekly|per\\s+week|раз\\s+в\\s+недел[юи]|каждую\\s+неделю|каждый\\s+недел[юи]|еженедельно)${WA}`, "i");
-const MULTI_SPLIT = /(?:,\s*|\s+и\s+|\s+and\s+)(?=(?:[^0-9]{0,40})?\d)/gi;
+const SPELLED_AMOUNT_LOOKAHEAD = "(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand)";
+const MULTI_SPLIT = new RegExp(
+  `(?:,\\s*|\\s+и\\s+|\\s+and\\s+|\\s+также\\s+|\\s+а\\s+ещ[её]\\s+|\\s+ещ[её]\\s+)(?=(?:[^0-9]{0,40})?(?:\\d|${SPELLED_AMOUNT_LOOKAHEAD}))`,
+  "gi"
+);
 const AMOUNT_SPAN = new RegExp(
   `\\d+(?:[.,]\\d{1,2})?\\s*${AMOUNT_CURRENCY_UNIT}|${AMOUNT_CURRENCY_UNIT}\\s*\\d+(?:[.,]\\d{1,2})?`,
   "gi"
 );
 const NARRATIVE_SPLIT = new RegExp(
-  `(?:\\s+потом\\s+|\\s+затем\\s+|\\s+после\\s+(?:этого|того)\\s+|(?<=[\\p{L}\\d.])\\s+(?=оплатил[аи]?${WA})|(?<=[\\p{L}\\d.])\\s+(?=заказал[аи]?${WA})|(?<=[\\p{L}\\d.])\\s+(?=утром${WA})|(?<=[\\p{L}\\d.])\\s+(?=вечером${WA})|(?<=[\\p{L}\\d.])\\s+(?=сегодня${WA})|(?<=[\\p{L}\\d.])\\s+(?=вчера${WA})|(?<=[\\p{L}\\d.])\\s+(?=позавчера${WA})|(?<=[\\p{L}\\d.])\\s+(?=во?\\s+(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю]|пн|вт|ср|чт|пт|сб|вс)${WA})|(?<=[\\p{L}\\d.])\\s+(?=(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю])${WA}))`,
+  `(?:\\s+потом\\s+|\\s+затем\\s+|\\s+также\\s+|\\s+а\\s+ещ[её]\\s+|\\s+ещ[её]\\s+|\\s+после\\s+(?:этого|того)\\s+|(?<=[\\p{L}\\d.])\\s+(?=оплатил[аи]?${WA})|(?<=[\\p{L}\\d.])\\s+(?=заказал[аи]?${WA})|(?<=[\\p{L}\\d.])\\s+(?=утром${WA})|(?<=[\\p{L}\\d.])\\s+(?=вечером${WA})|(?<=[\\p{L}\\d.])\\s+(?=сегодня${WA})|(?<=[\\p{L}\\d.])\\s+(?=вчера${WA})|(?<=[\\p{L}\\d.])\\s+(?=позавчера${WA})|(?<=[\\p{L}\\d.])\\s+(?=во?\\s+(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю]|пн|вт|ср|чт|пт|сб|вс)${WA})|(?<=[\\p{L}\\d.])\\s+(?=(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю])${WA}))`,
   "giu"
 );
 const SESSION_EUR = new RegExp(
@@ -702,7 +723,7 @@ const COMPANION_STRIP = new RegExp(
   "giu"
 );
 const SUBSCRIPTION_CUE = new RegExp(
-  `${WB}(?:подписк${LETTER}*(?:\\s+(?:на\\s+)?(?:программ${LETTER}*|сервис${LETTER}*|приложен${LETTER}*))?|subscription|netflix|spotify|яндекс\\s*(?:music|plus|плюс|музык\\w*)|yandex\\s*(?:music|plus)|apple\\s*music|\\bapple\\b|эпл\\s*мьюзик|эппл\\s*мьюзик|эпл\\s*music|youtube\\s*premium|youtube\\s*music)${WA}`,
+  `${WB}(?:подписк${LETTER}*(?:\\s+(?:на\\s+)?(?:программ${LETTER}*|сервис${LETTER}*|приложен${LETTER}*))?|subscription|netflix|spotify|яндекс\\s*(?:music|plus|плюс|музык\\w*)|yandex\\s*(?:music|plus)|apple\\s*music|эпл\\s*мьюзик|эппл\\s*мьюзик|эпл\\s*music|youtube\\s*premium|youtube\\s*music)${WA}`,
   "i"
 );
 const SUBSCRIPTION_BRANDS = [
@@ -731,8 +752,9 @@ const SUBSCRIPTION_BRANDS = [
   },
   { id: "netflix", re: new RegExp(`${WB}netflix${WA}`, "i"), name: "Netflix" },
   { id: "spotify", re: new RegExp(`${WB}spotify${WA}`, "i"), name: "Spotify" },
-  { id: "apple_music", re: new RegExp(`${WB}apple${WA}`, "i"), name: "Apple Music" },
 ];
+const BARE_APPLE = new RegExp(`${WB}apple${WA}`, "i");
+const PODPISKA_TOKEN = new RegExp(`${WB}подписк${LETTER}*${WA}`, "i");
 
 function detectFrequency(text) {
   MONTHLY_RE.lastIndex = 0;
@@ -746,6 +768,11 @@ function detectSubscriptionBrand(text) {
   for (const brand of SUBSCRIPTION_BRANDS) {
     brand.re.lastIndex = 0;
     if (brand.re.test(text)) return brand;
+  }
+  BARE_APPLE.lastIndex = 0;
+  PODPISKA_TOKEN.lastIndex = 0;
+  if (BARE_APPLE.test(text) && PODPISKA_TOKEN.test(text)) {
+    return { id: "apple_music", name: "Apple Music" };
   }
   return null;
 }
@@ -912,7 +939,11 @@ function countAmountMentions(text) {
   const digitCount = (text.match(/\d+(?:[.,]\d{1,2})?/g) || []).length;
   const spelledOnes = [
     "один", "одна", "два", "две", "три", "четыре", "пять", "шесть", "семь",
-    "восемь", "девять", "десять", "one", "two", "three", "four", "five",
+    "восемь", "девять", "десять", "одиннадцать", "двенадцать", "тринадцать",
+    "четырнадцать", "пятнадцать", "шестнадцать", "семнадцать", "восемнадцать",
+    "девятнадцать", "двадцать", "тридцать", "сорок", "пятьдесят",
+    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "twenty", "thirty",
   ];
   let spelledHits = 0;
   for (const word of spelledOnes) {
@@ -1003,8 +1034,20 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   }
   let note = extractNote(working, matched);
   if (brand) note = brand.name;
-  let currency = inferCurrency(working);
-  if (currency == null && session != null) currency = session;
+  const inferred = inferCurrencyDetailed(working);
+  let currency = inferred.currency;
+  if (currency == null && session != null) {
+    if (!inferred.unitFound) {
+      currency = session;
+    } else if (session === "byn") {
+      currency = "byn";
+    }
+  }
+  const negated = NEGATION_CUE.test(rawText) || NEGATION_CUE.test(working);
+  NEGATION_CUE.lastIndex = 0;
+  const refundConfirm = REFUND_CONFIRM_CUE.test(rawText) || REFUND_CONFIRM_CUE.test(working);
+  REFUND_CONFIRM_CUE.lastIndex = 0;
+  const blocksAutosave = Boolean(negated || refundConfirm);
   return {
     amount,
     type,
@@ -1016,8 +1059,9 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
     dayOffset: offset,
     dayPart: part,
     subscriptionBrand: brand?.id ?? null,
+    blocksAutosave,
     isAutosaveReady: Boolean(
-      !frequency && amount && amount > 0 && categoryMatchedByKeyword && categoryId
+      !blocksAutosave && !frequency && amount && amount > 0 && categoryMatchedByKeyword && categoryId
     ),
   };
 }
@@ -1090,7 +1134,12 @@ function parseMany(rawText) {
     if (drafts.length >= 2) return drafts;
   }
 
-  return [parse(cleaned, sessionCurrency)];
+  const single = parse(cleaned, sessionCurrency);
+  if (amountCount >= 2) {
+    single.blocksAutosave = true;
+    single.isAutosaveReady = false;
+  }
+  return [single];
 }
 
 function applyManualOverride(draft, newCategoryId) {
@@ -1547,6 +1596,12 @@ const multiCases = [
   }
   if (!isFoodDelivery("доставка еды")) bugs.push("isFoodDelivery доставка еды");
   if (!isFoodDelivery("food order")) bugs.push("isFoodDelivery food order");
+  if (isFoodDelivery("доставка мебели 100 руб")) {
+    bugs.push("bare доставка мебели must NOT force food");
+  }
+  if (isFoodDelivery("доставка цветов")) {
+    bugs.push("bare доставка цветов must NOT force food");
+  }
   if (!isFoodMeal("сходил поесть")) bugs.push("isFoodMeal сходил поесть");
   if (!isFuelExpense("заправила машину")) bugs.push("isFuelExpense заправила");
   if (!isBeautySalon("салон")) bugs.push("isBeautySalon салон");
@@ -1607,10 +1662,90 @@ const multiCases = [
   if (eurDrafts[0]?.currency !== "eur") {
     bugs.push(`seq EUR got ${eurDrafts[0]?.currency}`);
   }
+  // Spoken «руб» under EUR session must NOT become EUR.
+  const rubUnderEur = parseMany("валюта евро кофе 10 руб");
+  if (rubUnderEur[0]?.currency != null) {
+    bugs.push(`руб under EUR session got ${rubUnderEur[0]?.currency} expected null`);
+  }
+  // Spoken «руб» under BYN session stamps byn.
+  const rubUnderByn = parseMany("в рб моя валюта белорусский рубль кофе 10 руб");
+  if (rubUnderByn[0]?.currency !== "byn") {
+    bugs.push(`руб under BYN session got ${rubUnderByn[0]?.currency}`);
+  }
   const ok = bugs.length === 0;
   if (!ok) failed += 1;
   results.push({ name: "session currency cues + no leak", ok, bugs });
   console.log(`${ok ? "PASS" : "FAIL"}  session currency cues + no leak`);
+  if (!ok) for (const b of bugs) console.log(`      - ${b}`);
+}
+
+// Council N1–N8 adversarial gate (negation, spelled multi, delivery, apple, также, refund).
+{
+  const bugs = [];
+  const neg = parse("не потратил 100 рублей на кофе");
+  if (neg.isAutosaveReady) bugs.push("N1 negation must not autosave");
+  if (neg.blocksAutosave !== true) bugs.push("N1 blocksAutosave");
+
+  const spelled = parseMany("кофе пятнадцать рублей и такси двенадцать рублей");
+  if (spelled.length < 2) {
+    bugs.push(`N2 spelled multi count ${spelled.length}`);
+  } else {
+    if (spelled[0].amount !== 15) bugs.push(`N2[0] amount ${spelled[0].amount}`);
+    if (spelled[1].amount !== 12) bugs.push(`N2[1] amount ${spelled[1].amount}`);
+  }
+
+  const furniture = parse("доставка мебели 100 руб");
+  if (furniture.categoryId === "food" && furniture.isAutosaveReady) {
+    bugs.push("N3 bare delivery furniture must not food-autosave");
+  }
+  if (isFoodDelivery("доставка мебели 100 руб")) {
+    bugs.push("N3 foodDeliveryCue bare доставка");
+  }
+
+  const appleHard = parse("купил apple телефон за 1000 долларов");
+  if (appleHard.subscriptionBrand === "apple_music") {
+    bugs.push("N5 bare apple ≠ Music");
+  }
+  if (appleHard.frequency === "monthly") {
+    bugs.push("N5 bare apple must not be recurring");
+  }
+
+  const appleSub = parse("подписка apple 5 долларов");
+  if (appleSub.subscriptionBrand !== "apple_music") {
+    bugs.push(`N5 подписка apple brand ${appleSub.subscriptionBrand}`);
+  }
+
+  const takzhe = parseMany("кофе 10 руб также такси 12 руб");
+  if (takzhe.length < 2) {
+    bugs.push(`N7 также split count ${takzhe.length}`);
+  } else if (takzhe[0].isAutosaveReady && takzhe.length === 1) {
+    bugs.push("N7 также collapse autosave");
+  }
+
+  const eshche = parseMany("кофе 10 руб ещё такси 12 руб");
+  if (eshche.length < 2) {
+    bugs.push(`N7 ещё split count ${eshche.length}`);
+  }
+
+  const refund = parse("мне вернули 50 руб за кофе");
+  if (refund.type !== "income") bugs.push(`N8 refund type ${refund.type}`);
+  if (refund.isAutosaveReady) bugs.push("N8 refund must not autosave");
+
+  const cashback = parse("кэшбек 30 руб кофе");
+  if (cashback.type !== "income") bugs.push(`N8 cashback type ${cashback.type}`);
+  if (cashback.isAutosaveReady) bugs.push("N8 cashback must not autosave");
+
+  const fused = parseMany(
+    "вчера три доллара подписка apple music и сегодня пятнадцать рублей кофе"
+  );
+  if (fused.length < 2) {
+    bugs.push(`N6 sub+spend count ${fused.length}`);
+  }
+
+  const ok = bugs.length === 0;
+  if (!ok) failed += 1;
+  results.push({ name: "council N1–N8 adversarial", ok, bugs });
+  console.log(`${ok ? "PASS" : "FAIL"}  council N1–N8 adversarial`);
   if (!ok) for (const b of bugs) console.log(`      - ${b}`);
 }
 

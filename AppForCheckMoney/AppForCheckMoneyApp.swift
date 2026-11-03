@@ -3,37 +3,70 @@ import SwiftData
 
 @main
 struct AppForCheckMoneyApp: App {
-    private let container: ModelContainer
+    private let container: ModelContainer?
+    private let containerError: String?
 
     init() {
         do {
-            container = try DataStore.makeContainer()
+            let built = try DataStore.makeContainer()
+            container = built
+            containerError = nil
+            SeedData.ensureDefaults(in: built.mainContext)
+            _ = RecurringEngine.applyDue(in: built.mainContext)
         } catch {
-            container = try! ModelContainer(
-                for: MoneyTransaction.self, MoneyCategory.self, RecurringRule.self,
-                    MoneyAccount.self, MoneyGoal.self, MoneyDebt.self, MoneySpace.self,
-                configurations: ModelConfiguration(isStoredInMemoryOnly: true)
-            )
+            container = nil
+            containerError = error.localizedDescription
         }
-        SeedData.ensureDefaults(in: container.mainContext)
-        _ = RecurringEngine.applyDue(in: container.mainContext)
     }
 
     var body: some Scene {
         WindowGroup {
-            AppRootHost()
-                .environmentObject(AppSettingsStore.shared)
-                .onOpenURL { url in
-                    if IncomingDraftStore.shared.handle(url: url) { return }
-                    IncomingDraftStore.shared.handleOpenedFile(url: url)
-                }
-                .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-                    if let url = activity.webpageURL {
-                        _ = IncomingDraftStore.shared.handle(url: url)
+            if let container {
+                AppRootHost()
+                    .environmentObject(AppSettingsStore.shared)
+                    .onOpenURL { url in
+                        guard AppLockService.allowsDataWrites else { return }
+                        if IncomingDraftStore.shared.handle(url: url) { return }
+                        IncomingDraftStore.shared.handleOpenedFile(url: url)
                     }
-                }
+                    .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                        guard AppLockService.allowsDataWrites else { return }
+                        if let url = activity.webpageURL {
+                            _ = IncomingDraftStore.shared.handle(url: url)
+                        }
+                    }
+                    .modelContainer(container)
+            } else {
+                PersistentStoreFailureView(detail: containerError ?? L10n.string("store.failed"))
+            }
         }
-        .modelContainer(container)
+    }
+}
+
+/// Blocking error — never silently fall back to an in-memory ledger.
+struct PersistentStoreFailureView: View {
+    let detail: String
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "externaldrive.badge.exclamationmark")
+                .font(.system(size: 44, weight: .light))
+                .foregroundStyle(.secondary)
+            Text(L10n.string("store.failedTitle"))
+                .font(.title2.weight(.semibold))
+                .multilineTextAlignment(.center)
+            Text(L10n.string("store.failedBody"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Text(detail)
+                .font(.caption.monospaced())
+                .foregroundStyle(.tertiary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemBackground))
     }
 }
 
@@ -81,6 +114,7 @@ private struct AppRootHost: View {
             }
         }
         .onAppear {
+            syncLockState()
             if !settings.lockEnabled {
                 unlocked = true
                 launchWow.considerColdLaunch(reduceMotion: reduceMotion)
@@ -93,15 +127,19 @@ private struct AppRootHost: View {
             SeedData.ensureLedgerDefaults(in: modelContext)
             Task { @MainActor in
                 PhoneWatchSync.shared.start(modelContext: modelContext)
-                await ReminderService.apply(
+                let ok = await ReminderService.apply(
                     enabled: settings.reminderEnabled,
                     hour: settings.reminderHour
                 )
+                if settings.reminderEnabled && !ok {
+                    settings.reminderEnabled = false
+                }
                 await ReminderService.scheduleRecurringDayBefore(rules: recurringRules)
             }
             publishWidget()
         }
         .onChange(of: unlocked) { _, isOn in
+            syncLockState()
             if isOn {
                 launchWow.onUnlocked(reduceMotion: reduceMotion)
             }
@@ -110,6 +148,7 @@ private struct AppRootHost: View {
             switch phase {
             case .background:
                 if settings.lockEnabled { unlocked = false }
+                syncLockState()
                 launchWow.onBackground()
                 publishWidget()
             case .active:
@@ -129,6 +168,7 @@ private struct AppRootHost: View {
         }
         .onChange(of: settings.lockEnabled) { _, enabled in
             unlocked = !enabled
+            syncLockState()
             if !enabled {
                 launchWow.onUnlocked(reduceMotion: reduceMotion)
             }
@@ -136,6 +176,10 @@ private struct AppRootHost: View {
         .onChange(of: transactions.count) { _, _ in
             publishWidget()
         }
+    }
+
+    private func syncLockState() {
+        AppLockService.isSessionUnlocked = isUnlocked
     }
 
     private func publishWidget() {

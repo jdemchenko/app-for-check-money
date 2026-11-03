@@ -2,6 +2,17 @@ import Foundation
 import LocalAuthentication
 
 enum AppLockService {
+    /// Mirrored from `AppRootHost` — true when the UI lock is off or the user has unlocked.
+    @MainActor
+    static var isSessionUnlocked: Bool = true
+
+    /// URL / CSV / Siri writes must not land while Face ID cover is up.
+    @MainActor
+    static var allowsDataWrites: Bool {
+        let lockOn = AppSettingsStore.shared.lockEnabled
+        return !lockOn || isSessionUnlocked
+    }
+
     static var biometryLabel: String {
         let context = LAContext()
         _ = context.canEvaluatePolicy(.deviceOwnerAuthenticationWithBiometrics, error: nil)
@@ -29,5 +40,13 @@ enum AppLockService {
                 cont.resume(returning: ok)
             }
         }
+    }
+
+    /// For App Intents / background writers when the UI session may be locked.
+    @MainActor
+    static func authorizeWriteIfNeeded() async -> Bool {
+        guard AppSettingsStore.shared.lockEnabled else { return true }
+        if isSessionUnlocked { return true }
+        return await authenticate(reason: L10n.string("lock.unlockToSave"))
     }
 }

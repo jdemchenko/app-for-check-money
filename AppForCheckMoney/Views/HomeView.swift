@@ -179,7 +179,7 @@ struct HomeView: View {
                     onCancel: { pendingDraft = nil },
                     onSave: { id in save(box.draft, categoryId: id) }
                 )
-                .presentationDetents([.medium, .large])
+                .presentationDetents(categories.count > 6 ? [.large, .medium] : [.medium, .large])
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(AppTheme.radiusPanel)
             }
@@ -696,6 +696,7 @@ struct HomeView: View {
     }
 
     private func consumeIncomingDraft() {
+        guard AppLockService.allowsDataWrites else { return }
         guard let text = incoming.consume() else { return }
         handleUtterance(text)
     }
@@ -711,6 +712,17 @@ struct HomeView: View {
         handleUtterance(text)
     }
 
+    private func persistOrFlash() -> Bool {
+        do {
+            try modelContext.save()
+            return true
+        } catch {
+            flash(L10n.string("store.saveFailed"))
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            return false
+        }
+    }
+
     private func save(_ draft: VoiceDraft, categoryId: String) {
         guard let amount = draft.amount, amount > 0 else { return }
         let tx = MoneyTransaction(
@@ -723,7 +735,10 @@ struct HomeView: View {
             currency: draft.currency ?? currencySettings.entryCurrency
         )
         modelContext.insert(tx)
-        try? modelContext.save()
+        guard persistOrFlash() else {
+            modelContext.delete(tx)
+            return
+        }
         PhoneWatchSync.shared.pushSnapshot()
         speech.clearTranscript()
         pendingDraft = nil
@@ -739,6 +754,7 @@ struct HomeView: View {
 
     private func saveBatch(_ batch: [VoiceDraft]) {
         var lastExpense: MoneyTransaction?
+        var inserted: [any PersistentModel] = []
         for draft in batch {
             guard let amount = draft.amount, amount > 0 else { continue }
             let categoryId = draft.categoryId
@@ -755,6 +771,7 @@ struct HomeView: View {
                 currency: currency
             )
             modelContext.insert(tx)
+            inserted.append(tx)
             if tx.type == .expense { lastExpense = tx }
             // Subscription clause → also draft a RecurringRule (on-device).
             if let frequency = draft.frequency {
@@ -772,9 +789,13 @@ struct HomeView: View {
                     ) ?? draft.resolvedDate()
                 )
                 modelContext.insert(rule)
+                inserted.append(rule)
             }
         }
-        try? modelContext.save()
+        guard persistOrFlash() else {
+            for item in inserted { modelContext.delete(item) }
+            return
+        }
         PhoneWatchSync.shared.pushSnapshot()
         pendingBatch = nil
         pendingBatchPhrase = ""
@@ -798,7 +819,7 @@ struct HomeView: View {
             ?? CategoryMatcher.categories(for: draft.type ?? .expense, in: categories).first?.id
         guard let categoryId else {
             pendingRecurring = nil
-            flash(L10n.string("home.quickEntryNoAmount"))
+            flash(L10n.string("voice.noCategory"))
             return
         }
         let rule = RecurringRule(
@@ -812,7 +833,10 @@ struct HomeView: View {
         )
         modelContext.insert(rule)
         _ = RecurringEngine.applyDue(in: modelContext)
-        try? modelContext.save()
+        guard persistOrFlash() else {
+            modelContext.delete(rule)
+            return
+        }
         PhoneWatchSync.shared.pushSnapshot()
         pendingRecurring = nil
         quietFeedback = L10n.string("voice.recurringSaved")
@@ -897,12 +921,18 @@ struct ConfirmDraftSheet: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revealed = false
+    @State private var showAllCategories = false
 
-    private var cats: [MoneyCategory] {
+    private var typedCats: [MoneyCategory] {
         CategoryMatcher.categories(for: draft.type ?? .expense, in: categories)
     }
 
-    private var canSave: Bool { !categoryId.isEmpty }
+    private var cats: [MoneyCategory] {
+        if showAllCategories || typedCats.isEmpty { return categories }
+        return typedCats
+    }
+
+    private var canSave: Bool { !categoryId.isEmpty && !cats.isEmpty }
 
     var body: some View {
         NavigationStack {
@@ -932,37 +962,72 @@ struct ConfirmDraftSheet: View {
                     QuietSectionLabel(text: L10n.string("field.category"))
                         .opacity(revealed || reduceMotion ? 1 : 0)
 
-                    LazyVGrid(
-                        columns: [GridItem(.flexible()), GridItem(.flexible())],
-                        spacing: 10
-                    ) {
-                        ForEach(Array(cats.enumerated()), id: \.element.id) { index, cat in
-                            Button {
-                                categoryId = cat.id
-                            } label: {
-                                HStack(spacing: 8) {
-                                    CategoryGlyph(
-                                        symbolName: cat.symbolName,
-                                        colorHex: cat.colorHex,
-                                        size: 28
-                                    )
-                                    Text(cat.displayName())
-                                        .font(AppTheme.TypeScale.subheadline.weight(.medium))
-                                        .lineLimit(1)
-                                    Spacer(minLength: 0)
+                    if cats.isEmpty {
+                        ContentUnavailableView(
+                            L10n.string("confirm.noCategories"),
+                            systemImage: "folder.badge.questionmark",
+                            description: Text(L10n.string("confirm.noCategoriesHint"))
+                        )
+                        .frame(minHeight: 120)
+                    } else {
+                        if categoryId.isEmpty {
+                            Text(L10n.string("confirm.pickCategory"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        LazyVGrid(
+                            columns: [GridItem(.flexible()), GridItem(.flexible())],
+                            spacing: 10
+                        ) {
+                            ForEach(Array(cats.enumerated()), id: \.element.id) { index, cat in
+                                Button {
+                                    categoryId = cat.id
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        CategoryGlyph(
+                                            symbolName: cat.symbolName,
+                                            colorHex: cat.colorHex,
+                                            size: 28
+                                        )
+                                        Text(cat.displayName())
+                                            .font(AppTheme.TypeScale.subheadline.weight(.medium))
+                                            .lineLimit(1)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .padding(10)
+                                    .glassChip(selected: categoryId == cat.id)
                                 }
-                                .padding(10)
-                                .glassChip(selected: categoryId == cat.id)
+                                .quietPress()
+                                .opacity(chipVisible(index) ? 1 : 0)
+                                .offset(y: chipVisible(index) ? 0 : 12)
+                                .animation(
+                                    AppTheme.springFluid.delay(reduceMotion ? 0 : 0.05 + Double(index) * 0.045),
+                                    value: revealed
+                                )
                             }
-                            .quietPress()
-                            .opacity(chipVisible(index) ? 1 : 0)
-                            .offset(y: chipVisible(index) ? 0 : 12)
-                            .animation(
-                                AppTheme.springFluid.delay(reduceMotion ? 0 : 0.05 + Double(index) * 0.045),
-                                value: revealed
-                            )
+                        }
+                        if !showAllCategories, typedCats.count < categories.count {
+                            Button(L10n.string("confirm.showAllCategories")) {
+                                showAllCategories = true
+                            }
+                            .font(.caption.weight(.semibold))
                         }
                     }
+
+                    Button {
+                        guard canSave else { return }
+                        onSave(categoryId)
+                    } label: {
+                        Text(L10n.string("common.save"))
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .foregroundStyle(.white)
+                            .background(AppTheme.accent, in: Capsule())
+                    }
+                    .disabled(!canSave)
+                    .opacity(canSave ? 1 : 0.45)
+                    .accessibilityLabel(L10n.string("common.save"))
                 }
                 .padding(20)
                 .animation(AppTheme.springFluid, value: revealed)
@@ -977,7 +1042,6 @@ struct ConfirmDraftSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.save")) {
                         guard canSave else { return }
-                        UINotificationFeedbackGenerator().notificationOccurred(.success)
                         onSave(categoryId)
                     }
                     .disabled(!canSave)
@@ -985,6 +1049,7 @@ struct ConfirmDraftSheet: View {
                 }
             }
             .onAppear {
+                if typedCats.isEmpty { showAllCategories = true }
                 if reduceMotion {
                     revealed = true
                 } else {

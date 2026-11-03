@@ -21,8 +21,12 @@ struct SharedVoiceDraft: Equatable {
     /// Detected subscription brand id (`apple_music`, `spotify`, …) for confirm UI.
     var subscriptionBrandRaw: String?
 
-    /// Happy-path autosave: amount + keyword category, not recurring.
+    /// Set when speech contains negation / refund-confirm blockers — never autosave.
+    var blocksAutosave: Bool = false
+
+    /// Happy-path autosave: amount + keyword category, not recurring, not negated.
     var isAutosaveReady: Bool {
+        guard !blocksAutosave else { return false }
         guard frequencyRaw == nil else { return false }
         guard let amount, amount > 0 else { return false }
         return categoryMatchedByKeyword && categoryId != nil
@@ -41,8 +45,24 @@ enum SharedVoiceParser {
         options: [.caseInsensitive]
     )
     private static let incomeCues = try! NSRegularExpression(
-        pattern: wb + #"(got|received|earned|salary|income|получил|получила|зарплат[аыуеой]|доход|заработал|заработала)"# + wa,
+        pattern: wb + #"(got|received|earned|salary|income|получил|получила|зарплат[аыуеой]|доход|заработал|заработала|вернул[аи]?|вернули|мне\s+вернули|refunded|returned|кэшбек|кешбек|cashback|кэшбэк)"# + wa,
         options: [.caseInsensitive]
+    )
+
+    /// Negated spends — parse may still draft, but never autosave.
+    private static let negationCue = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb
+            + #"(?:не\s+(?:потратил[аи]?|купил[аи]?|стал[аи]?|стала|оплатил[аи]?|заказал[аи]?|пополнил[аи]?)|did(?:\s+not|n't)\s+(?:buy|spend|pay|order)|didn't\s+(?:buy|spend|pay))"#
+            + wa,
+        options: []
+    )
+
+    /// Reverse / refund verbs that must force confirm (even if type=income).
+    private static let refundConfirmCue = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb
+            + #"(?:вернул[аи]?|вернули|мне\s+вернули|refunded|returned|кэшбек|кешбек|cashback|кэшбэк)"#
+            + wa,
+        options: []
     )
 
     /// Any currency *token* (amount unit or commodity mention).
@@ -115,16 +135,20 @@ enum SharedVoiceParser {
         options: []
     )
 
-    /// Split multi-expense utterances: «кофе 5 и такси 12», «coffee 5 and taxi 12».
+    /// Spelled amount lookahead for multi-split (ones through teens + common tens).
+    private static let spelledAmountLookahead =
+        #"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand)"#
+
+    /// Split multi-expense utterances: digit or spelled amounts; также / ещё / and.
     private static let multiSplit = try! NSRegularExpression(
-        pattern: #"(?i)(?:,\s*|\s+и\s+|\s+and\s+)(?=(?:[^0-9]{0,40})?\d)"#,
+        pattern: #"(?i)(?:,\s*|\s+и\s+|\s+and\s+|\s+также\s+|\s+а\s+ещ[её]\s+|\s+ещ[её]\s+)(?=(?:[^0-9]{0,40})?(?:\d|"# + spelledAmountLookahead + #"))"#,
         options: []
     )
 
-    /// Narrative clause boundaries: потом / затем / оплатил / заказал / date / weekday anchors.
+    /// Narrative clause boundaries: потом / затем / также / ещё / оплатил / заказал / date / weekday anchors.
     /// Use `wa` (not JS/`\b`) so Cyrillic tokens match.
     private static let narrativeSplit = try! NSRegularExpression(
-        pattern: #"(?i)(?:\s+потом\s+|\s+затем\s+|\s+после\s+(?:этого|того)\s+|(?<=[\p{L}\d.])\s+(?=оплатил[аи]?"# + wa + #")|(?<=[\p{L}\d.])\s+(?=заказал[аи]?"# + wa + #")|(?<=[\p{L}\d.])\s+(?=утром"# + wa + #")|(?<=[\p{L}\d.])\s+(?=вечером"# + wa + #")|(?<=[\p{L}\d.])\s+(?=сегодня"# + wa + #")|(?<=[\p{L}\d.])\s+(?=вчера"# + wa + #")|(?<=[\p{L}\d.])\s+(?=позавчера"# + wa + #")|(?<=[\p{L}\d.])\s+(?=во?\s+(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю]|пн|вт|ср|чт|пт|сб|вс)"# + wa + #")|(?<=[\p{L}\d.])\s+(?=(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю])"# + wa + #"))"#,
+        pattern: #"(?i)(?:\s+потом\s+|\s+затем\s+|\s+также\s+|\s+а\s+ещ[её]\s+|\s+ещ[её]\s+|\s+после\s+(?:этого|того)\s+|(?<=[\p{L}\d.])\s+(?=оплатил[аи]?"# + wa + #")|(?<=[\p{L}\d.])\s+(?=заказал[аи]?"# + wa + #")|(?<=[\p{L}\d.])\s+(?=утром"# + wa + #")|(?<=[\p{L}\d.])\s+(?=вечером"# + wa + #")|(?<=[\p{L}\d.])\s+(?=сегодня"# + wa + #")|(?<=[\p{L}\d.])\s+(?=вчера"# + wa + #")|(?<=[\p{L}\d.])\s+(?=позавчера"# + wa + #")|(?<=[\p{L}\d.])\s+(?=во?\s+(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю]|пн|вт|ср|чт|пт|сб|вс)"# + wa + #")|(?<=[\p{L}\d.])\s+(?=(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю])"# + wa + #"))"#,
         options: []
     )
 
@@ -132,10 +156,10 @@ enum SharedVoiceParser {
     private static let letter = #"[а-яёА-ЯЁa-zA-Z]"#
 
     /// Food-delivery / food-order cue — always Еда, never housing/freelance.
-    /// Must match «доставку еды» / «заказал доставку» (Cyrillic endings).
+    /// Requires a food co-cue (ед* / food / order food). Bare «доставка мебели» must NOT force food.
     private static let foodDeliveryCue = try! NSRegularExpression(
         pattern: #"(?i)"# + wb
-            + #"(?:доставк\#(letter)*\s+ед\#(letter)*|ед\#(letter)*\s+доставк\#(letter)*|заказ\#(letter)*\s+(?:доставк\#(letter)*|ед\#(letter)*)|order(?:ed)?\s+food|food\s+order|food\s+delivery|delivery\s+food|доставк\#(letter)*)"#
+            + #"(?:доставк\#(letter)*\s+ед\#(letter)*|ед\#(letter)*\s+доставк\#(letter)*|заказ\#(letter)*\s+(?:доставк\#(letter)*\s+)?ед\#(letter)*|заказ\#(letter)*\s+доставк\#(letter)*\s+ед\#(letter)*|order(?:ed)?\s+food|food\s+order|food\s+delivery|delivery\s+food)"#
             + wa,
         options: []
     )
@@ -204,12 +228,12 @@ enum SharedVoiceParser {
 
     private static let subscriptionCue = try! NSRegularExpression(
         pattern: #"(?i)"# + wb
-            + #"(?:подписк\#(letter)*(?:\s+(?:на\s+)?(?:программ\#(letter)*|сервис\#(letter)*|приложен\#(letter)*))?|subscription|netflix|spotify|яндекс\s*(?:music|plus|плюс|музык\w*)|yandex\s*(?:music|plus)|apple\s*music|\bapple\b|эпл\s*мьюзик|эппл\s*мьюзик|эпл\s*music|youtube\s*premium|youtube\s*music)"#
+            + #"(?:подписк\#(letter)*(?:\s+(?:на\s+)?(?:программ\#(letter)*|сервис\#(letter)*|приложен\#(letter)*))?|subscription|netflix|spotify|яндекс\s*(?:music|plus|плюс|музык\w*)|yandex\s*(?:music|plus)|apple\s*music|эпл\s*мьюзик|эппл\s*мьюзик|эпл\s*music|youtube\s*premium|youtube\s*music)"#
             + wa,
         options: []
     )
 
-    /// Brand detectors — longer / more specific first.
+    /// Brand detectors — longer / more specific first. Bare «apple» alone is NOT Music (hardware).
     private static let subscriptionBrands: [(id: String, pattern: NSRegularExpression)] = [
         ("apple_music", try! NSRegularExpression(
             pattern: #"(?i)"# + wb + #"(?:apple\s*music|эпл\s*мьюзик|эппл\s*мьюзик|эпл\s*music)"# + wa, options: []
@@ -229,11 +253,14 @@ enum SharedVoiceParser {
         ("spotify", try! NSRegularExpression(
             pattern: #"(?i)"# + wb + #"spotify"# + wa, options: []
         )),
-        ("apple_music", try! NSRegularExpression(
-            // Bare «Apple» near подписк* — last resort after Music-specific patterns.
-            pattern: #"(?i)"# + wb + #"apple"# + wa, options: []
-        )),
     ]
+
+    private static let bareAppleToken = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb + #"apple"# + wa, options: []
+    )
+    private static let podpiskaToken = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb + #"подписк"# + letter + #"*"# + wa, options: []
+    )
 
     private static let dateYesterday = try! NSRegularExpression(
         pattern: #"(?i)"# + wb + #"вчера"# + wa, options: []
@@ -379,16 +406,26 @@ enum SharedVoiceParser {
     /// «900 рублей, покупка долларов» → `nil` (entry default BYN), not USD from trailing «долларов».
     /// «руб» / «рублей» near the amount → `nil` (never market RUB unless Settings entry is RUB).
     static func inferCurrency(from text: String) -> String? {
-        if let attached = currencyAttachedToAmount(in: text) {
-            return attached.currencyRaw
-        }
-        return looseForeignCurrency(in: text)
+        inferCurrencyDetailed(from: text).currencyRaw
     }
 
-    /// `nil` app currency means entry default; `found` distinguishes «руб» (resolved) from no unit.
+    /// Same as `inferCurrency`, plus whether an explicit unit blocked session FX.
+    private static func inferCurrencyDetailed(from text: String) -> (currencyRaw: String?, unitFound: Bool) {
+        if let attached = currencyAttachedToAmount(in: text) {
+            return (attached.currencyRaw, attached.unitFound)
+        }
+        if let loose = looseForeignCurrency(in: text) {
+            return (loose, true)
+        }
+        return (nil, false)
+    }
+
+    /// `nil` app currency means entry default; `unitFound` distinguishes «руб» (resolved) from no unit.
     private struct AmountCurrencyResolve {
         /// `nil` = entry default (руб); non-nil = stamp USD/EUR/BYN.
         let currencyRaw: String?
+        /// True when an explicit amount unit was spoken (incl. «руб») — blocks session FX overwrite.
+        let unitFound: Bool
     }
 
     /// Currency token glued to the numeric amount (before or after).
@@ -465,20 +502,20 @@ enum SharedVoiceParser {
             .replacingOccurrences(of: "₽", with: " rub ")
         t = TextNormalizer.normalize(t)
         if t.contains("dollar") || t == "usd" || t.hasPrefix("доллар") || t.split(separator: " ").contains("usd") {
-            return AmountCurrencyResolve(currencyRaw: "usd")
+            return AmountCurrencyResolve(currencyRaw: "usd", unitFound: true)
         }
         if t.contains("euro") || t == "eur" || t.hasPrefix("евро") || t.split(separator: " ").contains("eur") {
-            return AmountCurrencyResolve(currencyRaw: "eur")
+            return AmountCurrencyResolve(currencyRaw: "eur", unitFound: true)
         }
         if t.contains("pound") || t == "gbp" || t.hasPrefix("фунт") || t.contains("стерлинг")
             || t.split(separator: " ").contains("gbp") {
-            return AmountCurrencyResolve(currencyRaw: "gbp")
+            return AmountCurrencyResolve(currencyRaw: "gbp", unitFound: true)
         }
         if t == "byn" || t == "br" || t.contains("бел") || t.contains("белорус") {
-            return AmountCurrencyResolve(currencyRaw: "byn")
+            return AmountCurrencyResolve(currencyRaw: "byn", unitFound: true)
         }
-        // «руб» / «рублей» / ruble → entry default (BYN), not market RUB
-        return AmountCurrencyResolve(currencyRaw: nil)
+        // «руб» / «рублей» / ruble → entry default (BYN), not market RUB — but unit WAS found.
+        return AmountCurrencyResolve(currencyRaw: nil, unitFound: true)
     }
 
     /// Foreign currency mentioned when the amount had **no** unit — ignore commodity phrases.
@@ -564,15 +601,18 @@ enum SharedVoiceParser {
             if drafts.count >= 2 { return drafts }
         }
 
-        return [
-            parse(
-                rawText: cleaned,
-                categories: categories,
-                sessionCurrency: sessionCurrency,
-                dayOffset: detectDateAnchor(in: cleaned)?.offset,
-                dayPart: detectDateAnchor(in: cleaned)?.part
-            )
-        ]
+        var single = parse(
+            rawText: cleaned,
+            categories: categories,
+            sessionCurrency: sessionCurrency,
+            dayOffset: detectDateAnchor(in: cleaned)?.offset,
+            dayPart: detectDateAnchor(in: cleaned)?.part
+        )
+        // ≥2 amount cues but only one draft → never autosave (collapsed multi).
+        if amountCount >= 2 {
+            single.blocksAutosave = true
+        }
+        return [single]
     }
 
     static func parse(
@@ -607,10 +647,19 @@ enum SharedVoiceParser {
         if delivery || subscription != nil {
             type = "expense"
         }
-        // Explicit unit on the amount always wins; session fills bare / ambiguous only.
-        var currency = inferCurrency(from: working)
+        // Explicit foreign unit (€/$/£) always wins.
+        // «руб» → entry default, except BYN session stamps `byn` (doc: «в рб» + руб).
+        // EUR/USD session must NEVER overwrite spoken «руб».
+        let inferred = inferCurrencyDetailed(from: working)
+        var currency = inferred.currencyRaw
         if currency == nil, let sessionCurrency {
-            currency = sessionCurrency
+            if !inferred.unitFound {
+                currency = sessionCurrency
+            } else if sessionCurrency == "byn" {
+                // Spoken «руб» under BYN session → byn (not market RUB).
+                currency = "byn"
+            }
+            // else: unitFound руб under EUR/USD → leave nil (entry default)
         }
 
         var matched = SharedCategoryMatcher.autoAssign(
@@ -706,6 +755,13 @@ enum SharedVoiceParser {
             note = SubscriptionBrand.displayName(for: brand)
         }
 
+        let range = NSRange(rawText.startIndex..., in: rawText)
+        let workRange = NSRange(working.startIndex..., in: working)
+        let negated = negationCue.firstMatch(in: rawText, options: [], range: range) != nil
+            || negationCue.firstMatch(in: working, options: [], range: workRange) != nil
+        let refundConfirm = refundConfirmCue.firstMatch(in: rawText, options: [], range: range) != nil
+            || refundConfirmCue.firstMatch(in: working, options: [], range: workRange) != nil
+
         return SharedVoiceDraft(
             amount: amount,
             typeRaw: type,
@@ -717,7 +773,8 @@ enum SharedVoiceParser {
             frequencyRaw: frequency,
             dayOffset: dayOffset,
             dayPart: dayPart,
-            subscriptionBrandRaw: brand
+            subscriptionBrandRaw: brand,
+            blocksAutosave: negated || refundConfirm
         )
     }
 
@@ -824,6 +881,11 @@ enum SharedVoiceParser {
             if brand.pattern.firstMatch(in: text, options: [], range: range) != nil {
                 return brand.id
             }
+        }
+        // Bare «apple» → Music only when подписк* is also spoken (not hardware).
+        if bareAppleToken.firstMatch(in: text, options: [], range: range) != nil,
+           podpiskaToken.firstMatch(in: text, options: [], range: range) != nil {
+            return "apple_music"
         }
         return nil
     }
@@ -958,10 +1020,15 @@ enum SharedVoiceParser {
             // Keep the lookahead keyword (оплатил / сегодня / вчера) with the next clause.
             let matched = String(text[cut])
             let trimmedMatch = matched.trimmingCharacters(in: .whitespacesAndNewlines)
-            // Splits that consume a conjunction (потом/затем) drop it; lookahead splits keep keyword.
-            if trimmedMatch.isEmpty || ["потом", "затем"].contains(where: {
-                trimmedMatch.lowercased().hasPrefix($0)
-            }) || trimmedMatch.lowercased().hasPrefix("после") {
+            // Splits that consume a conjunction (потом/затем/также/ещё) drop it; lookahead keeps keyword.
+            let lowerMatch = trimmedMatch.lowercased()
+            if trimmedMatch.isEmpty
+                || ["потом", "затем", "также"].contains(where: { lowerMatch.hasPrefix($0) })
+                || lowerMatch.hasPrefix("после")
+                || lowerMatch.hasPrefix("ещё")
+                || lowerMatch.hasPrefix("еще")
+                || lowerMatch.hasPrefix("а ещё")
+                || lowerMatch.hasPrefix("а еще") {
                 start = cut.upperBound
             } else {
                 // Zero-width-ish: match is whitespace before lookahead — start at upperBound
@@ -994,10 +1061,14 @@ enum SharedVoiceParser {
         let digitRe = try! NSRegularExpression(pattern: #"\d+(?:[.,]\d{1,2})?"#, options: [])
         let range = NSRange(text.startIndex..., in: text)
         let digitCount = digitRe.numberOfMatches(in: text, options: [], range: range)
-        // Spelled-only extras (e.g. «три доллара» with no digits nearby already counted).
+        // Full ones + teens (AmountWords) so «пятнадцать» / «двенадцать» count.
         let spelledOnes = [
             "один", "одна", "два", "две", "три", "четыре", "пять", "шесть", "семь",
-            "восемь", "девять", "десять", "one", "two", "three", "four", "five",
+            "восемь", "девять", "десять", "одиннадцать", "двенадцать", "тринадцать",
+            "четырнадцать", "пятнадцать", "шестнадцать", "семнадцать", "восемнадцать",
+            "девятнадцать", "двадцать", "тридцать", "сорок", "пятьдесят",
+            "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
+            "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "twenty", "thirty",
         ]
         var spelledHits = 0
         for word in spelledOnes {
@@ -1010,7 +1081,7 @@ enum SharedVoiceParser {
             }
         }
         // Prefer digit count when present; otherwise spelled count.
-        if digitCount > 0 { return digitCount + max(0, spelledHits - 0) }
+        if digitCount > 0 { return digitCount + spelledHits }
         return spelledHits
     }
 

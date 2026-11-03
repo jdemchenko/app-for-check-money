@@ -83,6 +83,8 @@
 "voice.draft" = "Draft";
 "voice.clear" = "Clear";
 "voice.unsupported" = "Voice input isn’t available on this device. Use manual entry.";
+"voice.onDeviceUnavailable" = "On-device speech isn’t available. Use manual entry — CheckMoney won’t send audio to Apple’s servers.";
+"voice.noCategory" = "Pick a category to save this recurring entry.";
 "voice.permissionDenied" = "Microphone or speech permission is off. Enable them in Settings, or use manual entry.";
 "voice.sessionFailed" = "Couldn’t start the microphone session. Tap the mic to try again. On Simulator, check System Settings → Sound and that an input device is available.";
 
@@ -216,7 +218,8 @@
 "icloud.off" = "Local only — sync between your iPhones is off.";
 "icloud.prefer" = "Prefer iCloud when available";
 "icloud.personalTeamNote" = "CloudKit needs a paid Apple Developer team and iCloud capability. On Personal Team, data stays on this iPhone (toggle prepares a future paid-team setup; restart after enabling).";
-"icloud.restartNote" = "Restart the app after changing iCloud preference.";
+"icloud.restartNote" = "Preference is saved for a future paid-team build. Personal Team always keeps a local store — no orphan empty CloudKit ledger.";
+"icloud.experimentalGate" = "Experimental — preference only. Sync stays off until a paid Developer team + iCloud entitlement.";
 
 "home.monthCashflow" = "Month cashflow";
 
@@ -274,9 +277,27 @@
 
 "privacy.title" = "Privacy";
 "privacy.body" = "Honest about what is local vs optional.";
-"privacy.local" = "Your ledger lives on this iPhone (SwiftData). No ads.";
+"privacy.local" = "Your ledger lives on this iPhone (SwiftData). Voice recognition stays on-device when available; otherwise use manual entry. No ads.";
 "privacy.optionalSync" = "iCloud / family sync is opt-in and needs a paid Developer team.";
 "privacy.noAds" = "No ads or trackers. FX rates fetch from myfin.by for display totals only.";
+
+"store.failedTitle" = "Couldn’t open your ledger";
+"store.failedBody" = "CheckMoney won’t use a temporary in-memory store. Fix storage and relaunch so nothing is lost.";
+"store.failed" = "Persistent store unavailable.";
+"store.saveFailed" = "Couldn’t save. Check free storage and try again.";
+
+"lock.unlockToSave" = "Unlock CheckMoney to save this change.";
+
+"confirm.noCategories" = "No categories";
+"confirm.noCategoriesHint" = "Add a category in Settings, or show all types below.";
+"confirm.pickCategory" = "Choose a category to enable Save.";
+"confirm.showAllCategories" = "Show all categories";
+
+"reminder.denied" = "Notifications are off — daily reminders can’t fire. Enable them in iOS Settings.";
+"reminder.openSettings" = "Open Settings";
+
+"space.experimentalBadge" = "Local draft / experimental";
+"space.experimentalBody" = "Spaces don’t filter the ledger yet. Shared placeholders stay on this iPhone — no multi-ledger isolation.";
 
 "shortcuts.title" = "Siri, widget, Shortcuts";
 "shortcuts.body" = "Fast logging without opening the full app.";

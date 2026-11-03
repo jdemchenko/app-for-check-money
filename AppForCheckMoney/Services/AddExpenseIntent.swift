@@ -33,6 +33,9 @@ struct AddExpenseIntent: AppIntent {
         guard amount > 0 else {
             throw AddExpenseIntentError.invalidAmount
         }
+        guard await AppLockService.authorizeWriteIfNeeded() else {
+            throw AddExpenseIntentError.locked
+        }
 
         let container = try DataStore.makeContainer()
         let context = ModelContext(container)
@@ -98,11 +101,13 @@ struct AddExpenseIntent: AppIntent {
 enum AddExpenseIntentError: Error, CustomLocalizedStringResourceConvertible {
     case invalidAmount
     case noCategory
+    case locked
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
         case .invalidAmount: return "Amount must be greater than zero"
         case .noCategory: return "No expense category available"
+        case .locked: return "Unlock CheckMoney to add an expense"
         }
     }
 }
@@ -125,6 +130,9 @@ struct LogExpenseFromTextIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        guard await AppLockService.authorizeWriteIfNeeded() else {
+            throw AddExpenseIntentError.locked
+        }
         IncomingDraftStore.shared.offer(text)
         return .result()
     }
