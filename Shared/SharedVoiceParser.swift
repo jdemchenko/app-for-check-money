@@ -50,9 +50,10 @@ enum SharedVoiceParser {
     )
 
     /// Negated spends — parse may still draft, but never autosave.
+    /// Includes synonym stems `тратил` / `тратить` (not only `потратил`).
     private static let negationCue = try! NSRegularExpression(
         pattern: #"(?i)"# + wb
-            + #"(?:не\s+(?:потратил[аи]?|купил[аи]?|стал[аи]?|стала|оплатил[аи]?|заказал[аи]?|пополнил[аи]?)|did(?:\s+not|n't)\s+(?:buy|spend|pay|order)|didn't\s+(?:buy|spend|pay))"#
+            + #"(?:не\s+(?:потратил[аи]?|тратил[аи]?|тратить|купил[аи]?|стал[аи]?(?:\s+тратить)?|стала(?:\s+тратить)?|оплатил[аи]?|заказал[аи]?|пополнил[аи]?)|did(?:\s+not|n't)\s+(?:buy|spend|pay|order)|didn't\s+(?:buy|spend|pay))"#
             + wa,
         options: []
     )
@@ -62,6 +63,22 @@ enum SharedVoiceParser {
         pattern: #"(?i)"# + wb
             + #"(?:вернул[аи]?|вернули|мне\s+вернули|refunded|returned|кэшбек|кешбек|cashback|кэшбэк)"#
             + wa,
+        options: []
+    )
+
+    /// Debt speech — never silent-autosave as savings; confirm / other-expense path.
+    private static let debtCue = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb
+            + #"(?:отдал[аи]?\s+долг\w*|долг\w*|debt|paid\s+(?:back\s+)?(?:a\s+)?debt|repaid)"#
+            + wa,
+        options: []
+    )
+
+    /// Approximate amount hedges — never autosave as exact.
+    private static let approxCue = try! NSRegularExpression(
+        pattern: #"(?i)(?:~|"# + wb
+            + #"(?:примерно|около|порядка|about|around|approximately|roughly)"#
+            + wa + #")"#,
         options: []
     )
 
@@ -761,20 +778,33 @@ enum SharedVoiceParser {
             || negationCue.firstMatch(in: working, options: [], range: workRange) != nil
         let refundConfirm = refundConfirmCue.firstMatch(in: rawText, options: [], range: range) != nil
             || refundConfirmCue.firstMatch(in: working, options: [], range: workRange) != nil
+        let debtSpeech = debtCue.firstMatch(in: rawText, options: [], range: range) != nil
+            || debtCue.firstMatch(in: working, options: [], range: workRange) != nil
+        let approxAmount = approxCue.firstMatch(in: rawText, options: [], range: range) != nil
+            || approxCue.firstMatch(in: working, options: [], range: workRange) != nil
+
+        var resolvedCategoryId = categoryId
+        var resolvedMatched = categoryMatchedByKeyword
+        if debtSpeech {
+            // Prefer «Другое» confirm path — never leave savings keyword match.
+            resolvedCategoryId = categories.first(where: { $0.id == "other-expense" })?.id
+                ?? categoryId
+            resolvedMatched = false
+        }
 
         return SharedVoiceDraft(
             amount: amount,
             typeRaw: type,
-            categoryId: categoryId,
+            categoryId: resolvedCategoryId,
             note: note,
             rawText: rawText,
-            categoryMatchedByKeyword: categoryMatchedByKeyword,
+            categoryMatchedByKeyword: resolvedMatched,
             currencyRaw: currency,
             frequencyRaw: frequency,
             dayOffset: dayOffset,
             dayPart: dayPart,
             subscriptionBrandRaw: brand,
-            blocksAutosave: negated || refundConfirm
+            blocksAutosave: negated || refundConfirm || debtSpeech || approxAmount
         )
     }
 
@@ -1551,6 +1581,36 @@ extension SharedVoiceParser {
             for d in ivan where TextNormalizer.normalize(d.note).contains("ульян") {
                 failures.append("ivan note leaked companion: \(d.note)")
             }
+        }
+
+        // P0 launch blockers — debt / negation synonyms / approx hedges.
+        let debtPaid = parse(rawText: "отдал долг 300 руб", categories: categories)
+        if debtPaid.categoryId == "savings" || debtPaid.isAutosaveReady || !debtPaid.blocksAutosave {
+            failures.append("P0 debt paid autosave: \(debtPaid)")
+        }
+        let debtBare = parse(rawText: "долг 300", categories: categories)
+        if debtBare.categoryId == "savings" || debtBare.isAutosaveReady || !debtBare.blocksAutosave {
+            failures.append("P0 долг bare autosave: \(debtBare)")
+        }
+        let negTrati = parse(rawText: "не тратил 100 руб на кофе", categories: categories)
+        if negTrati.isAutosaveReady || !negTrati.blocksAutosave {
+            failures.append("P0 не тратил: \(negTrati)")
+        }
+        let negInf = parse(rawText: "не стал тратить 100 руб на такси", categories: categories)
+        if negInf.isAutosaveReady || !negInf.blocksAutosave {
+            failures.append("P0 не стал тратить: \(negInf)")
+        }
+        let approx = parse(rawText: "примерно 20 руб кофе", categories: categories)
+        if approx.isAutosaveReady || !approx.blocksAutosave {
+            failures.append("P0 примерно: \(approx)")
+        }
+        let approxOkolo = parse(rawText: "кофе около 20 руб", categories: categories)
+        if approxOkolo.isAutosaveReady || !approxOkolo.blocksAutosave {
+            failures.append("P0 около: \(approxOkolo)")
+        }
+        let approxPoryadka = parse(rawText: "порядка 50 руб такси", categories: categories)
+        if approxPoryadka.isAutosaveReady || !approxPoryadka.blocksAutosave {
+            failures.append("P0 порядка: \(approxPoryadka)")
         }
 
         return failures

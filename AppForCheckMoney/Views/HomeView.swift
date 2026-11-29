@@ -283,7 +283,7 @@ struct HomeView: View {
             accounts: accounts,
             displayCurrency: displayCurrency,
             entryCurrency: currencySettings.entryCurrency,
-            onConfirm: { saveBatch(batch) },
+            onConfirm: { resolved in saveBatch(resolved) },
             onCancel: {
                 pendingBatch = nil
                 pendingBatchPhrase = ""
@@ -511,6 +511,20 @@ struct HomeView: View {
     }
 
     /// Hold to talk — the single primary CTA in the first viewport.
+    private var micGestureDisabled: Bool {
+        switch speech.status {
+        case .unavailable, .failed, .requestingPermission:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private var isRequestingMicPermission: Bool {
+        if case .requestingPermission = speech.status { return true }
+        return false
+    }
+
     private var quickMic: some View {
         VStack(spacing: 12) {
             Image(systemName: speech.isListening ? "waveform" : "mic.fill")
@@ -522,34 +536,40 @@ struct HomeView: View {
                 .scaleEffect(
                     isHoldingMic || speech.isListening || micLaunchPulse ? 1.05 : 1.0
                 )
+                .opacity(isRequestingMicPermission ? 0.55 : 1)
                 .animation(AppTheme.springSnappy, value: isHoldingMic)
                 .animation(AppTheme.springSnappy, value: speech.isListening)
                 .animation(AppTheme.springSnappy, value: micLaunchPulse)
+                .animation(AppTheme.springSnappy, value: isRequestingMicPermission)
                 // Use weight-based impact (iOS 17+). Avoid `.impact(flexibility:)` /
                 // `SensoryFeedback.Flexibility` — those require a newer SDK than iOS 18.
                 .sensoryFeedback(.impact(weight: .medium, intensity: 0.8), trigger: isHoldingMic)
                 .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
                 .contentShape(Circle())
                 .gesture(holdToTalkGesture)
-                .disabled({
-                    if case .unavailable = speech.status { return true }
-                    if case .failed = speech.status { return true }
-                    return false
-                }())
+                .disabled(micGestureDisabled)
                 .accessibilityLabel(L10n.string("home.quickEntry"))
-                .accessibilityHint(L10n.string("home.quickEntryHint"))
+                .accessibilityHint(
+                    isRequestingMicPermission
+                        ? L10n.string("voice.requestingPermission")
+                        : L10n.string("home.quickEntryHint")
+                )
 
             Text(
-                speech.isListening
-                    ? L10n.string("voice.listening")
-                    : L10n.string("home.quickEntry")
+                isRequestingMicPermission
+                    ? L10n.string("voice.requestingPermission")
+                    : speech.isListening
+                        ? L10n.string("voice.listening")
+                        : L10n.string("home.quickEntry")
             )
             .font(AppTheme.TypeScale.subheadline.weight(.semibold))
 
             Text(
-                speech.isListening
-                    ? L10n.string("home.quickEntryStop")
-                    : L10n.string("home.quickEntryHint")
+                isRequestingMicPermission
+                    ? L10n.string("voice.requestingPermissionHint")
+                    : speech.isListening
+                        ? L10n.string("home.quickEntryStop")
+                        : L10n.string("home.quickEntryHint")
             )
             .font(AppTheme.TypeScale.footnote)
             .themeTertiary()
@@ -753,13 +773,19 @@ struct HomeView: View {
     }
 
     private func saveBatch(_ batch: [VoiceDraft]) {
+        // Every row must carry an explicit category — never fall back to “first”.
+        guard batch.allSatisfy({
+            guard let id = $0.categoryId, !id.isEmpty else { return false }
+            return true
+        }) else {
+            flash(L10n.string("confirm.pickCategory"))
+            return
+        }
         var lastExpense: MoneyTransaction?
         var inserted: [any PersistentModel] = []
         for draft in batch {
             guard let amount = draft.amount, amount > 0 else { continue }
-            let categoryId = draft.categoryId
-                ?? CategoryMatcher.categories(for: draft.type ?? .expense, in: categories).first?.id
-            guard let categoryId else { continue }
+            guard let categoryId = draft.categoryId, !categoryId.isEmpty else { continue }
             let currency = draft.currency ?? currencySettings.entryCurrency
             let tx = MoneyTransaction(
                 amount: amount,

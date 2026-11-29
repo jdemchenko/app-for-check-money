@@ -312,7 +312,6 @@ enum SeedData {
             keywords: [
                 "накопления", "savings", "отложил", "отложить", "копилк",
                 "вклад", "deposit", "кредит", "credit", "ипотечный платёж",
-                "долг", "debt",
             ],
             colorHex: "8E8E93",
             symbolName: "banknote.fill"

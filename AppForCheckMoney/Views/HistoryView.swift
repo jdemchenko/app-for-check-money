@@ -110,12 +110,21 @@ struct HistoryView: View {
         NavigationStack {
             Group {
                 if grouped.isEmpty {
-                    ContentUnavailableView(
-                        L10n.string("history.empty"),
-                        systemImage: "magnifyingglass",
-                        description: Text(L10n.string("history.emptyHint"))
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if transactions.isEmpty {
+                        ContentUnavailableView(
+                            L10n.string("history.emptyLedger"),
+                            systemImage: "tray",
+                            description: Text(L10n.string("history.emptyLedgerHint"))
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        ContentUnavailableView(
+                            L10n.string("history.empty"),
+                            systemImage: "magnifyingglass",
+                            description: Text(L10n.string("history.emptyHint"))
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
                 } else {
                     List {
                         ForEach(grouped, id: \.day) { group in

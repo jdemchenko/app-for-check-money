@@ -86,6 +86,8 @@
 "voice.onDeviceUnavailable" = "On-device speech isn’t available. Use manual entry — CheckMoney won’t send audio to Apple’s servers.";
 "voice.noCategory" = "Pick a category to save this recurring entry.";
 "voice.permissionDenied" = "Microphone or speech permission is off. Enable them in Settings, or use manual entry.";
+"voice.requestingPermission" = "Waiting for permission…";
+"voice.requestingPermissionHint" = "Allow the mic and speech recognition in the system prompt.";
 "voice.sessionFailed" = "Couldn’t start the microphone session. Tap the mic to try again. On Simulator, check System Settings → Sound and that an input device is available.";
 
 "categories.defaults" = "Defaults";
@@ -108,6 +110,8 @@
 
 "history.empty" = "Nothing found";
 "history.emptyHint" = "Try adjusting filters or add a transaction.";
+"history.emptyLedger" = "Nothing here yet";
+"history.emptyLedgerHint" = "Speak an amount on Home, or add a transaction manually.";
 "history.search" = "Search";
 "history.searchHint" = "Amount, note, or category";
 "history.filters" = "Filters";

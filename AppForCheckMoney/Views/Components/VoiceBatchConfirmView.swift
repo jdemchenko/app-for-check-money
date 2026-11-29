@@ -3,6 +3,8 @@ import UIKit
 
 /// Qalta-like multi-tx voice confirm: wallet chip, quoted phrase, day groups,
 /// dual amounts (display + original), Отмена / Сохранить.
+/// Save stays blocked until every row has an explicit category (keyword match
+/// or user pick) — never silent-assign the first category.
 struct VoiceBatchConfirmView: View {
     let phrase: String
     let drafts: [VoiceDraft]
@@ -10,40 +12,55 @@ struct VoiceBatchConfirmView: View {
     let accounts: [MoneyAccount]
     let displayCurrency: AppCurrency
     let entryCurrency: AppCurrency
-    let onConfirm: () -> Void
+    let onConfirm: ([VoiceDraft]) -> Void
     let onCancel: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revealed = false
+    @State private var editableDrafts: [VoiceDraft] = []
+    @State private var pickingRow: Int?
 
     private var wallet: MoneyAccount? {
         accounts.first(where: { !$0.isArchived }) ?? accounts.first
     }
 
-    private var dayGroups: [(day: Date, label: String, drafts: [VoiceDraft], totalDisplay: Double)] {
+    private var canSave: Bool {
+        !editableDrafts.isEmpty
+            && editableDrafts.allSatisfy { draft in
+                guard let id = draft.categoryId, !id.isEmpty else { return false }
+                return true
+            }
+    }
+
+    private var needsCategoryPick: Bool {
+        editableDrafts.contains { $0.categoryId == nil || ($0.categoryId?.isEmpty ?? true) }
+    }
+
+    private var dayGroups: [(day: Date, label: String, indices: [Int], totalDisplay: Double)] {
         let cal = Calendar.current
-        var buckets: [Date: [VoiceDraft]] = [:]
+        var buckets: [Date: [Int]] = [:]
         var order: [Date] = []
-        for draft in drafts {
+        for (index, draft) in editableDrafts.enumerated() {
             let day = cal.startOfDay(for: draft.resolvedDate())
             if buckets[day] == nil {
                 order.append(day)
                 buckets[day] = []
             }
-            buckets[day, default: []].append(draft)
+            buckets[day, default: []].append(index)
         }
         return order.map { day in
-            let items = buckets[day] ?? []
-            let total = items.reduce(0.0) { partial, draft in
+            let indices = buckets[day] ?? []
+            let total = indices.reduce(0.0) { partial, index in
+                let draft = editableDrafts[index]
                 let native = draft.amount ?? 0
                 let code = draft.currency ?? entryCurrency
                 let converted = CurrencyConverter.convert(native, from: code, to: displayCurrency)
                 let signed = (draft.type ?? .expense) == .income ? converted : -converted
                 return partial + signed
             }
-            return (day, dayHeader(day), items, total)
+            return (day, dayHeader(day), indices, total)
         }
     }
 
@@ -69,6 +86,12 @@ struct VoiceBatchConfirmView: View {
                         summaryLine
                             .opacity(rowVisible(2) ? 1 : 0)
                             .offset(y: rowVisible(2) ? 0 : 10)
+                        if needsCategoryPick {
+                            Text(L10n.string("confirm.pickCategory"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .opacity(rowVisible(2) ? 1 : 0)
+                        }
                         ForEach(Array(dayGroups.enumerated()), id: \.offset) { index, group in
                             daySection(group)
                                 .opacity(rowVisible(3 + index) ? 1 : 0)
@@ -102,8 +125,9 @@ struct VoiceBatchConfirmView: View {
                     .quietPress()
 
                     Button {
+                        guard canSave else { return }
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
-                        onConfirm()
+                        onConfirm(editableDrafts)
                     } label: {
                         Text(L10n.string("common.save"))
                             .font(AppTheme.TypeScale.subheadline.weight(.semibold))
@@ -113,6 +137,13 @@ struct VoiceBatchConfirmView: View {
                             .modifier(BatchConfirmButtonChrome(emphasized: true, destructive: false))
                     }
                     .quietPress()
+                    .disabled(!canSave)
+                    .opacity(canSave ? 1 : 0.45)
+                    .accessibilityHint(
+                        canSave
+                            ? L10n.string("voice.batchSave")
+                            : L10n.string("confirm.pickCategory")
+                    )
                 }
                 .padding(.horizontal, 18)
                 .padding(.vertical, 14)
@@ -124,8 +155,9 @@ struct VoiceBatchConfirmView: View {
             .padding(.horizontal, AppTheme.pageInset)
             .transition(.scale(scale: 0.97).combined(with: .opacity))
         }
-        .animation(AppTheme.springFluid, value: drafts.count)
+        .animation(AppTheme.springFluid, value: editableDrafts.count)
         .onAppear {
+            seedEditableDrafts()
             if reduceMotion {
                 revealed = true
             } else {
@@ -135,6 +167,24 @@ struct VoiceBatchConfirmView: View {
                 }
             }
         }
+        .onChange(of: drafts) { _, newDrafts in
+            // Re-seed only when the incoming batch identity changes.
+            if newDrafts.map(\.rawText) != editableDrafts.map(\.rawText) {
+                seedEditableDrafts()
+            }
+        }
+    }
+
+    private func seedEditableDrafts() {
+        editableDrafts = drafts.map { draft in
+            var copy = draft
+            // Blind housing / first-category fallbacks are not explicit — clear until pick.
+            if !draft.categoryMatchedByKeyword {
+                copy.categoryId = nil
+            }
+            return copy
+        }
+        pickingRow = editableDrafts.firstIndex { $0.categoryId == nil }
     }
 
     private func rowVisible(_ index: Int) -> Bool {
@@ -183,7 +233,7 @@ struct VoiceBatchConfirmView: View {
         return Text(
             String(
                 format: L10n.string("voice.batchSummary"),
-                L10n.batchEntryCount(drafts.count),
+                L10n.batchEntryCount(editableDrafts.count),
                 totalText
             )
         )
@@ -193,7 +243,7 @@ struct VoiceBatchConfirmView: View {
     }
 
     private func daySection(
-        _ group: (day: Date, label: String, drafts: [VoiceDraft], totalDisplay: Double)
+        _ group: (day: Date, label: String, indices: [Int], totalDisplay: Double)
     ) -> some View {
         VStack(alignment: .leading, spacing: 8) {
             HStack {
@@ -210,27 +260,31 @@ struct VoiceBatchConfirmView: View {
                 .themeTertiary()
             }
 
-            ForEach(Array(group.drafts.enumerated()), id: \.offset) { _, draft in
-                draftRow(draft)
+            ForEach(group.indices, id: \.self) { index in
+                draftRow(at: index)
             }
         }
         .padding(.top, 4)
     }
 
-    private func draftRow(_ draft: VoiceDraft) -> some View {
+    private func draftRow(at index: Int) -> some View {
+        let draft = editableDrafts[index]
         let cat = categories.first { $0.id == draft.categoryId }
         let nativeCode = draft.currency ?? entryCurrency
         let native = draft.amount ?? 0
         let displayAmount = CurrencyConverter.convert(native, from: nativeCode, to: displayCurrency)
         let type = draft.type ?? .expense
         let brandTitle = draft.subscriptionBrandTitle
+        let needsPick = draft.categoryId == nil || (draft.categoryId?.isEmpty ?? true)
         let title = brandTitle
             ?? cat?.displayName()
-            ?? L10n.string("category.unknown")
+            ?? L10n.string("confirm.pickCategory")
         let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
         let subtitle: String = {
             var parts: [String] = []
-            if let brandTitle {
+            if needsPick {
+                parts.append(L10n.string("confirm.pickCategory"))
+            } else if let brandTitle {
                 if let catName = cat?.displayName(), catName != brandTitle {
                     parts.append(catName)
                 }
@@ -248,42 +302,95 @@ struct VoiceBatchConfirmView: View {
         }()
         let glyphSymbol = draft.subscriptionBrandSymbol
             ?? cat?.symbolName
-            ?? "circle.fill"
+            ?? "folder.badge.questionmark"
 
-        return HStack(alignment: .center, spacing: 12) {
-            CategoryGlyph(
-                symbolName: glyphSymbol,
-                colorHex: cat?.colorHex ?? "8E8E93",
-                size: 36
-            )
+        return VStack(alignment: .leading, spacing: 8) {
+            Button {
+                withAnimation(AppTheme.springSnappy) {
+                    pickingRow = pickingRow == index ? nil : index
+                }
+            } label: {
+                HStack(alignment: .center, spacing: 12) {
+                    CategoryGlyph(
+                        symbolName: glyphSymbol,
+                        colorHex: cat?.colorHex ?? "8E8E93",
+                        size: 36
+                    )
 
-            VStack(alignment: .leading, spacing: 2) {
-                Text(title)
-                    .font(.body.weight(.medium))
-                    .lineLimit(1)
-                if !subtitle.isEmpty {
-                    Text(subtitle)
-                        .font(.caption)
-                        .themeSecondary()
-                        .lineLimit(1)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(title)
+                            .font(.body.weight(.medium))
+                            .foregroundStyle(needsPick ? AppTheme.accent : Color.primary)
+                            .lineLimit(1)
+                        if !subtitle.isEmpty {
+                            Text(subtitle)
+                                .font(.caption)
+                                .themeSecondary()
+                                .lineLimit(2)
+                        }
+                    }
+
+                    Spacer(minLength: 8)
+
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(MoneyFormat.signed(displayAmount, type: type, code: displayCurrency))
+                            .font(.body.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(type == .income ? AppTheme.income : Color.primary)
+                        if nativeCode != displayCurrency {
+                            Text(MoneyFormat.signed(native, type: type, code: nativeCode))
+                                .font(.caption2.monospacedDigit())
+                                .themeTertiary()
+                        }
+                    }
                 }
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(title)
+            .accessibilityHint(L10n.string("field.category"))
 
-            Spacer(minLength: 8)
-
-            VStack(alignment: .trailing, spacing: 2) {
-                Text(MoneyFormat.signed(displayAmount, type: type, code: displayCurrency))
-                    .font(.body.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(type == .income ? AppTheme.income : Color.primary)
-                if nativeCode != displayCurrency {
-                    Text(MoneyFormat.signed(native, type: type, code: nativeCode))
-                        .font(.caption2.monospacedDigit())
-                        .themeTertiary()
-                }
+            if pickingRow == index {
+                categoryPicker(for: index, type: type)
             }
         }
         .padding(.vertical, 4)
-        .accessibilityElement(children: .combine)
+    }
+
+    private func categoryPicker(for index: Int, type: TransactionType) -> some View {
+        let typed = CategoryMatcher.categories(for: type, in: categories)
+        let cats = typed.isEmpty ? categories : typed
+        return LazyVGrid(
+            columns: [GridItem(.flexible()), GridItem(.flexible())],
+            spacing: 8
+        ) {
+            ForEach(cats, id: \.id) { cat in
+                Button {
+                    guard editableDrafts.indices.contains(index) else { return }
+                    editableDrafts[index].categoryId = cat.id
+                    editableDrafts[index].categoryMatchedByKeyword = true
+                    withAnimation(AppTheme.springSnappy) {
+                        pickingRow = editableDrafts.firstIndex {
+                            $0.categoryId == nil || ($0.categoryId?.isEmpty ?? true)
+                        }
+                    }
+                } label: {
+                    HStack(spacing: 6) {
+                        CategoryGlyph(
+                            symbolName: cat.symbolName,
+                            colorHex: cat.colorHex,
+                            size: 24
+                        )
+                        Text(cat.displayName())
+                            .font(.caption.weight(.medium))
+                            .lineLimit(1)
+                        Spacer(minLength: 0)
+                    }
+                    .padding(8)
+                    .glassChip(selected: editableDrafts[index].categoryId == cat.id)
+                }
+                .buttonStyle(.plain)
+                .quietPress()
+            }
+        }
     }
 
     private func dayHeader(_ day: Date) -> String {

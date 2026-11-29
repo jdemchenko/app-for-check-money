@@ -196,7 +196,6 @@ const CATEGORIES = [
     keywords: [
       "накопления", "savings", "отложил", "отложить", "копилк",
       "вклад", "deposit", "кредит", "credit", "ипотечный платёж",
-      "долг", "debt",
     ],
   },
   {
@@ -297,11 +296,21 @@ const INCOME_CUES = new RegExp(
   "i"
 );
 const NEGATION_CUE = new RegExp(
-  `${WB}(?:не\\s+(?:потратил[аи]?|купил[аи]?|стал[аи]?|стала|оплатил[аи]?|заказал[аи]?|пополнил[аи]?)|did(?:\\s+not|n't)\\s+(?:buy|spend|pay|order)|didn't\\s+(?:buy|spend|pay))${WA}`,
+  `${WB}(?:не\\s+(?:потратил[аи]?|тратил[аи]?|тратить|купил[аи]?|стал[аи]?(?:\\s+тратить)?|стала(?:\\s+тратить)?|оплатил[аи]?|заказал[аи]?|пополнил[аи]?)|did(?:\\s+not|n't)\\s+(?:buy|spend|pay|order)|didn't\\s+(?:buy|spend|pay))${WA}`,
   "i"
 );
 const REFUND_CONFIRM_CUE = new RegExp(
   `${WB}(?:вернул[аи]?|вернули|мне\\s+вернули|refunded|returned|кэшбек|кешбек|cashback|кэшбэк)${WA}`,
+  "i"
+);
+/** Debt speech — never silent-autosave as savings. */
+const DEBT_CUE = new RegExp(
+  `${WB}(?:отдал[аи]?\\s+долг\\w*|долг\\w*|debt|paid\\s+(?:back\\s+)?(?:a\\s+)?debt|repaid)${WA}`,
+  "i"
+);
+/** Approximate amount hedges — never autosave as exact. */
+const APPROX_CUE = new RegExp(
+  `(?:~|${WB}(?:примерно|около|порядка|about|around|approximately|roughly)${WA})`,
   "i"
 );
 const EXPENSE_CUES = new RegExp(
@@ -1047,13 +1056,23 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   NEGATION_CUE.lastIndex = 0;
   const refundConfirm = REFUND_CONFIRM_CUE.test(rawText) || REFUND_CONFIRM_CUE.test(working);
   REFUND_CONFIRM_CUE.lastIndex = 0;
-  const blocksAutosave = Boolean(negated || refundConfirm);
+  const debtSpeech = DEBT_CUE.test(rawText) || DEBT_CUE.test(working);
+  DEBT_CUE.lastIndex = 0;
+  const approxAmount = APPROX_CUE.test(rawText) || APPROX_CUE.test(working);
+  APPROX_CUE.lastIndex = 0;
+  let resolvedCategoryId = categoryId;
+  let resolvedMatched = categoryMatchedByKeyword;
+  if (debtSpeech) {
+    resolvedCategoryId = CATEGORIES.find((c) => c.id === "other-expense")?.id ?? categoryId;
+    resolvedMatched = false;
+  }
+  const blocksAutosave = Boolean(negated || refundConfirm || debtSpeech || approxAmount);
   return {
     amount,
     type,
-    categoryId,
+    categoryId: resolvedCategoryId,
     note,
-    categoryMatchedByKeyword,
+    categoryMatchedByKeyword: resolvedMatched,
     currency,
     frequency,
     dayOffset: offset,
@@ -1061,7 +1080,7 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
     subscriptionBrand: brand?.id ?? null,
     blocksAutosave,
     isAutosaveReady: Boolean(
-      !blocksAutosave && !frequency && amount && amount > 0 && categoryMatchedByKeyword && categoryId
+      !blocksAutosave && !frequency && amount && amount > 0 && resolvedMatched && resolvedCategoryId
     ),
   };
 }
@@ -1746,6 +1765,49 @@ const multiCases = [
   if (!ok) failed += 1;
   results.push({ name: "council N1–N8 adversarial", ok, bugs });
   console.log(`${ok ? "PASS" : "FAIL"}  council N1–N8 adversarial`);
+  if (!ok) for (const b of bugs) console.log(`      - ${b}`);
+}
+
+// P0 launch: debt ≠ savings, negation synonyms, approx hedges.
+{
+  const bugs = [];
+
+  const debtPaid = parse("отдал долг 300 руб");
+  if (debtPaid.categoryId === "savings") bugs.push("debt paid → savings");
+  if (debtPaid.isAutosaveReady) bugs.push("debt paid must not autosave");
+  if (debtPaid.blocksAutosave !== true) bugs.push("debt paid blocksAutosave");
+  if (debtPaid.amount !== 300) bugs.push(`debt paid amount ${debtPaid.amount}`);
+
+  const debtBare = parse("долг 300");
+  if (debtBare.categoryId === "savings") bugs.push("долг bare → savings");
+  if (debtBare.isAutosaveReady) bugs.push("долг bare must not autosave");
+  if (debtBare.blocksAutosave !== true) bugs.push("долг bare blocksAutosave");
+
+  const negTrati = parse("не тратил 100 руб на кофе");
+  if (negTrati.isAutosaveReady) bugs.push("не тратил must not autosave");
+  if (negTrati.blocksAutosave !== true) bugs.push("не тратил blocksAutosave");
+
+  const negTratiInf = parse("не стал тратить 100 руб на такси");
+  if (negTratiInf.isAutosaveReady) bugs.push("не стал тратить must not autosave");
+  if (negTratiInf.blocksAutosave !== true) bugs.push("не стал тратить blocksAutosave");
+
+  const approx1 = parse("примерно 20 руб кофе");
+  if (approx1.isAutosaveReady) bugs.push("примерно must not autosave");
+  if (approx1.blocksAutosave !== true) bugs.push("примерно blocksAutosave");
+  if (approx1.amount !== 20) bugs.push(`примерно amount ${approx1.amount}`);
+
+  const approx2 = parse("кофе около 20 руб");
+  if (approx2.isAutosaveReady) bugs.push("около must not autosave");
+  if (approx2.blocksAutosave !== true) bugs.push("около blocksAutosave");
+
+  const approx3 = parse("порядка 50 руб такси");
+  if (approx3.isAutosaveReady) bugs.push("порядка must not autosave");
+  if (approx3.blocksAutosave !== true) bugs.push("порядка blocksAutosave");
+
+  const ok = bugs.length === 0;
+  if (!ok) failed += 1;
+  results.push({ name: "P0 debt/negation/approx autosave blockers", ok, bugs });
+  console.log(`${ok ? "PASS" : "FAIL"}  P0 debt/negation/approx autosave blockers`);
   if (!ok) for (const b of bugs) console.log(`      - ${b}`);
 }
 
