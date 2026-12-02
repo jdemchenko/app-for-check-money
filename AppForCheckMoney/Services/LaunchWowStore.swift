@@ -2,7 +2,7 @@ import Foundation
 import Combine
 import SwiftUI
 
-/// Cold-launch speech+stack splash + one light return pulse per process.
+/// Cold-launch mic+cards splash + one light return pulse per process.
 /// Never blocks Face ID — AppRootHost starts splash only when unlocked (or lock off).
 @MainActor
 final class LaunchWowStore: ObservableObject {

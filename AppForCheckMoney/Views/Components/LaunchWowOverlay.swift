@@ -1,24 +1,20 @@
 import SwiftUI
 
-/// Cold-launch "Speech + stack" splash intro → Home.
-/// Spec: pure black canvas, teal #5EC4C4, studio mic + ripples, speech line, 3-card stack + folder bases,
-/// ~7s timeline ending on checkmark → Home. Tap anywhere skips/accelerates immediately to Home.
-/// Reduce Motion → instant skip (LaunchWowStore skips overlay; defense-in-depth inside this view too).
+/// Cold-launch "Mic + cards" splash intro → Home.
+/// Spec: black canvas, teal #5DA7A7, studio mic + ripples at center, 8 localized expense cards (4L / 4R)
+/// alternatingly pulled into the mic, ending with checkmark (~6.8s) → Home.
+/// Tap anywhere skips immediately to Home. Reduce Motion → instant Home.
 struct LaunchWowOverlay: View {
     var mode: LaunchWowStore.Phase
     var onFinished: () -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    @State private var micVisible = false
     @State private var micActive = false
-    @State private var micDone = false
     @State private var rippleStartDate: Date?
     @State private var ripplesStopped = false
-    @State private var baseShown: [Bool] = [false, false, false]
-    @State private var chunkShown: [Bool] = [false, false, false]
-    @State private var cardShown: [Bool] = [false, false, false]
-    @State private var speechHidden = false
-    @State private var stackHidden = false
+    @State private var cardPhases: [CardPhase] = Array(repeating: .hidden, count: 8)
     @State private var checkVisible = false
     @State private var checkOvershoot = false
     @State private var overlayOpacity: Double = 1
@@ -26,35 +22,54 @@ struct LaunchWowOverlay: View {
     @State private var hasFinished = false
     @State private var timelineTask: Task<Void, Never>?
 
+    private enum CardPhase {
+        case hidden
+        case visible
+        case sucked
+    }
+
     private enum Palette {
         static let background = Color.black
-        static let teal = Color(hex: "5EC4C4")
+        static let teal = Color(hex: "5DA7A7")
         static let micIdle = Color(hex: "6E6E73")
-        static let muted = Color(hex: "8A8A8E")
         static let card = Color(hex: "1C1C1E")
-        static let folderBase1 = Color(hex: "141416")
-        static let folderBase2 = Color(hex: "18181A")
-        static let folderBase3 = Color(hex: "1C1C1E")
+        static let text = Color(hex: "F2F2F2")
+        static let muted = Color(hex: "8E8E93")
     }
 
     private struct SplashCardItem {
-        let speechPrefix: String
-        let name: String
-        let amount: String
         let icon: SplashCardIconShape.Kind
+        let amountKey: String
+        let titleKey: String
+        let ox: CGFloat
+        let oy: CGFloat
     }
 
-    private static let items: [SplashCardItem] = [
-        SplashCardItem(speechPrefix: "кофе ", name: "кофе", amount: "12 Br", icon: .coffee),
-        SplashCardItem(speechPrefix: ", такси ", name: "такси", amount: "890 ₽", icon: .taxi),
-        SplashCardItem(speechPrefix: ", обед ", name: "обед", amount: "18 €", icon: .lunch),
+    private static let cards: [SplashCardItem] = [
+        SplashCardItem(icon: .coffee, amountKey: "splash.card.coffee.amount", titleKey: "splash.card.coffee.title", ox: -102, oy: -118),
+        SplashCardItem(icon: .car, amountKey: "splash.card.taxi.amount", titleKey: "splash.card.taxi.title", ox: -110, oy: -42),
+        SplashCardItem(icon: .bag, amountKey: "splash.card.shopping.amount", titleKey: "splash.card.shopping.title", ox: -106, oy: 32),
+        SplashCardItem(icon: .food, amountKey: "splash.card.food.amount", titleKey: "splash.card.food.title", ox: -98, oy: 106),
+        SplashCardItem(icon: .music, amountKey: "splash.card.subscription.amount", titleKey: "splash.card.subscription.title", ox: 102, oy: -118),
+        SplashCardItem(icon: .home, amountKey: "splash.card.housing.amount", titleKey: "splash.card.housing.title", ox: 110, oy: -42),
+        SplashCardItem(icon: .cart, amountKey: "splash.card.groceries.amount", titleKey: "splash.card.groceries.title", ox: 106, oy: 32),
+        SplashCardItem(icon: .chart, amountKey: "splash.card.investments.amount", titleKey: "splash.card.investments.title", ox: 98, oy: 106),
     ]
 
-    private var isMicTeal: Bool { micActive && !micDone }
+    /// Alternating L/R suction order matching preview.html.
+    private static let suctionOrder: [Int] = [0, 4, 1, 5, 2, 6, 3, 7]
 
     private var checkScale: CGFloat {
         guard checkVisible else { return 0.4 }
         return checkOvershoot ? 1.08 : 1.0
+    }
+
+    private func cardScale(for phase: CardPhase) -> CGFloat {
+        switch phase {
+        case .hidden: return 0.92
+        case .visible: return 1.0
+        case .sucked: return 0.18
+        }
     }
 
     var body: some View {
@@ -62,10 +77,22 @@ struct LaunchWowOverlay: View {
             Palette.background
                 .ignoresSafeArea()
 
-            VStack(spacing: 22) {
-                speechLine
-                micCluster
-                cardStack
+            micCluster
+                .zIndex(2)
+
+            ForEach(Array(Self.cards.enumerated()), id: \.offset) { index, item in
+                let phase = cardPhases[index]
+                let offsetX: CGFloat = phase == .sucked ? item.ox * 0.08 : item.ox
+                let offsetY: CGFloat = phase == .sucked ? item.oy * 0.08 : item.oy
+                let rotation: Double = phase == .sucked ? (item.ox > 0 ? -18 : 18) : 0
+                let opacity: Double = phase == .visible ? 1 : 0
+
+                splashCard(item)
+                    .rotationEffect(.degrees(rotation))
+                    .scaleEffect(cardScale(for: phase))
+                    .offset(x: offsetX, y: offsetY)
+                    .opacity(opacity)
+                    .zIndex(3)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -102,66 +129,43 @@ struct LaunchWowOverlay: View {
 
     // MARK: - Subviews
 
-    private var speechLine: some View {
-        HStack(spacing: 0) {
-            ForEach(Array(Self.items.enumerated()), id: \.offset) { index, item in
-                HStack(spacing: 0) {
-                    Text(item.speechPrefix)
-                        .font(.system(size: 12.5, weight: .medium))
-                        .tracking(-0.19)
-                        .foregroundStyle(Palette.muted)
-                    Text(item.amount)
-                        .font(.system(size: 12.5, weight: .semibold))
-                        .tracking(-0.19)
-                        .foregroundStyle(Palette.teal)
-                }
-                .opacity(chunkShown[index] ? 1 : 0)
-            }
-        }
-        .lineLimit(1)
-        .minimumScaleFactor(0.82)
-        .frame(maxWidth: 320, minHeight: 22)
-        .padding(.horizontal, 16)
-        .padding(.bottom, 10)
-        .opacity(speechHidden ? 0 : 1)
-        .offset(y: speechHidden ? -6 : 0)
-    }
-
     private var micCluster: some View {
         ZStack {
             ripplesLayer
-                .opacity(isMicTeal ? 1 : 0)
-                .animation(Self.easeCurve(0.45), value: isMicTeal)
+                .opacity(micActive ? 1 : 0)
+                .animation(Self.easeCurve(0.45), value: micActive)
 
             Circle()
                 .stroke(Palette.teal, lineWidth: 3)
-                .blur(radius: 8)
-                .opacity(isMicTeal ? 0.30 : 0)
+                .blur(radius: 9)
+                .opacity(micActive ? 0.30 : 0)
 
             Circle()
-                .stroke(isMicTeal ? Palette.teal : Palette.micIdle, lineWidth: 1.5)
-                .shadow(color: isMicTeal ? Palette.teal.opacity(0.28) : .clear, radius: 9)
+                .stroke(micActive ? Palette.teal : Palette.micIdle, lineWidth: 1.5)
+                .shadow(color: micActive ? Palette.teal.opacity(0.28) : .clear, radius: 11)
 
             StudioMicIcon(
-                color: isMicTeal ? Palette.teal : Palette.micIdle,
-                glowing: isMicTeal
+                color: micActive ? Palette.teal : Palette.micIdle,
+                glowing: micActive
             )
-            .frame(width: 30, height: 40)
+            .frame(width: 36, height: 48)
         }
-        .frame(width: 78, height: 78)
+        .frame(width: 88, height: 88)
         .overlay(alignment: .topTrailing) {
             SplashCheckmarkShape()
                 .stroke(
                     Palette.teal,
-                    style: StrokeStyle(lineWidth: 2.2, lineCap: .round, lineJoin: .round)
+                    style: StrokeStyle(lineWidth: 2.4, lineCap: .round, lineJoin: .round)
                 )
-                .frame(width: 20, height: 20)
-                .shadow(color: Palette.teal.opacity(0.5), radius: 4)
+                .frame(width: 22, height: 22)
+                .shadow(color: Palette.teal.opacity(0.45), radius: 4)
                 .opacity(checkVisible ? 1 : 0)
                 .scaleEffect(checkScale)
                 .rotationEffect(.degrees(checkVisible ? 0 : -12))
-                .offset(x: 3, y: -1)
+                .offset(x: 4, y: -2)
         }
+        .opacity(micVisible ? 1 : 0)
+        .scaleEffect(micVisible ? 1 : 0.94)
     }
 
     @ViewBuilder
@@ -181,47 +185,8 @@ struct LaunchWowOverlay: View {
         }
     }
 
-    private var cardStack: some View {
-        ZStack(alignment: .bottom) {
-            folderBase(width: 152, bottom: 0, fill: Palette.folderBase1, shown: baseShown[0])
-                .zIndex(1)
-            folderBase(width: 158, bottom: 4, fill: Palette.folderBase2, shown: baseShown[1])
-                .zIndex(2)
-            folderBase(width: 164, bottom: 8, fill: Palette.folderBase3, shown: baseShown[2])
-                .zIndex(3)
-
-            ForEach(Array(Self.items.enumerated()), id: \.offset) { index, item in
-                let shown = cardShown[index]
-                let settleY: CGFloat = -CGFloat(index) * 11
-                let settleRotation: Double = Double(index - 1) * 1.1
-
-                splashCard(item)
-                    .opacity(shown ? 1 : 0)
-                    .scaleEffect(shown ? 1.0 : 0.94)
-                    .rotationEffect(.degrees(shown ? settleRotation : -2.0))
-                    .offset(y: -12 + (shown ? settleY : -36))
-                    .zIndex(10 + Double(index))
-            }
-        }
-        .frame(width: 168, height: 92)
-        .opacity(stackHidden ? 0 : 1)
-        .offset(y: stackHidden ? 8 : 0)
-    }
-
-    private func folderBase(width: CGFloat, bottom: CGFloat, fill: Color, shown: Bool) -> some View {
-        RoundedRectangle(cornerRadius: 9, style: .continuous)
-            .fill(fill)
-            .overlay {
-                RoundedRectangle(cornerRadius: 9, style: .continuous)
-                    .strokeBorder(Color.white.opacity(0.04), lineWidth: 1)
-            }
-            .frame(width: width, height: 32)
-            .opacity(shown ? 1 : 0)
-            .offset(y: -bottom + (shown ? 0 : 5))
-    }
-
     private func splashCard(_ item: SplashCardItem) -> some View {
-        HStack(spacing: 8) {
+        HStack(spacing: 6) {
             SplashCardIconShape(kind: item.icon)
                 .stroke(
                     Palette.teal,
@@ -230,29 +195,34 @@ struct LaunchWowOverlay: View {
                 .frame(width: 14, height: 14)
                 .frame(width: 16, height: 16)
 
-            Text(item.name)
-                .font(.system(size: 11, weight: .regular))
-                .foregroundStyle(Palette.muted)
-                .lineLimit(1)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(L10n.string(item.amountKey))
+                    .font(.system(size: 11, weight: .semibold))
+                    .tracking(-0.22)
+                    .foregroundStyle(Palette.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.85)
 
-            Spacer(minLength: 4)
+                Text(L10n.string(item.titleKey))
+                    .font(.system(size: 9, weight: .regular))
+                    .foregroundStyle(Palette.muted)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.82)
+            }
 
-            Text(item.amount)
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(Palette.teal)
-                .lineLimit(1)
+            Spacer(minLength: 0)
         }
-        .padding(.vertical, 8)
-        .padding(.horizontal, 10)
-        .frame(width: 160)
+        .padding(.vertical, 7)
+        .padding(.horizontal, 9)
+        .frame(width: 104)
         .background {
             RoundedRectangle(cornerRadius: 11, style: .continuous)
                 .fill(Palette.card)
                 .overlay {
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
-                        .strokeBorder(Color.white.opacity(0.06), lineWidth: 1)
+                        .strokeBorder(Color.white.opacity(0.05), lineWidth: 1)
                 }
-                .shadow(color: Color.black.opacity(0.4), radius: 10, x: 0, y: 8)
+                .shadow(color: Color.black.opacity(0.30), radius: 8, x: 0, y: 6)
         }
     }
 
@@ -268,80 +238,56 @@ struct LaunchWowOverlay: View {
         resetState()
 
         timelineTask = Task { @MainActor in
-            // 0.0s: idle grey mic already on screen (no entrance fade).
-            // 1.0s: mic + circle → teal, ripples begin.
-            guard await sleepMilliseconds(1000) else { return }
+            // 0.1s: idle grey mic enters smoothly (1.0s ease-out).
+            guard await sleepMilliseconds(100) else { return }
+            withAnimation(Self.easeCurve(1.0)) {
+                micVisible = true
+            }
+
+            // 1.4s: mic + circle → teal #5DA7A7, ripples begin.
+            guard await sleepMilliseconds(1300) else { return }
             rippleStartDate = Date()
-            withAnimation(Self.easeCurve(0.90)) {
+            withAnimation(Self.easeCurve(1.0)) {
                 micActive = true
             }
 
-            // 1.4s – 1.6s: folder base layers stagger in beneath stack.
-            guard await sleepMilliseconds(400) else { return }
-            withAnimation(Self.easeCurve(0.65)) {
-                baseShown[0] = true
-            }
-            guard await sleepMilliseconds(100) else { return }
-            withAnimation(Self.easeCurve(0.65)) {
-                baseShown[1] = true
-            }
-            guard await sleepMilliseconds(100) else { return }
-            withAnimation(Self.easeCurve(0.65)) {
-                baseShown[2] = true
+            // 2.2s+: 8 cards appear staggered 140ms apart (2.20s → 3.18s).
+            guard await sleepMilliseconds(800) else { return }
+            for index in 0..<Self.cards.count {
+                if index > 0 {
+                    guard await sleepMilliseconds(140) else { return }
+                }
+                withAnimation(Self.easeOutCubic(0.70)) {
+                    cardPhases[index] = .visible
+                }
             }
 
-            // 1.8s: "кофе 12 Br" + card 0
-            guard await sleepMilliseconds(200) else { return }
-            withAnimation(Self.easeCurve(0.55)) {
-                chunkShown[0] = true
-            }
-            withAnimation(Self.cardDropCurve(0.72)) {
-                cardShown[0] = true
-            }
-
-            // 2.8s: ", такси 890 ₽" + card 1
-            guard await sleepMilliseconds(1000) else { return }
-            withAnimation(Self.easeCurve(0.55)) {
-                chunkShown[1] = true
-            }
-            withAnimation(Self.cardDropCurve(0.72)) {
-                cardShown[1] = true
+            // 3.4s+: alternating L/R suction into mic every 400ms (3.40s → 6.20s).
+            guard await sleepMilliseconds(220) else { return }
+            for (step, cardIndex) in Self.suctionOrder.enumerated() {
+                if step > 0 {
+                    guard await sleepMilliseconds(400) else { return }
+                }
+                withAnimation(Self.easeInOutCubic(0.78)) {
+                    cardPhases[cardIndex] = .sucked
+                }
             }
 
-            // 3.8s: ", обед 18 €" + card 2
-            guard await sleepMilliseconds(1000) else { return }
-            withAnimation(Self.easeCurve(0.55)) {
-                chunkShown[2] = true
-            }
-            withAnimation(Self.cardDropCurve(0.72)) {
-                cardShown[2] = true
-            }
-
-            // 5.2s: mic dims back to grey; speech line and stack disappear.
-            guard await sleepMilliseconds(1400) else { return }
-            withAnimation(Self.easeCurve(0.90)) {
-                micDone = true
-            }
-            withAnimation(Self.easeCurve(0.55)) {
-                speechHidden = true
-                stackHidden = true
-            }
-
-            // 5.45s: checkmark enters with gentle overshoot (60% → 100% over 0.8s).
-            guard await sleepMilliseconds(250) else { return }
-            withAnimation(Self.easeCurve(0.48)) {
+            // 6.8s: checkmark enters with gentle overshoot (60% → 100% over 0.85s).
+            guard await sleepMilliseconds(600) else { return }
+            withAnimation(Self.easeCurve(0.51)) {
                 checkVisible = true
                 checkOvershoot = true
             }
-            guard await sleepMilliseconds(480) else { return }
-            ripplesStopped = true
-            withAnimation(Self.easeCurve(0.32)) {
+            guard await sleepMilliseconds(510) else { return }
+            withAnimation(Self.easeCurve(0.34)) {
                 checkOvershoot = false
             }
 
-            // ~6.7s: smooth dissolve into Home (~7.05s total).
-            guard await sleepMilliseconds(770) else { return }
+            // ~7.75s: smooth dissolve into Home (~8.1s total).
+            guard await sleepMilliseconds(440) else { return }
             isDismissing = true
+            ripplesStopped = true
             withAnimation(Self.easeCurve(0.35)) {
                 overlayOpacity = 0
             }
@@ -351,15 +297,11 @@ struct LaunchWowOverlay: View {
     }
 
     private func resetState() {
+        micVisible = false
         micActive = false
-        micDone = false
         rippleStartDate = nil
         ripplesStopped = false
-        baseShown = [false, false, false]
-        chunkShown = [false, false, false]
-        cardShown = [false, false, false]
-        speechHidden = false
-        stackHidden = false
+        cardPhases = Array(repeating: .hidden, count: Self.cards.count)
         checkVisible = false
         checkOvershoot = false
         overlayOpacity = 1
@@ -418,30 +360,34 @@ struct LaunchWowOverlay: View {
         .timingCurve(0.22, 1.0, 0.36, 1.0, duration: duration)
     }
 
-    private static func cardDropCurve(_ duration: TimeInterval) -> Animation {
+    private static func easeOutCubic(_ duration: TimeInterval) -> Animation {
         .timingCurve(0.33, 1.0, 0.68, 1.0, duration: duration)
+    }
+
+    private static func easeInOutCubic(_ duration: TimeInterval) -> Animation {
+        .timingCurve(0.65, 0.0, 0.35, 1.0, duration: duration)
     }
 
     private func rippleState(at date: Date, ringIndex: Int) -> (scale: CGFloat, opacity: Double) {
         guard let start = rippleStartDate else { return (1, 0) }
-        let period = 2.6
-        let delay = Double(ringIndex) * 0.65
+        let period = 2.8
+        let delay = Double(ringIndex) * 0.7
         let elapsed = date.timeIntervalSince(start) - delay
         guard elapsed >= 0 else { return (1, 0) }
 
         let progress = elapsed.truncatingRemainder(dividingBy: period) / period
         let scaleEase = Self.cubicBezierY(for: progress, p1x: 0.22, p1y: 0.61, p2x: 0.36, p2y: 1.0)
-        let scale = 1.0 + 0.5 * scaleEase
+        let scale = 1.0 + 0.55 * scaleEase
 
         let opacity: Double
         if progress < 0.18 {
             let local = progress / 0.18
-            opacity = 0.30 * Self.cubicBezierY(for: local, p1x: 0.22, p1y: 0.61, p2x: 0.36, p2y: 1.0)
+            opacity = 0.35 * Self.cubicBezierY(for: local, p1x: 0.22, p1y: 0.61, p2x: 0.36, p2y: 1.0)
         } else {
             let local = (progress - 0.18) / 0.82
-            opacity = 0.30 * (1.0 - Self.cubicBezierY(for: local, p1x: 0.22, p1y: 0.61, p2x: 0.36, p2y: 1.0))
+            opacity = 0.35 * (1.0 - Self.cubicBezierY(for: local, p1x: 0.22, p1y: 0.61, p2x: 0.36, p2y: 1.0))
         }
-        return (CGFloat(scale), max(0, min(0.30, opacity)))
+        return (CGFloat(scale), max(0, min(0.35, opacity)))
     }
 
     private static func cubicBezierY(
@@ -482,15 +428,15 @@ private struct StudioMicIcon: View {
             StudioMicBodyShape()
                 .stroke(
                     color,
-                    style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round)
+                    style: StrokeStyle(lineWidth: 1.6, lineCap: .round, lineJoin: .round)
                 )
             StudioMicGrilleShape()
                 .stroke(
                     color,
-                    style: StrokeStyle(lineWidth: 1.1, lineCap: .round, lineJoin: .round)
+                    style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round)
                 )
         }
-        .shadow(color: glowing ? Color(hex: "5EC4C4").opacity(0.4) : .clear, radius: 2)
+        .shadow(color: glowing ? Color(hex: "5DA7A7").opacity(0.4) : .clear, radius: 2)
     }
 }
 
@@ -504,18 +450,15 @@ private struct StudioMicBodyShape: Shape {
         }
 
         var p = Path()
-        // Capsule: x=15 y=4 w=24 h=36 rx=12 ry=12
         p.addRoundedRect(
             in: CGRect(x: rect.minX + 15 * sx, y: rect.minY + 4 * sy, width: 24 * sx, height: 36 * sy),
             cornerSize: CGSize(width: 12 * sx, height: 12 * sy)
         )
-        // U-cradle: M12 22 v10 c0 8.5 6.7 14 15 14 s15 -5.5 15 -14 V22
         p.move(to: pt(12, 22))
         p.addLine(to: pt(12, 32))
         p.addCurve(to: pt(27, 46), control1: pt(12, 40.5), control2: pt(18.7, 46))
         p.addCurve(to: pt(42, 32), control1: pt(35.3, 46), control2: pt(42, 40.5))
         p.addLine(to: pt(42, 22))
-        // Stem + stand base
         p.move(to: pt(27, 46))
         p.addLine(to: pt(27, 64))
         p.move(to: pt(17, 64))
@@ -559,12 +502,17 @@ private struct SplashCheckmarkShape: Shape {
     }
 }
 
-/// Compact 24×24 line icons matching the 3 cards in preview.html.
+/// Compact 24×24 line icons matching the 8 cards in preview.html.
 private struct SplashCardIconShape: Shape {
     enum Kind {
         case coffee
-        case taxi
-        case lunch
+        case car
+        case bag
+        case food
+        case music
+        case home
+        case cart
+        case chart
     }
 
     let kind: Kind
@@ -579,61 +527,136 @@ private struct SplashCardIconShape: Shape {
         var p = Path()
         switch kind {
         case .coffee:
-            // Cup body with r=4 bottom corners
-            p.move(to: pt(5, 9))
-            p.addLine(to: pt(16, 9))
-            p.addLine(to: pt(16, 14))
-            p.addCurve(to: pt(12, 18), control1: pt(16, 16.209), control2: pt(14.209, 18))
-            p.addLine(to: pt(9, 18))
-            p.addCurve(to: pt(5, 14), control1: pt(6.791, 18), control2: pt(5, 16.209))
+            // Cup body: M4 8 h12 v5 a4 4 0 0 1 -4 4 H8 a4 4 0 0 1 -4 -4 V8 z
+            p.move(to: pt(4, 8))
+            p.addLine(to: pt(16, 8))
+            p.addLine(to: pt(16, 13))
+            p.addCurve(to: pt(12, 17), control1: pt(16, 15.209), control2: pt(14.209, 17))
+            p.addLine(to: pt(8, 17))
+            p.addCurve(to: pt(4, 13), control1: pt(5.791, 17), control2: pt(4, 15.209))
             p.closeSubpath()
-            // Handle: M16 10 h1.5 a2.2 2.2 0 0 1 0 4.4 H16
-            p.move(to: pt(16, 10))
-            p.addLine(to: pt(17.5, 10))
-            p.addCurve(to: pt(19.7, 12.2), control1: pt(18.715, 10), control2: pt(19.7, 10.985))
-            p.addCurve(to: pt(17.5, 14.4), control1: pt(19.7, 13.415), control2: pt(18.715, 14.4))
-            p.addLine(to: pt(16, 14.4))
-            // Steam wisps
-            p.move(to: pt(8, 4))
-            p.addCurve(to: pt(8.5, 6), control1: pt(8, 5), control2: pt(8.5, 6))
-            p.move(to: pt(12, 4))
-            p.addCurve(to: pt(12.5, 6), control1: pt(12, 5), control2: pt(12.5, 6))
+            // Handle: M16 9 h2 a2.5 2.5 0 0 1 0 5 h-2
+            p.move(to: pt(16, 9))
+            p.addLine(to: pt(18, 9))
+            p.addCurve(to: pt(20.5, 11.5), control1: pt(19.381, 9), control2: pt(20.5, 10.119))
+            p.addCurve(to: pt(18, 14), control1: pt(20.5, 12.881), control2: pt(19.381, 14))
+            p.addLine(to: pt(16, 14))
+            // Steam: M8 3 v2 M12 3 v2
+            p.move(to: pt(8, 3))
+            p.addLine(to: pt(8, 5))
+            p.move(to: pt(12, 3))
+            p.addLine(to: pt(12, 5))
 
-        case .taxi:
-            // Roof
-            p.move(to: pt(4, 13))
-            p.addLine(to: pt(6, 8))
+        case .car:
+            // Roof + body + wheels
+            p.move(to: pt(3, 13))
+            p.addLine(to: pt(5, 8))
+            p.addLine(to: pt(19, 8))
+            p.addLine(to: pt(21, 13))
+            p.addRect(CGRect(x: rect.minX + 3 * sx, y: rect.minY + 13 * sy, width: 18 * sx, height: 4 * sy))
+            p.addEllipse(in: CGRect(
+                x: rect.minX + 6 * sx,
+                y: rect.minY + 15.5 * sy,
+                width: 3 * sx,
+                height: 3 * sy
+            ))
+            p.addEllipse(in: CGRect(
+                x: rect.minX + 15 * sx,
+                y: rect.minY + 15.5 * sy,
+                width: 3 * sx,
+                height: 3 * sy
+            ))
+
+        case .bag:
+            // Bag body: M6 8 h12 l-1 12 H7 L6 8 z
+            p.move(to: pt(6, 8))
             p.addLine(to: pt(18, 8))
+            p.addLine(to: pt(17, 20))
+            p.addLine(to: pt(7, 20))
+            p.closeSubpath()
+            // Handle: M9 8 a3 3 0 0 1 6 0
+            p.move(to: pt(9, 8))
+            p.addCurve(to: pt(12, 5), control1: pt(9, 6.343), control2: pt(10.343, 5))
+            p.addCurve(to: pt(15, 8), control1: pt(13.657, 5), control2: pt(15, 6.343))
+
+        case .food:
+            // Bowl: M4 11 h16 v2 a6 6 0 0 1 -6 6 h-4 a6 6 0 0 1 -6 -6 v-2 z
+            p.move(to: pt(4, 11))
+            p.addLine(to: pt(20, 11))
             p.addLine(to: pt(20, 13))
-            // Body
-            p.addRect(CGRect(x: rect.minX + 4 * sx, y: rect.minY + 13 * sy, width: 16 * sx, height: 4 * sy))
-            // Wheels
+            p.addCurve(to: pt(14, 19), control1: pt(20, 16.314), control2: pt(17.314, 19))
+            p.addLine(to: pt(10, 19))
+            p.addCurve(to: pt(4, 13), control1: pt(6.686, 19), control2: pt(4, 16.314))
+            p.closeSubpath()
+            // Dome: M8 11 V8 a4 4 0 0 1 8 0 v3
+            p.move(to: pt(8, 11))
+            p.addLine(to: pt(8, 8))
+            p.addCurve(to: pt(12, 4), control1: pt(8, 5.791), control2: pt(9.791, 4))
+            p.addCurve(to: pt(16, 8), control1: pt(14.209, 4), control2: pt(16, 5.791))
+            p.addLine(to: pt(16, 11))
+
+        case .music:
+            // Beam + stems + note heads
+            p.move(to: pt(9, 18))
+            p.addLine(to: pt(9, 6))
+            p.addLine(to: pt(19, 4))
+            p.addLine(to: pt(19, 16))
             p.addEllipse(in: CGRect(
-                x: rect.minX + (7.5 - 1.4) * sx,
-                y: rect.minY + (17 - 1.4) * sy,
-                width: 2.8 * sx,
-                height: 2.8 * sy
+                x: rect.minX + 4.5 * sx,
+                y: rect.minY + 15.5 * sy,
+                width: 5 * sx,
+                height: 5 * sy
             ))
             p.addEllipse(in: CGRect(
-                x: rect.minX + (16.5 - 1.4) * sx,
-                y: rect.minY + (17 - 1.4) * sy,
-                width: 2.8 * sx,
-                height: 2.8 * sy
+                x: rect.minX + 14.5 * sx,
+                y: rect.minY + 13.5 * sy,
+                width: 5 * sx,
+                height: 5 * sy
             ))
 
-        case .lunch:
-            // Fork tines + handle
-            p.move(to: pt(7, 3))
-            p.addLine(to: pt(7, 11))
-            p.move(to: pt(10, 3))
-            p.addLine(to: pt(10, 11))
-            p.move(to: pt(7, 11))
-            p.addLine(to: pt(10, 11))
-            p.addLine(to: pt(10, 21))
-            // Knife
-            p.move(to: pt(14, 3))
-            p.addCurve(to: pt(14, 10), control1: pt(16, 5), control2: pt(16, 8))
-            p.addLine(to: pt(14, 21))
+        case .home:
+            // Roof + walls
+            p.move(to: pt(3, 11))
+            p.addLine(to: pt(12, 4))
+            p.addLine(to: pt(21, 11))
+            p.move(to: pt(5, 10))
+            p.addLine(to: pt(5, 19))
+            p.addLine(to: pt(19, 19))
+            p.addLine(to: pt(19, 10))
+
+        case .cart:
+            // Basket + handle + wheels
+            p.move(to: pt(3, 4))
+            p.addLine(to: pt(5, 4))
+            p.addLine(to: pt(7.5, 15))
+            p.addLine(to: pt(17.5, 15))
+            p.addLine(to: pt(19.5, 8))
+            p.addLine(to: pt(7, 8))
+            p.addEllipse(in: CGRect(
+                x: rect.minX + 7.5 * sx,
+                y: rect.minY + 17.5 * sy,
+                width: 3 * sx,
+                height: 3 * sy
+            ))
+            p.addEllipse(in: CGRect(
+                x: rect.minX + 14.5 * sx,
+                y: rect.minY + 17.5 * sy,
+                width: 3 * sx,
+                height: 3 * sy
+            ))
+
+        case .chart:
+            // Axes + 3 bars
+            p.move(to: pt(4, 19))
+            p.addLine(to: pt(4, 5))
+            p.move(to: pt(4, 19))
+            p.addLine(to: pt(20, 19))
+            p.move(to: pt(8, 15))
+            p.addLine(to: pt(8, 12))
+            p.move(to: pt(12, 15))
+            p.addLine(to: pt(12, 8))
+            p.move(to: pt(16, 15))
+            p.addLine(to: pt(16, 9))
         }
         return p
     }

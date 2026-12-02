@@ -104,7 +104,7 @@ private struct AppRootHost: View {
                     .zIndex(3)
             }
 
-            // Cold speech+stack splash — never covers Face ID (lock sits before this).
+            // Cold mic+cards splash — never covers Face ID (lock sits before this).
             if isUnlocked, launchWow.phase == .cold {
                 LaunchWowOverlay(mode: .cold) {
                     launchWow.finishOverlay()

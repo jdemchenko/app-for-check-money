@@ -325,4 +325,20 @@
 "reminder.recurringBody" = "Tomorrow: %@ · %@";
 
 "splash.skipHint" = "Tap anywhere to skip to Home";
+"splash.card.coffee.title" = "Coffee";
+"splash.card.coffee.amount" = "12.50 Br";
+"splash.card.taxi.title" = "Taxi";
+"splash.card.taxi.amount" = "890 ₽";
+"splash.card.shopping.title" = "Shopping";
+"splash.card.shopping.amount" = "45 €";
+"splash.card.food.title" = "Food";
+"splash.card.food.amount" = "28.00 Br";
+"splash.card.subscription.title" = "Subscription";
+"splash.card.subscription.amount" = "10.99 €";
+"splash.card.housing.title" = "Housing";
+"splash.card.housing.amount" = "4,500 ₽";
+"splash.card.groceries.title" = "Groceries";
+"splash.card.groceries.amount" = "67.30 Br";
+"splash.card.investments.title" = "Investments";
+"splash.card.investments.amount" = "120 €";
 

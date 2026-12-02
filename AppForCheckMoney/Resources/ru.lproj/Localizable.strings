@@ -324,4 +324,20 @@
 "reminder.recurringBody" = "Завтра: %@ · %@";
 
 "splash.skipHint" = "Нажмите в любом месте, чтобы перейти на главный экран";
+"splash.card.coffee.title" = "Кофе";
+"splash.card.coffee.amount" = "12,50 Br";
+"splash.card.taxi.title" = "Такси";
+"splash.card.taxi.amount" = "890 ₽";
+"splash.card.shopping.title" = "Покупки";
+"splash.card.shopping.amount" = "45 €";
+"splash.card.food.title" = "Еда";
+"splash.card.food.amount" = "28,00 Br";
+"splash.card.subscription.title" = "Подписка";
+"splash.card.subscription.amount" = "10,99 €";
+"splash.card.housing.title" = "Жильё";
+"splash.card.housing.amount" = "4 500 ₽";
+"splash.card.groceries.title" = "Продукты";
+"splash.card.groceries.amount" = "67,30 Br";
+"splash.card.investments.title" = "Инвестиции";
+"splash.card.investments.amount" = "120 €";
 
