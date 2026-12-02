@@ -10,6 +10,83 @@ enum L10n {
         let code = Locale.current.language.languageCode?.identifier ?? "en"
         return code.hasPrefix("ru")
     }
+
+    /// Russian one / few / many picker (1 / 2–4 / 5+ with teens).
+    static func russianPlural(_ count: Int, one: String, few: String, many: String) -> String {
+        let n = abs(count)
+        let mod100 = n % 100
+        let mod10 = n % 10
+        let word: String
+        if mod100 >= 11 && mod100 <= 14 {
+            word = many
+        } else {
+            switch mod10 {
+            case 1: word = one
+            case 2, 3, 4: word = few
+            default: word = many
+            }
+        }
+        return "\(count) \(word)"
+    }
+
+    /// «N запись / записи / записей» or «N entry / entries».
+    static func batchEntryCount(_ count: Int) -> String {
+        if isRussian {
+            return russianPlural(count, one: "запись", few: "записи", many: "записей")
+        }
+        let word = abs(count) == 1 ? "entry" : "entries"
+        return "\(count) \(word)"
+    }
+
+    static func goalsCount(_ count: Int) -> String {
+        if isRussian {
+            return russianPlural(count, one: "цель", few: "цели", many: "целей")
+        }
+        return String(format: string("goals.countFormat"), count)
+    }
+
+    static func openDebtsCount(_ count: Int) -> String {
+        if isRussian {
+            return russianPlural(count, one: "открытый", few: "открытых", many: "открытых")
+        }
+        return String(format: string("debt.openFormat"), count)
+    }
+
+    static func activeAccountsCount(_ count: Int) -> String {
+        if isRussian {
+            return russianPlural(count, one: "активный", few: "активных", many: "активных")
+        }
+        return String(format: string("accounts.countFormat"), count)
+    }
+
+    /// Category delete: «1 операция перейдёт…» / «2 операции перейдут…».
+    static func deleteReassignCount(_ count: Int) -> String {
+        if isRussian {
+            let n = abs(count)
+            let mod100 = n % 100
+            let mod10 = n % 10
+            let noun: String
+            let verb: String
+            if mod100 >= 11 && mod100 <= 14 {
+                noun = "операций"
+                verb = "перейдут"
+            } else {
+                switch mod10 {
+                case 1:
+                    noun = "операция"
+                    verb = "перейдёт"
+                case 2, 3, 4:
+                    noun = "операции"
+                    verb = "перейдут"
+                default:
+                    noun = "операций"
+                    verb = "перейдут"
+                }
+            }
+            return "\(count) \(noun) \(verb) в «Другое» (или «Прочий доход»). Базовые категории удалить нельзя."
+        }
+        return String(format: string("categories.deleteReassignCount"), count)
+    }
 }
 
 enum MoneyFormat {
@@ -26,6 +103,7 @@ enum MoneyFormat {
         case .rub: return "\(number) ₽"
         case .usd: return "$\(number)"
         case .eur: return "\(number) €"
+        case .gbp: return "£\(number)"
         }
     }
 

@@ -21,6 +21,7 @@
 "home.today" = "Today";
 "home.seeAll" = "See all";
 "home.quietFeedback" = "Today %@ · %@ %@%%";
+"home.budgetUnder" = "On track · %@ left this month";
 
 "add.mode" = "Mode";
 "add.manual" = "Manual";
@@ -42,6 +43,7 @@
 "currency.rub" = "Russian ruble (₽)";
 "currency.usd" = "US dollar ($)";
 "currency.eur" = "Euro (€)";
+"currency.gbp" = "British pound (£)";
 "common.done" = "Done";
 
 "stats.period" = "Period";
@@ -81,7 +83,11 @@
 "voice.draft" = "Draft";
 "voice.clear" = "Clear";
 "voice.unsupported" = "Voice input isn’t available on this device. Use manual entry.";
+"voice.onDeviceUnavailable" = "On-device speech isn’t available. Use manual entry — CheckMoney won’t send audio to Apple’s servers.";
+"voice.noCategory" = "Pick a category to save this recurring entry.";
 "voice.permissionDenied" = "Microphone or speech permission is off. Enable them in Settings, or use manual entry.";
+"voice.requestingPermission" = "Waiting for permission…";
+"voice.requestingPermissionHint" = "Allow the mic and speech recognition in the system prompt.";
 "voice.sessionFailed" = "Couldn’t start the microphone session. Tap the mic to try again. On Simulator, check System Settings → Sound and that an input device is available.";
 
 "categories.defaults" = "Defaults";
@@ -104,6 +110,8 @@
 
 "history.empty" = "Nothing found";
 "history.emptyHint" = "Try adjusting filters or add a transaction.";
+"history.emptyLedger" = "Nothing here yet";
+"history.emptyLedgerHint" = "Speak an amount on Home, or add a transaction manually.";
 "history.search" = "Search";
 "history.searchHint" = "Amount, note, or category";
 "history.filters" = "Filters";
@@ -194,6 +202,7 @@
 
 "voice.batchTitle" = "Save these expenses?";
 "voice.batchSave" = "Save all";
+"voice.batchSummary" = "%@, %@";
 "voice.recurringTitle" = "Create recurring?";
 "voice.recurringSave" = "Create";
 "voice.recurringSaved" = "Recurring rule saved";
@@ -213,7 +222,8 @@
 "icloud.off" = "Local only — sync between your iPhones is off.";
 "icloud.prefer" = "Prefer iCloud when available";
 "icloud.personalTeamNote" = "CloudKit needs a paid Apple Developer team and iCloud capability. On Personal Team, data stays on this iPhone (toggle prepares a future paid-team setup; restart after enabling).";
-"icloud.restartNote" = "Restart the app after changing iCloud preference.";
+"icloud.restartNote" = "Preference is saved for a future paid-team build. Personal Team always keeps a local store — no orphan empty CloudKit ledger.";
+"icloud.experimentalGate" = "Experimental — preference only. Sync stays off until a paid Developer team + iCloud entitlement.";
 
 "home.monthCashflow" = "Month cashflow";
 
@@ -271,9 +281,27 @@
 
 "privacy.title" = "Privacy";
 "privacy.body" = "Honest about what is local vs optional.";
-"privacy.local" = "Your ledger lives on this iPhone (SwiftData). No ads.";
+"privacy.local" = "Your ledger lives on this iPhone (SwiftData). Voice recognition stays on-device when available; otherwise use manual entry. No ads.";
 "privacy.optionalSync" = "iCloud / family sync is opt-in and needs a paid Developer team.";
 "privacy.noAds" = "No ads or trackers. FX rates fetch from myfin.by for display totals only.";
+
+"store.failedTitle" = "Couldn’t open your ledger";
+"store.failedBody" = "CheckMoney won’t use a temporary in-memory store. Fix storage and relaunch so nothing is lost.";
+"store.failed" = "Persistent store unavailable.";
+"store.saveFailed" = "Couldn’t save. Check free storage and try again.";
+
+"lock.unlockToSave" = "Unlock CheckMoney to save this change.";
+
+"confirm.noCategories" = "No categories";
+"confirm.noCategoriesHint" = "Add a category in Settings, or show all types below.";
+"confirm.pickCategory" = "Choose a category to enable Save.";
+"confirm.showAllCategories" = "Show all categories";
+
+"reminder.denied" = "Notifications are off — daily reminders can’t fire. Enable them in iOS Settings.";
+"reminder.openSettings" = "Open Settings";
+
+"space.experimentalBadge" = "Local draft / experimental";
+"space.experimentalBody" = "Spaces don’t filter the ledger yet. Shared placeholders stay on this iPhone — no multi-ledger isolation.";
 
 "shortcuts.title" = "Siri, widget, Shortcuts";
 "shortcuts.body" = "Fast logging without opening the full app.";
@@ -295,4 +323,22 @@
 
 "reminder.recurringTitle" = "Payment coming up";
 "reminder.recurringBody" = "Tomorrow: %@ · %@";
+
+"splash.skipHint" = "Tap anywhere to skip to Home";
+"splash.card.coffee.title" = "Coffee";
+"splash.card.coffee.amount" = "12.50 Br";
+"splash.card.taxi.title" = "Taxi";
+"splash.card.taxi.amount" = "890 ₽";
+"splash.card.shopping.title" = "Shopping";
+"splash.card.shopping.amount" = "45 €";
+"splash.card.food.title" = "Food";
+"splash.card.food.amount" = "28.00 Br";
+"splash.card.subscription.title" = "Subscription";
+"splash.card.subscription.amount" = "10.99 €";
+"splash.card.housing.title" = "Housing";
+"splash.card.housing.amount" = "4,500 ₽";
+"splash.card.groceries.title" = "Groceries";
+"splash.card.groceries.amount" = "67.30 Br";
+"splash.card.investments.title" = "Investments";
+"splash.card.investments.amount" = "120 €";
 

@@ -110,12 +110,21 @@ struct HistoryView: View {
         NavigationStack {
             Group {
                 if grouped.isEmpty {
-                    ContentUnavailableView(
-                        L10n.string("history.empty"),
-                        systemImage: "magnifyingglass",
-                        description: Text(L10n.string("history.emptyHint"))
-                    )
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    if transactions.isEmpty {
+                        ContentUnavailableView(
+                            L10n.string("history.emptyLedger"),
+                            systemImage: "tray",
+                            description: Text(L10n.string("history.emptyLedgerHint"))
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    } else {
+                        ContentUnavailableView(
+                            L10n.string("history.empty"),
+                            systemImage: "magnifyingglass",
+                            description: Text(L10n.string("history.emptyHint"))
+                        )
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
                 } else {
                     List {
                         ForEach(grouped, id: \.day) { group in
@@ -192,6 +201,7 @@ struct HistoryView: View {
                 }
             }
             .onReceive(NotificationCenter.default.publisher(for: .checkMoneyImportCSVText)) { note in
+                guard AppLockService.allowsDataWrites else { return }
                 if let text = note.object as? String {
                     importCSV(text: text)
                 }
@@ -290,6 +300,10 @@ struct HistoryView: View {
     }
 
     private func importCSV(from url: URL) {
+        guard AppLockService.allowsDataWrites else {
+            importMessage = L10n.string("lock.unlockToSave")
+            return
+        }
         let accessed = url.startAccessingSecurityScopedResource()
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
         do {
@@ -302,6 +316,10 @@ struct HistoryView: View {
     }
 
     private func importCSV(text: String) {
+        guard AppLockService.allowsDataWrites else {
+            importMessage = L10n.string("lock.unlockToSave")
+            return
+        }
         do {
             let rows = try CSVImport.parse(text: text)
             applyImport(rows)
@@ -313,6 +331,7 @@ struct HistoryView: View {
 
     private func applyImport(_ rows: [CSVImportRow]) {
         var inserted = 0
+        var created: [MoneyTransaction] = []
         for row in rows {
             let categoryId = resolveCategoryId(name: row.categoryName, type: row.type)
             let tx = MoneyTransaction(
@@ -326,11 +345,17 @@ struct HistoryView: View {
                 paymentMethod: row.payment
             )
             modelContext.insert(tx)
+            created.append(tx)
             inserted += 1
         }
-        try? modelContext.save()
-        PhoneWatchSync.shared.pushSnapshot()
-        importMessage = String(format: L10n.string("import.successFormat"), inserted)
+        do {
+            try modelContext.save()
+            PhoneWatchSync.shared.pushSnapshot()
+            importMessage = String(format: L10n.string("import.successFormat"), inserted)
+        } catch {
+            for tx in created { modelContext.delete(tx) }
+            importMessage = L10n.string("store.saveFailed")
+        }
     }
 
     private func resolveCategoryId(name: String, type: TransactionType) -> String {
@@ -466,7 +491,7 @@ struct HistoryView: View {
                         showFilters = false
                     }
                 }
-                .padding(20)
+                .padding(AppTheme.pageInset)
             }
             .liquidScreen()
             .navigationTitle(L10n.string("history.filters"))
@@ -533,7 +558,7 @@ struct HistoryView: View {
                         pendingDelete = tx
                     }
                 }
-                .padding(20)
+                .padding(AppTheme.pageInset)
             }
             .liquidScreen()
             .navigationTitle(L10n.string("history.detail"))

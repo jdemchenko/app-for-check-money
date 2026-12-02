@@ -117,9 +117,13 @@ final class SpeechRecognizer: ObservableObject {
         let request = SFSpeechAudioBufferRecognitionRequest()
         request.shouldReportPartialResults = true
         request.taskHint = .dictation
-        // Prefer server for latency on continuous dictation when available.
+        // Privacy: on-device ASR only. If the model is missing, fail closed to manual entry.
         if recognizer.supportsOnDeviceRecognition {
-            request.requiresOnDeviceRecognition = false
+            request.requiresOnDeviceRecognition = true
+        } else {
+            teardownEngine(deactivateSession: false)
+            status = .unavailable(L10n.string("voice.onDeviceUnavailable"))
+            return
         }
 
         let input = audioEngine.inputNode

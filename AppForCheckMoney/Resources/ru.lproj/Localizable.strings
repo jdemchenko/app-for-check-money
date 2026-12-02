@@ -21,6 +21,7 @@
 "home.today" = "Сегодня";
 "home.seeAll" = "Все";
 "home.quietFeedback" = "Сегодня %@ · %@ %@%%";
+"home.budgetUnder" = "В рамках бюджета · осталось %@";
 
 "add.mode" = "Режим";
 "add.manual" = "Вручную";
@@ -42,6 +43,7 @@
 "currency.rub" = "Российский рубль (₽)";
 "currency.usd" = "Доллар США ($)";
 "currency.eur" = "Евро (€)";
+"currency.gbp" = "Фунт стерлингов (£)";
 "common.done" = "Готово";
 
 "stats.period" = "Период";
@@ -81,7 +83,11 @@
 "voice.draft" = "Черновик";
 "voice.clear" = "Сбросить";
 "voice.unsupported" = "Голосовой ввод недоступен на этом устройстве. Используйте ручной ввод.";
+"voice.onDeviceUnavailable" = "Распознавание на устройстве недоступно. Используйте ручной ввод — CheckMoney не отправляет аудио на серверы Apple.";
+"voice.noCategory" = "Выберите категорию, чтобы сохранить регулярный платёж.";
 "voice.permissionDenied" = "Нет доступа к микрофону или распознаванию речи. Разрешите в Настройках или вводите вручную.";
+"voice.requestingPermission" = "Запрос доступа…";
+"voice.requestingPermissionHint" = "Разрешите микрофон и распознавание речи в системном окне.";
 "voice.sessionFailed" = "Не удалось запустить микрофон. Нажмите ещё раз. В Симуляторе проверьте System Settings → Sound и наличие входного устройства.";
 
 "categories.defaults" = "Базовые";
@@ -104,6 +110,8 @@
 
 "history.empty" = "Ничего не найдено";
 "history.emptyHint" = "Измените фильтры или добавьте операцию.";
+"history.emptyLedger" = "Пока пусто";
+"history.emptyLedgerHint" = "Скажите сумму на главном экране или добавьте операцию вручную.";
 "history.search" = "Поиск";
 "history.searchHint" = "Сумма, заметка или категория";
 "history.filters" = "Фильтры";
@@ -194,6 +202,7 @@
 
 "voice.batchTitle" = "Сохранить эти расходы?";
 "voice.batchSave" = "Сохранить все";
+"voice.batchSummary" = "%@, %@";
 "voice.recurringTitle" = "Создать повтор?";
 "voice.recurringSave" = "Создать";
 "voice.recurringSaved" = "Повтор сохранён";
@@ -213,7 +222,8 @@
 "icloud.off" = "Только на этом iPhone — синк между устройствами выключен.";
 "icloud.prefer" = "Предпочитать iCloud, если доступен";
 "icloud.personalTeamNote" = "CloudKit нужен платный Apple Developer и capability iCloud. На Personal Team данные остаются на этом iPhone (переключатель готовит будущий платный team; после включения перезапустите приложение).";
-"icloud.restartNote" = "Перезапустите приложение после смены настройки iCloud.";
+"icloud.restartNote" = "Настройка сохраняется для будущей сборки с платной командой. На Personal Team книга всегда локальная — пустой CloudKit-склад не создаётся.";
+"icloud.experimentalGate" = "Эксперимент — только предпочтение. Синк выключен, пока нет платной команды Developer и iCloud.";
 
 "home.monthCashflow" = "Кэшфлоу месяца";
 
@@ -262,18 +272,35 @@
 "space.privateDefaultName" = "Личное";
 "space.familyPlaceholder" = "Семья (локально)";
 "space.invite" = "Пригласить";
-"space.inviteBody" = "Настоящий семейный синк и приглашения нужен платный Apple Developer + iCloud. Сейчас — локальная оболочка без выгрузки.";
+"space.inviteBody" = "Настоящий семейный синк и приглашения нужны — платный Apple Developer + iCloud. Сейчас — локальная оболочка без выгрузки.";
 "space.createSharedPlaceholder" = "Создать общее (локально)";
 "space.sharedLocalOnly" = "Локальный черновик — без CloudKit на Personal Team.";
 "space.syncTitle" = "Синхронизация";
 "space.syncBody" = "Данные по умолчанию только на устройстве. Общая выгрузка — только если вы явно включите iCloud на платном team.";
 "space.developerNeeded" = "Нужен Apple Developer / iCloud для мультиустройства и инвайтов.";
+"space.experimentalBadge" = "Локальный черновик / эксперимент";
+"space.experimentalBody" = "Пространства пока не фильтруют книгу. Общие заготовки остаются на этом iPhone — без изоляции леджера.";
 
 "privacy.title" = "Конфиденциальность";
 "privacy.body" = "Честно: что локально, а что опционально.";
-"privacy.local" = "Книга расходов хранится на этом iPhone (SwiftData). Без рекламы.";
+"privacy.local" = "Книга расходов хранится на этом iPhone (SwiftData). Распознавание речи — на устройстве, если доступно; иначе ручной ввод. Без рекламы.";
 "privacy.optionalSync" = "iCloud / семейный синк — только по желанию и только с платным Developer team.";
 "privacy.noAds" = "Нет рекламы и трекеров. Курсы FX качаются с myfin.by только для отображения сумм.";
+
+"store.failedTitle" = "Не удалось открыть книгу";
+"store.failedBody" = "CheckMoney не использует временное хранилище в памяти. Исправьте доступ к диску и перезапустите — данные не потеряются молча.";
+"store.failed" = "Постоянное хранилище недоступно.";
+"store.saveFailed" = "Не удалось сохранить. Проверьте свободное место и повторите.";
+
+"lock.unlockToSave" = "Разблокируйте CheckMoney, чтобы сохранить изменение.";
+
+"confirm.noCategories" = "Нет категорий";
+"confirm.noCategoriesHint" = "Добавьте категорию в настройках или покажите все типы ниже.";
+"confirm.pickCategory" = "Выберите категорию, чтобы сохранить.";
+"confirm.showAllCategories" = "Показать все категории";
+
+"reminder.denied" = "Уведомления выключены — ежедневные напоминания не сработают. Включите их в Настройках iOS.";
+"reminder.openSettings" = "Открыть Настройки";
 
 "shortcuts.title" = "Siri, виджет, Shortcuts";
 "shortcuts.body" = "Как быстро логировать без открытия всего приложения.";
@@ -295,4 +322,22 @@
 
 "reminder.recurringTitle" = "Скоро платёж";
 "reminder.recurringBody" = "Завтра: %@ · %@";
+
+"splash.skipHint" = "Нажмите в любом месте, чтобы перейти на главный экран";
+"splash.card.coffee.title" = "Кофе";
+"splash.card.coffee.amount" = "12,50 Br";
+"splash.card.taxi.title" = "Такси";
+"splash.card.taxi.amount" = "890 ₽";
+"splash.card.shopping.title" = "Покупки";
+"splash.card.shopping.amount" = "45 €";
+"splash.card.food.title" = "Еда";
+"splash.card.food.amount" = "28,00 Br";
+"splash.card.subscription.title" = "Подписка";
+"splash.card.subscription.amount" = "10,99 €";
+"splash.card.housing.title" = "Жильё";
+"splash.card.housing.amount" = "4 500 ₽";
+"splash.card.groceries.title" = "Продукты";
+"splash.card.groceries.amount" = "67,30 Br";
+"splash.card.investments.title" = "Инвестиции";
+"splash.card.investments.amount" = "120 €";
 

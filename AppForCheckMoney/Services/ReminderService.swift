@@ -9,14 +9,16 @@ enum ReminderService {
     /// Backward-compatible alias used by older call sites / docs.
     static let notificationId = dailyLogId
 
+    /// Returns `false` when permission was denied (caller should flip the toggle off).
     @MainActor
-    static func apply(enabled: Bool, hour: Int, minute: Int = 0) async {
+    @discardableResult
+    static func apply(enabled: Bool, hour: Int, minute: Int = 0) async -> Bool {
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: [dailyLogId])
-        guard enabled else { return }
+        guard enabled else { return true }
 
         let granted = await requestAuthorization()
-        guard granted else { return }
+        guard granted else { return false }
 
         var date = DateComponents()
         date.hour = max(0, min(23, hour))
@@ -34,6 +36,7 @@ enum ReminderService {
             trigger: trigger
         )
         try? await center.add(request)
+        return true
     }
 
     /// Schedule “day before” local alerts for active recurring rules.

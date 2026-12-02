@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import UIKit
 
 struct SettingsView: View {
     @ObservedObject private var currencySettings = CurrencySettings.shared
@@ -16,7 +17,7 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: AppTheme.spaceSection) {
                     currencyBlock(
                         title: L10n.string("settings.displayCurrency"),
                         subtitle: L10n.string("settings.displayCurrencyHint"),
@@ -40,11 +41,12 @@ struct SettingsView: View {
                     iCloudBlock
                     ratesBlock
                 }
-                .padding(20)
+                .padding(.horizontal, AppTheme.pageInset)
+                .padding(.vertical, AppTheme.spaceGroup)
             }
             .liquidScreen()
             .navigationTitle(L10n.string("settings.title"))
-            .navigationBarTitleDisplayMode(.inline)
+            .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.close")) { dismiss() }
@@ -251,6 +253,16 @@ struct SettingsView: View {
                             .font(.subheadline)
                         }
                     }
+
+                    if settings.reminderDeniedBanner {
+                        Text(L10n.string("reminder.denied"))
+                            .font(.caption)
+                            .foregroundStyle(.orange)
+                        if let url = URL(string: UIApplication.openSettingsURLString) {
+                            Link(L10n.string("reminder.openSettings"), destination: url)
+                                .font(.caption.weight(.semibold))
+                        }
+                    }
                 }
             }
         }
@@ -300,7 +312,12 @@ struct SettingsView: View {
                 .themeTertiary()
 
             GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                Toggle(L10n.string("icloud.prefer"), isOn: $settings.preferiCloudSync)
+                VStack(alignment: .leading, spacing: 8) {
+                    Toggle(L10n.string("icloud.prefer"), isOn: $settings.preferiCloudSync)
+                    Text(L10n.string("icloud.experimentalGate"))
+                        .font(.caption2)
+                        .themeTertiary()
+                }
             }
 
             Text(L10n.string("icloud.restartNote"))
@@ -319,6 +336,7 @@ struct SettingsView: View {
                         VStack(alignment: .leading, spacing: 4) {
                             Text(rateLine(code: .usd))
                             Text(rateLine(code: .eur))
+                            Text(rateLine(code: .gbp))
                             Text(rateLine(code: .rub))
                         }
                         .font(.footnote.monospacedDigit())
@@ -414,7 +432,7 @@ private struct SettingsRowSurface: View {
             .overlay {
                 if scheme != .dark {
                     AppTheme.continuousRect(AppTheme.cornerMedium)
-                        .strokeBorder(AppTheme.hairline(scheme), lineWidth: 0.6)
+                        .strokeBorder(AppTheme.hairline(scheme), lineWidth: AppTheme.borderWidth)
                 }
             }
     }
