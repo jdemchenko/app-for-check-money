@@ -2,8 +2,8 @@ import Foundation
 import Combine
 import SwiftUI
 
-/// Cold-launch brand morph + one light return pulse per process.
-/// Never blocks Face ID — AppRootHost starts wow only when unlocked (or lock off).
+/// Cold-launch speech+stack splash + one light return pulse per process.
+/// Never blocks Face ID — AppRootHost starts splash only when unlocked (or lock off).
 @MainActor
 final class LaunchWowStore: ObservableObject {
     static let shared = LaunchWowStore()

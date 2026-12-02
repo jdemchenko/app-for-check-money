@@ -324,3 +324,5 @@
 "reminder.recurringTitle" = "Payment coming up";
 "reminder.recurringBody" = "Tomorrow: %@ · %@";
 
+"splash.skipHint" = "Tap anywhere to skip to Home";
+
