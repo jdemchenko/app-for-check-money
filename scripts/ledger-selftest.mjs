@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
- * Pure-logic gate for AccountLedger / debt settle / goal progress.
- * Mirrors AppForCheckMoney/Services/AccountLedger.swift (static BYN rates).
+ * Pure-logic gate for AccountLedger / debt settle / goal progress / piggy migration / undo.
+ * Mirrors AppForCheckMoney/Services/AccountLedger.swift (+ AccountLimitService, AccountCatalog).
  */
 
 const RATES = { byn: 1, usd: 3.25, eur: 3.55, rub: 0.036 };
@@ -56,6 +56,93 @@ function goalProgress(goal, accounts, txs) {
   current = Math.max(0, round2(current));
   const ratio = goal.target > 0 ? Math.min(1, Math.max(0, current / goal.target)) : 0;
   return { current, ratio };
+}
+
+function debtProgress(debt, txs) {
+  const linked = txs.filter((tx) => tx.linkKind === "debt" && tx.linkId === debt.id);
+  const paid = round2(
+    linked.reduce((s, tx) => s + convert(Math.abs(tx.signed), tx.currency, debt.currency), 0)
+  );
+  const remaining = Math.max(0, round2(debt.amount - paid));
+  const ratio = debt.amount > 0 ? Math.min(1, Math.max(0, paid / debt.amount)) : 0;
+  return { paid, remaining, ratio };
+}
+
+function monthSpend(account, txs, countTransfers) {
+  return round2(
+    txs
+      .filter((tx) => tx.signed < 0)
+      .filter((tx) => (tx.accountId || "account-cash-byn") === account.id)
+      .filter((tx) => (countTransfers ? true : !tx.linkKind))
+      .reduce((s, tx) => s + convert(Math.abs(tx.signed), tx.currency, account.currency), 0)
+  );
+}
+
+/** Mirrors AccountCatalog.primaryId */
+function primaryId(accounts) {
+  const live = accounts.filter((a) => !a.archived);
+  const primary = live.find((a) => a.isPrimary);
+  if (primary) return primary.id;
+  const cash = live.find((a) => a.id === "account-cash-byn");
+  if (cash) return cash.id;
+  return live[0]?.id ?? "account-cash-byn";
+}
+
+/** Resolve voice account: named id wins; else primary. */
+function resolveVoiceAccountId(namedId, accounts) {
+  if (namedId && accounts.some((a) => a.id === namedId && !a.archived)) return namedId;
+  return primaryId(accounts);
+}
+
+/**
+ * Legacy goal progress = account balance. Seed top-up + opening bump so
+ * progress and net balance do not jump (mirrors AccountLedger.planGoalPiggyMigration).
+ */
+function planGoalPiggyMigration(goals, accounts, txs) {
+  const seeds = [];
+  const openingDeltas = {};
+  let synthetic = [...txs];
+  for (const goal of goals) {
+    if (synthetic.some((tx) => tx.linkKind === "goal" && tx.linkId === goal.id)) continue;
+    const account = accounts.find((a) => a.id === goal.accountId);
+    if (!account) continue;
+    const bumpedOpening = account.opening + (openingDeltas[account.id] ?? 0);
+    const signed = synthetic
+      .filter((tx) => (tx.accountId || "account-cash-byn") === account.id)
+      .reduce((s, tx) => s + convert(tx.signed, tx.currency, account.currency), 0);
+    const native = round2(bumpedOpening + signed);
+    const seed = round2(convert(Math.max(0, native), account.currency, goal.currency));
+    if (seed <= 0.009) continue;
+    const bump = round2(convert(seed, goal.currency, account.currency));
+    openingDeltas[account.id] = (openingDeltas[account.id] ?? 0) + bump;
+    seeds.push({ goalId: goal.id, accountId: account.id, seedAmount: seed, openingBump: bump });
+    synthetic.push({
+      accountId: account.id,
+      currency: goal.currency,
+      signed: -seed,
+      linkKind: "goal",
+      linkId: goal.id,
+    });
+  }
+  return seeds;
+}
+
+function applyGoalPiggyMigration(seeds, accounts, txs) {
+  const nextAccounts = accounts.map((a) => ({ ...a }));
+  const nextTxs = [...txs];
+  for (const seed of seeds) {
+    const account = nextAccounts.find((a) => a.id === seed.accountId);
+    if (!account) continue;
+    account.opening = round2(account.opening + seed.openingBump);
+    nextTxs.push({
+      accountId: seed.accountId,
+      currency: "byn",
+      signed: -seed.seedAmount,
+      linkKind: "goal",
+      linkId: seed.goalId,
+    });
+  }
+  return { accounts: nextAccounts, txs: nextTxs };
 }
 
 let failed = 0;
@@ -136,6 +223,31 @@ check("goal piggy progress 0.5", Math.abs(prog.ratio - 0.5) < 0.001, `got ${prog
 const emptyProg = goalProgress(goal, [cash, usdCard], []);
 check("goal piggy starts at 0", emptyProg.current === 0 && emptyProg.ratio === 0);
 
+// Goal top-up moves money off the source account
+const beforeTopUp = balance(cash, []);
+const afterTopUpTxs = [
+  { accountId: "account-cash-byn", currency: "byn", signed: -40, linkKind: "goal", linkId: "goal-vacation" },
+];
+const afterTopUpBal = balance(cash, afterTopUpTxs);
+const afterTopUpProg = goalProgress(goal, [cash], afterTopUpTxs);
+check("goal top-up debits account", afterTopUpBal === round2(beforeTopUp - 40), `got ${afterTopUpBal}`);
+check("goal top-up raises piggy", afterTopUpProg.current === 40, `got ${afterTopUpProg.current}`);
+
+// Undo = delete linked History row
+const undoneProg = goalProgress(goal, [cash], []);
+const undoneBal = balance(cash, []);
+check("goal undo clears piggy", undoneProg.current === 0);
+check("goal undo restores account", undoneBal === beforeTopUp);
+
+// Edit amount on linked row
+const editedTxs = [
+  { accountId: "account-cash-byn", currency: "byn", signed: -25, linkKind: "goal", linkId: "goal-vacation" },
+];
+const editedProg = goalProgress(goal, [cash], editedTxs);
+const editedBal = balance(cash, editedTxs);
+check("goal edit amount updates piggy", editedProg.current === 25, `got ${editedProg.current}`);
+check("goal edit amount updates account", editedBal === round2(beforeTopUp - 25), `got ${editedBal}`);
+
 // Debt settle (model-level)
 function settle(debt, at = Date.now()) {
   return { ...debt, settledAt: at };
@@ -144,33 +256,31 @@ const debt = { person: "Ivan", amount: 20, settledAt: null };
 const settled = settle(debt);
 check("debt settle stamps date", Boolean(settled.settledAt));
 
-function debtProgress(debt, txs) {
-  const linked = txs.filter((tx) => tx.linkKind === "debt" && tx.linkId === debt.id);
-  const paid = round2(
-    linked.reduce((s, tx) => s + convert(Math.abs(tx.signed), tx.currency, debt.currency), 0)
-  );
-  const remaining = Math.max(0, round2(debt.amount - paid));
-  const ratio = debt.amount > 0 ? Math.min(1, Math.max(0, paid / debt.amount)) : 0;
-  return { paid, remaining, ratio };
-}
-const debtObj = { id: "debt-1", amount: 100, currency: "byn" };
+const debtObj = { id: "debt-1", amount: 100, currency: "byn", direction: "iOwe" };
 const debtTxs = [
-  { signed: -40, currency: "byn", linkKind: "debt", linkId: "debt-1" },
+  { signed: -40, currency: "byn", linkKind: "debt", linkId: "debt-1", accountId: "account-cash-byn" },
 ];
 const dprog = debtProgress(debtObj, debtTxs);
 check("debt partial progress 0.4", Math.abs(dprog.ratio - 0.4) < 0.001, `got ${dprog.ratio}`);
 check("debt remaining 60", dprog.remaining === 60, `got ${dprog.remaining}`);
 
-// Monthly account limit remaining (mirrors AccountLimitService.monthSpend)
-function monthSpend(account, txs, countTransfers) {
-  return round2(
-    txs
-      .filter((tx) => tx.signed < 0)
-      .filter((tx) => (tx.accountId || "account-cash-byn") === account.id)
-      .filter((tx) => (countTransfers ? true : !tx.linkKind))
-      .reduce((s, tx) => s + convert(Math.abs(tx.signed), tx.currency, account.currency), 0)
-  );
-}
+const debtBalBefore = balance(cash, []);
+const debtBalAfter = balance(cash, debtTxs);
+check("debt iOwe settle debits account", debtBalAfter === round2(debtBalBefore - 40), `got ${debtBalAfter}`);
+
+const owedDebt = { id: "debt-2", amount: 50, currency: "byn", direction: "owedToMe" };
+const owedTxs = [
+  { signed: 20, currency: "byn", linkKind: "debt", linkId: "debt-2", accountId: "account-cash-byn" },
+];
+const owedProg = debtProgress(owedDebt, owedTxs);
+const owedBal = balance(cash, owedTxs);
+check("debt owedToMe progress", owedProg.paid === 20 && owedProg.remaining === 30);
+check("debt owedToMe credits account", owedBal === round2(debtBalBefore + 20), `got ${owedBal}`);
+
+// Undo debt settle
+const debtUndone = debtProgress(debtObj, []);
+check("debt undo clears progress", debtUndone.paid === 0 && debtUndone.remaining === 100);
+
 const limitTxs = [
   { accountId: "account-cash-byn", currency: "byn", signed: -50, linkKind: "" },
   { accountId: "account-cash-byn", currency: "byn", signed: -30, linkKind: "goal" },
@@ -181,6 +291,81 @@ check("limit spend counts transfers", spentAll === 80, `got ${spentAll}`);
 check("limit spend skips goal transfers", spentNoTransfer === 50, `got ${spentNoTransfer}`);
 const remaining = round2(200 - spentNoTransfer);
 check("limit remaining threshold hit", remaining <= 200 && remaining === 150, `got ${remaining}`);
+
+// Primary / voice account resolution
+check("primary resolves isPrimary", primaryId([cash, usdCard, rentOffHome]) === "account-cash-byn");
+const noFlag = [
+  { ...cash, isPrimary: false },
+  { ...usdCard, isPrimary: false },
+];
+check("primary falls back to cash BYN", primaryId(noFlag) === "account-cash-byn");
+check(
+  "voice named account wins",
+  resolveVoiceAccountId("account-rent", [cash, usdCard, rentOffHome]) === "account-rent"
+);
+check(
+  "voice unnamed uses primary",
+  resolveVoiceAccountId(null, [cash, usdCard, rentOffHome]) === "account-cash-byn"
+);
+check(
+  "voice named account does not require primary change",
+  primaryId([cash, usdCard, rentOffHome]) === "account-cash-byn" &&
+    resolveVoiceAccountId("account-usd", [cash, usdCard, rentOffHome]) === "account-usd"
+);
+
+// Legacy goal → piggy migration (no jump)
+const legacyAccount = {
+  id: "account-cash-byn",
+  currency: "byn",
+  opening: 200,
+  archived: false,
+  includeInHome: true,
+  isPrimary: true,
+};
+const legacyGoal = {
+  id: "goal-legacy",
+  accountId: "account-cash-byn",
+  currency: "byn",
+  target: 500,
+};
+const legacyTxs = [{ accountId: "account-cash-byn", currency: "byn", signed: -50 }];
+const legacyBalance = balance(legacyAccount, legacyTxs); // 150
+const oldProgressCurrent = legacyBalance; // old model
+const seeds = planGoalPiggyMigration([legacyGoal], [legacyAccount], legacyTxs);
+check("migration plans one seed", seeds.length === 1 && seeds[0].seedAmount === 150, `got ${JSON.stringify(seeds)}`);
+const migrated = applyGoalPiggyMigration(seeds, [legacyAccount], legacyTxs);
+const newBal = balance(migrated.accounts[0], migrated.txs);
+const newProg = goalProgress(legacyGoal, migrated.accounts, migrated.txs);
+check("migration keeps account balance", newBal === legacyBalance, `got ${newBal}`);
+check("migration keeps goal progress current", newProg.current === oldProgressCurrent, `got ${newProg.current}`);
+check(
+  "Home total unchanged after migration",
+  totals(migrated.accounts, migrated.txs, "byn", true).total ===
+    totals([legacyAccount], legacyTxs, "byn", true).total
+);
+
+// Already-linked goal is skipped
+const linkedSeeds = planGoalPiggyMigration(
+  [legacyGoal],
+  [legacyAccount],
+  [
+    ...legacyTxs,
+    { accountId: "account-cash-byn", currency: "byn", signed: -10, linkKind: "goal", linkId: "goal-legacy" },
+  ]
+);
+check("migration skips goals with links", linkedSeeds.length === 0);
+
+// Piggy not in Home: money already left the account via top-up expense
+const homeBeforePiggy = totals([cash], [], "byn", true).total;
+const piggyOnlyTxs = [
+  { accountId: "account-cash-byn", currency: "byn", signed: -30, linkKind: "goal", linkId: "goal-vacation" },
+];
+const homeAfterPiggy = totals([cash], piggyOnlyTxs, "byn", true).total;
+check(
+  "piggy funds leave Home total",
+  homeAfterPiggy === round2(homeBeforePiggy - 30),
+  `got ${homeAfterPiggy}`
+);
 
 console.log("---");
 console.log(`failed: ${failed}`);

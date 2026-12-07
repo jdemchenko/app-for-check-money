@@ -290,6 +290,7 @@
 "goals.topUp" = "Пополнить";
 "goals.topUpAmount" = "Сумма пополнения";
 "goals.topUpHint" = "Деньги спишутся со счета «%@» и появятся в Истории.";
+"goals.migrationSeedNote" = "Перенос прогресса цели";
 
 "debt.title" = "Долги";
 "debt.add" = "Новый долг";

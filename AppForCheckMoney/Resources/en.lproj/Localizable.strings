@@ -290,6 +290,7 @@
 "goals.topUp" = "Top up";
 "goals.topUpAmount" = "Top-up amount";
 "goals.topUpHint" = "Money leaves «%@» and appears in History.";
+"goals.migrationSeedNote" = "Goal progress carry-over";
 
 "debt.title" = "Debts";
 "debt.add" = "New debt";

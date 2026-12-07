@@ -284,6 +284,7 @@
 "goals.topUp" = "Папоўніць";
 "goals.topUpAmount" = "Сума папаўнення";
 "goals.topUpHint" = "Грошы спішуцца з рахунку «%@» і з'явяцца ў Гісторыі.";
+"goals.migrationSeedNote" = "Перанос прагрэсу мэты";
 
 "debt.title" = "Даугі";
 "debt.add" = "Новы доуг";
