@@ -197,29 +197,36 @@ struct OnboardingView: View {
 
     // MARK: - Building blocks
 
+    /// Centers the glass card when it fits the page; scrolls when Dynamic Type / small height overflows.
     private func onboardingScrollCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        ScrollView {
-            VStack(spacing: 16) {
-                content()
+        GeometryReader { geo in
+            ScrollView {
+                VStack(spacing: 16) {
+                    content()
+                }
+                .padding(.horizontal, 22)
+                .padding(.vertical, 22)
+                .frame(maxWidth: 420)
+                .background {
+                    AppTheme.continuousRect(AppTheme.radiusPanel)
+                        .fill(.ultraThinMaterial)
+                        .overlay {
+                            AppTheme.continuousRect(AppTheme.radiusPanel)
+                                .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
+                        }
+                }
+                .padding(.horizontal, AppTheme.pageInset)
+                .padding(.vertical, 12)
+                // Fill the TabView page height so short cards sit vertically centered;
+                // taller content (steps + accessibility sizes) still scrolls.
+                .frame(
+                    maxWidth: .infinity,
+                    minHeight: geo.size.height,
+                    alignment: .center
+                )
             }
-            .padding(.horizontal, 22)
-            .padding(.vertical, 22)
-            .frame(maxWidth: 420)
-            .frame(maxWidth: .infinity)
-            .background {
-                AppTheme.continuousRect(AppTheme.radiusPanel)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        AppTheme.continuousRect(AppTheme.radiusPanel)
-                            .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
-                    }
-            }
-            .padding(.horizontal, AppTheme.pageInset)
-            .padding(.top, 8)
-            // Keep card clear of the reserved dots strip under the TabView.
-            .padding(.bottom, 12)
+            .scrollBounceBehavior(.basedOnSize)
         }
-        .scrollBounceBehavior(.basedOnSize)
     }
 
     private func iconBadge(_ symbol: String) -> some View {
