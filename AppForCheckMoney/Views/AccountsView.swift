@@ -21,6 +21,7 @@ struct AccountsView: View {
     @State private var limitAlertsEnabled = true
     @State private var editing: MoneyAccount?
     @State private var saveError: String?
+    @State private var limitPermissionDenied = false
     @EnvironmentObject private var settings: AppSettingsStore
 
     private var activeAccounts: [MoneyAccount] {
@@ -76,6 +77,15 @@ struct AccountsView: View {
                         Text(saveError)
                             .font(.footnote)
                             .foregroundStyle(AppTheme.expense)
+                    }
+                    if limitPermissionDenied {
+                        Text(L10n.string("limit.permissionDenied"))
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                        Button(L10n.string("limit.openSystemSettings")) {
+                            ReminderService.openSystemSettings()
+                        }
+                        .font(.caption.weight(.semibold))
                     }
                 }
                 .padding(.horizontal, AppTheme.pageInset)
@@ -215,22 +225,26 @@ struct AccountsView: View {
         } else {
             AccountCatalog.ensurePrimary(in: accounts + [account])
         }
-        settings.setAccountLimit(
-            AccountLimitFields.resolve(
-                enabled: limitEnabled,
-                amountText: limitAmountText,
-                usePresetThreshold: limitUsePreset,
-                customThresholdText: limitCustomThreshold,
-                countTransfers: limitCountTransfers,
-                alertsEnabled: limitAlertsEnabled
-            ),
-            for: account.id
+        let resolvedLimit = AccountLimitFields.resolve(
+            enabled: limitEnabled,
+            amountText: limitAmountText,
+            usePresetThreshold: limitUsePreset,
+            customThresholdText: limitCustomThreshold,
+            countTransfers: limitCountTransfers,
+            alertsEnabled: limitAlertsEnabled
         )
+        settings.setAccountLimit(resolvedLimit, for: account.id)
         guard persist() else {
             modelContext.delete(account)
             return
         }
         PhoneWatchSync.shared.pushSnapshot()
+        if let resolvedLimit, resolvedLimit.alertsEnabled {
+            Task { @MainActor in
+                let granted = await ReminderService.requestAuthorization()
+                limitPermissionDenied = !granted
+            }
+        }
         name = ""
         openingText = ""
         includeInHome = true
@@ -310,6 +324,7 @@ private struct AccountEditSheet: View {
     @State private var limitCustomThreshold = ""
     @State private var limitCountTransfers = true
     @State private var limitAlertsEnabled = true
+    @State private var limitPermissionDenied = false
 
     var body: some View {
         NavigationStack {
@@ -337,6 +352,15 @@ private struct AccountEditSheet: View {
                         alertsEnabled: $limitAlertsEnabled,
                         currency: currency
                     )
+                    if limitPermissionDenied {
+                        Text(L10n.string("limit.permissionDenied"))
+                            .font(.footnote)
+                            .foregroundStyle(.orange)
+                        Button(L10n.string("limit.openSystemSettings")) {
+                            ReminderService.openSystemSettings()
+                        }
+                        .font(.caption.weight(.semibold))
+                    }
                     GlassActionButton(title: L10n.string("common.save")) {
                         save()
                     }
@@ -389,19 +413,29 @@ private struct AccountEditSheet: View {
             }
         }
         AccountCatalog.ensurePrimary(in: accounts)
-        settings.setAccountLimit(
-            AccountLimitFields.resolve(
-                enabled: limitEnabled,
-                amountText: limitAmountText,
-                usePresetThreshold: limitUsePreset,
-                customThresholdText: limitCustomThreshold,
-                countTransfers: limitCountTransfers,
-                alertsEnabled: limitAlertsEnabled
-            ),
-            for: account.id
+        let resolvedLimit = AccountLimitFields.resolve(
+            enabled: limitEnabled,
+            amountText: limitAmountText,
+            usePresetThreshold: limitUsePreset,
+            customThresholdText: limitCustomThreshold,
+            countTransfers: limitCountTransfers,
+            alertsEnabled: limitAlertsEnabled
         )
+        settings.setAccountLimit(resolvedLimit, for: account.id)
         try? modelContext.save()
         PhoneWatchSync.shared.pushSnapshot()
-        dismiss()
+        if let resolvedLimit, resolvedLimit.alertsEnabled {
+            Task { @MainActor in
+                let granted = await ReminderService.requestAuthorization()
+                if granted {
+                    limitPermissionDenied = false
+                    dismiss()
+                } else {
+                    limitPermissionDenied = true
+                }
+            }
+        } else {
+            dismiss()
+        }
     }
 }

@@ -268,8 +268,11 @@
 "limit.noticesEnabled" = "Апавяшчэнні пра ліміты рахункаў";
 "limit.noticesHint" = "Лакальныя апавяшчэнні, калі астатак ліміту дасягае парога. Можна выключыць тут.";
 "limit.noticeTitle" = "Ліміт рахунку";
-"limit.noticeBody" = "%@: засталося %@ з %@ за месяц";
+"limit.noticeBody" = "Ліміт па рахунку %@: засталося %@ з %@";
+"limit.exceededBody" = "Ліміт па рахунку %@: перавышаны (ліміт %@)";
 "limit.remainingFormat" = "Ліміт: %@ з %@";
+"limit.permissionDenied" = "Апавяшчэнні выключаны для CheckMoney. Уключыце іх у Наладах сістэмы.";
+"limit.openSystemSettings" = "Адкрыць Налады";
 
 "goals.title" = "Мэты";
 "goals.add" = "Новая мэта";

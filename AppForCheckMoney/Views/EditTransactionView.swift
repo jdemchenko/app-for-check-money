@@ -4,8 +4,10 @@ import SwiftData
 struct EditTransactionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var settings: AppSettingsStore
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
+    @Query private var transactions: [MoneyTransaction]
 
     @Bindable var transaction: MoneyTransaction
 
@@ -155,6 +157,19 @@ struct EditTransactionView: View {
             : AccountCatalog.primaryId(in: accounts)
         try? modelContext.save()
         PhoneWatchSync.shared.pushSnapshot()
+        if transaction.type == .expense {
+            let aid = transaction.accountId.isEmpty ? AccountIDs.cashBYN : transaction.accountId
+            if let account = accounts.first(where: { $0.id == aid }) {
+                let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions
+                Task {
+                    await AccountLimitService.evaluateAndNotify(
+                        account: account,
+                        transactions: all,
+                        settings: settings
+                    )
+                }
+            }
+        }
         dismiss()
     }
 }

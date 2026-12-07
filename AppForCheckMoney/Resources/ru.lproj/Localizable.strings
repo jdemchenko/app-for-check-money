@@ -274,8 +274,11 @@
 "limit.noticesEnabled" = "Уведомления о лимитах счетов";
 "limit.noticesHint" = "Локальные уведомления, когда остаток лимита достигает порога. Можно отключить здесь.";
 "limit.noticeTitle" = "Лимит счета";
-"limit.noticeBody" = "%@: осталось %@ из %@ за месяц";
+"limit.noticeBody" = "Лимит по счету %@: осталось %@ из %@";
+"limit.exceededBody" = "Лимит по счету %@: превышен (лимит %@)";
 "limit.remainingFormat" = "Лимит: %@ из %@";
+"limit.permissionDenied" = "Уведомления выключены для CheckMoney. Включите их в Настройках системы.";
+"limit.openSystemSettings" = "Открыть Настройки";
 
 "goals.title" = "Цели";
 "goals.add" = "Новая цель";

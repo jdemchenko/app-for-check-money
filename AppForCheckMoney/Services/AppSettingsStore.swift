@@ -246,11 +246,19 @@ final class AppSettingsStore: ObservableObject {
     }
 
     func setAccountLimit(_ prefs: AccountLimitPrefs?, for id: String) {
+        let previous = accountLimits[id]
         var next = accountLimits
         if let prefs, prefs.amount > 0 {
             next[id] = prefs
+            // Editing amount / threshold resets once-per-month fire flags for that limit.
+            if previous.map({ AccountLimitService.prefsSignature($0) })
+                != AccountLimitService.prefsSignature(prefs)
+            {
+                AccountLimitService.clearFireState(for: id)
+            }
         } else {
             next.removeValue(forKey: id)
+            AccountLimitService.clearFireState(for: id)
         }
         accountLimits = next
         // Keep legacy map roughly in sync for older readers.

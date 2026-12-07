@@ -8,6 +8,7 @@ struct AppForCheckMoneyApp: App {
 
     init() {
         BynCurrencySymbol.registerFontIfNeeded()
+        ReminderService.installNotificationDelegate()
         do {
             let built = try DataStore.makeContainer()
             container = built
@@ -157,6 +158,11 @@ private struct AppRootHost: View {
                     settings.reminderEnabled = false
                 }
                 await ReminderService.scheduleRecurringDayBefore(rules: recurringRules)
+                await AccountLimitService.evaluateAllAndNotify(
+                    accounts: accounts,
+                    transactions: transactions,
+                    settings: settings
+                )
             }
             publishWidget()
         }
@@ -183,6 +189,11 @@ private struct AppRootHost: View {
                 PhoneWatchSync.shared.refreshAfterForeground()
                 Task {
                     await ReminderService.scheduleRecurringDayBefore(rules: recurringRules)
+                    await AccountLimitService.evaluateAllAndNotify(
+                        accounts: accounts,
+                        transactions: transactions,
+                        settings: settings
+                    )
                 }
                 launchWow.onBecameActive(unlocked: isUnlocked, reduceMotion: reduceMotion)
                 publishWidget()

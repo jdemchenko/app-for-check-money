@@ -274,8 +274,11 @@
 "limit.noticesEnabled" = "Account limit notices";
 "limit.noticesHint" = "Local alerts when remaining limit reaches the threshold. Turn off here anytime.";
 "limit.noticeTitle" = "Account limit";
-"limit.noticeBody" = "%@: %@ left of %@ this month";
+"limit.noticeBody" = "Limit for account %@: %@ left of %@";
+"limit.exceededBody" = "Limit for account %@: exceeded (limit %@)";
 "limit.remainingFormat" = "Limit: %@ of %@";
+"limit.permissionDenied" = "Notifications are off for CheckMoney. Turn them on in System Settings.";
+"limit.openSystemSettings" = "Open Settings";
 
 "goals.title" = "Goals";
 "goals.add" = "New goal";

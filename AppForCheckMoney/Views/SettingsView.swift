@@ -441,6 +441,15 @@ struct SettingsView: View {
                     }
 
                     Toggle(L10n.string("limit.noticesEnabled"), isOn: $settings.limitNoticesEnabled)
+                        .onChange(of: settings.limitNoticesEnabled) { _, enabled in
+                            guard enabled else { return }
+                            Task { @MainActor in
+                                let granted = await ReminderService.requestAuthorization()
+                                if !granted {
+                                    settings.reminderDeniedBanner = true
+                                }
+                            }
+                        }
                     Text(L10n.string("limit.noticesHint"))
                         .font(.caption2)
                         .themeTertiary()
@@ -449,8 +458,11 @@ struct SettingsView: View {
                         Text(L10n.string("reminder.denied"))
                             .font(.caption)
                             .foregroundStyle(.orange)
+                        Text(L10n.string("limit.permissionDenied"))
+                            .font(.caption)
+                            .foregroundStyle(.orange)
                         if let url = URL(string: UIApplication.openSettingsURLString) {
-                            Link(L10n.string("reminder.openSettings"), destination: url)
+                            Link(L10n.string("limit.openSystemSettings"), destination: url)
                                 .font(.caption.weight(.semibold))
                         }
                     }

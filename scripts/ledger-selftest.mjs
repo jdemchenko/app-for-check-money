@@ -292,6 +292,88 @@ check("limit spend skips goal transfers", spentNoTransfer === 50, `got ${spentNo
 const remaining = round2(200 - spentNoTransfer);
 check("limit remaining threshold hit", remaining <= 200 && remaining === 150, `got ${remaining}`);
 
+/** Mirrors AccountLimitService.pendingNoticeKinds */
+function prefsSignature(prefs) {
+  return `${prefs.amount.toFixed(2)}|${prefs.alertThreshold.toFixed(2)}`;
+}
+function pendingNoticeKinds(snap, prefs, fireState, monthKey) {
+  const signature = prefsSignature(prefs);
+  let state = fireState;
+  if (!state || state.monthKey !== monthKey || state.prefsSignature !== signature) {
+    state = {
+      monthKey,
+      prefsSignature: signature,
+      thresholdFired: false,
+      exceededFired: false,
+    };
+  }
+  const kinds = [];
+  const next = { ...state };
+  if (snap.remaining <= snap.threshold && snap.limit > 0 && !next.thresholdFired) {
+    kinds.push("threshold");
+    next.thresholdFired = true;
+  }
+  if (snap.spent >= snap.limit && snap.limit > 0 && !next.exceededFired) {
+    kinds.push("exceeded");
+    next.exceededFired = true;
+  }
+  return { kinds, next };
+}
+
+// Ivan case: limit 300$, threshold 50$, spent 260$ → remaining 40 → threshold notice
+const ivanSnap = { limit: 300, spent: 260, remaining: 40, threshold: 50 };
+const ivanPrefs = { amount: 300, alertThreshold: 50 };
+const ivanFirst = pendingNoticeKinds(ivanSnap, ivanPrefs, null, "2026-12");
+check(
+  "limit threshold crossing fires",
+  ivanFirst.kinds.length === 1 && ivanFirst.kinds[0] === "threshold",
+  `got ${JSON.stringify(ivanFirst.kinds)}`
+);
+const ivanDedupe = pendingNoticeKinds(ivanSnap, ivanPrefs, ivanFirst.next, "2026-12");
+check("limit threshold dedupe same month", ivanDedupe.kinds.length === 0);
+
+// Exceeded level
+const overSnap = { limit: 300, spent: 310, remaining: 0, threshold: 50 };
+const overFirst = pendingNoticeKinds(overSnap, ivanPrefs, null, "2026-12");
+check(
+  "limit exceeded fires threshold+exceeded",
+  overFirst.kinds.includes("threshold") && overFirst.kinds.includes("exceeded"),
+  `got ${JSON.stringify(overFirst.kinds)}`
+);
+const overDedupe = pendingNoticeKinds(overSnap, ivanPrefs, overFirst.next, "2026-12");
+check("limit exceeded dedupe", overDedupe.kinds.length === 0);
+
+// Month reset
+const nextMonth = pendingNoticeKinds(ivanSnap, ivanPrefs, ivanFirst.next, "2027-01");
+check(
+  "limit month reset refires threshold",
+  nextMonth.kinds.includes("threshold"),
+  `got ${JSON.stringify(nextMonth.kinds)}`
+);
+
+// Edit limit/threshold resets fire state via signature
+const editedPrefs = { amount: 300, alertThreshold: 80 };
+const afterEdit = pendingNoticeKinds(ivanSnap, editedPrefs, ivanFirst.next, "2026-12");
+check(
+  "limit edit resets fire flags",
+  afterEdit.kinds.includes("threshold"),
+  `got ${JSON.stringify(afterEdit.kinds)}`
+);
+
+// FX: USD spend against USD account limit (spent already in account currency)
+const usdSpend = monthSpend(
+  usdCard,
+  [{ accountId: "account-usd", currency: "usd", signed: -260 }],
+  true
+);
+check("limit spend FX same-currency USD", usdSpend === 260, `got ${usdSpend}`);
+const usdFromByn = monthSpend(
+  usdCard,
+  [{ accountId: "account-usd", currency: "byn", signed: -325 }], // 325 BYN ≈ 100 USD at 3.25
+  true
+);
+check("limit spend FX converts into account currency", usdFromByn === 100, `got ${usdFromByn}`);
+
 // Primary / voice account resolution
 check("primary resolves isPrimary", primaryId([cash, usdCard, rentOffHome]) === "account-cash-byn");
 const noFlag = [
