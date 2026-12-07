@@ -319,10 +319,12 @@ struct SettingsView: View {
                 }
             }
             .sheet(isPresented: $showApplePayGuide) {
-                ApplePayGuideView()
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
-                    .preferredColorScheme(settings.appearance.preferredColorScheme)
+                NavigationStack {
+                    ApplePayGuideView()
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .preferredColorScheme(settings.appearance.preferredColorScheme)
             }
         }
     }

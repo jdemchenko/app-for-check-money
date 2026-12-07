@@ -19,61 +19,64 @@ struct OnboardingView: View {
     }
 
     var body: some View {
-        ZStack {
-            AtmosphereBackground()
-            Color.black.opacity(colorScheme == .dark ? 0.28 : 0.08)
-                .ignoresSafeArea()
+        // Own stack so Apple Pay guide can push without a nested sheet
+        // (sheet-inside-Settings fullScreenCover was dismissing / resetting onboarding).
+        NavigationStack {
+            ZStack {
+                AtmosphereBackground()
+                Color.black.opacity(colorScheme == .dark ? 0.28 : 0.08)
+                    .ignoresSafeArea()
 
-            VStack(spacing: 0) {
-                HStack {
-                    Spacer(minLength: 0)
-                    Button(L10n.string("onboarding.skip")) {
-                        finish()
+                VStack(spacing: 0) {
+                    HStack {
+                        Spacer(minLength: 0)
+                        Button(L10n.string("onboarding.skip")) {
+                            finish()
+                        }
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .padding(.trailing, AppTheme.pageInset)
+                        .padding(.top, 12)
+                        .accessibilityHint(L10n.string("onboarding.skip"))
                     }
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .padding(.trailing, AppTheme.pageInset)
-                    .padding(.top, 12)
-                    .accessibilityHint(L10n.string("onboarding.skip"))
-                }
 
-                // Measure the TabView slot from outside: page-style TabView sizes each
-                // page to its content, so a GeometryReader *inside* a page often sees
-                // ~content height and vertical centering has no room to work.
-                GeometryReader { geo in
-                    let pageMinHeight = max(geo.size.height, 1)
-                    TabView(selection: $page) {
-                        introPage(minHeight: pageMinHeight).tag(0)
-                        capturePage(minHeight: pageMinHeight).tag(1)
-                        applePayPage(minHeight: pageMinHeight).tag(2)
-                        privacyPage(minHeight: pageMinHeight).tag(3)
-                        startPage(minHeight: pageMinHeight).tag(4)
+                    // Measure the TabView slot from outside: page-style TabView sizes each
+                    // page to its content, so a GeometryReader *inside* a page often sees
+                    // ~content height and vertical centering has no room to work.
+                    GeometryReader { geo in
+                        let pageMinHeight = max(geo.size.height, 1)
+                        TabView(selection: $page) {
+                            introPage(minHeight: pageMinHeight).tag(0)
+                            capturePage(minHeight: pageMinHeight).tag(1)
+                            applePayPage(minHeight: pageMinHeight).tag(2)
+                            privacyPage(minHeight: pageMinHeight).tag(3)
+                            startPage(minHeight: pageMinHeight).tag(4)
+                        }
+                        // System dots sit inside the TabView and collide with glass cards -
+                        // we draw dots below the pages instead.
+                        .tabViewStyle(.page(indexDisplayMode: .never))
                     }
-                    // System dots sit inside the TabView and collide with glass cards -
-                    // we draw dots below the pages instead.
-                    .tabViewStyle(.page(indexDisplayMode: .never))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .animation(AppTheme.springFluid, value: page)
+
+                    pageDots
+                        .frame(height: dotsReserve)
+                        .padding(.top, 4)
+
+                    bottomBar
+                        .padding(.horizontal, AppTheme.pageInset)
+                        .padding(.top, 10)
+                        .padding(.bottom, 20)
                 }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .animation(AppTheme.springFluid, value: page)
-
-                pageDots
-                    .frame(height: dotsReserve)
-                    .padding(.top, 4)
-
-                bottomBar
-                    .padding(.horizontal, AppTheme.pageInset)
-                    .padding(.top, 10)
-                    .padding(.bottom, 20)
+                .safeAreaPadding(.bottom, 4)
             }
-            .safeAreaPadding(.bottom, 4)
+            .toolbar(.hidden, for: .navigationBar)
+            .navigationDestination(isPresented: $showApplePayGuide) {
+                ApplePayGuideView()
+                    .preferredColorScheme(settings.appearance.preferredColorScheme)
+            }
         }
         .preferredColorScheme(settings.appearance.preferredColorScheme)
-        .sheet(isPresented: $showApplePayGuide) {
-            ApplePayGuideView()
-                .presentationDetents([.large])
-                .presentationDragIndicator(.visible)
-                .preferredColorScheme(settings.appearance.preferredColorScheme)
-        }
     }
 
     private var pageDots: some View {
