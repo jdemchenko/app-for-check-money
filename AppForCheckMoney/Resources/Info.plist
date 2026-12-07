@@ -9,21 +9,9 @@
 	<!-- Helps VoiceOver / Siri pronounce the camelCase display name. -->
 	<key>CFBundleSpokenName</key>
 	<string>Check Money</string>
-	<!-- Synonyms for App Shortcut \(.applicationName). Do not repeat CFBundleDisplayName. -->
+	<!-- Synonyms for App Shortcut \(.applicationName). Max 3 (installd). EN "Check Money" is CFBundleSpokenName. -->
 	<key>INAlternativeAppNames</key>
 	<array>
-		<dict>
-			<key>INAlternativeAppName</key>
-			<string>Check Money</string>
-			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>check money</string>
-		</dict>
-		<dict>
-			<key>INAlternativeAppName</key>
-			<string>Checkmoney</string>
-			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>check money</string>
-		</dict>
 		<dict>
 			<key>INAlternativeAppName</key>
 			<string>Чек Мани</string>
@@ -41,18 +29,6 @@
 			<string>Чек Мэни</string>
 			<key>INAlternativeAppNamePronunciationHint</key>
 			<string>чек мэни</string>
-		</dict>
-		<dict>
-			<key>INAlternativeAppName</key>
-			<string>Чек Монэй</string>
-			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>чек монэй</string>
-		</dict>
-		<dict>
-			<key>INAlternativeAppName</key>
-			<string>Чек Мони</string>
-			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>чек мони</string>
 		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
