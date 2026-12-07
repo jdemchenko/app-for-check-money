@@ -41,7 +41,6 @@ struct SettingsView: View {
                     privacyBlock
                     shortcutsBlock
                     recurringBlock
-                    iCloudBlock
                     ratesBlock
                 }
                 .padding(.horizontal, AppTheme.pageInset)
@@ -428,28 +427,6 @@ struct SettingsView: View {
                 }
             }
             .buttonStyle(.plain)
-        }
-    }
-
-    private var iCloudBlock: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            QuietSectionLabel(text: L10n.string("icloud.title"))
-            Text(DataStore.iCloudStatusMessage)
-                .font(.footnote)
-                .themeTertiary()
-
-            GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Toggle(L10n.string("icloud.prefer"), isOn: $settings.preferiCloudSync)
-                    Text(L10n.string("icloud.experimentalGate"))
-                        .font(.caption2)
-                        .themeTertiary()
-                }
-            }
-
-            Text(L10n.string("icloud.restartNote"))
-                .font(.caption2)
-                .themeTertiary()
         }
     }
 

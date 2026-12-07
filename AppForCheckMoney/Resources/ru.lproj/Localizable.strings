@@ -239,7 +239,18 @@
 "accounts.opening" = "Начальный баланс";
 "accounts.create" = "Создать счет";
 "accounts.countFormat" = "%d активных";
+"accounts.empty" = "Пока нет счетов";
+"accounts.includeInHome" = "Учитывать в сумме на Главной";
+"accounts.includeInHomeShort" = "на Главной";
+"accounts.excludeFromHomeShort" = "не на Главной";
+"accounts.makePrimary" = "Сделать основным";
+"accounts.setPrimary" = "Основной";
+"accounts.primaryBadge" = "основной";
+"accounts.archive" = "В архив";
+"accounts.needOne" = "Нужен хотя бы один счет";
 "account.cashBYN" = "Наличные BYN";
+"field.account" = "Счет";
+"ledger.homeTotalHint" = "Сумма счетов с флагом «на Главной», в валюте отображения.";
 
 "budget.accounts" = "Бюджеты по счетам";
 "budget.accountsHint" = "Месячный лимит трат со счета (в валюте общего бюджета).";

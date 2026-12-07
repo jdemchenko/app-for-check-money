@@ -40,13 +40,14 @@ enum WidgetSnapshotStore {
             .filter { $0.type == .expense && $0.date >= monthStart }
             .reduce(0.0) { $0 + $1.amountIn(displayCurrency) }
 
-        // Prefer multi-account FX total when accounts exist; else month cashflow.
+        // Home / widget = sum of accounts flagged include-in-Home; else month cashflow.
         let monthBalance: Double = {
-            if accounts.contains(where: { !$0.isArchived }) {
+            if accounts.contains(where: { !$0.isArchived && $0.includeInHome }) {
                 return AccountLedger.totals(
                     accounts: accounts,
                     transactions: transactions,
-                    displayCurrency: displayCurrency
+                    displayCurrency: displayCurrency,
+                    includeInHomeOnly: true
                 ).totalDisplay
             }
             return monthIncome - monthExpense

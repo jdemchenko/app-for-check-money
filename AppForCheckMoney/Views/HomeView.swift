@@ -22,6 +22,7 @@ struct HomeView: View {
     @State private var pendingBatchPhrase: String = ""
     @State private var pendingRecurring: VoiceDraft?
     @State private var overrideCategoryId: String?
+    @State private var overrideAccountId: String?
     @State private var statusMessage: String?
     @State private var showStatus = false
     @State private var showManualAdd = false
@@ -70,12 +71,13 @@ struct HomeView: View {
     /// Month cashflow (income − expense) in display currency.
     private var monthCashflow: Double { income - expense }
 
-    /// Multi-account FX total (opening + signed txs) in display currency.
+    /// Home total = sum of accounts flagged «include in Home», in display currency.
     private var ledgerTotal: Double {
         AccountLedger.totals(
             accounts: accounts,
             transactions: transactions,
-            displayCurrency: displayCurrency
+            displayCurrency: displayCurrency,
+            includeInHomeOnly: true
         ).totalDisplay
     }
 
@@ -168,12 +170,26 @@ struct HomeView: View {
                 ConfirmDraftSheet(
                     draft: box.draft,
                     categories: categories,
+                    accounts: accounts,
                     categoryId: Binding(
                         get: { overrideCategoryId ?? box.draft.categoryId ?? "" },
                         set: { overrideCategoryId = $0 }
                     ),
-                    onCancel: { pendingDraft = nil },
-                    onSave: { id in save(box.draft, categoryId: id) }
+                    accountId: Binding(
+                        get: {
+                            overrideAccountId
+                                ?? box.draft.accountId
+                                ?? AccountCatalog.primaryId(in: accounts)
+                        },
+                        set: { overrideAccountId = $0 }
+                    ),
+                    onCancel: {
+                        pendingDraft = nil
+                        overrideAccountId = nil
+                    },
+                    onSave: { categoryId, accountId in
+                        save(box.draft, categoryId: categoryId, accountId: accountId)
+                    }
                 )
                 .presentationDetents(categories.count > 6 ? [.large, .medium] : [.medium, .large])
                 .presentationDragIndicator(.visible)
@@ -682,7 +698,11 @@ struct HomeView: View {
             flash(L10n.string("home.quickEntryEmpty"))
             return
         }
-        let drafts = VoiceParser.parseMany(rawText: trimmed, categories: categories)
+        let drafts = VoiceParser.parseMany(
+            rawText: trimmed,
+            categories: categories,
+            accounts: accounts
+        )
         guard let first = drafts.first else {
             flash(L10n.string("home.quickEntryNoAmount"))
             return
@@ -702,11 +722,16 @@ struct HomeView: View {
         }
 
         if first.isAutosaveReady {
-            save(first, categoryId: first.categoryId!)
+            save(
+                first,
+                categoryId: first.categoryId!,
+                accountId: first.accountId ?? AccountCatalog.primaryId(in: accounts)
+            )
             return
         }
         if first.amount != nil {
             overrideCategoryId = first.categoryId
+            overrideAccountId = first.accountId ?? AccountCatalog.primaryId(in: accounts)
             pendingDraft = first
         } else {
             flash(L10n.string("home.quickEntryNoAmount"))
@@ -741,8 +766,11 @@ struct HomeView: View {
         }
     }
 
-    private func save(_ draft: VoiceDraft, categoryId: String) {
+    private func save(_ draft: VoiceDraft, categoryId: String, accountId: String? = nil) {
         guard let amount = draft.amount, amount > 0 else { return }
+        let resolvedAccount = resolvedAccountId(
+            draft.accountId ?? accountId
+        )
         let tx = MoneyTransaction(
             amount: amount,
             type: draft.type ?? .expense,
@@ -750,7 +778,8 @@ struct HomeView: View {
             note: draft.note.isEmpty ? nil : draft.note,
             date: draft.resolvedDate(),
             source: .voice,
-            currency: draft.currency ?? currencySettings.entryCurrency
+            currency: draft.currency ?? currencySettings.entryCurrency,
+            accountId: resolvedAccount
         )
         modelContext.insert(tx)
         guard persistOrFlash() else {
@@ -760,6 +789,7 @@ struct HomeView: View {
         PhoneWatchSync.shared.pushSnapshot()
         speech.clearTranscript()
         pendingDraft = nil
+        overrideAccountId = nil
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         // No «Готово» toast — optional quiet day / category % (DeepSeek metrics, ADA-quiet).
         if (draft.type ?? .expense) == .expense {
@@ -768,6 +798,14 @@ struct HomeView: View {
             quietFeedback = nil
             maybeCelebrateBudgetUnderLimit()
         }
+    }
+
+    private func resolvedAccountId(_ preferred: String?) -> String {
+        if let preferred,
+           accounts.contains(where: { $0.id == preferred && !$0.isArchived }) {
+            return preferred
+        }
+        return AccountCatalog.primaryId(in: accounts)
     }
 
     private func saveBatch(_ batch: [VoiceDraft]) {
@@ -779,12 +817,14 @@ struct HomeView: View {
             flash(L10n.string("confirm.pickCategory"))
             return
         }
+        let primary = AccountCatalog.primaryId(in: accounts)
         var lastExpense: MoneyTransaction?
         var inserted: [any PersistentModel] = []
         for draft in batch {
             guard let amount = draft.amount, amount > 0 else { continue }
             guard let categoryId = draft.categoryId, !categoryId.isEmpty else { continue }
             let currency = draft.currency ?? currencySettings.entryCurrency
+            let accountId = resolvedAccountId(draft.accountId ?? primary)
             let tx = MoneyTransaction(
                 amount: amount,
                 type: draft.type ?? .expense,
@@ -792,7 +832,8 @@ struct HomeView: View {
                 note: draft.note.isEmpty ? nil : draft.note,
                 date: draft.resolvedDate(),
                 source: .voice,
-                currency: currency
+                currency: currency,
+                accountId: accountId
             )
             modelContext.insert(tx)
             inserted.append(tx)
@@ -810,7 +851,8 @@ struct HomeView: View {
                         byAdding: frequency == .weekly ? .day : .month,
                         value: 1,
                         to: draft.resolvedDate()
-                    ) ?? draft.resolvedDate()
+                    ) ?? draft.resolvedDate(),
+                    accountId: accountId
                 )
                 modelContext.insert(rule)
                 inserted.append(rule)
@@ -853,7 +895,8 @@ struct HomeView: View {
             note: draft.note.isEmpty ? nil : draft.note,
             currency: draft.currency ?? currencySettings.entryCurrency,
             frequency: frequency,
-            nextFireDate: .now
+            nextFireDate: .now,
+            accountId: resolvedAccountId(draft.accountId)
         )
         modelContext.insert(rule)
         _ = RecurringEngine.applyDue(in: modelContext)
@@ -939,9 +982,11 @@ struct HomeView: View {
 struct ConfirmDraftSheet: View {
     let draft: VoiceDraft
     let categories: [MoneyCategory]
+    let accounts: [MoneyAccount]
     @Binding var categoryId: String
+    @Binding var accountId: String
     var onCancel: () -> Void
-    var onSave: (String) -> Void
+    var onSave: (_ categoryId: String, _ accountId: String) -> Void
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revealed = false
@@ -956,7 +1001,7 @@ struct ConfirmDraftSheet: View {
         return typedCats
     }
 
-    private var canSave: Bool { !categoryId.isEmpty && !cats.isEmpty }
+    private var canSave: Bool { !categoryId.isEmpty && !cats.isEmpty && !accountId.isEmpty }
 
     var body: some View {
         NavigationStack {
@@ -982,6 +1027,9 @@ struct ConfirmDraftSheet: View {
                     }
                     .opacity(revealed || reduceMotion ? 1 : 0)
                     .offset(y: revealed || reduceMotion ? 0 : 10)
+
+                    AccountPickerField(accounts: accounts, selectedId: $accountId)
+                        .opacity(revealed || reduceMotion ? 1 : 0)
 
                     QuietSectionLabel(text: L10n.string("field.category"))
                         .opacity(revealed || reduceMotion ? 1 : 0)
@@ -1040,7 +1088,7 @@ struct ConfirmDraftSheet: View {
 
                     Button {
                         guard canSave else { return }
-                        onSave(categoryId)
+                        onSave(categoryId, accountId)
                     } label: {
                         Text(L10n.string("common.save"))
                             .font(.body.weight(.semibold))
@@ -1066,7 +1114,7 @@ struct ConfirmDraftSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.save")) {
                         guard canSave else { return }
-                        onSave(categoryId)
+                        onSave(categoryId, accountId)
                     }
                     .disabled(!canSave)
                     .fontWeight(.semibold)

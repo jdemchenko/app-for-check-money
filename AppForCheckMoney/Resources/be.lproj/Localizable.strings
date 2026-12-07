@@ -237,7 +237,18 @@
 "accounts.opening" = "Пачатковы баланс";
 "accounts.create" = "Стварыць рахунак";
 "accounts.countFormat" = "%d актыуных";
+"accounts.empty" = "Пакуль няма рахункаў";
+"accounts.includeInHome" = "Улічваць у суме на Галоўнай";
+"accounts.includeInHomeShort" = "на Галоўнай";
+"accounts.excludeFromHomeShort" = "не на Галоўнай";
+"accounts.makePrimary" = "Зрабіць асноўным";
+"accounts.setPrimary" = "Асноўны";
+"accounts.primaryBadge" = "асноўны";
+"accounts.archive" = "У архіў";
+"accounts.needOne" = "Патрэбны хаця б адзін рахунак";
 "account.cashBYN" = "Наяуныя BYN";
+"field.account" = "Рахунак";
+"ledger.homeTotalHint" = "Сума рахункаў са сцягам «на Галоўнай», у валюце адлюстравання.";
 
 "budget.accounts" = "Бюджэты па рахунках";
 "budget.accountsHint" = "Месячны ліміт выдаткау з рахунку (у валюце агульнага бюджэту).";

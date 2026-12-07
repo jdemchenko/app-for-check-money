@@ -33,12 +33,17 @@ enum AccountLedger {
         return ((account.openingBalance + signed) * 100).rounded() / 100
     }
 
+    /// - Parameter includeInHomeOnly: when true (Home / widget), only flagged accounts.
     static func totals(
         accounts: [MoneyAccount],
         transactions: [MoneyTransaction],
-        displayCurrency: AppCurrency
+        displayCurrency: AppCurrency,
+        includeInHomeOnly: Bool = false
     ) -> Totals {
-        let active = accounts.filter { !$0.isArchived }.sorted { $0.sortOrder < $1.sortOrder }
+        let active = accounts
+            .filter { !$0.isArchived }
+            .filter { includeInHomeOnly ? $0.includeInHome : true }
+            .sorted { $0.sortOrder < $1.sortOrder }
         let lines: [BalanceLine] = active.map { account in
             let native = balance(account: account, transactions: transactions)
             let display = CurrencyConverter.convert(native, from: account.currency, to: displayCurrency)

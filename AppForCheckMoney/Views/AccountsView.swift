@@ -7,19 +7,30 @@ struct AccountsView: View {
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
     @Query private var transactions: [MoneyTransaction]
     @ObservedObject private var currencySettings = CurrencySettings.shared
-    @EnvironmentObject private var settings: AppSettingsStore
 
     @State private var name = ""
     @State private var currency: AppCurrency = .byn
     @State private var openingText = ""
-    @State private var accountBudgetTexts: [String: String] = [:]
+    @State private var includeInHome = true
+    @State private var makePrimary = false
+    @State private var editing: MoneyAccount?
+    @State private var saveError: String?
+
+    private var activeAccounts: [MoneyAccount] {
+        AccountCatalog.active(accounts)
+    }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
                     QuietSectionLabel(text: L10n.string("accounts.list"))
-                    ForEach(accounts.filter { !$0.isArchived }, id: \.id) { account in
+                    if activeAccounts.isEmpty {
+                        Text(L10n.string("accounts.empty"))
+                            .font(.footnote)
+                            .themeTertiary()
+                    }
+                    ForEach(activeAccounts, id: \.id) { account in
                         accountCard(account)
                     }
 
@@ -37,46 +48,18 @@ struct AccountsView: View {
                             TextField(L10n.string("accounts.opening"), text: $openingText)
                                 .keyboardType(.decimalPad)
                                 .glassField()
+                            Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
+                            Toggle(L10n.string("accounts.makePrimary"), isOn: $makePrimary)
                             Button(L10n.string("accounts.create")) { createAccount() }
                                 .buttonStyle(.borderedProminent)
                                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                         }
                     }
 
-                    QuietSectionLabel(text: L10n.string("budget.accounts"))
-                    Text(L10n.string("budget.accountsHint"))
-                        .font(.footnote)
-                        .themeTertiary()
-                    GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                        VStack(alignment: .leading, spacing: 12) {
-                            ForEach(accounts.filter { !$0.isArchived }, id: \.id) { account in
-                                HStack {
-                                    Text(account.name).font(.subheadline).lineLimit(1)
-                                    Spacer()
-                                    TextField(
-                                        L10n.string("budget.amount"),
-                                        text: Binding(
-                                            get: { accountBudgetTexts[account.id] ?? "" },
-                                            set: { newValue in
-                                                accountBudgetTexts[account.id] = newValue
-                                                let normalized = newValue
-                                                    .replacingOccurrences(of: ",", with: ".")
-                                                    .trimmingCharacters(in: .whitespaces)
-                                                if normalized.isEmpty {
-                                                    settings.setAccountBudget(nil, for: account.id)
-                                                } else if let value = Double(normalized), value > 0 {
-                                                    settings.setAccountBudget(value, for: account.id)
-                                                }
-                                            }
-                                        )
-                                    )
-                                    .keyboardType(.decimalPad)
-                                    .multilineTextAlignment(.trailing)
-                                    .frame(maxWidth: 110)
-                                    .glassField()
-                                }
-                            }
-                        }
+                    if let saveError {
+                        Text(saveError)
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.expense)
                     }
                 }
                 .padding(.horizontal, AppTheme.pageInset)
@@ -90,14 +73,17 @@ struct AccountsView: View {
                     Button(L10n.string("common.close")) { dismiss() }
                 }
             }
-            .onAppear {
-                var texts: [String: String] = [:]
-                for account in accounts {
-                    if let limit = settings.accountBudget(for: account.id) {
-                        texts[account.id] = String(format: "%g", limit)
-                    }
+            .sheet(isPresented: Binding(
+                get: { editing != nil },
+                set: { if !$0 { editing = nil } }
+            )) {
+                if let editing {
+                    AccountEditSheet(account: editing, accounts: accounts)
                 }
-                accountBudgetTexts = texts
+            }
+            .onAppear {
+                AccountCatalog.ensurePrimary(in: accounts)
+                try? modelContext.save()
             }
         }
     }
@@ -110,45 +96,227 @@ struct AccountsView: View {
             to: currencySettings.displayCurrency
         )
         return GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-            HStack(spacing: 12) {
-                Image(systemName: account.symbolName)
-                    .font(.title3)
-                    .themeSecondary()
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(account.name).font(.subheadline.weight(.semibold))
-                    Text(account.currency.code)
-                        .font(.caption2)
-                        .themeTertiary()
-                }
-                Spacer()
-                VStack(alignment: .trailing, spacing: 2) {
-                    Text(MoneyFormat.currency(native, code: account.currency))
-                        .font(.subheadline.weight(.semibold).monospacedDigit())
-                    if account.currency != currencySettings.displayCurrency {
-                        Text(MoneyFormat.currency(display, code: currencySettings.displayCurrency))
+            VStack(alignment: .leading, spacing: 10) {
+                HStack(spacing: 12) {
+                    Image(systemName: account.symbolName)
+                        .font(.title3)
+                        .themeSecondary()
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(spacing: 6) {
+                            Text(account.name).font(.subheadline.weight(.semibold))
+                            if account.isPrimary {
+                                Text(L10n.string("accounts.primaryBadge"))
+                                    .font(.caption2.weight(.semibold))
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(.thinMaterial, in: Capsule())
+                                    .themeSecondary()
+                            }
+                        }
+                        Text(flagsLine(account))
                             .font(.caption2)
                             .themeTertiary()
                     }
+                    Spacer()
+                    VStack(alignment: .trailing, spacing: 2) {
+                        Text(MoneyFormat.currency(native, code: account.currency))
+                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                        if account.currency != currencySettings.displayCurrency {
+                            Text(MoneyFormat.currency(display, code: currencySettings.displayCurrency))
+                                .font(.caption2)
+                                .themeTertiary()
+                        }
+                    }
+                }
+
+                HStack(spacing: 10) {
+                    Button(L10n.string("common.edit")) { editing = account }
+                        .font(.caption.weight(.semibold))
+                    Spacer()
+                    if !account.isPrimary {
+                        Button(L10n.string("accounts.setPrimary")) {
+                            setPrimary(account)
+                        }
+                        .font(.caption.weight(.semibold))
+                    }
+                    Button(L10n.string("accounts.archive")) {
+                        archive(account)
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.secondary)
+                    Button(L10n.string("common.delete"), role: .destructive) {
+                        delete(account)
+                    }
+                    .font(.caption.weight(.semibold))
                 }
             }
         }
+    }
+
+    private func flagsLine(_ account: MoneyAccount) -> String {
+        var parts = [account.currency.code]
+        if account.includeInHome {
+            parts.append(L10n.string("accounts.includeInHomeShort"))
+        } else {
+            parts.append(L10n.string("accounts.excludeFromHomeShort"))
+        }
+        return parts.joined(separator: " · ")
     }
 
     private func createAccount() {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
         let opening = Double(openingText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        let shouldBePrimary = makePrimary || activeAccounts.isEmpty
         let account = MoneyAccount(
             name: trimmed,
             currency: currency,
             spaceId: SpaceIDs.privateDefault,
             sortOrder: (accounts.map(\.sortOrder).max() ?? 0) + 1,
             symbolName: currency == .byn ? "banknote" : "creditcard",
-            openingBalance: opening
+            openingBalance: opening,
+            includeInHome: includeInHome,
+            isPrimary: shouldBePrimary
         )
         modelContext.insert(account)
-        try? modelContext.save()
+        if shouldBePrimary {
+            AccountCatalog.setPrimary(id: account.id, in: accounts + [account])
+        } else {
+            AccountCatalog.ensurePrimary(in: accounts + [account])
+        }
+        guard persist() else {
+            modelContext.delete(account)
+            return
+        }
+        PhoneWatchSync.shared.pushSnapshot()
         name = ""
         openingText = ""
+        includeInHome = true
+        makePrimary = false
+    }
+
+    private func setPrimary(_ account: MoneyAccount) {
+        AccountCatalog.setPrimary(id: account.id, in: accounts)
+        _ = persist()
+        PhoneWatchSync.shared.pushSnapshot()
+    }
+
+    private func archive(_ account: MoneyAccount) {
+        guard activeAccounts.count > 1 else {
+            saveError = L10n.string("accounts.needOne")
+            return
+        }
+        account.isArchived = true
+        account.isPrimary = false
+        AccountCatalog.ensurePrimary(in: accounts)
+        _ = persist()
+        PhoneWatchSync.shared.pushSnapshot()
+    }
+
+    private func delete(_ account: MoneyAccount) {
+        guard activeAccounts.count > 1 || accounts.count > 1 else {
+            saveError = L10n.string("accounts.needOne")
+            return
+        }
+        let fallback = AccountCatalog.primaryId(in: accounts.filter { $0.id != account.id })
+        for tx in transactions where tx.accountId == account.id || (tx.accountId.isEmpty && account.id == AccountIDs.cashBYN) {
+            tx.accountId = fallback
+        }
+        modelContext.delete(account)
+        let remaining = accounts.filter { $0.id != account.id }
+        AccountCatalog.ensurePrimary(in: remaining)
+        _ = persist()
+        PhoneWatchSync.shared.pushSnapshot()
+    }
+
+    private func persist() -> Bool {
+        do {
+            try modelContext.save()
+            saveError = nil
+            return true
+        } catch {
+            saveError = L10n.string("store.saveFailed")
+            return false
+        }
+    }
+}
+
+// MARK: - Edit sheet
+
+private struct AccountEditSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Bindable var account: MoneyAccount
+    let accounts: [MoneyAccount]
+
+    @State private var name: String = ""
+    @State private var currency: AppCurrency = .byn
+    @State private var openingText: String = ""
+    @State private var includeInHome = true
+    @State private var makePrimary = false
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 12) {
+                    TextField(L10n.string("accounts.name"), text: $name)
+                        .glassField()
+                    Picker(L10n.string("field.currency"), selection: $currency) {
+                        ForEach(AppCurrency.allCases) { code in
+                            Text(code.code).tag(code)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    TextField(L10n.string("accounts.opening"), text: $openingText)
+                        .keyboardType(.decimalPad)
+                        .glassField()
+                    Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
+                    Toggle(L10n.string("accounts.makePrimary"), isOn: $makePrimary)
+                    GlassActionButton(title: L10n.string("common.save")) {
+                        save()
+                    }
+                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
+                .padding(20)
+            }
+            .liquidScreen()
+            .navigationTitle(L10n.string("common.edit"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) { dismiss() }
+                }
+            }
+            .onAppear {
+                name = account.name
+                currency = account.currency
+                openingText = account.openingBalance == 0
+                    ? ""
+                    : String(format: "%g", account.openingBalance)
+                includeInHome = account.includeInHome
+                makePrimary = account.isPrimary
+            }
+        }
+    }
+
+    private func save() {
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        account.name = trimmed
+        account.currency = currency
+        account.openingBalance = Double(openingText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        account.includeInHome = includeInHome
+        if makePrimary {
+            AccountCatalog.setPrimary(id: account.id, in: accounts)
+        } else if account.isPrimary && !makePrimary {
+            // Keep at least one primary — ignore uncheck unless another primary exists.
+            if accounts.contains(where: { $0.id != account.id && $0.isPrimary && !$0.isArchived }) {
+                account.isPrimary = false
+            }
+        }
+        AccountCatalog.ensurePrimary(in: accounts)
+        try? modelContext.save()
+        PhoneWatchSync.shared.pushSnapshot()
+        dismiss()
     }
 }

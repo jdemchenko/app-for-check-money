@@ -239,6 +239,17 @@
 "accounts.opening" = "Opening balance";
 "accounts.create" = "Create account";
 "accounts.countFormat" = "%d active";
+"accounts.empty" = "No accounts yet";
+"accounts.includeInHome" = "Include in Home total";
+"accounts.includeInHomeShort" = "on Home";
+"accounts.excludeFromHomeShort" = "off Home";
+"accounts.makePrimary" = "Make primary";
+"accounts.setPrimary" = "Primary";
+"accounts.primaryBadge" = "primary";
+"accounts.archive" = "Archive";
+"accounts.needOne" = "Keep at least one account";
+"field.account" = "Account";
+"ledger.homeTotalHint" = "Sum of accounts flagged for Home, in display currency.";
 "account.cashBYN" = "Cash BYN";
 
 "budget.accounts" = "Account budgets";

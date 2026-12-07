@@ -20,6 +20,8 @@ struct VoiceDraft: Equatable {
     var dayPart: String?
     /// Subscription brand id for confirm logos (`apple_music`, `spotify`, …).
     var subscriptionBrand: String?
+    /// Named account from speech; `nil` → book onto primary at save.
+    var accountId: String?
     /// Negation / refund / collapsed-multi — never autosave.
     var blocksAutosave: Bool
 
@@ -45,6 +47,7 @@ struct VoiceDraft: Equatable {
         dayOffset: Int? = nil,
         dayPart: String? = nil,
         subscriptionBrand: String? = nil,
+        accountId: String? = nil,
         blocksAutosave: Bool = false
     ) {
         self.amount = amount
@@ -58,6 +61,7 @@ struct VoiceDraft: Equatable {
         self.dayOffset = dayOffset
         self.dayPart = dayPart
         self.subscriptionBrand = subscriptionBrand
+        self.accountId = accountId
         self.blocksAutosave = blocksAutosave
     }
 
@@ -73,6 +77,7 @@ struct VoiceDraft: Equatable {
         dayOffset = shared.dayOffset
         dayPart = shared.dayPart
         subscriptionBrand = shared.subscriptionBrandRaw
+        accountId = shared.accountId
         blocksAutosave = shared.blocksAutosave
     }
 
@@ -143,21 +148,25 @@ enum VoiceParser {
 
     static func parse(
         rawText: String,
-        categories: [MoneyCategory]
+        categories: [MoneyCategory],
+        accounts: [MoneyAccount] = []
     ) -> VoiceDraft {
         let sharedCats = categories.map { $0.asSharedDTO }
-        let draft = SharedVoiceParser.parse(rawText: rawText, categories: sharedCats)
+        var draft = SharedVoiceParser.parse(rawText: rawText, categories: sharedCats)
+        SharedVoiceParser.applyAccountMention(&draft, accounts: accounts.map(\.asSharedDTO))
         return VoiceDraft(from: draft)
     }
 
     /// One utterance → one or more drafts (multi-expense / recurring).
     static func parseMany(
         rawText: String,
-        categories: [MoneyCategory]
+        categories: [MoneyCategory],
+        accounts: [MoneyAccount] = []
     ) -> [VoiceDraft] {
         let sharedCats = categories.map { $0.asSharedDTO }
-        return SharedVoiceParser.parseMany(rawText: rawText, categories: sharedCats)
-            .map(VoiceDraft.init(from:))
+        var drafts = SharedVoiceParser.parseMany(rawText: rawText, categories: sharedCats)
+        SharedVoiceParser.applyAccountMention(to: &drafts, accounts: accounts.map(\.asSharedDTO))
+        return drafts.map(VoiceDraft.init(from:))
     }
 }
 
@@ -173,6 +182,12 @@ extension MoneyCategory {
             sortOrder: sortOrder,
             keywords: keywords
         )
+    }
+}
+
+extension MoneyAccount {
+    var asSharedDTO: SharedAccountDTO {
+        SharedAccountDTO(id: id, name: name)
     }
 }
 

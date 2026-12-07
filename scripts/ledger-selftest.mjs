@@ -28,9 +28,10 @@ function balance(account, txs) {
   return round2(account.opening + signed);
 }
 
-function totals(accounts, txs, display) {
+function totals(accounts, txs, display, includeInHomeOnly = false) {
   const lines = accounts
     .filter((a) => !a.archived)
+    .filter((a) => (includeInHomeOnly ? a.includeInHome !== false : true))
     .map((a) => {
       const native = balance(a, txs);
       return {
@@ -72,12 +73,24 @@ const cash = {
   currency: "byn",
   opening: 100,
   archived: false,
+  includeInHome: true,
+  isPrimary: true,
 };
 const usdCard = {
   id: "account-usd",
   currency: "usd",
   opening: 50,
   archived: false,
+  includeInHome: true,
+  isPrimary: false,
+};
+const rentOffHome = {
+  id: "account-rent",
+  currency: "byn",
+  opening: 500,
+  archived: false,
+  includeInHome: false,
+  isPrimary: false,
 };
 
 const txs = [
@@ -99,6 +112,19 @@ check(
   "FX total BYN",
   tot.total === round2(115 + expectedUsdInByn),
   `got ${tot.total} expected ${round2(115 + expectedUsdInByn)}`
+);
+
+const homeTot = totals([cash, usdCard, rentOffHome], txs, "byn", true);
+check(
+  "Home total skips includeInHome=false",
+  homeTot.total === round2(115 + expectedUsdInByn),
+  `got ${homeTot.total}`
+);
+const allTot = totals([cash, usdCard, rentOffHome], txs, "byn", false);
+check(
+  "All-accounts total includes off-Home",
+  allTot.total === round2(115 + expectedUsdInByn + 500),
+  `got ${allTot.total}`
 );
 
 const goal = { accountId: "account-cash-byn", currency: "byn", target: 230 };
