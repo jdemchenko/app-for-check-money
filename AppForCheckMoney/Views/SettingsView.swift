@@ -25,6 +25,7 @@ struct SettingsView: View {
     @State private var openDocument: AppDocument?
     @State private var budgetText: String = ""
     @State private var categoryBudgetTexts: [String: String] = [:]
+    @State private var limitLastCheck: AccountLimitService.LastCheck?
 
     var body: some View {
         NavigationStack {
@@ -102,6 +103,7 @@ struct SettingsView: View {
                     }
                 }
                 categoryBudgetTexts = texts
+                limitLastCheck = AccountLimitService.loadLastCheck()
             }
             .preferredColorScheme(settings.appearance.preferredColorScheme)
             .sheet(isPresented: $showRecurring) {
@@ -129,6 +131,21 @@ struct SettingsView: View {
                     .preferredColorScheme(settings.appearance.preferredColorScheme)
             }
         }
+    }
+
+    private func limitCheckSummary(_ check: AccountLimitService.LastCheck) -> String {
+        let currency = AppCurrency.parse(check.currencyCode)
+        let remaining = MoneyFormat.plainCurrency(check.remaining, code: currency)
+        let threshold = MoneyFormat.plainCurrency(check.threshold, code: currency)
+        let kinds = check.kinds.isEmpty ? "-" : check.kinds.joined(separator: ", ")
+        return String(
+            format: L10n.string("limit.diag.statusFormat"),
+            check.accountName,
+            remaining,
+            threshold,
+            kinds,
+            check.outcome
+        )
     }
 
     // MARK: - Documents
@@ -465,10 +482,18 @@ struct SettingsView: View {
                                 transactions: transactions,
                                 settings: settings
                             )
+                            limitLastCheck = AccountLimitService.loadLastCheck()
                         }
                     }
                     .font(.caption.weight(.semibold))
                     .disabled(!settings.limitNoticesEnabled)
+
+                    if let check = limitLastCheck {
+                        Text(limitCheckSummary(check))
+                            .font(.caption2)
+                            .themeTertiary()
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
 
                     if settings.reminderDeniedBanner {
                         Text(L10n.string("reminder.denied"))

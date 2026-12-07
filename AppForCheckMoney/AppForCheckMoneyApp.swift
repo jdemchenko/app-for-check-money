@@ -161,6 +161,7 @@ private struct AppRootHost: View {
                     settings.reminderEnabled = false
                 }
                 await ReminderService.scheduleRecurringDayBefore(rules: recurringRules)
+                AccountLimitService.migrateFireStateIfNeeded()
                 await AccountLimitService.evaluateAllAndNotify(
                     accounts: accounts,
                     transactions: transactions,

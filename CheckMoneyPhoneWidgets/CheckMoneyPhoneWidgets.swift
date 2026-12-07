@@ -148,54 +148,50 @@ struct CheckMoneyWidgetView: View {
                 homeSmallLayout
             }
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
         .containerBackground(for: .widget) {
             palette.canvas
         }
     }
 
-    // MARK: Small - month spend + logo + two action buttons
+    // MARK: Small (~158×158) — logo+title top, amount center, buttons bottom
 
     private var homeSmallLayout: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(WidgetCopy.thisMonth(lang))
-                        .font(.caption2.weight(.semibold))
-                        .foregroundStyle(palette.tertiary)
-                        .textCase(.uppercase)
-                        .tracking(0.4)
-                    monthAmount(size: 26)
-                }
-                Spacer(minLength: 4)
-                logo(size: 28)
-            }
-            Spacer(minLength: 0)
-            actionRow(compact: true)
+        VStack(spacing: 4) {
+            headerRow(titleSize: 10, logoSize: 22)
+            Spacer(minLength: 2)
+            monthAmount(size: 22)
+                .frame(maxWidth: .infinity)
+            Spacer(minLength: 2)
+            actionRow(showLabels: false)
         }
-        .padding(.vertical, 2)
     }
 
-    // MARK: Medium - reference layout
+    // MARK: Medium (~338×158)
 
     private var homeMediumLayout: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(WidgetCopy.thisMonth(lang))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(palette.tertiary)
-                        .textCase(.uppercase)
-                        .tracking(0.6)
-                    monthAmount(size: 34)
-                }
-                Spacer(minLength: 8)
-                logo(size: 36)
-            }
-            Spacer(minLength: 0)
-            actionRow(compact: false)
+        VStack(spacing: 6) {
+            headerRow(titleSize: 11, logoSize: 26)
+            Spacer(minLength: 4)
+            monthAmount(size: 30)
+                .frame(maxWidth: .infinity)
+            Spacer(minLength: 4)
+            actionRow(showLabels: true)
         }
-        .padding(.vertical, 2)
+    }
+
+    private func headerRow(titleSize: CGFloat, logoSize: CGFloat) -> some View {
+        HStack(alignment: .center, spacing: 8) {
+            logo(size: logoSize)
+            Text(WidgetCopy.thisMonth(lang))
+                .font(.system(size: titleSize, weight: .semibold))
+                .foregroundStyle(palette.tertiary)
+                .textCase(.uppercase)
+                .tracking(0.3)
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+            Spacer(minLength: 0)
+        }
     }
 
     // MARK: Large - keep glance + sparkline
@@ -228,7 +224,7 @@ struct CheckMoneyWidgetView: View {
                     labeledAmount(title: "Today", value: entry.snapshot.todayExpense)
                 }
 
-                actionRow(compact: true)
+                actionRow(showLabels: false)
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -236,19 +232,27 @@ struct CheckMoneyWidgetView: View {
             weekBars
                 .frame(width: 118)
         }
-        .padding(.vertical, 2)
     }
 
     private func monthAmount(size: CGFloat) -> some View {
-        BynText(
-            "−" + entry.snapshot.currencySymbol + " " + format(entry.snapshot.monthExpense),
-            size: size,
-            weight: .semibold,
-            design: .rounded,
-            monospacedDigit: true
-        )
+        ViewThatFits(in: .horizontal) {
+            BynText(
+                "−" + entry.snapshot.currencySymbol + " " + format(entry.snapshot.monthExpense),
+                size: size,
+                weight: .semibold,
+                design: .rounded,
+                monospacedDigit: true
+            )
+            BynText(
+                "−" + entry.snapshot.currencySymbol + " " + format(entry.snapshot.monthExpense),
+                size: max(16, size - 6),
+                weight: .semibold,
+                design: .rounded,
+                monospacedDigit: true
+            )
+        }
         .foregroundStyle(palette.primary)
-        .minimumScaleFactor(0.65)
+        .minimumScaleFactor(0.55)
         .lineLimit(1)
         .privacySensitive()
         .accessibilityLabel(WidgetCopy.thisMonth(lang))
@@ -263,19 +267,19 @@ struct CheckMoneyWidgetView: View {
             .accessibilityHidden(true)
     }
 
-    private func actionRow(compact: Bool) -> some View {
-        HStack(spacing: compact ? 8 : 10) {
+    private func actionRow(showLabels: Bool) -> some View {
+        HStack(spacing: 8) {
             actionButton(
                 intent: WidgetOpenVoiceIntent(),
                 systemImage: "mic.fill",
                 title: WidgetCopy.voice(lang),
-                compact: compact
+                showLabel: showLabels
             )
             actionButton(
                 intent: WidgetOpenTextIntent(),
                 systemImage: "keyboard",
                 title: WidgetCopy.text(lang),
-                compact: compact
+                showLabel: showLabels
             )
             Spacer(minLength: 0)
         }
@@ -285,20 +289,22 @@ struct CheckMoneyWidgetView: View {
         intent: I,
         systemImage: String,
         title: String,
-        compact: Bool
+        showLabel: Bool
     ) -> some View {
         Button(intent: intent) {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 Image(systemName: systemImage)
-                    .font(.system(size: compact ? 12 : 14, weight: .semibold))
-                if !compact {
+                    .font(.system(size: 13, weight: .semibold))
+                if showLabel {
                     Text(title)
-                        .font(.caption.weight(.semibold))
+                        .font(.caption2.weight(.semibold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
             }
             .foregroundStyle(palette.primary)
-            .padding(.horizontal, compact ? 10 : 12)
-            .padding(.vertical, compact ? 8 : 10)
+            .frame(minWidth: 44, minHeight: 36)
+            .padding(.horizontal, showLabel ? 10 : 0)
             .background {
                 Capsule(style: .continuous)
                     .fill(palette.buttonFill)
@@ -388,7 +394,6 @@ struct CheckMoneyPhoneWidgets: Widget {
         .configurationDisplayName("CheckMoney")
         .description("This month spend with quick voice and text actions")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
-        .contentMarginsDisabled()
     }
 }
 

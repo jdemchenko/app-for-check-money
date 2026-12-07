@@ -210,14 +210,16 @@ final class CheckMoneyNotificationDelegate: NSObject, UNUserNotificationCenterDe
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
         let kind = notification.request.content.userInfo["checkmoney.kind"] as? String ?? ""
-        // Limit notices: one channel only while on-screen — in-app toast, not system banner.
+        // Limit notices: toast already shown from evaluate when active — keep NC entry,
+        // suppress system banner to avoid double chrome. List stays for diagnostics.
         if kind.hasPrefix("limit.") {
             let title = notification.request.content.title
             let body = notification.request.content.body
             await MainActor.run {
+                // If evaluate already toasted, this is a no-op queue append; still fine.
                 LimitNoticePresenter.shared.present(title: title, body: body)
             }
-            return []
+            return [.list, .sound]
         }
         return [.banner, .list, .sound]
     }

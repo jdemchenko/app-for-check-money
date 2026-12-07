@@ -284,6 +284,16 @@
 "limit.diagnosticMuted" = "Account limit notices are muted in Settings.";
 "limit.diagnosticNoLimits" = "No accounts have a limit yet. Set one under Accounts.";
 "limit.diagnosticOk" = "Toast channel works. If spend is at the threshold or over the limit, a notice was sent.";
+"limit.diagnosticProbeUN" = "CheckMoney local notification test. Background the app to see it on the Lock Screen.";
+"limit.diag.statusFormat" = "Last check: %@ - remaining %@, threshold %@, levels [%@]. %@";
+"limit.diag.outcomeMuted" = "Not sent: limit notices are muted in the app.";
+"limit.diag.outcomeNoAlerts" = "Not sent: limit alerts are off for this account.";
+"limit.diag.outcomeAlreadyFired" = "Not sent: this level already fired this month.";
+"limit.diag.outcomeUnderThreshold" = "Not sent: remaining %@ is above threshold %@.";
+"limit.diag.outcomeNone" = "Not sent: no matching level.";
+"limit.diag.outcomeNoAuth" = "Toast shown; system notification unavailable (iOS permission denied).";
+"limit.diag.outcomeToastAndUN" = "Sent: in-app toast and iOS local notification.";
+"limit.diag.outcomeUN" = "Sent: iOS local notification.";
 
 "goals.title" = "Goals";
 "goals.add" = "New goal";

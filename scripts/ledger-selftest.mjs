@@ -337,6 +337,30 @@ check(
 const ivanDedupe = pendingNoticeKinds(ivanSnap, ivanPrefs, ivanFirst.next, "2026-12");
 check("limit threshold dedupe same month", ivanDedupe.kinds.length === 0);
 
+// Phone report: limit 300, spent 270, remaining 30, threshold 50 → threshold
+const aptSnap = { limit: 300, spent: 270, remaining: 30, threshold: 50 };
+const aptFirst = pendingNoticeKinds(aptSnap, ivanPrefs, null, "2026-12");
+check(
+  "limit remaining 30 of 300 with threshold 50 fires threshold",
+  aptFirst.kinds.length === 1 && aptFirst.kinds[0] === "threshold",
+  `got ${JSON.stringify(aptFirst.kinds)}`
+);
+
+// Legacy/old-scheme fired flag with mismatched signature must re-arm (migrate/edit)
+const legacySticky = {
+  monthKey: "2026-12",
+  prefsSignature: "300.00|200.00", // old default threshold scheme
+  thresholdFired: true,
+  reachedFired: false,
+  exceededFired: false,
+};
+const afterLegacy = pendingNoticeKinds(aptSnap, ivanPrefs, legacySticky, "2026-12");
+check(
+  "limit legacy fired flag resets when prefs signature changes",
+  afterLegacy.kinds.includes("threshold") && afterLegacy.next.thresholdFired === true,
+  `got ${JSON.stringify(afterLegacy.kinds)} sig=${afterLegacy.next.prefsSignature}`
+);
+
 // Exactly at limit → threshold + reached (not exceeded)
 const atLimitSnap = { limit: 300, spent: 300, remaining: 0, threshold: 50 };
 const atLimitFirst = pendingNoticeKinds(atLimitSnap, ivanPrefs, null, "2026-12");
