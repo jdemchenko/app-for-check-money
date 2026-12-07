@@ -30,13 +30,14 @@ struct SettingsView: View {
                     // Isolated so ProfileStore publishes do not rebuild currency/rates trees.
                     ProfileSettingsBlock(showProfileEdit: $showProfileEdit)
 
-                    languageBlock
+                    languageAndThemeBlock
 
                     SettingsDisclosureSection(
                         title: L10n.string("settings.displayCurrency"),
                         subtitle: L10n.string("settings.displayCurrencyHint"),
                         isExpanded: $displayCurrencyExpanded,
-                        collapsedSummary: currencySettings.displayCurrency.localizedTitle
+                        collapsedSummary: currencySettings.displayCurrency.settingsSummary,
+                        collapsedSummaryUsesBynGlyph: true
                     ) {
                         currencyPicker(selection: $currencySettings.displayCurrency)
                     }
@@ -45,7 +46,8 @@ struct SettingsView: View {
                         title: L10n.string("settings.entryCurrency"),
                         subtitle: L10n.string("settings.entryCurrencyHint"),
                         isExpanded: $entryCurrencyExpanded,
-                        collapsedSummary: currencySettings.entryCurrency.localizedTitle
+                        collapsedSummary: currencySettings.entryCurrency.settingsSummary,
+                        collapsedSummaryUsesBynGlyph: true
                     ) {
                         currencyPicker(selection: $currencySettings.entryCurrency)
                     }
@@ -98,25 +100,30 @@ struct SettingsView: View {
                 }
                 categoryBudgetTexts = texts
             }
+            .preferredColorScheme(settings.appearance.preferredColorScheme)
             .sheet(isPresented: $showRecurring) {
                 RecurringListView()
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
+                    .preferredColorScheme(settings.appearance.preferredColorScheme)
             }
             .sheet(isPresented: $showLedger) {
                 LedgerHubView()
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
+                    .preferredColorScheme(settings.appearance.preferredColorScheme)
             }
             .sheet(isPresented: $showProfileEdit) {
                 ProfileEditView()
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
+                    .preferredColorScheme(settings.appearance.preferredColorScheme)
             }
             .sheet(item: $openDocument) { doc in
                 DocumentDetailView(document: doc)
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
+                    .preferredColorScheme(settings.appearance.preferredColorScheme)
             }
         }
     }
@@ -159,9 +166,9 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Language (unchanged structure)
+    // MARK: - Language + appearance
 
-    private var languageBlock: some View {
+    private var languageAndThemeBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
             QuietSectionLabel(text: L10n.string("settings.language"))
             Text(L10n.string("settings.languageHint"))
@@ -170,33 +177,43 @@ struct SettingsView: View {
 
             GlassPanel(padding: 8, corner: AppTheme.cornerMedium) {
                 VStack(spacing: 0) {
-                    ForEach(AppLanguage.allCases) { language in
-                        Button {
-                            settings.preferredLanguage = language
-                        } label: {
-                            HStack(spacing: 12) {
-                                Text(L10n.string(language.titleKey))
-                                    .font(.body)
-                                    .foregroundStyle(.primary)
-                                Spacer(minLength: 0)
-                                if settings.preferredLanguage == language {
-                                    Image(systemName: "checkmark")
-                                        .font(.body.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                }
-                            }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 14)
-                            .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
+                    SettingsMenuRow(
+                        title: L10n.string("settings.language"),
+                        selectionTitle: L10n.string(settings.preferredLanguage.titleKey),
+                        selection: $settings.preferredLanguage,
+                        options: AppLanguage.allCases,
+                        optionTitle: { L10n.string($0.titleKey) }
+                    )
 
-                        if language != AppLanguage.allCases.last {
-                            Divider().opacity(0.2).padding(.leading, 12)
-                        }
-                    }
+                    Divider().opacity(0.2).padding(.leading, 12)
+
+                    SettingsMenuRow(
+                        title: L10n.string("settings.appearance"),
+                        selectionTitle: L10n.string(settings.appearance.titleKey),
+                        selection: $settings.appearance,
+                        options: AppAppearance.allCases,
+                        optionTitle: { L10n.string($0.titleKey) }
+                    )
                 }
             }
+
+            // Temporary: Ivan will remove after launch polish.
+            Button {
+                settings.onboardingDone = false
+                dismiss()
+            } label: {
+                HStack {
+                    Text(L10n.string("settings.showOnboarding"))
+                        .foregroundStyle(.primary)
+                    Spacer()
+                    Image(systemName: "arrow.clockwise")
+                        .font(.caption.weight(.semibold))
+                        .themeTertiary()
+                }
+                .padding(14)
+                .background { SettingsRowSurface() }
+            }
+            .buttonStyle(.plain)
         }
     }
 
@@ -296,6 +313,7 @@ struct SettingsView: View {
                 ApplePayGuideView()
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
+                    .preferredColorScheme(settings.appearance.preferredColorScheme)
             }
         }
     }
@@ -330,6 +348,7 @@ struct SettingsView: View {
                                 }
                             }
 
+                        // Segmented uses ASCII codes only — Menu/Picker drop custom BYN font runs.
                         Picker(L10n.string("field.currency"), selection: $settings.budgetCurrency) {
                             ForEach(AppCurrency.allCases) { code in
                                 Text(code.code).tag(code)
@@ -475,13 +494,11 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(spacing: 12) {
                         VStack(alignment: .leading, spacing: 4) {
-                            Text(rateLine(code: .usd))
-                            Text(rateLine(code: .eur))
-                            Text(rateLine(code: .gbp))
-                            Text(rateLine(code: .rub))
+                            BynText(rateLine(code: .usd), style: .footnote, monospacedDigit: true)
+                            BynText(rateLine(code: .eur), style: .footnote, monospacedDigit: true)
+                            BynText(rateLine(code: .gbp), style: .footnote, monospacedDigit: true)
+                            BynText(rateLine(code: .rub), style: .footnote, monospacedDigit: true)
                         }
-                        // Rates use ASCII "BYN"; BynText still safe if symbol ever appears.
-                        .font(.footnote.monospacedDigit())
                         .foregroundStyle(.secondary)
 
                         Spacer(minLength: 8)

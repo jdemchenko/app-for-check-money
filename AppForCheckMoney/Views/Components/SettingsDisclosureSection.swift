@@ -6,6 +6,8 @@ struct SettingsDisclosureSection<Leading: View, Content: View>: View {
     var subtitle: String? = nil
     @Binding var isExpanded: Bool
     var collapsedSummary: String? = nil
+    /// When true, collapsed summary may contain U+E000 — render with `BynText`.
+    var collapsedSummaryUsesBynGlyph: Bool = false
     @ViewBuilder var leading: () -> Leading
     @ViewBuilder var content: () -> Content
 
@@ -14,6 +16,7 @@ struct SettingsDisclosureSection<Leading: View, Content: View>: View {
         subtitle: String? = nil,
         isExpanded: Binding<Bool>,
         collapsedSummary: String? = nil,
+        collapsedSummaryUsesBynGlyph: Bool = false,
         @ViewBuilder leading: @escaping () -> Leading = { EmptyView() },
         @ViewBuilder content: @escaping () -> Content
     ) {
@@ -21,6 +24,7 @@ struct SettingsDisclosureSection<Leading: View, Content: View>: View {
         self.subtitle = subtitle
         self._isExpanded = isExpanded
         self.collapsedSummary = collapsedSummary
+        self.collapsedSummaryUsesBynGlyph = collapsedSummaryUsesBynGlyph
         self.leading = leading
         self.content = content
     }
@@ -28,7 +32,6 @@ struct SettingsDisclosureSection<Leading: View, Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button {
-                // Avoid animating the entire Settings ScrollView hierarchy.
                 var transaction = Transaction(animation: AppTheme.springFluid)
                 transaction.disablesAnimations = false
                 withTransaction(transaction) {
@@ -45,10 +48,18 @@ struct SettingsDisclosureSection<Leading: View, Content: View>: View {
                                 .themeTertiary()
                                 .fixedSize(horizontal: false, vertical: true)
                         } else if !isExpanded, let collapsedSummary, !collapsedSummary.isEmpty {
-                            Text(collapsedSummary)
-                                .font(.footnote)
-                                .themeTertiary()
-                                .lineLimit(1)
+                            Group {
+                                if collapsedSummaryUsesBynGlyph
+                                    || collapsedSummary.contains(BynCurrencySymbol.character)
+                                {
+                                    BynText(collapsedSummary, style: .footnote)
+                                } else {
+                                    Text(collapsedSummary)
+                                        .font(.footnote)
+                                }
+                            }
+                            .themeTertiary()
+                            .lineLimit(1)
                         }
                     }
                     Spacer(minLength: 8)

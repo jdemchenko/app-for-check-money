@@ -549,3 +549,23 @@
 "docs.terms.s7.body" = "Пытанні: checkmoney@mellowapps.app. Умовы могуць абнаўляцца; новая рэдакцыя з'явіцца ў праграме.";
 "docs.security.s8.title" = "Радкі дазволаў (Info.plist)";
 "docs.security.s8.body" = "У праграме зададзены: NSMicrophoneUsageDescription - мікрафон толькі для дыктоўкі чарнавіка траты на прыладзе, аўдыё не захоўваецца і не загружаецца; NSSpeechRecognitionUsageDescription - on-device распазнаванне чарнавікоў, інакш ручны ўвод без адпраўкі аўдыё; NSFaceIDUsageDescription - блакіроўка праз Face ID / Touch ID / код; NSPhotoLibraryUsageDescription - выбар фота профілю, абрэзаны здымак застаецца на прыладзе. На Watch асобна зададзены радкі мікрафона і маўлення. Іншых UsageDescription у iPhone Info.plist няма.";
+
+"settings.appearance" = "Тэма";
+"settings.appearance.system" = "Сістэмная";
+"settings.appearance.light" = "Светлая";
+"settings.appearance.dark" = "Цемная";
+"settings.showOnboarding" = "Паказаць анбордынг";
+
+"onboarding.skip" = "Прапусціць";
+"onboarding.next" = "Далей";
+"onboarding.start" = "Пачаць";
+"onboarding.v2.intro.title" = "CheckMoney";
+"onboarding.v2.intro.body" = "Асабісты улік выдаткау голасам. Па змоучанню беларускі рубель (BYN): скажыце суму і катэгорыю - праграма падрыхтуе чарнавік на прыладзе.";
+"onboarding.v2.capture.title" = "Голас, віджэт і Siri";
+"onboarding.v2.capture.body" = "Утрымлівайце мікрафон на галоуным экране, дадайце віджэт CheckMoney або папрасіце Siri дадаць выдатак. Тэкст і Shortcuts таксама працуюць.";
+"onboarding.v2.applePay.title" = "Аутазапіс Apple Pay";
+"onboarding.v2.applePay.body" = "Адзін раз наладзьце аутаматызацыю Транзакцыя у Камандах - пасля аплаты картай трата ціха трапіць у CheckMoney. Адкрыйце пакрокавы гід, калі будзеце гатовыя.";
+"onboarding.v2.privacy.title" = "Прыватнасць";
+"onboarding.v2.privacy.body" = "Кніга захоуваецца на гэтым iPhone. Распазнаванне маулення - на прыладзе. Няма рэкламы і трэкінгу. Курсы валют запытваюцца толькі для адлюстравання вынікау.";
+"onboarding.v2.start.title" = "Гатова да старту";
+"onboarding.v2.start.body" = "Можна пачынаць. Налады, профіль і дакументы зауседы пад рукой на галоуным экране.";

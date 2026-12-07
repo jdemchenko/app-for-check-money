@@ -5,6 +5,7 @@ struct AccountView: View {
     @ObservedObject private var account = AccountStore.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var settings: AppSettingsStore
 
     var body: some View {
         NavigationStack {
@@ -25,6 +26,7 @@ struct AccountView: View {
                 }
             }
         }
+        .preferredColorScheme(settings.appearance.preferredColorScheme)
     }
 
     private var signInBlock: some View {
@@ -73,28 +75,28 @@ struct AccountView: View {
                 .font(.footnote)
                 .themeTertiary()
 
-            GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                VStack(alignment: .leading, spacing: 14) {
+            GlassPanel(padding: 8, corner: AppTheme.cornerMedium) {
+                VStack(alignment: .leading, spacing: 0) {
                     Toggle(L10n.string("account.sync.toggle"), isOn: $account.iCloudSyncEnabled)
                         .tint(AppTheme.accent)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
 
-                    VStack(alignment: .leading, spacing: 8) {
-                        Text(L10n.string("account.sync.frequency"))
-                            .font(.footnote.weight(.medium))
-                            .themeSecondary()
+                    Divider().opacity(0.2).padding(.leading, 12)
 
-                        Picker(L10n.string("account.sync.frequency"), selection: $account.syncFrequency) {
-                            ForEach(SyncFrequency.allCases) { frequency in
-                                Text(L10n.string(frequency.titleKey)).tag(frequency)
-                            }
-                        }
-                        .pickerStyle(.segmented)
-                        .disabled(!account.iCloudSyncEnabled)
-                        .opacity(account.iCloudSyncEnabled ? 1 : 0.55)
-                    }
+                    SettingsMenuRow(
+                        title: L10n.string("account.sync.frequency"),
+                        selectionTitle: L10n.string(account.syncFrequency.titleKey),
+                        isEnabled: account.iCloudSyncEnabled,
+                        selection: $account.syncFrequency,
+                        options: SyncFrequency.allCases,
+                        optionTitle: { L10n.string($0.titleKey) }
+                    )
 
                     if account.showsSyncWipeWarning {
                         syncWipeWarning
+                            .padding(.horizontal, 12)
+                            .padding(.bottom, 12)
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                 }
@@ -130,4 +132,5 @@ struct AccountView: View {
 
 #Preview {
     AccountView()
+        .environmentObject(AppSettingsStore.shared)
 }

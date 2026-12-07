@@ -76,6 +76,7 @@
 		AC00000000000000000003 /* GuestModeBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC00000000000000000003 /* GuestModeBanner.swift */; };
 		PD00000000000000000011 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000001 /* ProfileStore.swift */; };
 		PD00000000000000000012 /* SettingsDisclosureSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000002 /* SettingsDisclosureSection.swift */; };
+		PD00000000000000000016 /* SettingsMenuRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000006 /* SettingsMenuRow.swift */; };
 		PD00000000000000000013 /* ProfileAvatarCropView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000003 /* ProfileAvatarCropView.swift */; };
 		PD00000000000000000014 /* ProfileEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000004 /* ProfileEditView.swift */; };
 		PD00000000000000000015 /* DocumentDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000005 /* DocumentDetailView.swift */; };
@@ -239,6 +240,7 @@
 		BC00000000000000000003 /* GuestModeBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestModeBanner.swift; sourceTree = "<group>"; };
 		PD00000000000000000001 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
 		PD00000000000000000002 /* SettingsDisclosureSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsDisclosureSection.swift; sourceTree = "<group>"; };
+		PD00000000000000000006 /* SettingsMenuRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsMenuRow.swift; sourceTree = "<group>"; };
 		PD00000000000000000003 /* ProfileAvatarCropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAvatarCropView.swift; sourceTree = "<group>"; };
 		PD00000000000000000004 /* ProfileEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditView.swift; sourceTree = "<group>"; };
 		PD00000000000000000005 /* DocumentDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentDetailView.swift; sourceTree = "<group>"; };
@@ -454,6 +456,7 @@
 				B10000000000000000000029 /* AccountLimitFields.swift */,
 				B40000000000000000000007 /* BareRublePromptSheet.swift */,
 				PD00000000000000000002 /* SettingsDisclosureSection.swift */,
+				PD00000000000000000006 /* SettingsMenuRow.swift */,
 				PD00000000000000000003 /* ProfileAvatarCropView.swift */,
 			);
 			path = Components;
@@ -802,6 +805,7 @@
 				AC00000000000000000003 /* GuestModeBanner.swift in Sources */,
 				PD00000000000000000011 /* ProfileStore.swift in Sources */,
 				PD00000000000000000012 /* SettingsDisclosureSection.swift in Sources */,
+				PD00000000000000000016 /* SettingsMenuRow.swift in Sources */,
 				PD00000000000000000013 /* ProfileAvatarCropView.swift in Sources */,
 				PD00000000000000000014 /* ProfileEditView.swift in Sources */,
 				PD00000000000000000015 /* DocumentDetailView.swift in Sources */,

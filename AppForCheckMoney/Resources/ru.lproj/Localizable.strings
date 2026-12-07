@@ -551,3 +551,23 @@
 "docs.terms.s7.body" = "Вопросы: checkmoney@mellowapps.app. Мы можем обновить Условия; новая редакция появится в приложении и при необходимости на сайте.";
 "docs.security.s8.title" = "Строки разрешений (Info.plist)";
 "docs.security.s8.body" = "В приложении заданы: NSMicrophoneUsageDescription - микрофон только для диктовки черновика траты на устройстве, аудио не сохраняется и не загружается; NSSpeechRecognitionUsageDescription - on-device распознавание черновиков, иначе ручной ввод без отправки аудио на серверы Apple или разработчику; NSFaceIDUsageDescription - блокировка приложения через Face ID / Touch ID / код устройства; NSPhotoLibraryUsageDescription - выбор фото профиля, обрезанный снимок остается на устройстве. На Watch отдельно заданы строки микрофона и речи для диктовки трат. Других UsageDescription в iPhone Info.plist нет.";
+
+"settings.appearance" = "Тема";
+"settings.appearance.system" = "Системная";
+"settings.appearance.light" = "Светлая";
+"settings.appearance.dark" = "Темная";
+"settings.showOnboarding" = "Показать онбординг";
+
+"onboarding.skip" = "Пропустить";
+"onboarding.next" = "Далее";
+"onboarding.start" = "Начать";
+"onboarding.v2.intro.title" = "CheckMoney";
+"onboarding.v2.intro.body" = "Личный учет расходов голосом. По умолчанию белорусский рубль (BYN): скажите сумму и категорию - приложение подготовит черновик на устройстве.";
+"onboarding.v2.capture.title" = "Голос, виджет и Siri";
+"onboarding.v2.capture.body" = "Удерживайте микрофон на главном экране, добавьте виджет CheckMoney или попросите Siri добавить расход. Текст и Shortcuts тоже работают.";
+"onboarding.v2.applePay.title" = "Автозапись Apple Pay";
+"onboarding.v2.applePay.body" = "Один раз настройте автоматизацию Транзакция в Командах - после оплаты картой трата тихо попадет в CheckMoney. Откройте пошаговый гид, когда будете готовы.";
+"onboarding.v2.privacy.title" = "Приватность";
+"onboarding.v2.privacy.body" = "Книга хранится на этом iPhone. Распознавание речи - на устройстве. Нет рекламы и трекинга. Курсы валют запрашиваются только для отображения итогов.";
+"onboarding.v2.start.title" = "Готово к старту";
+"onboarding.v2.start.body" = "Можно начинать. Настройки, профиль и документы всегда под рукой на главном экране.";

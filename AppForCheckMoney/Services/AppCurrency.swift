@@ -51,6 +51,16 @@ enum AppCurrency: String, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// Menu / Picker / navigationTitle–safe label (no U+E000 — native controls drop custom fonts).
+    var menuSafeTitle: String {
+        localizedTitle.replacingOccurrences(of: BynCurrencySymbol.character, with: code)
+    }
+
+    /// Collapsed Settings summary: symbol + code, still may contain U+E000 (render with `BynText`).
+    var settingsSummary: String {
+        "\(displaySymbol) · \(code)"
+    }
+
     static func parse(_ raw: String?) -> AppCurrency {
         guard let raw, let value = AppCurrency(rawValue: raw.lowercased()) else {
             return .byn

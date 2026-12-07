@@ -552,3 +552,23 @@
 "docs.terms.s7.body" = "Questions: checkmoney@mellowapps.app. Terms may be updated; the new version will appear in-app and on the site when needed.";
 "docs.security.s8.title" = "Permission usage strings (Info.plist)";
 "docs.security.s8.body" = "The app declares: NSMicrophoneUsageDescription - microphone only to dictate expense drafts on-device; audio is not stored or uploaded; NSSpeechRecognitionUsageDescription - on-device recognition for drafts, otherwise manual entry with no audio sent to Apple servers or the developer; NSFaceIDUsageDescription - lock the app with Face ID / Touch ID / device passcode; NSPhotoLibraryUsageDescription - choose a profile photo; the cropped image stays on device. The Watch target sets its own microphone and speech strings for expense dictation. No other UsageDescription keys are in the iPhone Info.plist.";
+
+"settings.appearance" = "Theme";
+"settings.appearance.system" = "System";
+"settings.appearance.light" = "Light";
+"settings.appearance.dark" = "Dark";
+"settings.showOnboarding" = "Show onboarding";
+
+"onboarding.skip" = "Skip";
+"onboarding.next" = "Next";
+"onboarding.start" = "Start";
+"onboarding.v2.intro.title" = "CheckMoney";
+"onboarding.v2.intro.body" = "Personal voice expense tracking. Belarusian ruble (BYN) by default: say an amount and category - the app drafts on device.";
+"onboarding.v2.capture.title" = "Voice, widget, and Siri";
+"onboarding.v2.capture.body" = "Hold the mic on Home, add the CheckMoney widget, or ask Siri to add an expense. Paste and Shortcuts work too.";
+"onboarding.v2.applePay.title" = "Apple Pay auto-record";
+"onboarding.v2.applePay.body" = "Set up a Wallet Transaction automation in Shortcuts once - card payments can land quietly in CheckMoney. Open the step guide when ready.";
+"onboarding.v2.privacy.title" = "Privacy";
+"onboarding.v2.privacy.body" = "Your ledger stays on this iPhone. Speech recognition is on-device. No ads or tracking. FX rates are fetched only for display totals.";
+"onboarding.v2.start.title" = "Ready to start";
+"onboarding.v2.start.body" = "You are set. Settings, profile, and documents stay a tap away from Home.";

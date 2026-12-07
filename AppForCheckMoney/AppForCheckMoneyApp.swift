@@ -127,6 +127,7 @@ private struct AppRootHost: View {
                 .zIndex(6)
             }
         }
+        .preferredColorScheme(settings.appearance.preferredColorScheme)
         .environment(\.locale, settings.preferredLanguage.locale)
         .id(settings.preferredLanguage.rawValue)
         .onAppear {

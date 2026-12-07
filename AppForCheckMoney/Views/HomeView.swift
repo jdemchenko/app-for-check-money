@@ -216,18 +216,21 @@ struct HomeView: View {
                     .presentationDetents([.large, .medium])
                     .presentationDragIndicator(.visible)
                     .presentationCornerRadius(AppTheme.radiusPanel)
+                    .preferredColorScheme(settings.appearance.preferredColorScheme)
             }
             .sheet(isPresented: $showAccount) {
                 AccountView()
                     .presentationDetents([.large, .medium])
                     .presentationDragIndicator(.visible)
                     .presentationCornerRadius(AppTheme.radiusPanel)
+                    .preferredColorScheme(settings.appearance.preferredColorScheme)
             }
             .sheet(isPresented: $showLedger) {
                 LedgerHubView()
                     .presentationDetents([.large, .medium])
                     .presentationDragIndicator(.visible)
                     .presentationCornerRadius(AppTheme.radiusPanel)
+                    .preferredColorScheme(settings.appearance.preferredColorScheme)
             }
             .alert(L10n.string("app.name"), isPresented: $showStatus) {
                 Button(L10n.string("common.ok"), role: .cancel) {}
