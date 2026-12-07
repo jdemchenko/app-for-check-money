@@ -8,9 +8,9 @@ struct SharedVoiceDraft: Equatable {
     var rawText: String
     /// True when a category keyword actually matched (not a blind fallback).
     var categoryMatchedByKeyword: Bool
-    /// Explicit foreign currency from speech (USD/EUR/…).
-    /// `nil` when the user said «руб» / bare amount — use entry default (BYN).
-    /// Session «в рб» / белорусский stamps `byn` for bare «руб».
+    /// Explicit currency from speech (USD/EUR/RUB/…).
+    /// `nil` for bare amounts without a unit — use entry default.
+    /// Spoken «руб» / «р» / ₽ / RUB stamps `rub`; «бел… руб» stamps `byn`.
     var currencyRaw: String?
     /// `weekly` / `monthly` when speech asked for a recurring rule; otherwise `nil`.
     var frequencyRaw: String?
@@ -83,9 +83,9 @@ enum SharedVoiceParser {
     )
 
     /// Any currency *token* (amount unit or commodity mention).
-    /// Includes «белорусских рублей» (бел… + руб with letters between).
+    /// Includes «белорусских рублей», «российских/русских рублей», RUB, and short «р» / «р.».
     private static let currencyTokenPattern =
-        #"(руб(?:л(?:ей|я|ь|ями)?)?|rubles?|byn|br|белорусск(?:их|ий|ого|ом|ими)?\s+руб(?:л(?:ей|я|ь|ями)?)?|бел(?:\.?\s*)?руб(?:л(?:ей|я|ь)?)?|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\s+стерлинг\w*)?|pounds?|₽|\$|€|£)"#
+        #"(белорусск(?:их|ий|ого|ом|ими)?\s+руб(?:л(?:ей|я|ь|ями)?)?|бел(?:\.?\s*)?руб(?:л(?:ей|я|ь)?)?|российск(?:их|ий|ого|ом|ими)?\s+руб(?:л(?:ей|я|ь|ями)?)?|русск(?:их|ий|ого|ом|ими)?\s+руб(?:л(?:ей|я|ь|ями)?)?|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|₽|р\.?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\s+стерлинг\w*)?|pounds?|\$|€|£)"#
 
     /// Currency words stripped from notes only when they were the **amount unit**.
     private static let currencyWords = try! NSRegularExpression(
@@ -143,7 +143,7 @@ enum SharedVoiceParser {
 
     /// Currency unit after a digit — used to find amount boundaries without «и»/comma.
     private static let amountCurrencyUnit =
-        #"(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)"#
+        #"(?:₽|\$|€|£|белорусск(?:их|ий|ого|ом|ими)?\s+руб(?:л(?:ей|я|ь|ями)?)?|бел(?:\.?\s*)?руб(?:л(?:ей|я|ь)?)?|российск(?:их|ий|ого|ом|ими)?\s+руб(?:л(?:ей|я|ь|ями)?)?|русск(?:их|ий|ого|ом|ими)?\s+руб(?:л(?:ей|я|ь|ями)?)?|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|р\.?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)"#
 
     /// Amount+unit spans for «15 € … 30 $ …» splitting (keeps category words with each amount).
     private static let amountSpan = try! NSRegularExpression(
@@ -393,8 +393,8 @@ enum SharedVoiceParser {
         cleaned = cleaned.replacingOccurrences(of: ",", with: ".")
 
         let patterns = [
-            #"(?i)(\d+(?:[.,]\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|byn|br|dollars?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)"#,
-            #"(?i)(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|byn|br|dollars?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:[.,]\d{1,2})?)"#,
+            #"(?i)(\d+(?:[.,]\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)"#,
+            #"(?i)(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:[.,]\d{1,2})?)"#,
             #"(\d+(?:[.,]\d{1,2})?)"#,
         ]
         for pattern in patterns {
@@ -420,8 +420,8 @@ enum SharedVoiceParser {
     }
 
     /// Currency for the **amount unit** wins.
-    /// «900 рублей, покупка долларов» → `nil` (entry default BYN), not USD from trailing «долларов».
-    /// «руб» / «рублей» near the amount → `nil` (never market RUB unless Settings entry is RUB).
+    /// «900 рублей, покупка долларов» → `rub`, not USD from trailing «долларов».
+    /// «руб» / «р» / ₽ / RUB near the amount → `rub`; «бел… руб» → `byn`.
     static func inferCurrency(from text: String) -> String? {
         inferCurrencyDetailed(from: text).currencyRaw
     }
@@ -437,11 +437,11 @@ enum SharedVoiceParser {
         return (nil, false)
     }
 
-    /// `nil` app currency means entry default; `unitFound` distinguishes «руб» (resolved) from no unit.
+    /// `nil` app currency means entry default; `unitFound` distinguishes spoken unit from no unit.
     private struct AmountCurrencyResolve {
-        /// `nil` = entry default (руб); non-nil = stamp USD/EUR/BYN.
+        /// `nil` = entry default; non-nil = stamp USD/EUR/GBP/BYN/RUB.
         let currencyRaw: String?
-        /// True when an explicit amount unit was spoken (incl. «руб») — blocks session FX overwrite.
+        /// True when an explicit amount unit was spoken (incl. «руб» / «р») — blocks session FX overwrite.
         let unitFound: Bool
     }
 
@@ -528,10 +528,16 @@ enum SharedVoiceParser {
             || t.split(separator: " ").contains("gbp") {
             return AmountCurrencyResolve(currencyRaw: "gbp", unitFound: true)
         }
+        // BYN before bare «руб» / «русск» (белорусск contains «русск»).
         if t == "byn" || t == "br" || t.contains("бел") || t.contains("белорус") {
             return AmountCurrencyResolve(currencyRaw: "byn", unitFound: true)
         }
-        // «руб» / «рублей» / ruble → entry default (BYN), not market RUB — but unit WAS found.
+        // «руб» / «р» / ₽ / RUB / российских|русских рублей → RUB.
+        if t == "rub" || t == "р" || t.hasPrefix("руб") || t.contains("руб")
+            || t.contains("российск") || t.contains("русск")
+            || t.split(separator: " ").contains("rub") {
+            return AmountCurrencyResolve(currencyRaw: "rub", unitFound: true)
+        }
         return AmountCurrencyResolve(currencyRaw: nil, unitFound: true)
     }
 
@@ -664,29 +670,32 @@ enum SharedVoiceParser {
         if delivery || subscription != nil {
             type = "expense"
         }
-        // Explicit foreign unit (€/$/£) always wins.
-        // «руб» → entry default, except BYN session stamps `byn` (doc: «в рб» + руб).
-        // EUR/USD session must NEVER overwrite spoken «руб».
+        // Explicit unit (€/$/£/₽/руб/р/RUB/…) always wins over session FX.
         let inferred = inferCurrencyDetailed(from: working)
         var currency = inferred.currencyRaw
-        if currency == nil, let sessionCurrency {
-            if !inferred.unitFound {
-                currency = sessionCurrency
-            } else if sessionCurrency == "byn" {
-                // Spoken «руб» under BYN session → byn (not market RUB).
-                currency = "byn"
-            }
-            // else: unitFound руб under EUR/USD → leave nil (entry default)
+        if currency == nil, let sessionCurrency, !inferred.unitFound {
+            currency = sessionCurrency
         }
 
+        // Drop «покупка долларов» commodity spans so «покупк» does not steal Еда.
+        let categoryText: String = {
+            let full = NSRange(working.startIndex..., in: working)
+            return commodityCurrency.stringByReplacingMatches(
+                in: working,
+                options: [],
+                range: full,
+                withTemplate: " "
+            )
+        }()
+
         var matched = SharedCategoryMatcher.autoAssign(
-            text: working,
+            text: categoryText,
             categories: categories,
             preferredTypeRaw: type
         )
         if matched == nil {
             matched = SharedCategoryMatcher.autoAssign(
-                text: working,
+                text: categoryText,
                 categories: categories,
                 preferredTypeRaw: nil
             )
@@ -704,11 +713,11 @@ enum SharedVoiceParser {
 
         // Re-score with final type preference, then unrestricted fallback.
         matched = SharedCategoryMatcher.autoAssign(
-            text: working,
+            text: categoryText,
             categories: categories,
             preferredTypeRaw: type
         ) ?? SharedCategoryMatcher.autoAssign(
-            text: working,
+            text: categoryText,
             categories: categories,
             preferredTypeRaw: nil
         )
@@ -742,7 +751,7 @@ enum SharedVoiceParser {
         }
 
         let categoryMatchedByKeyword = matched != nil
-        // Blind fallback is housing (sort 0) — never use it for meal/fuel/salon/sub/delivery.
+        // Never fall back to housing (sort 0). Unmatched → nil (confirm must pick); no false autoAssigned.
         let categoryId: String? = {
             if delivery || meal {
                 return matched?.id ?? categories.first(where: { $0.id == "food" })?.id
@@ -757,7 +766,6 @@ enum SharedVoiceParser {
                 return matched?.id ?? categories.first(where: { $0.id == "subscriptions" })?.id
             }
             return matched?.id
-                ?? SharedCategoryMatcher.categories(forRaw: type!, in: categories).first?.id
         }()
 
         var note = extractNote(
@@ -1320,9 +1328,9 @@ enum SharedVoiceParser {
             with: " ",
             options: .regularExpression
         )
-        // Always drop lone «руб» leftovers; leave dollar/euro commodity words for the note.
+        // Always drop lone «руб» / «р» / RUB leftovers; leave dollar/euro commodity words for the note.
         let rubOnly = try! NSRegularExpression(
-            pattern: #"(?i)"# + wb + #"(руб(?:л(?:ей|я|ь|ями)?)?|rubles?|₽)"# + wa,
+            pattern: #"(?i)"# + wb + #"(руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|₽|р\.?)"# + wa,
             options: []
         )
         working = rubOnly.stringByReplacingMatches(
@@ -1517,17 +1525,37 @@ extension SharedVoiceParser {
         check(
             "fx-rub-wins",
             "900 рублей, покупка долларов",
-            amount: 900, note: "покупка долларов", expectNilCurrency: true
+            amount: 900, note: "покупка долларов", currencyRaw: "rub"
         )
         check(
             "hybrid-tyscha",
             "тыща 200 руб подарки деньги ульяне",
-            amount: 1200, categoryId: "gifts", expectNilCurrency: true
+            amount: 1200, categoryId: "gifts", currencyRaw: "rub"
         )
         check(
             "hybrid-two-thousand",
             "две тысячи 50 рублей",
-            amount: 2050, expectNilCurrency: true
+            amount: 2050, currencyRaw: "rub"
+        )
+        check(
+            "rub-short-r-food",
+            "100р продукты",
+            amount: 100, categoryId: "food", currencyRaw: "rub", note: ""
+        )
+        check(
+            "usd-tech-genitive",
+            "50 долларов покупка техники",
+            amount: 50, categoryId: "telecom", currencyRaw: "usd"
+        )
+        check(
+            "rub-shop-food",
+            "100р магазин",
+            amount: 100, categoryId: "food", currencyRaw: "rub"
+        )
+        check(
+            "rub-rent-housing",
+            "300 рублей аренда",
+            amount: 300, categoryId: "housing", currencyRaw: "rub"
         )
 
         let multi = parseMany(rawText: "кофе 5 и такси 12", categories: categories)
@@ -1572,10 +1600,10 @@ extension SharedVoiceParser {
             if ivan[1].amount != 3 || ivan[1].currencyRaw != "usd" || ivan[1].categoryId != "subscriptions" || ivan[1].frequencyRaw != "monthly" {
                 failures.append("ivan[1] yandex: \(ivan[1])")
             }
-            if ivan[2].amount != 40 || ivan[2].currencyRaw != "byn" || ivan[2].categoryId != "food" || ivan[2].dayOffset != -1 {
+            if ivan[2].amount != 40 || ivan[2].currencyRaw != "rub" || ivan[2].categoryId != "food" || ivan[2].dayOffset != -1 {
                 failures.append("ivan[2] groceries: \(ivan[2])")
             }
-            if ivan[3].amount != 18 || ivan[3].currencyRaw != "byn" || ivan[3].categoryId != "transport" || ivan[3].dayOffset != 0 || ivan[3].dayPart != "morning" {
+            if ivan[3].amount != 18 || ivan[3].currencyRaw != "rub" || ivan[3].categoryId != "transport" || ivan[3].dayOffset != 0 || ivan[3].dayPart != "morning" {
                 failures.append("ivan[3] carshare: \(ivan[3])")
             }
             for d in ivan where TextNormalizer.normalize(d.note).contains("ульян") {

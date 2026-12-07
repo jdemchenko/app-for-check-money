@@ -52,8 +52,8 @@ const SPELLED_TOKENS = new Set([
   "итого", "total",
 ]);
 
-const CURRENCY_TOKEN = "(руб(?:л(?:ей|я|ь|ями)?)?|rubles?|byn|br|белорусск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|бел(?:\\.?\\s*)?руб(?:л(?:ей|я|ь)?)?|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|pounds?|₽|\\$|€|£)";
-const AMOUNT_CURRENCY_UNIT = "(?:₽|\\$|€|£|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)";
+const CURRENCY_TOKEN = "(белорусск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|бел(?:\\.?\\s*)?руб(?:л(?:ей|я|ь)?)?|российск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|русск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|₽|р\\.?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|pounds?|\\$|€|£)";
+const AMOUNT_CURRENCY_UNIT = "(?:₽|\\$|€|£|белорусск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|бел(?:\\.?\\s*)?руб(?:л(?:ей|я|ь)?)?|российск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|русск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|р\\.?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)";
 const AMOUNT_NUMBER = "(\\d+(?:\\s+\\d{3})*(?:[.,]\\d{1,2})?)";
 const COMMODITY_CURRENCY = new RegExp(
   `${WB}(?:покупк[ауие]|купил[аи]?|bought|buying|purchase[sd]?|buy)\\s+${CURRENCY_TOKEN}${WA}`,
@@ -83,13 +83,14 @@ const CATEGORIES = [
       "кофе", "coffee", "кофейн", "кофейня", "кофейню",
       "обед", "lunch", "ужин", "dinner",
       "завтрак", "breakfast", "ресторан", "restaurant", "кафе", "cafe",
-      "продукт", "продукты", "grocery", "groceries", "пицца", "pizza",
+      "продукт", "продукты", "продуктов", "grocery", "groceries", "пицца", "pizza",
       "бургер", "burger", "снек", "snack", "столовая", "супермаркет",
       "supermarket", "макдональдс", "mcdonalds", "картошк", "огурц",
       "гарнир", "доставка еды", "доставку еды",
       "delivery", "food delivery", "food order", "заказ еды",
+      "магазин", "покупк", "покупки",
       "поесть", "поел", "поела", "пообедал", "пообедала", "поужинал", "поужинала",
-      "пятёрочка", "пятерочка",
+      "пятерочка",
     ],
   },
   {
@@ -163,7 +164,8 @@ const CATEGORIES = [
     kind: "expense",
     keywords: [
       "связь", "телефон", "phone", "мобильн", "mobile", "тариф",
-      "интернет", "wifi", "роутер", "техника", "гаджет", "gadget",
+      "интернет", "wifi", "роутер", "техник", "техника", "электроник",
+      "гаджет", "gadget",
       "закинул на телефон", "пополнил телефон", "sim", "сим",
       "apple", "samsung", "ноутбук", "laptop", "наушники",
     ],
@@ -251,7 +253,7 @@ const NOTE_SUPPRESS = new Set(
     "здоровье", "health",
     "одежда", "clothing", "clothes",
     "развлечения", "entertainment",
-    "связь", "техника",
+    "связь", "техника", "техник", "электроник",
     "накопления", "savings",
     "другое", "other", "разное", "misc",
     "косметика", "cosmetics", "красота", "beauty",
@@ -261,8 +263,9 @@ const NOTE_SUPPRESS = new Set(
     "фриланс", "freelance",
     "подарок", "подарки", "gift", "gifts",
     "доход", "income", "перевод", "transfer", "возврат", "refund",
-    "рублей", "рубль", "рубля", "ruble", "rubles", "byn", "br",
+    "рублей", "рубль", "рубля", "ruble", "rubles", "rub", "byn", "br",
     "копеек", "копейки", "копейка",
+    "магазин", "покупк", "покупки",
     "на", "за", "для", "и", "я", "получил", "получила", "потратил", "потратила",
     "закинул", "закинула", "пополнил", "купил", "купила", "заказал", "заказала",
     "добавь", "кажется",
@@ -346,6 +349,21 @@ const NOTE_NARRATIVE_FILLER = new RegExp(
   "gi"
 );
 
+/** Short keywords (≤4) must start a token — «газ» never hits «магазин». */
+function keywordIndex(normalized, keyword) {
+  if (!keyword) return -1;
+  if (keyword.length <= 4) {
+    const escaped = keyword.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const m = normalized.match(new RegExp(`${WB}${escaped}`, "i"));
+    return m ? m.index : -1;
+  }
+  return normalized.indexOf(keyword);
+}
+
+function containsKeyword(normalized, keyword) {
+  return keywordIndex(normalized, keyword) >= 0;
+}
+
 function autoAssign(text, preferredType = null) {
   const normalized = normalize(text);
   if (!normalized) return null;
@@ -353,23 +371,36 @@ function autoAssign(text, preferredType = null) {
   for (const category of CATEGORIES) {
     if (preferredType && category.kind !== "both" && category.kind !== preferredType) continue;
     let score = 0;
+    let rightmost = -1;
     for (const keyword of category.keywords) {
       const k = normalize(keyword);
       if (!k) continue;
-      if (normalized.includes(k)) {
+      const idx = keywordIndex(normalized, k);
+      if (idx >= 0) {
         score += Math.max(1.5, k.length / 2.5);
+        rightmost = Math.max(rightmost, idx);
         continue;
       }
       const tokens = k.split(" ").filter((t) => t.length >= 2);
-      if (tokens.length >= 2 && tokens.every((t) => normalized.includes(t))) {
+      if (tokens.length >= 2 && tokens.every((t) => containsKeyword(normalized, t))) {
         score += tokens.length;
+        for (const t of tokens) rightmost = Math.max(rightmost, keywordIndex(normalized, t));
       }
     }
     for (const name of [category.nameRu, category.nameEn]) {
       const n = normalize(name);
-      if (n && normalized.includes(n)) score += Math.max(2, n.length / 2);
+      const idx = n ? keywordIndex(normalized, n) : -1;
+      if (idx >= 0) {
+        score += Math.max(2, n.length / 2);
+        rightmost = Math.max(rightmost, idx);
+      }
     }
-    if (score > 0 && (!best || score > best.score)) best = { category, score };
+    if (
+      score > 0 &&
+      (!best || score > best.score || (score === best.score && rightmost > best.rightmost))
+    ) {
+      best = { category, score, rightmost };
+    }
   }
   return best?.category ?? null;
 }
@@ -470,8 +501,8 @@ function parseAmount(text) {
 
   let cleaned = text.replace(/(\d)\s+(\d{3})\b/g, "$1$2").replace(/,/g, ".");
   const patterns = [
-    /(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|byn|br|dollars?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)/i,
-    /(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|byn|br|dollars?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)/i,
+    /(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)/i,
+    /(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)/i,
     /(\d+(?:\.\d{1,2})?)/,
   ];
   for (const re of patterns) {
@@ -527,7 +558,7 @@ function stripAmountsAndCurrency(text) {
   working = working.replace(new RegExp(`${CURRENCY_TOKEN}\\s*${AMOUNT_NUMBER}`, "gi"), " ");
   working = working.replace(/\d[\d\s.,]*/g, " ");
   working = working.replace(
-    new RegExp(`${WB}(руб(?:л(?:ей|я|ь|ями)?)?|rubles?|₽)${WA}`, "gi"),
+    new RegExp(`${WB}(руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|₽|р\\.?)${WA}`, "gi"),
     " "
   );
   working = stripSpelled(working);
@@ -648,8 +679,20 @@ function resolveCurrencyToken(raw) {
   ) {
     return "gbp";
   }
+  // BYN before bare «руб» / «русск» (белорусск contains «русск»).
   if (t === "byn" || t === "br" || t.includes("бел") || t.includes("белорус")) return "byn";
-  // «руб» → entry default
+  // «руб» / «р» / ₽ / RUB / российских|русских рублей → RUB.
+  if (
+    t === "rub" ||
+    t === "р" ||
+    t.startsWith("руб") ||
+    t.includes("руб") ||
+    t.includes("российск") ||
+    t.includes("русск") ||
+    parts.has("rub")
+  ) {
+    return "rub";
+  }
   return null;
 }
 
@@ -999,12 +1042,14 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   const salon = isBeautySalon(working) || isBeautySalon(rawText);
   const hasSubCue = Boolean(subscription || brand);
   if (delivery || meal || subscription) type = "expense";
-  let matched = autoAssign(working, type);
-  if (!matched) matched = autoAssign(working, null);
+  // Drop «покупка долларов» commodity spans so «покупк» does not steal Еда.
+  const categoryText = working.replace(COMMODITY_CURRENCY, " ");
+  let matched = autoAssign(categoryText, type);
+  if (!matched) matched = autoAssign(categoryText, null);
   if (!type && matched) type = matched.kind === "income" ? "income" : "expense";
   if (delivery || meal || subscription) type = "expense";
   if (!type) type = "expense";
-  matched = autoAssign(working, type) ?? autoAssign(working, null);
+  matched = autoAssign(categoryText, type) ?? autoAssign(categoryText, null);
   // Strong cues beat weak / housing misses (salon before meal so «салон» ≠ Еда).
   if (salon) {
     matched = CATEGORIES.find((c) => c.id === "beauty") ?? matched;
@@ -1026,7 +1071,7 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
       matched;
   }
   const categoryMatchedByKeyword = Boolean(matched);
-  // Blind fallback is housing (sort 0) — never use it for meal/fuel/salon/sub/delivery.
+  // Never fall back to housing (sort 0). Unmatched → nil (confirm must pick).
   let categoryId;
   if (delivery || meal) {
     categoryId = matched?.id ?? CATEGORIES.find((c) => c.id === "food")?.id;
@@ -1037,20 +1082,14 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   } else if (hasSubCue) {
     categoryId = matched?.id ?? CATEGORIES.find((c) => c.id === "subscriptions")?.id;
   } else {
-    categoryId =
-      matched?.id ??
-      CATEGORIES.find((c) => c.kind === type || c.kind === "both")?.id;
+    categoryId = matched?.id ?? null;
   }
   let note = extractNote(working, matched);
   if (brand) note = brand.name;
   const inferred = inferCurrencyDetailed(working);
   let currency = inferred.currency;
-  if (currency == null && session != null) {
-    if (!inferred.unitFound) {
-      currency = session;
-    } else if (session === "byn") {
-      currency = "byn";
-    }
+  if (currency == null && session != null && !inferred.unitFound) {
+    currency = session;
   }
   const negated = NEGATION_CUE.test(rawText) || NEGATION_CUE.test(working);
   NEGATION_CUE.lastIndex = 0;
@@ -1218,15 +1257,15 @@ const cases = [
     expect: { amount: 80000, categoryId: "salary", note: "", autosave: true, type: "income" },
   },
   {
-    name: "7 RU beauty / косметика (руб → entry default)",
+    name: "7 RU beauty / косметика (руб → RUB)",
     input: "17 руб косметика",
-    expect: { amount: 17, categoryId: "beauty", note: "", autosave: true, currency: null },
+    expect: { amount: 17, categoryId: "beauty", note: "", autosave: true, currency: "rub" },
   },
   // DeepSeek free-form patterns
   {
     name: "ds phone top-up → telecom + note",
     input: "20 рублей закинул на свой телефон",
-    expect: { amount: 20, categoryId: "telecom", note: "телефон", autosave: true, currency: null },
+    expect: { amount: 20, categoryId: "telecom", note: "телефон", autosave: true, currency: "rub" },
   },
   {
     name: "ds bus fare → transport + проезд note",
@@ -1248,12 +1287,12 @@ const cases = [
   {
     name: "fx руб amount wins over покупка долларов",
     input: "900 рублей, покупка долларов",
-    expect: { amount: 900, currency: null, note: "покупка долларов", autosave: false },
+    expect: { amount: 900, currency: "rub", note: "покупка долларов", autosave: false },
   },
   {
     name: "fx руб + купил доллары",
     input: "500 рублей купил доллары",
-    expect: { amount: 500, currency: null },
+    expect: { amount: 500, currency: "rub" },
   },
   {
     name: "fx dollars still stamps when unit on amount",
@@ -1264,17 +1303,37 @@ const cases = [
   {
     name: "hybrid тыща 200 → 1200",
     input: "тыща 200 руб подарки деньги ульяне",
-    expect: { amount: 1200, categoryId: "gifts", currency: null, noteIncludes: "ульяне" },
+    expect: { amount: 1200, categoryId: "gifts", currency: "rub", noteIncludes: "ульяне" },
   },
   {
     name: "hybrid тысяча 200",
     input: "тысяча 200 рублей",
-    expect: { amount: 1200, currency: null },
+    expect: { amount: 1200, currency: "rub" },
   },
   {
     name: "hybrid две тысячи 50",
     input: "две тысячи 50 рублей",
-    expect: { amount: 2050, currency: null },
+    expect: { amount: 2050, currency: "rub" },
+  },
+  {
+    name: "ivan 100р продукты → food + RUB",
+    input: "100р продукты",
+    expect: { amount: 100, categoryId: "food", currency: "rub", note: "", autosave: true },
+  },
+  {
+    name: "ivan 50 долларов покупка техники → telecom",
+    input: "50 долларов покупка техники",
+    expect: { amount: 50, categoryId: "telecom", currency: "usd", autosave: true },
+  },
+  {
+    name: "ivan 100р магазин → food not housing",
+    input: "100р магазин",
+    expect: { amount: 100, categoryId: "food", currency: "rub", autosave: true },
+  },
+  {
+    name: "ivan 300 рублей аренда → housing + RUB",
+    input: "300 рублей аренда",
+    expect: { amount: 300, categoryId: "housing", currency: "rub", autosave: true },
   },
   {
     name: "recurring Netflix every month",
@@ -1421,10 +1480,10 @@ const multiCases = [
         frequency: "monthly",
         subscriptionBrand: "yandex_music",
       },
-      { amount: 40, currency: "byn", categoryId: "food", dayOffset: -1 },
+      { amount: 40, currency: "rub", categoryId: "food", dayOffset: -1 },
       {
         amount: 18,
-        currency: "byn",
+        currency: "rub",
         categoryId: "transport",
         dayOffset: 0,
         dayPart: "morning",
@@ -1503,7 +1562,7 @@ const multiCases = [
       },
       {
         amount: 15,
-        currency: "byn",
+        currency: "rub",
         categoryId: "food",
         type: "expense",
         dayOffset: 0,
@@ -1519,7 +1578,7 @@ const multiCases = [
     expect: [
       {
         amount: 30,
-        currency: "byn",
+        currency: "rub",
         categoryId: "food",
         dayOffset: -1,
         dayPart: "morning",
@@ -1534,7 +1593,7 @@ const multiCases = [
       },
       {
         amount: 17,
-        currency: "byn",
+        currency: "rub",
         categoryId: "food",
         dayOffset: -1,
         dayPart: "evening",
@@ -1543,13 +1602,13 @@ const multiCases = [
       },
       {
         amount: 30,
-        currency: "byn",
+        currency: "rub",
         categoryId: "transport",
         dayOffset: 0,
       },
       {
         amount: 15,
-        currency: "byn",
+        currency: "rub",
         categoryId: "food",
         dayOffset: 0,
         type: "expense",
@@ -1646,7 +1705,14 @@ const multiCases = [
   if (sat?.offset !== offsetToWeekday(7)) {
     bugs.push(`субботу offset ${sat?.offset} expected ${offsetToWeekday(7)}`);
   }
-  // Blind-fallback trap: without delivery force, empty keywords → housing.
+  // Blind-fallback trap: without delivery force, empty keywords → nil (not housing).
+  const bareAmount = parse("123 неизвестнаяфраза");
+  if (bareAmount.categoryId === "housing") {
+    bugs.push("unmatched must not fall back to housing");
+  }
+  if (bareAmount.categoryMatchedByKeyword) {
+    bugs.push("unmatched must not set categoryMatchedByKeyword");
+  }
   const ok = bugs.length === 0;
   if (!ok) failed += 1;
   results.push({ name: "delivery/filler unit checks", ok, bugs });
@@ -1671,25 +1737,31 @@ const multiCases = [
     bugs.push("bare моя валюта must be null");
   }
   // Sequence: prior BYN utterance must not affect next EUR parse (per-utterance extract).
+  // Bare amount under BYN session stamps byn; spoken «руб» stamps rub.
   const bynDrafts = parseMany(
-    "в рб моя валюта белорусский рубль кофе 10 руб"
+    "в рб моя валюта белорусский рубль кофе 10"
   );
   const eurDrafts = parseMany(
     "нахожусь в европе и моя валюта евро продукты 30 евро"
   );
-  if (bynDrafts[0]?.currency !== "byn") bugs.push("seq BYN");
+  if (bynDrafts[0]?.currency !== "byn") bugs.push(`seq BYN got ${bynDrafts[0]?.currency}`);
   if (eurDrafts[0]?.currency !== "eur") {
     bugs.push(`seq EUR got ${eurDrafts[0]?.currency}`);
   }
-  // Spoken «руб» under EUR session must NOT become EUR.
+  // Spoken «руб» under EUR session must be RUB (never EUR).
   const rubUnderEur = parseMany("валюта евро кофе 10 руб");
-  if (rubUnderEur[0]?.currency != null) {
-    bugs.push(`руб under EUR session got ${rubUnderEur[0]?.currency} expected null`);
+  if (rubUnderEur[0]?.currency !== "rub") {
+    bugs.push(`руб under EUR session got ${rubUnderEur[0]?.currency} expected rub`);
   }
-  // Spoken «руб» under BYN session stamps byn.
+  // Spoken «руб» under BYN session stamps rub (explicit unit wins).
   const rubUnderByn = parseMany("в рб моя валюта белорусский рубль кофе 10 руб");
-  if (rubUnderByn[0]?.currency !== "byn") {
+  if (rubUnderByn[0]?.currency !== "rub") {
     bugs.push(`руб under BYN session got ${rubUnderByn[0]?.currency}`);
+  }
+  // Белорусских рублей stays BYN.
+  const belRub = parseMany("кофе 15 белорусских рублей");
+  if (belRub[0]?.currency !== "byn") {
+    bugs.push(`белорусских рублей got ${belRub[0]?.currency}`);
   }
   const ok = bugs.length === 0;
   if (!ok) failed += 1;
