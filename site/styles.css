@@ -5,9 +5,31 @@
   --accent-soft: color-mix(in srgb, var(--accent) 20%, transparent);
   --accent-ink: #1f4f4f;
   --radius: 1.2rem;
+  --radius-sm: 0.85rem;
+  --radius-md: 0.95rem;
+  --radius-pill: 999px;
   --max: 70rem;
   --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", system-ui, sans-serif;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --space-1: 0.35rem;
+  --space-2: 0.55rem;
+  --space-3: 0.85rem;
+  --space-4: 1.05rem;
+  --space-5: 1.35rem;
+  --space-6: 1.75rem;
+  --space-7: 2.5rem;
+  --text-xs: 0.78rem;
+  --text-sm: 0.86rem;
+  --text-md: 0.95rem;
+  --text-base: 1.05rem;
+  --text-h3: 1.02rem;
+  --text-h2: clamp(1.5rem, 3.6vw, 2.1rem);
+  --text-h1: clamp(1.9rem, 6.2vw, 3.3rem);
+  --leading-tight: 1.08;
+  --leading-body: 1.55;
+  --weight-regular: 400;
+  --weight-medium: 600;
+  --weight-bold: 700;
   --bg: #eef3f1;
   --bg-elev: rgba(255, 255, 255, 0.7);
   --ink: #13201d;
@@ -16,6 +38,7 @@
   --glow-a: #c7ebe6;
   --glow-b: #e4efe8;
   --shadow: 0 20px 55px rgba(18, 36, 32, 0.12);
+  --shadow-soft: 0 10px 30px rgba(18, 36, 32, 0.08);
   --phone-bezel: #101214;
   --focus: #2f7f7c;
 }
@@ -61,14 +84,17 @@ body {
   min-height: 100vh;
   overflow-x: clip;
   font-family: var(--font);
-  font-size: 1.05rem;
-  line-height: 1.55;
+  font-size: var(--text-base);
+  font-weight: var(--weight-regular);
+  line-height: var(--leading-body);
   color: var(--ink);
   background:
     radial-gradient(1000px 520px at 6% -12%, var(--glow-a), transparent 58%),
     radial-gradient(900px 460px at 100% -4%, var(--glow-b), transparent 54%),
     linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 86%, var(--accent) 14%));
   background-attachment: fixed;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
 }
 
 img { max-width: 100%; height: auto; display: block; }
@@ -81,8 +107,13 @@ a:hover { color: var(--accent); }
   outline-offset: 3px;
 }
 
+button:focus:not(:focus-visible),
+a:focus:not(:focus-visible) {
+  outline: none;
+}
+
 .wrap {
-  width: min(100% - 1.4rem, var(--max));
+  width: min(100% - 1.5rem, var(--max));
   margin: 0 auto;
 }
 
@@ -114,11 +145,12 @@ a:hover { color: var(--accent); }
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 0.55rem;
+  gap: var(--space-2);
   text-decoration: none;
   color: var(--ink);
-  font-weight: 720;
+  font-weight: var(--weight-bold);
   letter-spacing: -0.02em;
+  line-height: 1.2;
   min-width: 0;
   flex: 0 0 auto;
 }
@@ -177,6 +209,11 @@ a:hover { color: var(--accent); }
 
 .settings-toggle:hover {
   border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  box-shadow: var(--shadow-soft);
+}
+
+.settings-toggle:active {
+  transform: scale(0.98);
 }
 
 .settings-toggle svg {
@@ -302,20 +339,26 @@ a:hover { color: var(--accent); }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 2.4rem;
-  gap: 0.35rem;
+  min-height: 2.5rem;
+  gap: var(--space-1);
   border: 1px solid var(--line);
   background: var(--bg-elev);
   color: var(--ink);
-  border-radius: 999px;
-  padding: 0.35rem 0.75rem;
+  border-radius: var(--radius-pill);
+  padding: 0.35rem 0.8rem;
   font: inherit;
-  font-size: 0.86rem;
+  font-size: var(--text-sm);
+  line-height: 1.3;
   cursor: pointer;
   text-decoration: none;
+  transition: border-color 160ms var(--ease), background 160ms var(--ease), transform 160ms var(--ease);
 }
 
-.chip:hover { border-color: color-mix(in srgb, var(--accent) 45%, var(--line)); }
+.chip:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+  transform: translateY(-1px);
+}
+.chip:active { transform: none; }
 .chip[aria-pressed="true"] {
   background: var(--accent-soft);
   border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
@@ -324,7 +367,7 @@ a:hover { color: var(--accent); }
 /* Hero */
 .hero {
   display: grid;
-  gap: 1.75rem;
+  gap: var(--space-6);
   padding: 1.8rem 0 1.2rem;
   align-items: center;
   position: relative;
@@ -332,10 +375,10 @@ a:hover { color: var(--accent); }
 
 .hero-copy h1 {
   margin: 0 0 0.7rem;
-  font-size: clamp(1.9rem, 6.2vw, 3.3rem);
-  line-height: 1.06;
+  font-size: var(--text-h1);
+  line-height: var(--leading-tight);
   letter-spacing: -0.04em;
-  font-weight: 760;
+  font-weight: var(--weight-bold);
 }
 
 .hero-copy .lede {
@@ -343,6 +386,7 @@ a:hover { color: var(--accent); }
   max-width: 34rem;
   color: var(--muted);
   font-size: clamp(1.05rem, 2.3vw, 1.22rem);
+  line-height: 1.5;
 }
 
 .badge-row {
@@ -353,11 +397,12 @@ a:hover { color: var(--accent); }
 }
 
 .badge {
-  font-size: 0.8rem;
+  font-size: var(--text-xs);
+  line-height: 1.3;
   color: var(--muted);
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg-elev) 82%, transparent);
-  border-radius: 999px;
+  border-radius: var(--radius-pill);
   padding: 0.28rem 0.65rem;
 }
 
@@ -376,12 +421,13 @@ a:hover { color: var(--accent); }
   min-height: 2.9rem;
   min-width: 2.9rem;
   padding: 0.72rem 1.15rem;
-  border-radius: 0.95rem;
+  border-radius: var(--radius-md);
   border: 1px solid transparent;
   text-decoration: none;
-  font-weight: 650;
+  font-weight: var(--weight-medium);
   letter-spacing: -0.01em;
-  transition: transform 180ms var(--ease), filter 180ms var(--ease), border-color 180ms var(--ease);
+  line-height: 1.25;
+  transition: transform 180ms var(--ease), filter 180ms var(--ease), border-color 180ms var(--ease), box-shadow 180ms var(--ease);
 }
 
 .btn:active { transform: scale(0.98); }
@@ -400,6 +446,11 @@ a:hover { color: var(--accent); }
   color: var(--ink);
   backdrop-filter: blur(10px);
   -webkit-backdrop-filter: blur(10px);
+}
+
+.btn-ghost:hover {
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  color: var(--ink);
 }
 
 .btn[aria-disabled="true"] {
@@ -579,22 +630,27 @@ a:hover { color: var(--accent); }
 }
 
 /* Sections */
-.section { padding: 2.5rem 0; }
+.section { padding: var(--space-7) 0; }
 
 .section-head {
   max-width: 38rem;
-  margin-bottom: 1.35rem;
+  margin-bottom: var(--space-5);
 }
 
 .section-head h2 {
   margin: 0 0 0.4rem;
-  font-size: clamp(1.5rem, 3.6vw, 2.1rem);
+  font-size: var(--text-h2);
+  line-height: var(--leading-tight);
   letter-spacing: -0.03em;
+  font-weight: var(--weight-bold);
 }
 
 .section-head p {
   margin: 0;
   color: var(--muted);
+  font-size: var(--text-md);
+  line-height: 1.5;
+  max-width: 42ch;
 }
 
 /* Hide only when JS is available. Without JS content stays fully visible. */
@@ -614,14 +670,14 @@ html.js [data-reveal].is-in {
 
 .steps {
   display: grid;
-  gap: 0.85rem;
+  gap: var(--space-3);
 }
 
 .step {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.9rem;
-  padding: 1rem 1.05rem;
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--bg-elev);
@@ -632,16 +688,28 @@ html.js [data-reveal].is-in {
 .step-num {
   width: 2.4rem;
   height: 2.4rem;
-  border-radius: 0.8rem;
+  border-radius: var(--radius-sm);
   display: grid;
   place-items: center;
   background: var(--accent-soft);
   color: var(--accent-ink);
-  font-weight: 740;
+  font-weight: var(--weight-bold);
+  line-height: 1;
 }
 
-.step h3 { margin: 0 0 0.25rem; font-size: 1.02rem; }
-.step p { margin: 0; color: var(--muted); font-size: 0.95rem; }
+.step h3 {
+  margin: 0 0 0.25rem;
+  font-size: var(--text-h3);
+  font-weight: var(--weight-bold);
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.step p {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-md);
+  line-height: 1.45;
+}
 
 .stats {
   display: grid;
@@ -651,34 +719,41 @@ html.js [data-reveal].is-in {
 }
 
 .stat {
-  padding: 0.95rem 0.85rem;
+  padding: 0.95rem 0.7rem;
   border-radius: var(--radius);
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg-elev) 85%, transparent);
   text-align: center;
+  min-width: 0;
 }
 
 .stat strong {
   display: block;
-  font-size: clamp(1.3rem, 4vw, 1.8rem);
+  font-size: clamp(1.15rem, 3.6vw, 1.8rem);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.03em;
+  line-height: 1.15;
 }
 
 .stat span {
+  display: block;
   color: var(--muted);
-  font-size: 0.84rem;
+  font-size: var(--text-xs);
+  line-height: 1.35;
+  margin-top: 0.2rem;
+  overflow-wrap: anywhere;
 }
 
 .features {
   display: grid;
-  gap: 0.85rem;
+  gap: var(--space-3);
 }
 
 .feature {
   display: grid;
   grid-template-columns: auto 1fr;
-  gap: 0.85rem;
-  padding: 1rem 1.05rem;
+  gap: var(--space-3);
+  padding: var(--space-4);
   border: 1px solid var(--line);
   border-radius: var(--radius);
   background: var(--bg-elev);
@@ -689,27 +764,31 @@ html.js [data-reveal].is-in {
 .feature-icon {
   width: 2.55rem;
   height: 2.55rem;
-  border-radius: 0.8rem;
+  border-radius: var(--radius-sm);
   display: grid;
   place-items: center;
   background: var(--accent-soft);
   color: var(--accent-ink);
   font-size: 0.72rem;
-  font-weight: 750;
+  font-weight: var(--weight-bold);
   letter-spacing: 0.02em;
   text-transform: lowercase;
+  flex-shrink: 0;
 }
 
 .feature h3 {
   margin: 0 0 0.25rem;
-  font-size: 1.02rem;
+  font-size: var(--text-h3);
+  font-weight: var(--weight-bold);
   letter-spacing: -0.015em;
+  line-height: 1.25;
 }
 
 .feature p {
   margin: 0;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: var(--text-md);
+  line-height: 1.45;
 }
 
 /* Demo */
@@ -806,6 +885,10 @@ html.js [data-reveal].is-in {
 .phone img {
   border-radius: 1.25rem;
   width: 100%;
+  height: auto;
+  max-height: min(62vh, 34rem);
+  object-fit: contain;
+  object-position: top center;
   background: #000;
 }
 
@@ -814,7 +897,7 @@ html.js [data-reveal].is-in {
   padding: 0;
   background: transparent;
   border-radius: 1.15rem;
-  overflow: hidden;
+  overflow: visible;
   width: min(100%, 16.5rem);
 }
 
@@ -822,6 +905,11 @@ html.js [data-reveal].is-in {
   border-radius: 1.15rem;
   background: transparent;
   display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(62vh, 34rem);
+  object-fit: contain;
+  object-position: top center;
 }
 
 .phone.back {
@@ -845,7 +933,7 @@ html.js [data-reveal].is-in {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: minmax(13.5rem, 15.5rem);
-  gap: 0.85rem;
+  gap: var(--space-3);
   overflow-x: auto;
   padding: 0.25rem 0 0.85rem;
   margin: 0;
@@ -860,7 +948,7 @@ html.js [data-reveal].is-in {
   scroll-snap-align: start;
   width: 100%;
   min-width: 0;
-  border-radius: 1.2rem;
+  border-radius: var(--radius);
   overflow: hidden;
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg-elev) 70%, #000 8%);
@@ -870,12 +958,17 @@ html.js [data-reveal].is-in {
 .shot img {
   width: 100%;
   height: auto;
+  max-height: min(58vh, 28rem);
+  object-fit: contain;
+  object-position: top center;
   display: block;
+  background: transparent;
 }
 
 .shot figcaption {
   padding: 0.65rem 0.75rem 0.8rem;
-  font-size: 0.86rem;
+  font-size: var(--text-sm);
+  line-height: 1.35;
   color: var(--muted);
 }
 
@@ -918,7 +1011,8 @@ html.js [data-reveal].is-in {
   border: 0;
   color: var(--ink);
   font: inherit;
-  font-weight: 650;
+  font-weight: var(--weight-medium);
+  line-height: 1.35;
   padding: 0.95rem 1.05rem;
   min-height: 3rem;
   cursor: pointer;
@@ -926,6 +1020,11 @@ html.js [data-reveal].is-in {
   justify-content: space-between;
   gap: 0.75rem;
   align-items: center;
+  transition: background 160ms var(--ease);
+}
+
+.faq-item button:hover {
+  background: color-mix(in srgb, var(--accent) 8%, transparent);
 }
 
 .faq-item button::after {
@@ -1005,6 +1104,28 @@ html.js [data-reveal].is-in {
 .site-footer a:hover { color: var(--accent-ink); }
 .footer-brand { font-weight: 650; color: var(--ink); }
 
+@media (max-width: 520px) {
+  .stats {
+    grid-template-columns: 1fr;
+    gap: var(--space-2);
+  }
+  .demo-grid {
+    grid-template-columns: 1fr;
+  }
+  .float-stage {
+    min-height: 20rem;
+  }
+  .phone.framed-shot.front {
+    width: min(72vw, 14.5rem);
+  }
+  .phone.framed-shot.back {
+    width: min(38vw, 9.5rem);
+  }
+  .shot img {
+    max-height: min(55vh, 24rem);
+  }
+}
+
 @media (min-width: 860px) {
   .nav { display: flex; }
   .header-settings { margin-left: 0.35rem; }
@@ -1034,12 +1155,18 @@ html.js [data-reveal].is-in {
   .float-stage { min-height: 30rem; }
   .phone.front { width: 16.5rem; }
   .phone.framed-shot.front { width: 18rem; }
+  .phone.framed-shot img {
+    max-height: min(70vh, 36rem);
+  }
   .shots {
     grid-auto-flow: row;
     grid-template-columns: repeat(3, minmax(0, 1fr));
     grid-auto-columns: unset;
     overflow: visible;
     scroll-snap-type: none;
+  }
+  .shot img {
+    max-height: none;
   }
 }
 
