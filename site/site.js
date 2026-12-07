@@ -299,6 +299,48 @@
     });
   }
 
+  function initLightbox() {
+    var lightbox = qs("#lightbox");
+    var lightboxImg = lightbox && qs(".lightbox-img", lightbox);
+    var lightboxClose = lightbox && qs(".lightbox-close", lightbox);
+    var returnEl = null;
+    if (!lightbox || !lightboxImg) return;
+
+    function openLightbox(src, alt, fromEl) {
+      returnEl = fromEl || document.activeElement;
+      lightboxImg.src = src;
+      lightboxImg.alt = alt || "";
+      lightbox.hidden = false;
+      document.body.classList.add("menu-open");
+      if (lightboxClose) lightboxClose.focus();
+    }
+
+    function closeLightbox() {
+      lightbox.hidden = true;
+      lightboxImg.src = "";
+      lightboxImg.alt = "";
+      document.body.classList.remove("menu-open");
+      if (returnEl && returnEl.focus) returnEl.focus();
+      returnEl = null;
+    }
+
+    qsa("[data-shots] .shot").forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var src = btn.getAttribute("data-full");
+        var alt = btn.getAttribute("data-caption") || "";
+        if (src) openLightbox(src, alt, btn);
+      });
+    });
+
+    if (lightboxClose) lightboxClose.addEventListener("click", closeLightbox);
+    lightbox.addEventListener("click", function (e) {
+      if (e.target === lightbox) closeLightbox();
+    });
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && !lightbox.hidden) closeLightbox();
+    });
+  }
+
   ready(function () {
     initHeader();
     initThemeToggle();
@@ -311,5 +353,6 @@
     initDemo();
     initHeroLoop();
     initParallax();
+    initLightbox();
   });
 })();
