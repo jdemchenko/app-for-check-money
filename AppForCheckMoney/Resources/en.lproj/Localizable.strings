@@ -433,3 +433,125 @@
 "account.sync.frequency.monthly" = "Monthly";
 "account.sync.frequency.off" = "Off";
 "account.sync.wipeWarning" = "Without sync, signing out will erase your data. Turn sync on.";
+
+"profile.section" = "Profile";
+"profile.sectionHint" = "Name and photo stay on this device only.";
+"profile.edit.title" = "Profile";
+"profile.edit.row" = "Edit name and photo";
+"profile.name" = "Name";
+"profile.nameHint" = "Shown in Settings. Never uploaded.";
+"profile.namePlaceholder" = "Guest";
+"profile.photo" = "Photo";
+"profile.photoHint" = "Pick a photo, then crop it to a circle.";
+"profile.photo.choose" = "Choose photo";
+"profile.photo.remove" = "Remove photo";
+"profile.crop.title" = "Move and Scale";
+"profile.crop.choose" = "Choose";
+
+"settings.budgetsSection" = "Budgets and categories";
+"settings.budgetsSectionHint" = "Monthly cap and per-category expense limits.";
+"settings.section.expanded" = "Expanded";
+"settings.section.collapsed" = "Collapsed";
+"settings.section.toggleHint" = "Double-tap to expand or collapse.";
+
+"docs.section" = "Documents";
+"docs.sectionHint" = "Privacy Policy, Data Security overview, and Terms of Use.";
+"docs.contact.email" = "Email checkmoney@mellowapps.app";
+"docs.privacy.title" = "Privacy Policy";
+"docs.security.title" = "Data Security";
+"docs.terms.title" = "Terms of Use";
+
+"docs.privacy.lead" = "This Privacy Policy explains how CheckMoney handles information. Developer: Ivan Demchenko (Mellow Apps). Contact: checkmoney@mellowapps.app. Effective date: 7 December 2026. It is written to match App Store Review and App Privacy expectations.";
+
+"docs.privacy.s1.title" = "Summary";
+"docs.privacy.s1.body" = "CheckMoney is a personal expense ledger for iPhone (with an Apple Watch companion). Your ledger stays on-device (SwiftData). The developer does not collect personal data from the device for analytics, marketing, or advertising. There is no account registration in this version, no ads, no cross-app tracking, and no sale of data.";
+
+"docs.privacy.s2.title" = "Data the developer collects";
+"docs.privacy.s2.body" = "The developer does not receive or store on developer servers your transactions, categories, budgets, goals, debts, accounts, profile name, profile photo, voice recordings, or transcripts. PrivacyInfo.xcprivacy sets NSPrivacyTracking to false and lists no collected data types. The only routine network call is fetching FX rates (see below); that request does not include your transactions, name, or an account id.";
+
+"docs.privacy.s3.title" = "On-device data";
+"docs.privacy.s3.body" = "The device may store: transactions, categories, budgets and limits, goals, debts, in-app wallets, settings (including language and currency), an optional profile name and cropped avatar (UserDefaults and a file in the app container), a widget snapshot via Keychain Sharing between the app and the widget, and local sync preference toggles for a future release. Data remains on the device until you delete the app or export/import CSV by your own action.";
+
+"docs.privacy.s4.title" = "Voice, microphone, and Speech Recognition";
+"docs.privacy.s4.body" = "On iPhone, the microphone and Speech framework are used only to draft an expense. Recognition requires an on-device model (requiresOnDeviceRecognition). If on-device recognition is unavailable, recognition does not start - use manual entry; audio is not sent to Apple servers or the developer. The app does not keep audio recordings. Drafts enter the ledger only after confirmation or a confident in-app parse. On Apple Watch, dictation is also for expense drafts that sync to iPhone via WatchConnectivity.";
+
+"docs.privacy.s5.title" = "Network and third parties";
+"docs.privacy.s5.body" = "The routine network call fetches FX rates for display totals. Chain: api.nbrb.by (NBRB), then currency-api (jsDelivr / Cloudflare Pages), then open.er-api.com (Rates by ExchangeRate-API.com). The request does not include your ledger or profile. If the network is unavailable, the app uses a cache or built-in fallback rates; saved transaction amounts are never rewritten when rates refresh. The app includes no analytics, ads, crash-reporting, or App Tracking Transparency (ATT) SDKs.";
+
+"docs.privacy.s6.title" = "Advertising, analytics, and tracking";
+"docs.privacy.s6.body" = "No ads, no advertising identifiers for tracking, no tracking of users across apps and websites owned by other companies, and no sale or brokerage of personal data. App Tracking Transparency is not used because there is no tracking.";
+
+"docs.privacy.s7.title" = "Notifications";
+"docs.privacy.s7.body" = "Optional local reminders (daily log and day-before recurring) are scheduled on-device with UserNotifications. There is no push server.";
+
+"docs.privacy.s8.title" = "Export and import";
+"docs.privacy.s8.body" = "CSV export and import run only when you ask (History). Files go wherever you send them via the system Share Sheet. The developer never receives those files.";
+
+"docs.privacy.s9.title" = "iCloud and Sign in with Apple (not implemented yet)";
+"docs.privacy.s9.body" = "This build does not open a CloudKit store, and Sign in with Apple is not wired (the account screen control is a stub without AuthenticationServices). Prefer-iCloud / sync-frequency toggles prepare for a future release; family sync is not active and is not promised in v1. When cloud sign-in or sync ships, this Policy will be updated before those features turn on.";
+
+"docs.privacy.s10.title" = "Retention and deletion";
+"docs.privacy.s10.body" = "Data stays on the device while the app is installed. To delete CheckMoney local data, delete the app (and related data if iOS offers that). Export CSV first if you want a copy. There is no in-app erase-all button in this version. The developer cannot remotely delete your ledger because it is not stored on developer servers.";
+
+"docs.privacy.s11.title" = "Children";
+"docs.privacy.s11.body" = "CheckMoney is not directed at children under 13 and does not collect data for advertising. The App Store age rating follows the questionnaire (expected 4+). Parents who believe a child shared exported files with third parties should use iOS Screen Time / Family controls.";
+
+"docs.privacy.s12.title" = "Your rights (including GDPR / CCPA-style)";
+"docs.privacy.s12.body" = "Because the developer does not run a cloud account or collect personal data onto developer servers, access, correction, portability, or deletion requests against server copies usually do not apply - there are no such copies. You may: view and edit entries in the app; export CSV; delete the app to erase local data; email checkmoney@mellowapps.app for privacy questions. EEA/UK and California residents may use the same address; we will respond within a reasonable time. We do not sell personal information.";
+
+"docs.privacy.s13.title" = "Biometrics and app lock";
+"docs.privacy.s13.body" = "Optional app lock uses Face ID / Touch ID / device passcode via LocalAuthentication. Biometric templates stay in iOS; the developer never receives face or fingerprint data.";
+
+"docs.privacy.s14.title" = "Changes";
+"docs.privacy.s14.body" = "We may update this Policy. The effective date appears above. Material changes will appear in-app (Documents) and at https://checkmoney.mellowapps.app/privacy/. Continued use after an update means you have reviewed the new version.";
+
+"docs.privacy.s15.title" = "Contact";
+"docs.privacy.s15.body" = "Privacy questions: checkmoney@mellowapps.app. Web: https://checkmoney.mellowapps.app/privacy/. Bundle ID: com.jdemchenko.AppForCheckMoney.";
+
+"docs.security.lead" = "How CheckMoney protects on-device data. This is not a security certification or a promise of absolute safety. Date: 7 December 2026.";
+
+"docs.security.s1.title" = "Local storage";
+"docs.security.s1.body" = "The ledger uses SwiftData/file storage in the app sandbox. Settings and profile name use UserDefaults. The cropped avatar is a JPEG under Application Support in the app container. The widget reads a snapshot via Keychain Sharing (keychain-access-groups), without App Groups on Personal Team.";
+
+"docs.security.s2.title" = "Voice and audio";
+"docs.security.s2.body" = "iPhone speech recognition is on-device only. Audio is buffered for recognition and is not saved as a recording file. If the on-device model is missing, recognition does not start.";
+
+"docs.security.s3.title" = "App lock";
+"docs.security.s3.body" = "Optional lock (Face ID / Touch ID / passcode) covers the UI when returning to the app. Biometrics remain in iOS.";
+
+"docs.security.s4.title" = "Network surface";
+"docs.security.s4.body" = "Outbound requests are limited to FX rate fetches from NBRB / currency-api / ExchangeRate-API. Ledger and profile data are not included. This build has no developer backend for ledger sync.";
+
+"docs.security.s5.title" = "What is not included";
+"docs.security.s5.body" = "No CloudKit in this build, no Sign in with Apple, no server account, and no separate user password that encrypts the database beyond iOS device protection and the App Store sandbox.";
+
+"docs.security.s6.title" = "How to delete data";
+"docs.security.s6.body" = "Export CSV if needed, then delete the app. That removes the app container and CheckMoney local data on the device.";
+
+"docs.security.s7.title" = "Report a concern";
+"docs.security.s7.body" = "Email checkmoney@mellowapps.app if you find a vulnerability or an inaccuracy in this overview.";
+
+"docs.terms.lead" = "Terms of Use for CheckMoney. If the App Store product page does not attach a custom EULA, Apple's standard Licensed Application End User License Agreement also applies to the licensed application. These Terms describe the service. Date: 7 December 2026.";
+
+"docs.terms.s1.title" = "Acceptance";
+"docs.terms.s1.body" = "By installing or using CheckMoney, you agree to these Terms and the Privacy Policy. If you do not agree, do not use the app.";
+
+"docs.terms.s2.title" = "License";
+"docs.terms.s2.body" = "You receive a personal, non-exclusive, non-transferable license to use CheckMoney on Apple devices associated with your Apple ID, subject to App Store rules and Apple's standard EULA (unless a custom EULA is listed on the product page).";
+
+"docs.terms.s3.title" = "Purpose";
+"docs.terms.s3.body" = "CheckMoney is a personal expense and income tracker. It is not a bank, tax or investment advisor, or payment processor. You are responsible for the accuracy of amounts and categories you enter.";
+
+"docs.terms.s4.title" = "Your content";
+"docs.terms.s4.body" = "Entries you create stay on device. CSV export and Share Sheet transfers are at your discretion and risk. Do not use the app to store or share unlawful content.";
+
+"docs.terms.s5.title" = "Planned features";
+"docs.terms.s5.body" = "UI for Sign in with Apple and iCloud sync may appear as preparation. Until those features are enabled in code with real CloudKit/auth, do not rely on them as a working service.";
+
+"docs.terms.s6.title" = "Disclaimer and liability";
+"docs.terms.s6.body" = "The app is provided as is to the extent allowed by law. The developer does not warrant uninterrupted operation, third-party FX accuracy, or data survival after device failure, loss, or deleting the app without a backup. To the maximum extent permitted by applicable law, liability is limited to the amount you paid for the app (often zero if free).";
+
+"docs.terms.s7.title" = "Contact";
+"docs.terms.s7.body" = "Questions: checkmoney@mellowapps.app. Terms may be updated; the new version will appear in-app and on the site when needed.";
+"docs.security.s8.title" = "Permission usage strings (Info.plist)";
+"docs.security.s8.body" = "The app declares: NSMicrophoneUsageDescription - microphone only to dictate expense drafts on-device; audio is not stored or uploaded; NSSpeechRecognitionUsageDescription - on-device recognition for drafts, otherwise manual entry with no audio sent to Apple servers or the developer; NSFaceIDUsageDescription - lock the app with Face ID / Touch ID / device passcode; NSPhotoLibraryUsageDescription - choose a profile photo; the cropped image stays on device. The Watch target sets its own microphone and speech strings for expense dictation. No other UsageDescription keys are in the iPhone Info.plist.";

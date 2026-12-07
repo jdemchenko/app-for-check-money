@@ -5,13 +5,22 @@ import UIKit
 struct SettingsView: View {
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @ObservedObject private var rates = ExchangeRateStore.shared
+    @ObservedObject private var profile = ProfileStore.shared
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
 
+    @AppStorage("settings.section.profile.expanded") private var profileExpanded = true
+    @AppStorage("settings.section.displayCurrency.expanded") private var displayCurrencyExpanded = true
+    @AppStorage("settings.section.entryCurrency.expanded") private var entryCurrencyExpanded = true
+    @AppStorage("settings.section.budgets.expanded") private var budgetsExpanded = false
+    @AppStorage("settings.section.documents.expanded") private var documentsExpanded = false
+
     @State private var showRecurring = false
     @State private var showLedger = false
     @State private var showApplePayGuide = false
+    @State private var showProfileEdit = false
+    @State private var openDocument: AppDocument?
     @State private var budgetText: String = ""
     @State private var categoryBudgetTexts: [String: String] = [:]
 
@@ -19,28 +28,44 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.spaceSection) {
+                    profileBlock
+
                     languageBlock
 
-                    currencyBlock(
+                    SettingsDisclosureSection(
                         title: L10n.string("settings.displayCurrency"),
                         subtitle: L10n.string("settings.displayCurrencyHint"),
-                        selection: $currencySettings.displayCurrency
-                    )
+                        isExpanded: $displayCurrencyExpanded,
+                        collapsedSummary: currencySettings.displayCurrency.localizedTitle
+                    ) {
+                        currencyPicker(selection: $currencySettings.displayCurrency)
+                    }
 
-                    currencyBlock(
+                    SettingsDisclosureSection(
                         title: L10n.string("settings.entryCurrency"),
                         subtitle: L10n.string("settings.entryCurrencyHint"),
-                        selection: $currencySettings.entryCurrency
-                    )
+                        isExpanded: $entryCurrencyExpanded,
+                        collapsedSummary: currencySettings.entryCurrency.localizedTitle
+                    ) {
+                        currencyPicker(selection: $currencySettings.entryCurrency)
+                    }
 
-                    bareRubleBlock
+                    SettingsDisclosureSection(
+                        title: L10n.string("settings.budgetsSection"),
+                        subtitle: L10n.string("settings.budgetsSectionHint"),
+                        isExpanded: $budgetsExpanded
+                    ) {
+                        VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
+                            budgetPanel
+                            categoryBudgetPanel
+                        }
+                    }
+
+                    documentsBlock
 
                     ledgerLinkBlock
-                    budgetBlock
-                    categoryBudgetBlock
                     reminderBlock
                     securityBlock
-                    privacyBlock
                     shortcutsBlock
                     recurringBlock
                     ratesBlock
@@ -83,8 +108,95 @@ struct SettingsView: View {
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             }
+            .sheet(isPresented: $showProfileEdit) {
+                ProfileEditView()
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
+            .sheet(item: $openDocument) { doc in
+                DocumentDetailView(document: doc)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+            }
         }
     }
+
+    // MARK: - Profile
+
+    private var profileBlock: some View {
+        SettingsDisclosureSection(
+            title: L10n.string("profile.section"),
+            subtitle: L10n.string("profile.sectionHint"),
+            isExpanded: $profileExpanded,
+            leading: AnyView(ProfileAvatarView(size: 40)),
+            collapsedSummary: profile.resolvedDisplayName
+        ) {
+            Button {
+                showProfileEdit = true
+            } label: {
+                HStack(spacing: 14) {
+                    ProfileAvatarView(size: 52)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(profile.resolvedDisplayName)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Text(L10n.string("profile.edit.row"))
+                            .font(.caption)
+                            .themeTertiary()
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .themeTertiary()
+                }
+                .padding(14)
+                .background { SettingsRowSurface() }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.string("profile.edit.title"))
+        }
+    }
+
+    // MARK: - Documents
+
+    private var documentsBlock: some View {
+        SettingsDisclosureSection(
+            title: L10n.string("docs.section"),
+            subtitle: L10n.string("docs.sectionHint"),
+            isExpanded: $documentsExpanded
+        ) {
+            GlassPanel(padding: 8, corner: AppTheme.cornerMedium) {
+                VStack(spacing: 0) {
+                    ForEach(AppDocument.allCases) { doc in
+                        Button {
+                            openDocument = doc
+                        } label: {
+                            HStack(spacing: 12) {
+                                Text(L10n.string(doc.titleKey))
+                                    .font(.body)
+                                    .foregroundStyle(.primary)
+                                Spacer(minLength: 0)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption.weight(.semibold))
+                                    .themeTertiary()
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 14)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+
+                        if doc != AppDocument.allCases.last {
+                            Divider().opacity(0.2).padding(.leading, 12)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Language (unchanged structure)
 
     private var languageBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -125,25 +237,7 @@ struct SettingsView: View {
         }
     }
 
-    private var bareRubleBlock: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            QuietSectionLabel(text: L10n.string("settings.bareRubleTitle"))
-            Text(L10n.string("settings.bareRubleHint"))
-                .font(.footnote)
-                .themeTertiary()
-
-            GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                Picker(
-                    L10n.string("settings.bareRubleTitle"),
-                    selection: $currencySettings.bareRubleCurrency
-                ) {
-                    Text(L10n.string("settings.bareRubleByn")).tag(AppCurrency.byn)
-                    Text(L10n.string("settings.bareRubleRub")).tag(AppCurrency.rub)
-                }
-                .pickerStyle(.segmented)
-            }
-        }
-    }
+    // MARK: - Ledger / reminders / security / shortcuts / rates
 
     private var ledgerLinkBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -163,27 +257,6 @@ struct SettingsView: View {
                 .background { SettingsRowSurface() }
             }
             .buttonStyle(.plain)
-        }
-    }
-
-    private var privacyBlock: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            QuietSectionLabel(text: L10n.string("privacy.title"))
-            Text(L10n.string("privacy.body"))
-                .font(.footnote)
-                .themeSecondary()
-            GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                VStack(alignment: .leading, spacing: 8) {
-                    Text(L10n.string("privacy.local"))
-                        .font(.subheadline.weight(.medium))
-                    Text(L10n.string("privacy.optionalSync"))
-                        .font(.caption)
-                        .themeTertiary()
-                    Text(L10n.string("privacy.noAds"))
-                        .font(.caption)
-                        .themeTertiary()
-                }
-            }
         }
     }
 
@@ -299,9 +372,10 @@ struct SettingsView: View {
         UIApplication.shared.open(url)
     }
 
-    private var budgetBlock: some View {
+    private var budgetPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
-            QuietSectionLabel(text: L10n.string("budget.title"))
+            Text(L10n.string("budget.title"))
+                .font(.subheadline.weight(.semibold))
             Text(L10n.string("budget.hint"))
                 .font(.footnote)
                 .themeTertiary()
@@ -333,9 +407,10 @@ struct SettingsView: View {
         }
     }
 
-    private var categoryBudgetBlock: some View {
+    private var categoryBudgetPanel: some View {
         VStack(alignment: .leading, spacing: 10) {
-            QuietSectionLabel(text: L10n.string("budget.categories"))
+            Text(L10n.string("budget.categories"))
+                .font(.subheadline.weight(.semibold))
             Text(L10n.string("budget.categoriesHint"))
                 .font(.footnote)
                 .themeTertiary()
@@ -502,47 +577,36 @@ struct SettingsView: View {
         return "1 \(code.code) = \(formatted) BYN"
     }
 
-    private func currencyBlock(
-        title: String,
-        subtitle: String,
-        selection: Binding<AppCurrency>
-    ) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            QuietSectionLabel(text: title)
-            Text(subtitle)
-                .font(.footnote)
-                .themeTertiary()
-
-            GlassPanel(padding: 8, corner: AppTheme.cornerMedium) {
-                VStack(spacing: 0) {
-                    ForEach(AppCurrency.allCases) { code in
-                        Button {
-                            selection.wrappedValue = code
-                        } label: {
-                            HStack(spacing: 12) {
-                                Text(code.displaySymbol)
-                                    .font(.body.weight(.semibold).monospaced())
-                                    .frame(width: 36, alignment: .leading)
-                                    .foregroundStyle(.secondary)
-                                Text(code.localizedTitle)
-                                    .font(.body)
+    private func currencyPicker(selection: Binding<AppCurrency>) -> some View {
+        GlassPanel(padding: 8, corner: AppTheme.cornerMedium) {
+            VStack(spacing: 0) {
+                ForEach(AppCurrency.allCases) { code in
+                    Button {
+                        selection.wrappedValue = code
+                    } label: {
+                        HStack(spacing: 12) {
+                            Text(code.displaySymbol)
+                                .font(.body.weight(.semibold).monospaced())
+                                .frame(width: 36, alignment: .leading)
+                                .foregroundStyle(.secondary)
+                            Text(code.localizedTitle)
+                                .font(.body)
+                                .foregroundStyle(.primary)
+                            Spacer(minLength: 0)
+                            if selection.wrappedValue == code {
+                                Image(systemName: "checkmark")
+                                    .font(.body.weight(.semibold))
                                     .foregroundStyle(.primary)
-                                Spacer(minLength: 0)
-                                if selection.wrappedValue == code {
-                                    Image(systemName: "checkmark")
-                                        .font(.body.weight(.semibold))
-                                        .foregroundStyle(.primary)
-                                }
                             }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 14)
-                            .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 14)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
 
-                        if code != AppCurrency.allCases.last {
-                            Divider().opacity(0.2).padding(.leading, 48)
-                        }
+                    if code != AppCurrency.allCases.last {
+                        Divider().opacity(0.2).padding(.leading, 48)
                     }
                 }
             }
