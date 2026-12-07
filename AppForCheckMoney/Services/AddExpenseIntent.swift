@@ -593,8 +593,9 @@ private func republishWidgetSnapshot(context: ModelContext) {
 
 /// Siri / Spotlight App Shortcuts — must compile into the **main app** target.
 ///
-/// Primary shortcut captures `\($phrase)` so Siri can hear “кофе 5” in-utterance
-/// and save in the background (`openAppWhenRun = false`). Opening the mic UI is secondary.
+/// App Shortcut phrases may only interpolate `\(.applicationName)` or
+/// AppEntity/AppEnum parameters — **not** String (`\($phrase)`). The spoken
+/// text is collected via `requestValueDialog` after the phrase matches.
 struct CheckMoneyShortcuts: AppShortcutsProvider {
     static var shortcutTileColor: ShortcutTileColor { .teal }
 
@@ -603,10 +604,9 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: LogSpokenExpenseIntent(),
             phrases: [
-                "Log \(\.$phrase) in \(.applicationName)",
-                "Add \(\.$phrase) in \(.applicationName)",
-                "Record \(\.$phrase) in \(.applicationName)",
                 "Log an expense in \(.applicationName)",
+                "Add a spend in \(.applicationName)",
+                "Record a spend in \(.applicationName)",
             ],
             shortTitle: LocalizedStringResource(
                 "intent.spoken.title",

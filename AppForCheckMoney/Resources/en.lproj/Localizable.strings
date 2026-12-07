@@ -370,8 +370,8 @@
 
 "shortcuts.title" = "Siri, widget, Shortcuts";
 "shortcuts.body" = "Fast logging without opening the full app.";
-"shortcuts.siri" = "Background log: “Log coffee 5 in Check Money” (or Siri asks “What should I log?”). The app stays closed — Siri dialog + “Added: …” notification. Prefer “Check Money” or Add to Siri if CheckMoney is misheard.";
-"shortcuts.verify" = "Shortcuts → CheckMoney: first tile “Log spoken expense”. Test: run it with “coffee 5” — expense appears without opening the UI.";
+"shortcuts.siri" = "Background log: “Log an expense in Check Money” → Siri asks “What should I log?” → answer “coffee 5”. The app stays closed — Siri dialog + “Added: …” notification.";
+"shortcuts.verify" = "Shortcuts → CheckMoney: first tile “Log spoken expense”. Test: run it, enter “coffee 5” — expense appears without opening the UI.";
 "shortcuts.ownPhrase.title" = "Add your own Siri phrase";
 "shortcuts.ownPhrase.body" = "Shortcuts → Log spoken expense → Add to Siri → short phrase without the app name, e.g. “Log a spend”. Siri will ask what to log, or put the text in the shortcut.";
 "shortcuts.ownPhrase.button" = "Open Shortcuts";
@@ -623,5 +623,5 @@
 "onboarding.v2.capture.lead" = "Three short steps.";
 "onboarding.v2.capture.step1" = "Hold the mic on Home and say an amount and category.";
 "onboarding.v2.capture.step2" = "Add the CheckMoney widget to Home Screen to see balance and open the app quickly.";
-"onboarding.v2.capture.step3" = "Siri: “Log coffee 5 in Check Money” saves in the background. Or Shortcuts → Log spoken expense → Add to Siri.";
+"onboarding.v2.capture.step3" = "Siri: “Log an expense in Check Money” → “What should I log?” → “coffee 5”. Or Shortcuts → Log spoken expense → Add to Siri.";
 "onboarding.v2.capture.siriTip" = "Log a spoken expense with Siri";
