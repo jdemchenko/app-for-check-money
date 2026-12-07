@@ -13,9 +13,9 @@
 "home.empty" = "Пока нет операций";
 "home.emptyHint" = "Удерживайте микрофон или нажмите +, чтобы добавить.";
 "home.quickEntry" = "Удерживайте микрофон";
-"home.quickEntryHint" = "Зажмите, скажите сумму и категорию — отпустите, чтобы сохранить";
+"home.quickEntryHint" = "Зажмите, скажите сумму и категорию - отпустите, чтобы сохранить";
 "home.quickEntryStop" = "Отпустите, чтобы сохранить";
-"home.quickEntryEmpty" = "Не расслышала. Попробуйте ещё раз.";
+"home.quickEntryEmpty" = "Не расслышала. Попробуйте еще раз.";
 "home.quickEntryNoAmount" = "Не услышала сумму. Повторите или добавьте вручную.";
 "home.monthIn" = "Этот месяц ·";
 "home.today" = "Сегодня";
@@ -31,14 +31,14 @@
 "settings.title" = "Настройки";
 "settings.currency" = "Валюта";
 "settings.displayCurrency" = "Валюта отображения";
-"settings.displayCurrencyHint" = "Итоги пересчитываются в эту валюту. Уже сохранённые операции не меняются.";
+"settings.displayCurrencyHint" = "Итоги пересчитываются в эту валюту. Уже сохраненные операции не меняются.";
 "settings.entryCurrency" = "Валюта новых записей";
 "settings.entryCurrencyHint" = "Ставится на новые голосовые/ручные операции. «руб» в речи = эта валюта (не RUB).";
-"settings.ratesHint" = "Пересчёт по приблизительным статичным курсам (опора BYN) только для обзора — не живой FX.";
+"settings.ratesHint" = "Пересчет по приблизительным статичным курсам (опора BYN) только для обзора - не живой FX.";
 "settings.ratesTitle" = "Курсы валют";
 "settings.ratesRefresh" = "Обновить курсы";
-"settings.ratesLive" = "Источник: myfin.by (НБРБ). Обновлено %@ · только итоги — сохранённые суммы не меняются.";
-"settings.ratesStaticFallback" = "Источник: myfin.by недоступен — запасные курсы. Только итоги; сохранённые суммы не меняются.";
+"settings.ratesLive" = "Источник: myfin.by (НБРБ). Обновлено %@ · только итоги - сохраненные суммы не меняются.";
+"settings.ratesStaticFallback" = "Источник: myfin.by недоступен - запасные курсы. Только итоги; сохраненные суммы не меняются.";
 "currency.byn" = "Белорусский рубль (Br)";
 "currency.rub" = "Российский рубль (₽)";
 "currency.usd" = "Доллар США ($)";
@@ -49,7 +49,7 @@
 "stats.period" = "Период";
 "stats.week" = "Неделя";
 "stats.month" = "Месяц";
-"stats.all" = "Всё";
+"stats.all" = "Все";
 "stats.overview" = "Обзор";
 "stats.byCategory" = "По категориям";
 "stats.top3" = "Топ трат";
@@ -83,12 +83,12 @@
 "voice.draft" = "Черновик";
 "voice.clear" = "Сбросить";
 "voice.unsupported" = "Голосовой ввод недоступен на этом устройстве. Используйте ручной ввод.";
-"voice.onDeviceUnavailable" = "Распознавание на устройстве недоступно. Используйте ручной ввод — CheckMoney не отправляет аудио на серверы Apple.";
-"voice.noCategory" = "Выберите категорию, чтобы сохранить регулярный платёж.";
+"voice.onDeviceUnavailable" = "Распознавание на устройстве недоступно. Используйте ручной ввод - CheckMoney не отправляет аудио на серверы Apple.";
+"voice.noCategory" = "Выберите категорию, чтобы сохранить регулярный платеж.";
 "voice.permissionDenied" = "Нет доступа к микрофону или распознаванию речи. Разрешите в Настройках или вводите вручную.";
 "voice.requestingPermission" = "Запрос доступа…";
 "voice.requestingPermissionHint" = "Разрешите микрофон и распознавание речи в системном окне.";
-"voice.sessionFailed" = "Не удалось запустить микрофон. Нажмите ещё раз. В Симуляторе проверьте System Settings → Sound и наличие входного устройства.";
+"voice.sessionFailed" = "Не удалось запустить микрофон. Нажмите еще раз. В Симуляторе проверьте System Settings → Sound и наличие входного устройства.";
 
 "categories.defaults" = "Базовые";
 "categories.custom" = "Свои";
@@ -102,8 +102,8 @@
 "categories.nameRu" = "Название (RU)";
 "categories.nameEn" = "Название (EN)";
 "categories.keywords" = "Ключевые слова";
-"categories.keywordsHint" = "Через запятую — для авто-категоризации";
-"categories.keywordsAuto" = "Подставляются по названию — можно править";
+"categories.keywordsHint" = "Через запятую - для авто-категоризации";
+"categories.keywordsAuto" = "Подставляются по названию - можно править";
 "categories.colorHex" = "Цвет (hex)";
 "categories.symbol" = "Имя SF Symbol";
 "categories.symbolSuggest" = "Подсказки иконок";
@@ -159,32 +159,32 @@
 "lock.hint" = "Face ID / Touch ID или код устройства при открытии CheckMoney.";
 "lock.subtitle" = "Разблокируйте, чтобы видеть балансы";
 "lock.reason" = "Разблокировать CheckMoney";
-"lock.failed" = "Не удалось разблокировать. Попробуйте ещё раз.";
+"lock.failed" = "Не удалось разблокировать. Попробуйте еще раз.";
 "lock.unlocking" = "Разблокировка…";
 "lock.faceID" = "Разблокировать Face ID";
 "lock.touchID" = "Разблокировать Touch ID";
 "lock.opticID" = "Разблокировать Optic ID";
 "lock.passcode" = "Разблокировать кодом";
 
-"onboarding.headline" = "Учёт голосом";
+"onboarding.headline" = "Учет голосом";
 "onboarding.voiceTitle" = "Удерживайте микрофон";
-"onboarding.voiceBody" = "Скажите сумму и категорию — CheckMoney подготовит черновик.";
+"onboarding.voiceBody" = "Скажите сумму и категорию - CheckMoney подготовит черновик.";
 "onboarding.bynTitle" = "По умолчанию BYN";
-"onboarding.bynBody" = "«Рублей» — валюта ввода (BYN). Доллары и евро — только если сказаны явно.";
+"onboarding.bynBody" = "«Рублей» - валюта ввода (BYN). Доллары и евро - только если сказаны явно.";
 "onboarding.continue" = "Продолжить";
 
 "recurring.title" = "Повторы";
 "recurring.manage" = "Управлять повторами";
 "recurring.add" = "Новый повтор";
 "recurring.empty" = "Повторов пока нет";
-"recurring.emptyHint" = "Добавьте аренду, связь или зарплату — CheckMoney создаст операции по расписанию.";
+"recurring.emptyHint" = "Добавьте аренду, связь или зарплату - CheckMoney создаст операции по расписанию.";
 "recurring.weekly" = "Еженедельно";
 "recurring.monthly" = "Ежемесячно";
 "recurring.frequency" = "Частота";
 "recurring.next" = "Следующая дата";
 
 "export.share" = "Экспорт CSV";
-"export.failed" = "Не удалось создать CSV. Попробуйте ещё раз.";
+"export.failed" = "Не удалось создать CSV. Попробуйте еще раз.";
 "export.empty" = "Нечего экспортировать по текущим фильтрам.";
 
 "import.title" = "Импорт CSV";
@@ -205,7 +205,7 @@
 "voice.batchSummary" = "%@, %@";
 "voice.recurringTitle" = "Создать повтор?";
 "voice.recurringSave" = "Создать";
-"voice.recurringSaved" = "Повтор сохранён";
+"voice.recurringSaved" = "Повтор сохранен";
 
 "home.pasteDraft" = "Вставить текст";
 "home.pasteDraftHint" = "Разобрать буфер обмена как голосовую фразу";
@@ -219,30 +219,30 @@
 "reminder.notificationBody" = "Залогировать сегодня? Удержите микрофон или добавьте вручную.";
 
 "icloud.title" = "Синхронизация iCloud";
-"icloud.off" = "Только на этом iPhone — синк между устройствами выключен.";
+"icloud.off" = "Только на этом iPhone - синк между устройствами выключен.";
 "icloud.prefer" = "Предпочитать iCloud, если доступен";
 "icloud.personalTeamNote" = "CloudKit нужен платный Apple Developer и capability iCloud. На Personal Team данные остаются на этом iPhone (переключатель готовит будущий платный team; после включения перезапустите приложение).";
-"icloud.restartNote" = "Настройка сохраняется для будущей сборки с платной командой. На Personal Team книга всегда локальная — пустой CloudKit-склад не создаётся.";
-"icloud.experimentalGate" = "Эксперимент — только предпочтение. Синк выключен, пока нет платной команды Developer и iCloud.";
+"icloud.restartNote" = "Настройка сохраняется для будущей сборки с платной командой. На Personal Team книга всегда локальная - пустой CloudKit-склад не создается.";
+"icloud.experimentalGate" = "Эксперимент - только предпочтение. Синк выключен, пока нет платной команды Developer и iCloud.";
 
 "home.monthCashflow" = "Кэшфлоу месяца";
 
 "ledger.title" = "Счета и цели";
 "ledger.open" = "Открыть счета, цели, долги";
 "ledger.totalBalance" = "Всего (с FX)";
-"ledger.fxNote" = "Курсы live/кэш; офлайн — запасной курс.";
+"ledger.fxNote" = "Курсы live/кэш; офлайн - запасной курс.";
 
 "accounts.title" = "Счета";
 "accounts.list" = "Ваши счета";
-"accounts.add" = "Новый счёт";
+"accounts.add" = "Новый счет";
 "accounts.name" = "Название";
 "accounts.opening" = "Начальный баланс";
-"accounts.create" = "Создать счёт";
+"accounts.create" = "Создать счет";
 "accounts.countFormat" = "%d активных";
 "account.cashBYN" = "Наличные BYN";
 
 "budget.accounts" = "Бюджеты по счетам";
-"budget.accountsHint" = "Месячный лимит трат со счёта (в валюте общего бюджета).";
+"budget.accountsHint" = "Месячный лимит трат со счета (в валюте общего бюджета).";
 
 "goals.title" = "Цели";
 "goals.add" = "Новая цель";
@@ -272,23 +272,23 @@
 "space.privateDefaultName" = "Личное";
 "space.familyPlaceholder" = "Семья (локально)";
 "space.invite" = "Пригласить";
-"space.inviteBody" = "Настоящий семейный синк и приглашения нужны — платный Apple Developer + iCloud. Сейчас — локальная оболочка без выгрузки.";
+"space.inviteBody" = "Настоящий семейный синк и приглашения нужны - платный Apple Developer + iCloud. Сейчас - локальная оболочка без выгрузки.";
 "space.createSharedPlaceholder" = "Создать общее (локально)";
-"space.sharedLocalOnly" = "Локальный черновик — без CloudKit на Personal Team.";
+"space.sharedLocalOnly" = "Локальный черновик - без CloudKit на Personal Team.";
 "space.syncTitle" = "Синхронизация";
-"space.syncBody" = "Данные по умолчанию только на устройстве. Общая выгрузка — только если вы явно включите iCloud на платном team.";
+"space.syncBody" = "Данные по умолчанию только на устройстве. Общая выгрузка - только если вы явно включите iCloud на платном team.";
 "space.developerNeeded" = "Нужен Apple Developer / iCloud для мультиустройства и инвайтов.";
 "space.experimentalBadge" = "Локальный черновик / эксперимент";
-"space.experimentalBody" = "Пространства пока не фильтруют книгу. Общие заготовки остаются на этом iPhone — без изоляции леджера.";
+"space.experimentalBody" = "Пространства пока не фильтруют книгу. Общие заготовки остаются на этом iPhone - без изоляции леджера.";
 
 "privacy.title" = "Конфиденциальность";
 "privacy.body" = "Честно: что локально, а что опционально.";
-"privacy.local" = "Книга расходов хранится на этом iPhone (SwiftData). Распознавание речи — на устройстве, если доступно; иначе ручной ввод. Без рекламы.";
-"privacy.optionalSync" = "iCloud / семейный синк — только по желанию и только с платным Developer team.";
+"privacy.local" = "Книга расходов хранится на этом iPhone (SwiftData). Распознавание речи - на устройстве, если доступно; иначе ручной ввод. Без рекламы.";
+"privacy.optionalSync" = "iCloud / семейный синк - только по желанию и только с платным Developer team.";
 "privacy.noAds" = "Нет рекламы и трекеров. Курсы FX качаются с myfin.by только для отображения сумм.";
 
 "store.failedTitle" = "Не удалось открыть книгу";
-"store.failedBody" = "CheckMoney не использует временное хранилище в памяти. Исправьте доступ к диску и перезапустите — данные не потеряются молча.";
+"store.failedBody" = "CheckMoney не использует временное хранилище в памяти. Исправьте доступ к диску и перезапустите - данные не потеряются молча.";
 "store.failed" = "Постоянное хранилище недоступно.";
 "store.saveFailed" = "Не удалось сохранить. Проверьте свободное место и повторите.";
 
@@ -299,7 +299,7 @@
 "confirm.pickCategory" = "Выберите категорию, чтобы сохранить.";
 "confirm.showAllCategories" = "Показать все категории";
 
-"reminder.denied" = "Уведомления выключены — ежедневные напоминания не сработают. Включите их в Настройках iOS.";
+"reminder.denied" = "Уведомления выключены - ежедневные напоминания не сработают. Включите их в Настройках iOS.";
 "reminder.openSettings" = "Открыть Настройки";
 
 "shortcuts.title" = "Siri, виджет, Shortcuts";
@@ -307,8 +307,25 @@
 "shortcuts.siri" = "Siri / App Intents: «Добавь расход в CheckMoney».";
 "shortcuts.backTap" = "Back Tap: Настройки → Универсальный доступ → Касание → Касание сзади → Shortcuts → Add expense.";
 "shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Add expense.";
-"shortcuts.applePay" = "Apple Pay / банк: Shortcuts Automation на уведомление → Log expense from text (без платных entitlements).";
+"shortcuts.applePay" = "Apple Pay: автоматизация «Транзакция» → действие Record expense.";
 "shortcuts.widget" = "Виджет Home Screen: баланс месяца, сегодня, бюджет, 7-дневный sparkline (Keychain, Personal Team).";
+
+"applePay.title" = "Автозапись Apple Pay";
+"applePay.body" = "Один раз настройте Shortcuts: после оплаты картой трата тихо попадет в CheckMoney.";
+"applePay.step1" = "1. Откройте Команды → Автоматизация → + → Транзакция (Wallet).";
+"applePay.step2" = "2. Выберите карты или «Любая» и включите запуск сразу.";
+"applePay.step3" = "3. Добавьте действие CheckMoney → Record expense.";
+"applePay.step4" = "4. Сумма, валюта и мерчант - из переменных Транзакции; счет можно оставить пустым (Наличные BYN).";
+"applePay.duplicateNote" = "Если ту же оплату уже внесли голосом за последние 5 минут, вторая запись не создается.";
+"applePay.openShortcuts" = "Открыть Команды";
+"applePay.showSteps" = "Пошагово";
+"applePay.guideIntro" = "Готовый сценарий строится в Командах на устройстве (без платного Developer и без банковского API).";
+"applePay.guideStep1" = "1. Команды → вкладка Автоматизация → создать автоматизацию.";
+"applePay.guideStep2" = "2. Тип: Транзакция (Wallet / Apple Pay).";
+"applePay.guideStep3" = "3. Условие: нужные карты или любая карта; запуск без спроса.";
+"applePay.guideStep4" = "4. Действие приложения: Record expense (Записать трату).";
+"applePay.guideStep5" = "5. Подставьте Amount, Currency и Merchant из переменных Транзакции; Account оставьте пустым для счета Наличные BYN.";
+"applePay.guideMapping" = "Мерчант идет через тот же подбор категорий, что и голос. Сохранение тихое, без экрана подтверждения.";
 
 "insights.burnRate" = "Доля трат от дохода";
 "insights.burnRateDetail" = "%d%% дохода ушло в расходы";
@@ -320,7 +337,7 @@
 "insights.topCategoryDetail" = "%@ · %d%%";
 "insights.negativeCashflow" = "Отрицательный кэшфлоу";
 
-"reminder.recurringTitle" = "Скоро платёж";
+"reminder.recurringTitle" = "Скоро платеж";
 "reminder.recurringBody" = "Завтра: %@ · %@";
 
 "splash.skipHint" = "Нажмите в любом месте, чтобы перейти на главный экран";
@@ -334,10 +351,20 @@
 "splash.card.food.amount" = "28,00 Br";
 "splash.card.subscription.title" = "Подписка";
 "splash.card.subscription.amount" = "10,99 €";
-"splash.card.housing.title" = "Жильё";
+"splash.card.housing.title" = "Жилье";
 "splash.card.housing.amount" = "4 500 ₽";
 "splash.card.groceries.title" = "Продукты";
 "splash.card.groceries.amount" = "67,30 Br";
 "splash.card.investments.title" = "Инвестиции";
 "splash.card.investments.amount" = "120 €";
+
+"settings.language" = "Язык";
+"settings.languageHint" = "Язык интерфейса. Голосовой разбор остается русским.";
+"language.system" = "Системный";
+"language.ru" = "Русский";
+"language.be" = "Беларуская";
+"language.en" = "English";
+
+"notification.expandHint" = "Показать полный текст";
+"notification.collapseHint" = "Свернуть";
 

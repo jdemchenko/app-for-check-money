@@ -113,6 +113,8 @@ private struct AppRootHost: View {
                 .zIndex(4)
             }
         }
+        .environment(\.locale, settings.preferredLanguage.locale)
+        .id(settings.preferredLanguage.rawValue)
         .onAppear {
             syncLockState()
             if !settings.lockEnabled {
