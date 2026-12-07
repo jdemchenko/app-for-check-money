@@ -210,8 +210,95 @@
     window.addEventListener("pointermove", onMove, { passive: true });
   }
 
+  // Settings popover: language + theme
+  function initSettings() {
+    var prefs = window.CheckMoneyPrefs;
+    var root = qs("[data-settings]");
+    if (!root || !prefs) return;
+    var toggle = qs("[data-settings-toggle]", root);
+    var panel = qs("[data-settings-panel]", root);
+    if (!toggle || !panel) return;
+    var lastFocus = null;
+
+    function syncLang() {
+      var current = prefs.pageLang(location.pathname);
+      qsa("[data-lang-choice]", root).forEach(function (btn) {
+        var on = btn.getAttribute("data-lang-choice") === current;
+        btn.setAttribute("aria-pressed", on ? "true" : "false");
+      });
+    }
+
+    function syncTheme() {
+      prefs.applyTheme(prefs.getTheme());
+    }
+
+    function setOpen(open) {
+      root.classList.toggle("is-open", open);
+      toggle.setAttribute("aria-expanded", open ? "true" : "false");
+      panel.hidden = !open;
+      if (open) {
+        lastFocus = document.activeElement;
+        var first = qs("button, a", panel);
+        if (first) first.focus();
+      } else if (lastFocus && typeof lastFocus.focus === "function") {
+        lastFocus.focus();
+      }
+    }
+
+    toggle.addEventListener("click", function (e) {
+      e.stopPropagation();
+      setOpen(panel.hidden);
+    });
+
+    qsa("[data-theme-choice]", root).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        prefs.setTheme(btn.getAttribute("data-theme-choice"));
+        syncTheme();
+      });
+    });
+
+    qsa("[data-lang-choice]", root).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        prefs.setLang(btn.getAttribute("data-lang-choice"));
+      });
+    });
+
+    document.addEventListener("click", function (e) {
+      if (!root.classList.contains("is-open")) return;
+      if (!root.contains(e.target)) setOpen(false);
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (e.key === "Escape" && root.classList.contains("is-open")) {
+        e.preventDefault();
+        setOpen(false);
+      }
+    });
+
+    syncLang();
+    syncTheme();
+  }
+
+  // Footer / in-page language links remember preference
+  function initLangLinks() {
+    var prefs = window.CheckMoneyPrefs;
+    if (!prefs) return;
+    qsa("[data-set-lang]").forEach(function (a) {
+      a.addEventListener("click", function () {
+        var lang = a.getAttribute("data-set-lang");
+        if (lang === "en" || lang === "ru") {
+          try {
+            localStorage.setItem(prefs.LANG_KEY, lang);
+          } catch (err) {}
+        }
+      });
+    });
+  }
+
   ready(function () {
     initHeader();
+    initSettings();
+    initLangLinks();
     initReveal();
     initCounters();
     initFaq();

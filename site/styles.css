@@ -106,9 +106,9 @@ a:hover { color: var(--accent); }
 .site-header-inner {
   display: flex;
   align-items: center;
-  justify-content: space-between;
   gap: 0.75rem;
-  padding: 0.8rem 0;
+  padding: 0.65rem 0;
+  min-height: 3.4rem;
 }
 
 .brand {
@@ -120,6 +120,7 @@ a:hover { color: var(--accent); }
   font-weight: 720;
   letter-spacing: -0.02em;
   min-width: 0;
+  flex: 0 0 auto;
 }
 
 .brand img {
@@ -130,26 +131,172 @@ a:hover { color: var(--accent); }
 }
 
 .nav {
-  display: flex;
-  flex-wrap: wrap;
+  display: none;
+  flex-wrap: nowrap;
   align-items: center;
   justify-content: flex-end;
-  gap: 0.4rem 0.7rem;
+  gap: 0.15rem 0.85rem;
   font-size: 0.9rem;
-  max-width: min(100%, 34rem);
+  margin-left: auto;
+  min-width: 0;
 }
 
 .nav a {
   color: var(--muted);
   text-decoration: none;
-  min-height: 2.4rem;
+  min-height: 2.75rem;
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.15rem;
+  padding: 0.2rem 0.1rem;
+  white-space: nowrap;
 }
 
 .nav a:hover,
 .nav a[aria-current="page"] { color: var(--ink); }
+
+.header-settings {
+  position: relative;
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.settings-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--line);
+  border-radius: 0.9rem;
+  background: var(--bg-elev);
+  color: var(--ink);
+  cursor: pointer;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.settings-toggle:hover {
+  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
+}
+
+.settings-toggle svg {
+  width: 1.2rem;
+  height: 1.2rem;
+  display: block;
+}
+
+.settings-popover {
+  position: absolute;
+  top: calc(100% + 0.45rem);
+  right: 0;
+  left: auto;
+  z-index: 50;
+  width: min(18.5rem, calc(100vw - 1.6rem));
+  max-width: calc(100vw - 1.6rem);
+  padding: 0.85rem;
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: color-mix(in srgb, var(--bg) 92%, var(--bg-elev));
+  box-shadow: var(--shadow);
+  backdrop-filter: saturate(1.25) blur(20px);
+  -webkit-backdrop-filter: saturate(1.25) blur(20px);
+}
+
+
+.settings-popover[hidden] { display: none !important; }
+
+.settings-group {
+  border: 0;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+
+.settings-group + .settings-group {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--line);
+}
+
+.settings-group legend {
+  padding: 0;
+  margin: 0 0 0.45rem;
+  font-size: 0.78rem;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+
+.settings-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.35rem;
+}
+
+.settings-row[data-cols="2"] {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.settings-choice {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 2.6rem;
+  padding: 0.35rem 0.5rem;
+  border: 1px solid var(--line);
+  border-radius: 0.75rem;
+  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  color: var(--ink);
+  font: inherit;
+  font-size: 0.86rem;
+  cursor: pointer;
+}
+
+.settings-choice:hover {
+  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
+}
+
+.settings-choice[aria-pressed="true"] {
+  background: var(--accent-soft);
+  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
+  color: var(--accent-ink);
+  font-weight: 600;
+}
+
+.settings-nav {
+  display: grid;
+  gap: 0.2rem;
+  margin-bottom: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.settings-nav a {
+  display: flex;
+  align-items: center;
+  min-height: 2.6rem;
+  padding: 0.25rem 0.45rem;
+  border-radius: 0.7rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.settings-nav a:hover,
+.settings-nav a[aria-current="page"] {
+  background: var(--accent-soft);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 .chip {
   display: inline-flex;
@@ -800,6 +947,10 @@ html.js [data-reveal].is-in {
 .footer-brand { font-weight: 650; color: var(--ink); }
 
 @media (min-width: 860px) {
+  .nav { display: flex; }
+  .header-settings { margin-left: 0.35rem; }
+  .settings-nav { display: none; }
+
   .hero {
     grid-template-columns: 1.1fr 0.9fr;
     gap: 2.2rem;
