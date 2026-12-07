@@ -132,6 +132,7 @@ private struct AppRootHost: View {
         // and drops Settings sheet + scroll/section state (resets to Home).
         .environment(\.locale, settings.preferredLanguage.locale)
         .onAppear {
+            AppAppearance.applyToAllWindows(settings.appearance)
             syncLockState()
             if !settings.lockEnabled {
                 unlocked = true
@@ -164,6 +165,9 @@ private struct AppRootHost: View {
                 launchWow.onUnlocked(reduceMotion: reduceMotion)
             }
         }
+        .onChange(of: settings.appearance) { _, newValue in
+            AppAppearance.applyToAllWindows(newValue)
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:
@@ -172,6 +176,8 @@ private struct AppRootHost: View {
                 launchWow.onBackground()
                 publishWidget()
             case .active:
+                // Re-apply in case a new window appeared while backgrounded.
+                AppAppearance.applyToAllWindows(settings.appearance)
                 _ = RecurringEngine.applyDue(in: modelContext)
                 PhoneWatchSync.shared.refreshAfterForeground()
                 Task {

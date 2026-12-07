@@ -1,6 +1,7 @@
 import Foundation
 import Combine
 import SwiftUI
+import UIKit
 
 /// Lightweight preferences (budget, lock, onboarding). Not CloudKit-synced on Personal Team.
 @MainActor
@@ -113,9 +114,14 @@ final class AppSettingsStore: ObservableObject {
         didSet { defaults.set(preferredLanguage.rawValue, forKey: Key.language) }
     }
 
-    /// App appearance: system / light / dark (`preferredColorScheme`).
+    /// App appearance: system / light / dark (`preferredColorScheme` + window UI style).
     @Published var appearance: AppAppearance {
-        didSet { defaults.set(appearance.rawValue, forKey: Key.appearance) }
+        didSet {
+            defaults.set(appearance.rawValue, forKey: Key.appearance)
+            // `preferredColorScheme(nil)` alone does not clear a prior Light/Dark override
+            // on the hosting window — Settings/sheets stay stuck until relaunch.
+            AppAppearance.applyToAllWindows(appearance)
+        }
     }
 
     private init(defaults: UserDefaults = .standard) {
@@ -200,6 +206,8 @@ final class AppSettingsStore: ObservableObject {
         preferredLanguage = language
         appearance = appearanceValue
         onboardingDone = done
+        // Init assigns before scenes may exist; apply again from AppRootHost.onAppear.
+        AppAppearance.applyToAllWindows(appearanceValue)
     }
 
     func categoryBudget(for id: String) -> Double? {
@@ -312,7 +320,7 @@ enum AppAppearance: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    /// `nil` follows the system setting.
+    /// `nil` follows the system setting (SwiftUI). Pair with `applyToAllWindows` for UIKit.
     var preferredColorScheme: ColorScheme? {
         switch self {
         case .system: return nil
@@ -321,9 +329,32 @@ enum AppAppearance: String, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// Explicit UIKit style — `.unspecified` clears Light/Dark overrides immediately.
+    var userInterfaceStyle: UIUserInterfaceStyle {
+        switch self {
+        case .system: return .unspecified
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+
     static func parse(_ raw: String?) -> AppAppearance {
         guard let raw, let value = AppAppearance(rawValue: raw) else { return .system }
         return value
+    }
+
+    /// Force every connected window (and thus presented sheets) onto this style.
+    @MainActor
+    static func applyToAllWindows(_ appearance: AppAppearance) {
+        let style = appearance.userInterfaceStyle
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                if window.overrideUserInterfaceStyle != style {
+                    window.overrideUserInterfaceStyle = style
+                }
+            }
+        }
     }
 }
 
