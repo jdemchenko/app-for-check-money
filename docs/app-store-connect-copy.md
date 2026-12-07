@@ -25,6 +25,18 @@ Primary language: **Russian** · Secondary: **English (U.S.)**
 | Support email | `{{SUPPORT_EMAIL}}` - вписать реальный адрес на `site/support/` и `site/en/support/`, затем в Connect |
 | GitHub Pages base (после включения) | `https://jdemchenko.github.io/app-for-check-money/` |
 
+### GitHub Pages - что уже пробовали и что кликнуть Ивану
+
+Репозиторий **публичный**, но Pages еще не создан (`has_pages: false`).
+
+1. API и Actions **не смогли** создать сайт: `403 Resource not accessible by integration` (и локальный `gh api`, и `actions/configure-pages` с `enablement: true`).
+2. Workflow `.github/workflows/github-pages.yml` уже на ветке и готов публиковать папку `site/`.
+3. Нужен клик владельца репо:
+   - GitHub → `jdemchenko/app-for-check-money` → **Settings** → **Pages**
+   - Build and deployment → Source: **GitHub Actions**
+   - Затем Actions → workflow **Deploy site to GitHub Pages** → **Re-run** на последнем коммите `cursor/store-pages` (или merge в базовую ветку и push).
+4. Проверить в браузере Privacy URL до Submit.
+
 После публикации Pages:
 
 | Connect field | URL |
