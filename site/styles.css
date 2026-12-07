@@ -783,7 +783,7 @@ html.js [data-reveal].is-in {
   letter-spacing: -0.02em;
 }
 
-/* Floating phones */
+/* Floating phones / designer frames */
 .float-stage {
   position: relative;
   min-height: 24rem;
@@ -809,6 +809,21 @@ html.js [data-reveal].is-in {
   background: #000;
 }
 
+/* Full ASC marketing frames already include device chrome + caption */
+.phone.framed-shot {
+  padding: 0;
+  background: transparent;
+  border-radius: 1.15rem;
+  overflow: hidden;
+  width: min(100%, 16.5rem);
+}
+
+.phone.framed-shot img {
+  border-radius: 1.15rem;
+  background: transparent;
+  display: block;
+}
+
 .phone.back {
   position: absolute;
   width: min(42%, 12rem);
@@ -816,9 +831,53 @@ html.js [data-reveal].is-in {
   filter: saturate(0.95);
 }
 
-.phone.back.left { left: 4%; top: 12%; transform: rotate(-8deg); }
-.phone.back.right { right: 4%; top: 18%; transform: rotate(7deg); }
+.phone.framed-shot.back {
+  width: min(46%, 13rem);
+  opacity: 0.88;
+}
+
+.phone.back.left { left: 2%; top: 10%; transform: rotate(-7deg); }
+.phone.back.right { right: 2%; top: 16%; transform: rotate(6deg); }
 .phone.front { z-index: 2; }
+
+/* Horizontal gallery of designer frames */
+.shots {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(13.5rem, 15.5rem);
+  gap: 0.85rem;
+  overflow-x: auto;
+  padding: 0.25rem 0 0.85rem;
+  margin: 0;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  scroll-snap-type: x mandatory;
+  -webkit-overflow-scrolling: touch;
+}
+
+.shot {
+  scroll-snap-align: start;
+  width: 100%;
+  min-width: 0;
+  border-radius: 1.2rem;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--bg-elev) 70%, #000 8%);
+  box-shadow: var(--shadow);
+}
+
+.shot img {
+  width: 100%;
+  height: auto;
+  display: block;
+}
+
+.shot figcaption {
+  padding: 0.65rem 0.75rem 0.8rem;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
 
 /* Privacy band */
 .privacy-band {
@@ -972,8 +1031,16 @@ html.js [data-reveal].is-in {
     align-items: start;
   }
 
-  .float-stage { min-height: 28rem; }
+  .float-stage { min-height: 30rem; }
   .phone.front { width: 16.5rem; }
+  .phone.framed-shot.front { width: 18rem; }
+  .shots {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-auto-columns: unset;
+    overflow: visible;
+    scroll-snap-type: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
