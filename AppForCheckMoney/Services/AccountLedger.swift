@@ -33,12 +33,17 @@ enum AccountLedger {
         return ((account.openingBalance + signed) * 100).rounded() / 100
     }
 
+    /// - Parameter includeInHomeOnly: when true (Home / widget), only flagged accounts.
     static func totals(
         accounts: [MoneyAccount],
         transactions: [MoneyTransaction],
-        displayCurrency: AppCurrency
+        displayCurrency: AppCurrency,
+        includeInHomeOnly: Bool = false
     ) -> Totals {
-        let active = accounts.filter { !$0.isArchived }.sorted { $0.sortOrder < $1.sortOrder }
+        let active = accounts
+            .filter { !$0.isArchived }
+            .filter { includeInHomeOnly ? $0.includeInHome : true }
+            .sorted { $0.sortOrder < $1.sortOrder }
         let lines: [BalanceLine] = active.map { account in
             let native = balance(account: account, transactions: transactions)
             let display = CurrencyConverter.convert(native, from: account.currency, to: displayCurrency)
@@ -53,19 +58,86 @@ enum AccountLedger {
         return Totals(lines: lines, displayCurrency: displayCurrency)
     }
 
+    /// Piggy progress from History rows linked to this goal (expenses = top-ups).
     static func goalProgress(
         goal: MoneyGoal,
-        accounts: [MoneyAccount],
+        accounts: [MoneyAccount] = [],
         transactions: [MoneyTransaction]
     ) -> (current: Double, ratio: Double) {
-        guard let account = accounts.first(where: { $0.id == goal.accountId }) else {
-            return (0, 0)
+        let linked = transactions.filter {
+            $0.linkKind == .goal && $0.linkId == goal.id
         }
-        var current = balance(account: account, transactions: transactions)
-        if account.currency != goal.currency {
-            current = CurrencyConverter.convert(current, from: account.currency, to: goal.currency)
+        var current = linked.reduce(0.0) { partial, tx in
+            let converted = CurrencyConverter.convert(tx.amount, from: tx.currency, to: goal.currency)
+            // Expense from source account → money into piggy; income linked → withdrawal.
+            return partial + (tx.type == .expense ? converted : -converted)
         }
-        current = (current * 100).rounded() / 100
+        current = max(0, (current * 100).rounded() / 100)
+        _ = accounts // reserved for FX helpers / callers that still pass accounts
         return (current, goal.progress(currentBalance: current))
+    }
+
+    /// Create a top-up expense on the source account and link it to the goal.
+    static func makeGoalTopUpTransaction(
+        goal: MoneyGoal,
+        amount: Double,
+        source: EntrySource = .manual,
+        date: Date = .now,
+        note: String? = nil
+    ) -> MoneyTransaction {
+        let rounded = (amount * 100).rounded() / 100
+        return MoneyTransaction(
+            amount: rounded,
+            type: .expense,
+            categoryId: "savings",
+            note: note ?? goal.name,
+            date: date,
+            source: source,
+            currency: goal.currency,
+            accountId: goal.accountId,
+            linkKind: .goal,
+            linkId: goal.id
+        )
+    }
+
+    /// Paid / received so far toward a debt (linked History rows).
+    static func debtProgress(
+        debt: MoneyDebt,
+        transactions: [MoneyTransaction]
+    ) -> (paid: Double, remaining: Double, ratio: Double) {
+        let linked = transactions.filter {
+            $0.linkKind == .debt && $0.linkId == debt.id
+        }
+        var paid = linked.reduce(0.0) { partial, tx in
+            partial + CurrencyConverter.convert(tx.amount, from: tx.currency, to: debt.currency)
+        }
+        paid = max(0, (paid * 100).rounded() / 100)
+        let remaining = max(0, ((debt.amount - paid) * 100).rounded() / 100)
+        return (paid, remaining, debt.progress(paid: paid))
+    }
+
+    /// Partial settle: iOwe → expense from account; owedToMe → income to account.
+    static func makeDebtSettleTransaction(
+        debt: MoneyDebt,
+        amount: Double,
+        accountId: String,
+        source: EntrySource = .manual,
+        date: Date = .now
+    ) -> MoneyTransaction {
+        let rounded = (amount * 100).rounded() / 100
+        let type: TransactionType = debt.direction == .iOwe ? .expense : .income
+        let categoryId = debt.direction == .iOwe ? "other-expense" : "other-income"
+        return MoneyTransaction(
+            amount: rounded,
+            type: type,
+            categoryId: categoryId,
+            note: debt.personName,
+            date: date,
+            source: source,
+            currency: debt.currency,
+            accountId: accountId,
+            linkKind: .debt,
+            linkId: debt.id
+        )
     }
 }

@@ -239,10 +239,37 @@
 "accounts.opening" = "Opening balance";
 "accounts.create" = "Create account";
 "accounts.countFormat" = "%d active";
+"accounts.empty" = "No accounts yet";
+"accounts.includeInHome" = "Include in Home total";
+"accounts.includeInHomeShort" = "on Home";
+"accounts.excludeFromHomeShort" = "off Home";
+"accounts.makePrimary" = "Make primary";
+"accounts.setPrimary" = "Primary";
+"accounts.primaryBadge" = "primary";
+"accounts.archive" = "Archive";
+"accounts.needOne" = "Keep at least one account";
+"field.account" = "Account";
+"ledger.homeTotalHint" = "Sum of accounts flagged for Home, in display currency.";
 "account.cashBYN" = "Cash BYN";
 
 "budget.accounts" = "Account budgets";
 "budget.accountsHint" = "Monthly spend cap per account (in the shared budget currency).";
+
+"limit.enable" = "Monthly spend limit";
+"limit.amount" = "Monthly limit";
+"limit.amountHint" = "In account currency (%@). Calendar month.";
+"limit.alertEnable" = "Notify when remaining hits threshold";
+"limit.threshold" = "Remaining threshold";
+"limit.thresholdPreset" = "Preset %@";
+"limit.thresholdCustom" = "Custom amount";
+"limit.thresholdAmount" = "Remaining to notify at";
+"limit.countTransfers" = "Count goal and debt transfers";
+"limit.countTransfersHint" = "When off, goal top-ups and debt payments stay outside the limit.";
+"limit.noticesEnabled" = "Account limit notices";
+"limit.noticesHint" = "Local alerts when remaining limit reaches the threshold. Turn off here anytime.";
+"limit.noticeTitle" = "Account limit";
+"limit.noticeBody" = "%@: %@ left of %@ this month";
+"limit.remainingFormat" = "Limit: %@ of %@";
 
 "goals.title" = "Goals";
 "goals.add" = "New goal";
@@ -251,6 +278,12 @@
 "goals.create" = "Create goal";
 "goals.countFormat" = "%d goals";
 "goals.markDone" = "Mark done";
+"goals.empty" = "No goals yet. Create a piggy bank - progress starts at 0.";
+"goals.sourceAccount" = "Source account";
+"goals.sourceFormat" = "From account: %@";
+"goals.topUp" = "Top up";
+"goals.topUpAmount" = "Top-up amount";
+"goals.topUpHint" = "Money leaves «%@» and appears in History.";
 
 "debt.title" = "Debts";
 "debt.add" = "New debt";
@@ -264,6 +297,13 @@
 "debt.settled" = "Settled";
 "debt.showSettled" = "Show settled";
 "debt.openFormat" = "%d open";
+"debt.empty" = "No debts yet";
+"debt.summary" = "Open summary";
+"debt.partialSettle" = "Partial settle";
+"debt.settleAmount" = "Settle amount";
+"debt.settleAll" = "Full remaining";
+"debt.remainingFormat" = "Remaining: %@";
+"debt.accountFormat" = "Account: %@";
 
 "space.title" = "Spaces";
 "space.yours" = "Your spaces";

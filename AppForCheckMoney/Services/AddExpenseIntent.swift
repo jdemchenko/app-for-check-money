@@ -249,7 +249,7 @@ struct RecordExpenseIntent: AppIntent {
 
     private func resolveAccountId(_ raw: String, accounts: [MoneyAccount]) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
-        if trimmed.isEmpty { return AccountIDs.cashBYN }
+        if trimmed.isEmpty { return AccountCatalog.primaryId(in: accounts) }
         if accounts.contains(where: { $0.id == trimmed && !$0.isArchived }) {
             return trimmed
         }
@@ -259,7 +259,7 @@ struct RecordExpenseIntent: AppIntent {
         }) {
             return byName.id
         }
-        return AccountIDs.cashBYN
+        return AccountCatalog.primaryId(in: accounts)
     }
 
     /// Same payment already logged (voice or Apple Pay) within the window → keep first, skip insert.

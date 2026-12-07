@@ -5,6 +5,7 @@ struct EditTransactionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
+    @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
 
     @Bindable var transaction: MoneyTransaction
 
@@ -15,6 +16,7 @@ struct EditTransactionView: View {
     @State private var date: Date = .now
     @State private var currency: AppCurrency = .byn
     @State private var paymentMethod: PaymentMethod = .unspecified
+    @State private var accountId: String = AccountIDs.cashBYN
 
     private var availableCategories: [MoneyCategory] {
         CategoryMatcher.categories(for: type, in: categories)
@@ -91,6 +93,8 @@ struct EditTransactionView: View {
                         .pickerStyle(.segmented)
                     }
 
+                    AccountPickerField(accounts: accounts, selectedId: $accountId)
+
                     VStack(alignment: .leading, spacing: 6) {
                         Text(L10n.string("field.note"))
                             .font(.footnote)
@@ -125,6 +129,12 @@ struct EditTransactionView: View {
                 date = transaction.date
                 currency = transaction.currency
                 paymentMethod = transaction.paymentMethod
+                let existing = transaction.accountId.isEmpty
+                    ? AccountCatalog.primaryId(in: accounts)
+                    : transaction.accountId
+                accountId = accounts.contains(where: { $0.id == existing && !$0.isArchived })
+                    ? existing
+                    : AccountCatalog.primaryId(in: accounts)
             }
         }
     }
@@ -140,6 +150,9 @@ struct EditTransactionView: View {
         transaction.date = date
         transaction.currency = currency
         transaction.paymentMethod = paymentMethod
+        transaction.accountId = accounts.contains(where: { $0.id == accountId && !$0.isArchived })
+            ? accountId
+            : AccountCatalog.primaryId(in: accounts)
         try? modelContext.save()
         PhoneWatchSync.shared.pushSnapshot()
         dismiss()

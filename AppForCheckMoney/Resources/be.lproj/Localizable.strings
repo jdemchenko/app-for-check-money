@@ -237,10 +237,37 @@
 "accounts.opening" = "Пачатковы баланс";
 "accounts.create" = "Стварыць рахунак";
 "accounts.countFormat" = "%d актыуных";
+"accounts.empty" = "Пакуль няма рахункаў";
+"accounts.includeInHome" = "Улічваць у суме на Галоўнай";
+"accounts.includeInHomeShort" = "на Галоўнай";
+"accounts.excludeFromHomeShort" = "не на Галоўнай";
+"accounts.makePrimary" = "Зрабіць асноўным";
+"accounts.setPrimary" = "Асноўны";
+"accounts.primaryBadge" = "асноўны";
+"accounts.archive" = "У архіў";
+"accounts.needOne" = "Патрэбны хаця б адзін рахунак";
 "account.cashBYN" = "Наяуныя BYN";
+"field.account" = "Рахунак";
+"ledger.homeTotalHint" = "Сума рахункаў са сцягам «на Галоўнай», у валюце адлюстравання.";
 
 "budget.accounts" = "Бюджэты па рахунках";
 "budget.accountsHint" = "Месячны ліміт выдаткау з рахунку (у валюце агульнага бюджэту).";
+
+"limit.enable" = "Месячны ліміт выдаткаў";
+"limit.amount" = "Ліміт за месяц";
+"limit.amountHint" = "У валюце рахунку (%@). Каляндарны месяц.";
+"limit.alertEnable" = "Апавяшчэнне пра астатак ліміту";
+"limit.threshold" = "Парог астатку";
+"limit.thresholdPreset" = "Пресет %@";
+"limit.thresholdCustom" = "Свая сума";
+"limit.thresholdAmount" = "Астатак для апавяшчэння";
+"limit.countTransfers" = "Лічыць пераводы на мэты і даўгі";
+"limit.countTransfersHint" = "Калі выключыць, папаўненні мэт і пагашэнні даўгоў не ўваходзяць у ліміт.";
+"limit.noticesEnabled" = "Апавяшчэнні пра ліміты рахункаў";
+"limit.noticesHint" = "Лакальныя апавяшчэнні, калі астатак ліміту дасягае парога. Можна выключыць тут.";
+"limit.noticeTitle" = "Ліміт рахунку";
+"limit.noticeBody" = "%@: засталося %@ з %@ за месяц";
+"limit.remainingFormat" = "Ліміт: %@ з %@";
 
 "goals.title" = "Мэты";
 "goals.add" = "Новая мэта";
@@ -249,6 +276,12 @@
 "goals.create" = "Стварыць мэту";
 "goals.countFormat" = "%d мэт";
 "goals.markDone" = "Адзначыць выкананай";
+"goals.empty" = "Пакуль няма мэт. Стварыце капілку - прагрэс з 0.";
+"goals.sourceAccount" = "Рахунак спісання";
+"goals.sourceFormat" = "З рахунку: %@";
+"goals.topUp" = "Папоўніць";
+"goals.topUpAmount" = "Сума папаўнення";
+"goals.topUpHint" = "Грошы спішуцца з рахунку «%@» і з'явяцца ў Гісторыі.";
 
 "debt.title" = "Даугі";
 "debt.add" = "Новы доуг";
@@ -262,6 +295,13 @@
 "debt.settled" = "Пагашана";
 "debt.showSettled" = "Паказаць пагашаныя";
 "debt.openFormat" = "%d адкрытых";
+"debt.empty" = "Пакуль няма даугоу";
+"debt.summary" = "Зводка адкрытых";
+"debt.partialSettle" = "Пагасіць часткова";
+"debt.settleAmount" = "Сума пагашэння";
+"debt.settleAll" = "Уся астатняя сума";
+"debt.remainingFormat" = "Засталося: %@";
+"debt.accountFormat" = "Рахунак: %@";
 
 "space.title" = "Прасторы";
 "space.yours" = "Вашы прасторы";

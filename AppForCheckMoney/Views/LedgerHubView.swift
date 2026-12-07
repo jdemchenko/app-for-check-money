@@ -8,20 +8,19 @@ struct LedgerHubView: View {
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
     @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
     @Query(sort: \MoneyDebt.createdAt, order: .reverse) private var debts: [MoneyDebt]
-    @Query private var spaces: [MoneySpace]
     @Query private var transactions: [MoneyTransaction]
     @ObservedObject private var currencySettings = CurrencySettings.shared
 
     @State private var showAccounts = false
     @State private var showGoals = false
     @State private var showDebts = false
-    @State private var showSpaces = false
 
     private var totals: AccountLedger.Totals {
         AccountLedger.totals(
             accounts: accounts,
             transactions: transactions,
-            displayCurrency: currencySettings.displayCurrency
+            displayCurrency: currencySettings.displayCurrency,
+            includeInHomeOnly: true
         )
     }
 
@@ -37,7 +36,7 @@ struct LedgerHubView: View {
                             .themeSecondary()
                         Text(MoneyFormat.currency(totals.totalDisplay, code: totals.displayCurrency))
                             .font(.system(size: 36, weight: .semibold, design: .rounded))
-                        Text(L10n.string("ledger.fxNote"))
+                        Text(L10n.string("ledger.homeTotalHint"))
                             .font(.caption2)
                             .themeTertiary()
                     }
@@ -61,12 +60,6 @@ struct LedgerHubView: View {
                             subtitle: L10n.openDebtsCount(openDebts),
                             symbol: "person.2"
                         ) { showDebts = true }
-
-                        row(
-                            title: L10n.string("space.title"),
-                            subtitle: spaces.first?.name ?? L10n.string("space.privateDefaultName"),
-                            symbol: "person.3"
-                        ) { showSpaces = true }
                     }
                 }
                 .padding(.horizontal, AppTheme.pageInset)
@@ -83,7 +76,6 @@ struct LedgerHubView: View {
             .sheet(isPresented: $showAccounts) { AccountsView() }
             .sheet(isPresented: $showGoals) { GoalsView() }
             .sheet(isPresented: $showDebts) { DebtsView() }
-            .sheet(isPresented: $showSpaces) { SpacesView() }
         }
     }
 

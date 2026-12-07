@@ -95,6 +95,7 @@ struct RecurringEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     let categories: [MoneyCategory]
+    @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
 
     @State private var amountText = ""
     @State private var type: TransactionType = .expense
@@ -104,6 +105,7 @@ struct RecurringEditorSheet: View {
     @State private var paymentMethod: PaymentMethod = .unspecified
     @State private var frequency: RecurringFrequency = .monthly
     @State private var nextFire = Date.now
+    @State private var accountId: String = AccountIDs.cashBYN
 
     private var available: [MoneyCategory] {
         CategoryMatcher.categories(for: type, in: categories)
@@ -148,6 +150,8 @@ struct RecurringEditorSheet: View {
                     }
                     .pickerStyle(.segmented)
 
+                    AccountPickerField(accounts: accounts, selectedId: $accountId)
+
                     TextField(L10n.string("field.notePlaceholder"), text: $note)
                         .glassField()
 
@@ -170,6 +174,7 @@ struct RecurringEditorSheet: View {
                 if categoryId.isEmpty {
                     categoryId = available.first?.id ?? ""
                 }
+                accountId = AccountCatalog.primaryId(in: accounts)
             }
         }
     }
@@ -177,6 +182,9 @@ struct RecurringEditorSheet: View {
     private func save() {
         let normalized = amountText.replacingOccurrences(of: ",", with: ".")
         guard let amount = Double(normalized), amount > 0, !categoryId.isEmpty else { return }
+        let resolvedAccount = accounts.contains(where: { $0.id == accountId && !$0.isArchived })
+            ? accountId
+            : AccountCatalog.primaryId(in: accounts)
         let rule = RecurringRule(
             amount: (amount * 100).rounded() / 100,
             type: type,
@@ -185,7 +193,8 @@ struct RecurringEditorSheet: View {
             currency: currency,
             paymentMethod: paymentMethod,
             frequency: frequency,
-            nextFireDate: Calendar.current.startOfDay(for: nextFire)
+            nextFireDate: Calendar.current.startOfDay(for: nextFire),
+            accountId: resolvedAccount
         )
         modelContext.insert(rule)
         try? modelContext.save()

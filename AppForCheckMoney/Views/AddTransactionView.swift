@@ -15,6 +15,7 @@ struct AddTransactionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
+    @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
 
     @State private var mode: Mode = .manual
     @State private var amountText = ""
@@ -27,8 +28,10 @@ struct AddTransactionView: View {
     @State private var isHoldingMic = false
     @State private var entryCurrency: AppCurrency = CurrencySettings.shared.entryCurrency
     @State private var paymentMethod: PaymentMethod = .unspecified
+    @State private var accountId: String = AccountIDs.cashBYN
     @StateObject private var speech = SpeechRecognizer()
     @ObservedObject private var currencySettings = CurrencySettings.shared
+    @EnvironmentObject private var settings: AppSettingsStore
 
     private var availableCategories: [MoneyCategory] {
         CategoryMatcher.categories(for: type, in: categories)
@@ -75,6 +78,7 @@ struct AddTransactionView: View {
         .onAppear {
             speech.allowsSilenceFinish = false
             entryCurrency = currencySettings.entryCurrency
+            accountId = AccountCatalog.primaryId(in: accounts)
             if categoryId == nil {
                 categoryId = availableCategories.first?.id
             }
@@ -105,7 +109,7 @@ struct AddTransactionView: View {
         }
         .onChange(of: speech.transcript) { _, text in
             guard !text.isEmpty else { return }
-            let parsed = VoiceParser.parse(rawText: text, categories: categories)
+            let parsed = VoiceParser.parse(rawText: text, categories: categories, accounts: accounts)
             draft = parsed
             if let amount = parsed.amount {
                 amountText = String(format: "%g", amount)
@@ -122,6 +126,9 @@ struct AddTransactionView: View {
             }
             if let currency = parsed.currency {
                 entryCurrency = currency
+            }
+            if let spokenAccount = parsed.accountId {
+                accountId = spokenAccount
             }
         }
     }
@@ -284,6 +291,8 @@ struct AddTransactionView: View {
                     .pickerStyle(.segmented)
                 }
 
+                AccountPickerField(accounts: accounts, selectedId: $accountId)
+
                 VStack(alignment: .leading, spacing: 6) {
                     Text(L10n.string("field.note"))
                         .font(.footnote)
@@ -324,6 +333,9 @@ struct AddTransactionView: View {
         guard let amount = Double(normalized), amount > 0 else { return }
         guard let categoryId else { return }
 
+        let resolvedAccount = accounts.contains(where: { $0.id == accountId && !$0.isArchived })
+            ? accountId
+            : AccountCatalog.primaryId(in: accounts)
         let tx = MoneyTransaction(
             amount: (amount * 100).rounded() / 100,
             type: type,
@@ -332,11 +344,22 @@ struct AddTransactionView: View {
             date: date,
             source: mode == .voice ? .voice : .manual,
             currency: entryCurrency,
-            paymentMethod: paymentMethod
+            paymentMethod: paymentMethod,
+            accountId: resolvedAccount
         )
         modelContext.insert(tx)
         try? modelContext.save()
         PhoneWatchSync.shared.pushSnapshot()
+        if type == .expense, let account = accounts.first(where: { $0.id == resolvedAccount }) {
+            let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? []
+            Task {
+                await AccountLimitService.evaluateAndNotify(
+                    account: account,
+                    transactions: all,
+                    settings: settings
+                )
+            }
+        }
 
         amountText = ""
         note = ""

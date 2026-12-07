@@ -21,9 +21,11 @@ struct VoiceBatchConfirmView: View {
     @State private var revealed = false
     @State private var editableDrafts: [VoiceDraft] = []
     @State private var pickingRow: Int?
+    @State private var selectedAccountId: String = AccountIDs.cashBYN
 
     private var wallet: MoneyAccount? {
-        accounts.first(where: { !$0.isArchived }) ?? accounts.first
+        accounts.first(where: { $0.id == selectedAccountId && !$0.isArchived })
+            ?? AccountCatalog.primary(in: accounts)
     }
 
     private var canSave: Bool {
@@ -127,7 +129,14 @@ struct VoiceBatchConfirmView: View {
                     Button {
                         guard canSave else { return }
                         UINotificationFeedbackGenerator().notificationOccurred(.success)
-                        onConfirm(editableDrafts)
+                        let stamped = editableDrafts.map { draft -> VoiceDraft in
+                            var copy = draft
+                            if copy.accountId == nil || copy.accountId?.isEmpty == true {
+                                copy.accountId = selectedAccountId
+                            }
+                            return copy
+                        }
+                        onConfirm(stamped)
                     } label: {
                         Text(L10n.string("common.save"))
                             .font(AppTheme.TypeScale.subheadline.weight(.semibold))
@@ -158,6 +167,7 @@ struct VoiceBatchConfirmView: View {
         .animation(AppTheme.springFluid, value: editableDrafts.count)
         .onAppear {
             seedEditableDrafts()
+            seedAccountSelection()
             if reduceMotion {
                 revealed = true
             } else {
@@ -187,6 +197,15 @@ struct VoiceBatchConfirmView: View {
         pickingRow = editableDrafts.firstIndex { $0.categoryId == nil }
     }
 
+    private func seedAccountSelection() {
+        if let spoken = drafts.compactMap(\.accountId).first,
+           accounts.contains(where: { $0.id == spoken && !$0.isArchived }) {
+            selectedAccountId = spoken
+        } else {
+            selectedAccountId = AccountCatalog.primaryId(in: accounts)
+        }
+    }
+
     private func rowVisible(_ index: Int) -> Bool {
         reduceMotion || revealed
     }
@@ -194,22 +213,13 @@ struct VoiceBatchConfirmView: View {
     // MARK: - Pieces
 
     private var walletChip: some View {
-        HStack(spacing: 8) {
-            Image(systemName: wallet?.symbolName ?? "banknote")
-                .font(.footnote.weight(.semibold))
-            Text(wallet?.name ?? L10n.string("accounts.title"))
-                .font(.footnote.weight(.semibold))
-                .lineLimit(1)
-            Text("·")
-                .themeTertiary()
-            Text((wallet?.currency ?? entryCurrency).code)
-                .font(.footnote.monospacedDigit())
-                .themeSecondary()
-            Spacer(minLength: 0)
-        }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
-        .glassChip(selected: false)
+        AccountPickerField(
+            accounts: accounts,
+            selectedId: $selectedAccountId,
+            label: L10n.string("field.account")
+        )
+        .padding(.horizontal, 4)
+        .padding(.vertical, 2)
     }
 
     private var quotedPhrase: some View {
@@ -295,7 +305,10 @@ struct VoiceBatchConfirmView: View {
                     parts.append(draft.frequency?.title ?? L10n.string("recurring.monthly"))
                 }
             }
-            if let account = wallet {
+            if let accountId = draft.accountId,
+               let named = accounts.first(where: { $0.id == accountId }) {
+                parts.append(named.name)
+            } else if let account = wallet {
                 parts.append(account.name)
             }
             return parts.joined(separator: " · ")
