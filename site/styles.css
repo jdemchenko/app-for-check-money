@@ -1102,7 +1102,23 @@ html.js [data-reveal].is-in {
 
 .site-footer a { color: var(--muted); text-decoration: none; }
 .site-footer a:hover { color: var(--accent-ink); }
-.footer-brand { font-weight: 650; color: var(--ink); }
+.footer-brand {
+  display: inline-block;
+  font-weight: var(--weight-medium);
+  color: var(--ink);
+  letter-spacing: -0.02em;
+}
+a.footer-brand:hover { color: var(--accent-ink); }
+.footer-credit {
+  margin: 0.35rem 0 0;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+.footer-credit a { color: var(--muted); }
+.footer-meta {
+  margin: 0.35rem 0 0;
+  line-height: 1.5;
+}
 
 @media (max-width: 520px) {
   .stats {
