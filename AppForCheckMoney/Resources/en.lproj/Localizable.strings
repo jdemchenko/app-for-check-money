@@ -38,11 +38,13 @@
 "settings.bareRubleHint" = "Bare руб / р / рублей follow this choice. Explicit BYN or RUB words always win. ₽ and RUB mean Russian ruble.";
 "settings.bareRubleByn" = "Belarusian ruble (BYN)";
 "settings.bareRubleRub" = "Russian ruble (RUB)";
-"settings.ratesHint" = "Conversion uses approximate static rates (BYN pivot) for overview only — not live FX.";
+"settings.ratesHint" = "Overview conversion uses NBRB rates (with fallback sources); saved amounts stay as entered.";
 "settings.ratesTitle" = "Exchange rates";
 "settings.ratesRefresh" = "Refresh rates";
-"settings.ratesLive" = "Source: myfin.by (НБРБ). Updated %@ · totals only — saved amounts stay as entered.";
-"settings.ratesStaticFallback" = "Source: myfin.by unavailable — using built-in fallback. Totals only; saved amounts stay as entered.";
+"settings.ratesLive" = "Source: NBRB. Updated %@ · totals only - saved amounts stay as entered.";
+"settings.ratesLiveFawaz" = "Source: currency-api (fallback). Updated %@ · totals only - saved amounts stay as entered.";
+"settings.ratesLiveErApi" = "Source: ExchangeRate-API.com (fallback). Updated %@ · totals only - saved amounts stay as entered. Rates by ExchangeRate-API.com";
+"settings.ratesStaticFallback" = "Network unavailable - using built-in fallback. Totals only; saved amounts stay as entered.";
 "currency.byn" = "Belarusian ruble (Br)";
 "currency.rub" = "Russian ruble (₽)";
 "currency.usd" = "US dollar ($)";
@@ -327,7 +329,7 @@
 "privacy.body" = "Honest about what is local vs optional.";
 "privacy.local" = "Your ledger lives on this iPhone (SwiftData). Voice recognition stays on-device when available; otherwise use manual entry. No ads.";
 "privacy.optionalSync" = "iCloud / family sync is opt-in and needs a paid Developer team.";
-"privacy.noAds" = "No ads or trackers. FX rates fetch from myfin.by for display totals only.";
+"privacy.noAds" = "No ads or trackers. FX rates: NBRB, with currency-api and ExchangeRate-API.com fallbacks (Rates by ExchangeRate-API.com) for display totals only.";
 
 "store.failedTitle" = "Couldn’t open your ledger";
 "store.failedBody" = "CheckMoney won’t use a temporary in-memory store. Fix storage and relaunch so nothing is lost.";

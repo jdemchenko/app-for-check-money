@@ -1,9 +1,17 @@
 #!/usr/bin/env node
 /**
- * Mirrors CurrencyConverter (BYN pivot) + myfin.by НБРБ JSON parse.
+ * Mirrors CurrencyConverter (BYN pivot) + ExchangeRateStore parsers:
+ * НБРБ official, fawaz currency-api (invert), open.er-api (invert).
  */
 
-const STATIC_BYN_PER = { byn: 1, usd: 3.25, eur: 3.55, rub: 0.036 };
+import { readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const __dirname = dirname(fileURLToPath(import.meta.url));
+const fixturesDir = join(__dirname, "fixtures");
+
+const STATIC_BYN_PER = { byn: 1, usd: 3.25, eur: 3.55, rub: 0.036, gbp: 4.15 };
 
 function convert(amount, from, to, rates = STATIC_BYN_PER) {
   if (from === to) return amount;
@@ -12,35 +20,70 @@ function convert(amount, from, to, rates = STATIC_BYN_PER) {
   return Math.round((inByn / rateTo) * 100) / 100;
 }
 
-/** Mirror ExchangeRateStore.parseNbrb */
-function parseNbrb(json) {
+function loadFixture(name) {
+  return JSON.parse(readFileSync(join(fixturesDir, name), "utf8"));
+}
+
+function asNumber(raw) {
+  if (typeof raw === "number") return raw;
+  if (typeof raw === "string") return Number.parseFloat(raw.replace(",", "."));
+  return Number(raw);
+}
+
+/** Mirror ExchangeRateStore.parseNbrbOfficial */
+function parseNbrbOfficial(json) {
   const root = typeof json === "string" ? JSON.parse(json) : json;
-  const currencies = root?.today?.currencies ?? root?.currencies;
-  if (!currencies) throw new Error("no currencies");
+  if (!Array.isArray(root)) throw new Error("nbrb: expected array");
+  const byCode = {};
+  for (const item of root) {
+    const abbr = item?.Cur_Abbreviation;
+    const scale = asNumber(item?.Cur_Scale) || 1;
+    const official = asNumber(item?.Cur_OfficialRate);
+    if (!abbr || !(official > 0) || !(scale > 0)) continue;
+    byCode[String(abbr).toUpperCase()] = official / scale;
+  }
+  return ratesFromMap(byCode, false);
+}
+
+/** Mirror ExchangeRateStore.parseFawazByn (foreign per BYN → invert) */
+function parseFawazByn(json) {
+  const root = typeof json === "string" ? JSON.parse(json) : json;
+  const bynMap = root?.byn;
+  if (!bynMap || typeof bynMap !== "object") throw new Error("fawaz: no byn map");
+  const byCode = {};
+  for (const [key, raw] of Object.entries(bynMap)) {
+    const value = asNumber(raw);
+    if (value > 0) byCode[String(key).toUpperCase()] = value;
+  }
+  return ratesFromMap(byCode, true);
+}
+
+/** Mirror ExchangeRateStore.parseOpenErApi (foreign per BYN → invert) */
+function parseOpenErApi(json) {
+  const root = typeof json === "string" ? JSON.parse(json) : json;
+  const ratesMap = root?.rates;
+  if (!ratesMap || typeof ratesMap !== "object") throw new Error("er-api: no rates");
+  const byCode = {};
+  for (const [key, raw] of Object.entries(ratesMap)) {
+    const value = asNumber(raw);
+    if (value > 0) byCode[String(key).toUpperCase()] = value;
+  }
+  return ratesFromMap(byCode, true);
+}
+
+function ratesFromMap(byCode, inverted) {
   const out = { byn: 1 };
-  for (const code of ["usd", "eur", "rub"]) {
-    const entry = currencies[code];
-    if (!entry) continue;
-    const raw = entry.rate;
-    const value = typeof raw === "string" ? Number.parseFloat(raw.replace(",", ".")) : Number(raw);
-    if (value > 0) out[code] = value;
+  for (const code of ["usd", "eur", "rub", "gbp"]) {
+    const raw = byCode[code.toUpperCase()];
+    if (raw == null) continue;
+    const bynPerUnit = inverted ? 1 / raw : raw;
+    if (bynPerUnit > 0) out[code] = bynPerUnit;
   }
   if (out.usd == null || out.eur == null) throw new Error("missing majors");
   if (out.rub == null) out.rub = STATIC_BYN_PER.rub;
+  if (out.gbp == null) out.gbp = STATIC_BYN_PER.gbp;
   return out;
 }
-
-const fixture = {
-  today: {
-    date: 1792443600,
-    currencies: {
-      usd: { rate: "2.995000", iname: "usd" },
-      eur: { rate: "3.356500", iname: "eur" },
-      rub: { rate: "0.036127", iname: "rub" },
-      byn: { rate: "1", iname: "byn" },
-    },
-  },
-};
 
 let failed = 0;
 function check(name, ok, detail = "") {
@@ -62,38 +105,81 @@ for (const c of cases) {
 }
 
 try {
-  const live = parseNbrb(fixture);
-  check("parse nbrb fixture", live.usd === 2.995 && live.eur === 3.3565 && Math.abs(live.rub - 0.036127) < 1e-9);
-  const liveUsdToByn = convert(10, "usd", "byn", live);
-  check("live usd→byn", liveUsdToByn === 29.95, `→ ${liveUsdToByn}`);
+  const nbrb = parseNbrbOfficial(loadFixture("nbrb-rates-periodicity-0.json"));
+  check(
+    "parse nbrb official fixture",
+    Math.abs(nbrb.usd - 3.0367) < 1e-9 &&
+      Math.abs(nbrb.eur - 3.2811) < 1e-9 &&
+      Math.abs(nbrb.rub - 0.036615) < 1e-9 &&
+      Math.abs(nbrb.gbp - 3.9247) < 1e-9,
+    `usd=${nbrb.usd} eur=${nbrb.eur} rub=${nbrb.rub} gbp=${nbrb.gbp}`,
+  );
+  check("nbrb usd→byn", convert(10, "usd", "byn", nbrb) === 30.37, `→ ${convert(10, "usd", "byn", nbrb)}`);
 } catch (e) {
-  check("parse nbrb fixture", false, String(e));
+  check("parse nbrb official fixture", false, String(e));
 }
 
-async function maybeFetchLive() {
+try {
+  const fawaz = parseFawazByn(loadFixture("fawaz-byn.json"));
+  check(
+    "parse fawaz byn fixture",
+    fawaz.usd > 3 && fawaz.usd < 4 && fawaz.eur > 3 && fawaz.rub > 0.03 && fawaz.rub < 0.05,
+    `usd=${fawaz.usd} eur=${fawaz.eur} rub=${fawaz.rub}`,
+  );
+} catch (e) {
+  check("parse fawaz byn fixture", false, String(e));
+}
+
+try {
+  const er = parseOpenErApi(loadFixture("open-er-api-byn.json"));
+  check(
+    "parse open.er-api fixture",
+    er.usd > 3 && er.usd < 4 && er.eur > 3 && er.rub > 0.03 && er.rub < 0.05,
+    `usd=${er.usd} eur=${er.eur} rub=${er.rub}`,
+  );
+} catch (e) {
+  check("parse open.er-api fixture", false, String(e));
+}
+
+async function maybeFetch(name, url, parse) {
   try {
     const ac = new AbortController();
-    const timer = setTimeout(() => ac.abort(), 5000);
-    const res = await fetch("https://api.myfin.by/currency/nbrb", {
+    const timer = setTimeout(() => ac.abort(), 8000);
+    const res = await fetch(url, {
       headers: { Accept: "application/json" },
       signal: ac.signal,
     });
     clearTimeout(timer);
     if (res.ok) {
       const body = await res.json();
-      const rates = parseNbrb(body);
-      check("live myfin.by nbrb fetch", rates.usd > 1 && rates.usd < 10, `usd=${rates.usd}`);
+      const rates = parse(body);
+      check(`live ${name}`, rates.usd > 1 && rates.usd < 10, `usd=${rates.usd}`);
     } else {
-      check("live myfin.by nbrb fetch (skipped http)", true, `status ${res.status}`);
+      check(`live ${name} (skipped http)`, true, `status ${res.status}`);
     }
   } catch (e) {
-    check("live myfin.by nbrb fetch (offline ok)", true, String(e.message || e).slice(0, 60));
+    check(`live ${name} (offline ok)`, true, String(e.message || e).slice(0, 60));
   }
 }
 
-await maybeFetchLive();
+await maybeFetch(
+  "nbrb official",
+  "https://api.nbrb.by/exrates/rates?periodicity=0",
+  parseNbrbOfficial,
+);
+await maybeFetch(
+  "fawaz jsDelivr",
+  "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/byn.json",
+  parseFawazByn,
+);
+await maybeFetch(
+  "fawaz cloudflare",
+  "https://latest.currency-api.pages.dev/v1/currencies/byn.json",
+  parseFawazByn,
+);
+await maybeFetch("open.er-api", "https://open.er-api.com/v6/latest/BYN", parseOpenErApi);
 
 console.log("---");
 if (failed) process.exit(1);
-console.log("Currency-selftest PASSED (static + myfin nbrb parse).");
+console.log("Currency-selftest PASSED (static + NBRB/fawaz/er-api parse).");
 process.exit(0);

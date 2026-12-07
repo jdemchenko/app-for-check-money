@@ -54,7 +54,7 @@ enum AppCurrency: String, CaseIterable, Identifiable, Codable {
 /// Conversion for **display totals only**.
 /// Stored transaction amounts are never rewritten when the user changes Settings.
 ///
-/// Live rates from myfin.by (НБРБ board) via `ExchangeRateStore`, with static BYN-pivot fallback.
+/// Live rates via `ExchangeRateStore` (НБРБ → currency-api → ExchangeRate-API → cache → static).
 enum CurrencyConverter {
     static func convert(_ amount: Double, from: AppCurrency, to: AppCurrency) -> Double {
         guard from != to else { return amount }
@@ -65,7 +65,7 @@ enum CurrencyConverter {
         return (inByn / rateTo * 100).rounded() / 100
     }
 
-    /// Short footnote for Settings / Stats (includes myfin.by + last updated when live).
+    /// Short footnote for Settings / Stats (source + last updated; ER-API attribution when used).
     @MainActor
     static var ratesFootnote: String {
         ExchangeRateStore.shared.ratesFootnote
