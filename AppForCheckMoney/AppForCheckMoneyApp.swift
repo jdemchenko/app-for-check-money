@@ -128,8 +128,9 @@ private struct AppRootHost: View {
             }
         }
         .preferredColorScheme(settings.appearance.preferredColorScheme)
+        // Locale only — do NOT `.id(language)` here: that recreates TabView/Navigation
+        // and drops Settings sheet + scroll/section state (resets to Home).
         .environment(\.locale, settings.preferredLanguage.locale)
-        .id(settings.preferredLanguage.rawValue)
         .onAppear {
             syncLockState()
             if !settings.lockEnabled {

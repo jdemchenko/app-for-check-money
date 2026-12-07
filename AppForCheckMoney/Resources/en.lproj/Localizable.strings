@@ -572,3 +572,5 @@
 "onboarding.v2.privacy.body" = "Your ledger stays on this iPhone. Speech recognition is on-device. No ads or tracking. FX rates are fetched only for display totals.";
 "onboarding.v2.start.title" = "Ready to start";
 "onboarding.v2.start.body" = "You are set. Settings, profile, and documents stay a tap away from Home.";
+"settings.languageAndTheme" = "App language and theme";
+"settings.languageAndThemeHint" = "Interface language and appearance. Voice parsing stays Russian-first.";

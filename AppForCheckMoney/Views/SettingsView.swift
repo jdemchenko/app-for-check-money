@@ -170,8 +170,8 @@ struct SettingsView: View {
 
     private var languageAndThemeBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
-            QuietSectionLabel(text: L10n.string("settings.language"))
-            Text(L10n.string("settings.languageHint"))
+            QuietSectionLabel(text: L10n.string("settings.languageAndTheme"))
+            Text(L10n.string("settings.languageAndThemeHint"))
                 .font(.footnote)
                 .themeTertiary()
 
