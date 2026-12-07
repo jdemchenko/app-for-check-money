@@ -19,34 +19,25 @@ Primary language: **Russian** · Secondary: **English (U.S.)**
 
 ---
 
-## Placeholder для Ивана (одно место)
+## Контакты и URL (канон)
 
 | Поле | Значение |
 | --- | --- |
-| Support email | `{{SUPPORT_EMAIL}}` - вписать реальный адрес на `site/support/` и `site/en/support/`, затем в Connect |
-| GitHub Pages base (после включения) | `https://jdemchenko.github.io/app-for-check-money/` |
+| Support email | `support@mellowapps.app` |
+| Site (канон) | `https://checkmoney.mellowapps.app/` |
+| CNAME в репо | `site/CNAME` → `checkmoney.mellowapps.app` |
 
-### GitHub Pages - что уже пробовали и что кликнуть Ивану
+Чеклист DNS / Pages / Email Routing: `docs/mellowapps-domain-checklist.md`.
 
-Репозиторий **публичный**, но Pages еще не создан (`has_pages: false`).
-
-1. API и Actions **не смогли** создать сайт: `403 Resource not accessible by integration` (и локальный `gh api`, и `actions/configure-pages` с `enablement: true`).
-2. Workflow `.github/workflows/github-pages.yml` уже на ветке и готов публиковать папку `site/`.
-3. Нужен клик владельца репо:
-   - GitHub → `jdemchenko/app-for-check-money` → **Settings** → **Pages**
-   - Build and deployment → Source: **GitHub Actions**
-   - Затем Actions → workflow **Deploy site to GitHub Pages** → **Re-run** на последнем коммите `cursor/store-pages` (или merge в базовую ветку и push).
-4. Проверить в браузере Privacy URL до Submit.
-
-После публикации Pages:
+API и Actions раньше не смогли создать Pages (`403 Resource not accessible by integration`). Ivan включает Source **GitHub Actions**, Custom domain и Enforce HTTPS вручную (см. чеклист).
 
 | Connect field | URL |
 | --- | --- |
-| Support URL | `https://jdemchenko.github.io/app-for-check-money/support/` |
-| Marketing URL | `https://jdemchenko.github.io/app-for-check-money/` |
-| Privacy Policy URL | `https://jdemchenko.github.io/app-for-check-money/privacy/` |
+| Support URL | `https://checkmoney.mellowapps.app/support/` |
+| Marketing URL (опционально) | `https://checkmoney.mellowapps.app/` |
+| Privacy Policy URL | `https://checkmoney.mellowapps.app/privacy/` |
 
-EN-версии страниц: `/en/`, `/en/support/`, `/en/privacy/` (для Connect достаточно RU primary URL).
+EN-версии: `/en/`, `/en/support/`, `/en/privacy/` (для Connect достаточно RU primary URL).
 
 ---
 
