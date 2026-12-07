@@ -1,11 +1,12 @@
 import Foundation
 import SwiftData
 
-/// Savings / purchase goal linked to an account (progress = account balance toward target).
+/// Savings piggy bank. Progress = linked History transfers, not the source account balance.
 @Model
 final class MoneyGoal {
     @Attribute(.unique) var id: String
     var name: String
+    /// Source account for top-ups (money leaves this account).
     var accountId: String
     var targetAmount: Double
     /// ISO currency — usually matches the linked account.

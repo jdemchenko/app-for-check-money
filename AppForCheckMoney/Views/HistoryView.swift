@@ -379,6 +379,7 @@ struct HistoryView: View {
         var created: [MoneyTransaction] = []
         for row in rows {
             let categoryId = resolveCategoryId(name: row.categoryName, type: row.type)
+            let accountId = resolveAccountId(row.account)
             let tx = MoneyTransaction(
                 amount: row.amount,
                 type: row.type,
@@ -387,7 +388,8 @@ struct HistoryView: View {
                 date: row.date,
                 source: .manual,
                 currency: row.currency,
-                paymentMethod: row.payment
+                paymentMethod: row.payment,
+                accountId: accountId
             )
             modelContext.insert(tx)
             created.append(tx)
@@ -424,6 +426,21 @@ struct HistoryView: View {
         return CategoryMatcher.categories(for: type, in: categories).first?.id
             ?? categories.first?.id
             ?? "other"
+    }
+
+    private func resolveAccountId(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return AccountCatalog.primaryId(in: accounts) }
+        if accounts.contains(where: { $0.id == trimmed && !$0.isArchived }) {
+            return trimmed
+        }
+        let norm = TextNormalizer.normalize(trimmed)
+        if let byName = accounts.first(where: {
+            !$0.isArchived && TextNormalizer.normalize($0.name) == norm
+        }) {
+            return byName.id
+        }
+        return AccountCatalog.primaryId(in: accounts)
     }
 
     private func dayHeader(_ day: Date, items: [MoneyTransaction]) -> some View {

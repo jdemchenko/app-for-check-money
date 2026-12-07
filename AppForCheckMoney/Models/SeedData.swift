@@ -62,7 +62,7 @@ enum SeedData {
             ))
         }
 
-        let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
+        var accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
         if accounts.first(where: { $0.id == AccountIDs.cashBYN }) == nil {
             context.insert(MoneyAccount(
                 id: AccountIDs.cashBYN,
@@ -70,14 +70,25 @@ enum SeedData {
                 currency: .byn,
                 spaceId: SpaceIDs.privateDefault,
                 sortOrder: 0,
-                symbolName: "banknote"
+                symbolName: "banknote",
+                includeInHome: true,
+                isPrimary: true
             ))
+            accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? accounts
+        } else if let cash = accounts.first(where: { $0.id == AccountIDs.cashBYN }) {
+            // Lightweight upgrade: seeded cash stays on Home until the user changes it.
+            if accounts.allSatisfy({ !$0.includeInHome }) {
+                cash.includeInHome = true
+            }
         }
 
-        // Stamp legacy txs missing accountId onto default cash.
+        AccountCatalog.ensurePrimary(in: accounts)
+
+        // Stamp legacy txs missing accountId onto primary (seeded cash by default).
+        let primaryId = AccountCatalog.primaryId(in: accounts)
         let txs = (try? context.fetch(FetchDescriptor<MoneyTransaction>())) ?? []
         for tx in txs where tx.accountId.isEmpty {
-            tx.accountId = AccountIDs.cashBYN
+            tx.accountId = primaryId
             if tx.spaceId.isEmpty { tx.spaceId = SpaceIDs.privateDefault }
         }
     }

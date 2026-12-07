@@ -69,9 +69,11 @@ function parse(text) {
         amount: header.findIndex((h) => /amount|сумма/i.test(h)),
         currency: header.findIndex((h) => /currency|валюта/i.test(h)),
         category: header.findIndex((h) => /category|категория/i.test(h)),
+        account: header.findIndex((h) => /account|счет|счёт|wallet/i.test(h)),
+        payment: header.findIndex((h) => /payment|оплата|method|^pay$/i.test(h)),
         note: header.findIndex((h) => /note|описание|comment/i.test(h)),
       }
-    : { date: 0, type: 1, amount: 2, currency: 3, category: 4, note: 6 };
+    : { date: 0, type: 1, amount: 2, currency: 3, category: 4, account: 5, payment: 6, note: 7 };
   const rows = [];
   for (const line of data) {
     const cells = splitCSVLine(line, delim);
@@ -81,15 +83,16 @@ function parse(text) {
       amount: Math.abs(amount),
       category: cells[map.category] || "",
       currency: (cells[map.currency] || "BYN").toUpperCase(),
+      account: map.account >= 0 ? cells[map.account] || "" : "",
     });
   }
   if (!rows.length) throw new Error("noRows");
   return rows;
 }
 
-const exportSample = `date,type,amount,currency,category,payment,note,id
-2026-10-01,expense,12.50,BYN,Food,cash,"coffee",abc
-2026-10-02,income,1000,BYN,Salary,,payroll,def`;
+const exportSample = `date,type,amount,currency,category,account,payment,note,id
+2026-10-01,expense,12.50,BYN,Food,account-cash-byn,cash,"coffee",abc
+2026-10-02,income,1000,BYN,Salary,account-cash-byn,,payroll,def`;
 
 const coinKeeper = `Дата;Категория;Сумма;Валюта;Описание
 01.10.2026;Еда;15,5;BYN;кофе
@@ -111,6 +114,7 @@ check("CheckMoney export", () => {
   if (rows.length !== 2) throw new Error(`count ${rows.length}`);
   if (rows[0].amount !== 12.5) throw new Error("amount0");
   if (rows[0].category !== "Food") throw new Error("cat0");
+  if (rows[0].account !== "account-cash-byn") throw new Error("account0");
 });
 
 check("CoinKeeper-like semicolon", () => {

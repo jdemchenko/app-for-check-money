@@ -239,10 +239,37 @@
 "accounts.opening" = "Начальный баланс";
 "accounts.create" = "Создать счет";
 "accounts.countFormat" = "%d активных";
+"accounts.empty" = "Пока нет счетов";
+"accounts.includeInHome" = "Учитывать в сумме на Главной";
+"accounts.includeInHomeShort" = "на Главной";
+"accounts.excludeFromHomeShort" = "не на Главной";
+"accounts.makePrimary" = "Сделать основным";
+"accounts.setPrimary" = "Основной";
+"accounts.primaryBadge" = "основной";
+"accounts.archive" = "В архив";
+"accounts.needOne" = "Нужен хотя бы один счет";
 "account.cashBYN" = "Наличные BYN";
+"field.account" = "Счет";
+"ledger.homeTotalHint" = "Сумма счетов с флагом «на Главной», в валюте отображения.";
 
 "budget.accounts" = "Бюджеты по счетам";
 "budget.accountsHint" = "Месячный лимит трат со счета (в валюте общего бюджета).";
+
+"limit.enable" = "Месячный лимит трат";
+"limit.amount" = "Лимит за месяц";
+"limit.amountHint" = "В валюте счета (%@). Календарный месяц.";
+"limit.alertEnable" = "Уведомление об остатке лимита";
+"limit.threshold" = "Порог остатка";
+"limit.thresholdPreset" = "Пресет %@";
+"limit.thresholdCustom" = "Своя сумма";
+"limit.thresholdAmount" = "Остаток для уведомления";
+"limit.countTransfers" = "Считать переводы на цели и долги";
+"limit.countTransfersHint" = "Если выключить, пополнения целей и погашения долгов не входят в лимит.";
+"limit.noticesEnabled" = "Уведомления о лимитах счетов";
+"limit.noticesHint" = "Локальные уведомления, когда остаток лимита достигает порога. Можно отключить здесь.";
+"limit.noticeTitle" = "Лимит счета";
+"limit.noticeBody" = "%@: осталось %@ из %@ за месяц";
+"limit.remainingFormat" = "Лимит: %@ из %@";
 
 "goals.title" = "Цели";
 "goals.add" = "Новая цель";
@@ -251,6 +278,12 @@
 "goals.create" = "Создать цель";
 "goals.countFormat" = "%d целей";
 "goals.markDone" = "Отметить выполненной";
+"goals.empty" = "Пока нет целей. Создайте копилку - прогресс с 0.";
+"goals.sourceAccount" = "Счет списания";
+"goals.sourceFormat" = "Со счета: %@";
+"goals.topUp" = "Пополнить";
+"goals.topUpAmount" = "Сумма пополнения";
+"goals.topUpHint" = "Деньги спишутся со счета «%@» и появятся в Истории.";
 
 "debt.title" = "Долги";
 "debt.add" = "Новый долг";
@@ -264,6 +297,13 @@
 "debt.settled" = "Погашено";
 "debt.showSettled" = "Показать погашенные";
 "debt.openFormat" = "%d открытых";
+"debt.empty" = "Пока нет долгов";
+"debt.summary" = "Сводка открытых";
+"debt.partialSettle" = "Погасить частично";
+"debt.settleAmount" = "Сумма погашения";
+"debt.settleAll" = "Вся оставшаяся сумма";
+"debt.remainingFormat" = "Осталось: %@";
+"debt.accountFormat" = "Счет: %@";
 
 "space.title" = "Пространства";
 "space.yours" = "Ваши пространства";

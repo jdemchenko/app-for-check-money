@@ -178,6 +178,12 @@ private struct AppRootHost: View {
         .onChange(of: transactions.count) { _, _ in
             publishWidget()
         }
+        .onChange(of: accounts.count) { _, _ in
+            publishWidget()
+        }
+        .onChange(of: accounts.map { "\($0.id):\($0.includeInHome):\($0.isArchived):\($0.openingBalance)" }) { _, _ in
+            publishWidget()
+        }
     }
 
     private func syncLockState() {
