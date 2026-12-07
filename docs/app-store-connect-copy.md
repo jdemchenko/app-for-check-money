@@ -1,6 +1,7 @@
 # CheckMoney - тексты App Store Connect (RU + EN)
 
-Рабочее имя продукта: **CheckMoney** (финальное).  
+Имя на Home Screen / в приложении: **CheckMoney**.  
+Имя в App Store (RU): **CheckMoney - расходы голосом** (28 / 30).  
 Bundle ID: `com.jdemchenko.AppForCheckMoney`  
 Версия в проекте: marketing **1.3**, build **36** (на момент подготовки текстов).  
 Primary language: **Russian** · Secondary: **English (U.S.)**  
@@ -55,9 +56,11 @@ EN-версии страниц: `/en/`, `/en/support/`, `/en/privacy/` (для C
 
 | Field | Text | Limit check |
 | --- | --- | --- |
-| Name | CheckMoney | 10 / 30 |
-| Subtitle | Голосовой учет расходов | 23 / 30 |
+| Name | CheckMoney - расходы голосом | 28 / 30 |
+| Subtitle | Учет трат и бюджета | 19 / 30 |
 | Promotional Text | Скажи трату - она в учете. Локально на iPhone, без аккаунта и рекламы. BYN, RUB, USD, EUR, GBP. | ~95 / 170 |
+
+Subtitle: вариант с «голосом» отброшен - слово уже в Name. Home Screen display name остается **CheckMoney** (CFBundleDisplayName).
 
 Promotional Text (готовая строка):
 
@@ -69,9 +72,11 @@ Promotional Text (готовая строка):
 
 | Field | Text | Limit check |
 | --- | --- | --- |
-| Name | CheckMoney | 10 / 30 |
-| Subtitle | Voice expense tracking | 22 / 30 |
+| Name | CheckMoney - voice expenses | 27 / 30 |
+| Subtitle | Track spend and budget | 22 / 30 |
 | Promotional Text | Say the expense - it’s logged. On your iPhone, no account, no ads. BYN, RUB, USD, EUR, GBP. | ~90 / 170 |
+
+Home Screen name stays **CheckMoney**.
 
 ```
 Say the expense - it’s logged. On your iPhone, no account, no ads. BYN, RUB, USD, EUR, GBP.
@@ -133,23 +138,26 @@ Free. No in-app purchases.
 
 ## 3. Keywords (max 100 characters, comma-separated, no spaces after commas)
 
-Не дублировать слова из Name/Subtitle, где это разумно.
+Не дублировать слова из Name/Subtitle (и близкие основы).
+
+RU Name/Subtitle уже покрывают: расходы, голосом, учет, трат, бюджета.  
+EN Name/Subtitle уже покрывают: voice, expenses, track, spend, budget.
 
 ### Russian
 
 ```
-траты,бюджет,голос,микрофон,финансы,деньги,BYN,категории,история,статистика,доходы,кошелек
+микрофон,финансы,деньги,BYN,категории,история,статистика,доходы,кошелек,баланс,сбережения,касса
 ```
 
-Длина: **90** символов.
+Длина: **95** символов.
 
 ### English
 
 ```
-expense,budget,voice,mic,finance,money,spending,ledger,BYN,categories,history,stats,income
+mic,finance,money,ledger,BYN,categories,history,stats,income,wallet,savings,cashflow
 ```
 
-Длина: **90** символов.
+Длина: **88** символов.
 
 ---
 
@@ -294,7 +302,7 @@ Uses HTTPS only (standard encryption for `api.myfin.by`).
 | Field | Value |
 | --- | --- |
 | Platforms | iOS (Watch в первый Submit - только если архив реально включает Watch и вы готовы отвечать за companion) |
-| Name | CheckMoney |
+| Name | CheckMoney - расходы голосом (Home Screen: CheckMoney) |
 | Primary Language | Russian |
 | Bundle ID | com.jdemchenko.AppForCheckMoney |
 | SKU | например `checkmoney-ios` |
