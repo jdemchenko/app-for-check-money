@@ -295,6 +295,13 @@
 "debt.settled" = "Пагашана";
 "debt.showSettled" = "Паказаць пагашаныя";
 "debt.openFormat" = "%d адкрытых";
+"debt.empty" = "Пакуль няма даугоу";
+"debt.summary" = "Зводка адкрытых";
+"debt.partialSettle" = "Пагасіць часткова";
+"debt.settleAmount" = "Сума пагашэння";
+"debt.settleAll" = "Уся астатняя сума";
+"debt.remainingFormat" = "Засталося: %@";
+"debt.accountFormat" = "Рахунак: %@";
 
 "space.title" = "Прасторы";
 "space.yours" = "Вашы прасторы";

@@ -7,6 +7,8 @@ struct CSVImportRow: Equatable {
     var currency: AppCurrency
     var categoryName: String
     var payment: PaymentMethod
+    /// Account id or display name from export; empty → primary/cash at apply time.
+    var account: String
     var note: String?
 }
 
@@ -70,6 +72,7 @@ enum CSVImport {
         var amount: Int?
         var currency: Int?
         var category: Int?
+        var account: Int?
         var payment: Int?
         var note: Int?
     }
@@ -77,15 +80,15 @@ enum CSVImport {
     private static func columnMapping(_ headers: [String], hasHeader: Bool) -> ColumnMap {
         var map = ColumnMap()
         guard hasHeader else {
-            // CheckMoney export without relying on header order fallback:
-            // date,type,amount,currency,category,payment,note,id
+            // CheckMoney export: date,type,amount,currency,category,account,payment,note,id
             map.date = 0
             map.type = 1
             map.amount = 2
             map.currency = 3
             map.category = 4
-            map.payment = 5
-            map.note = 6
+            map.account = 5
+            map.payment = 6
+            map.note = 7
             return map
         }
         for (idx, h) in headers.enumerated() {
@@ -94,7 +97,9 @@ enum CSVImport {
             else if map.amount == nil, matches(h, ["amount", "сумма", "sum", "value", "money"]) { map.amount = idx }
             else if map.currency == nil, matches(h, ["currency", "валюта", "curr"]) { map.currency = idx }
             else if map.category == nil, matches(h, ["category", "категория", "cat"]) { map.category = idx }
-            else if map.payment == nil, matches(h, ["payment", "оплата", "method", "account", "счет", "счёт", "wallet"]) {
+            else if map.account == nil, matches(h, ["account", "счет", "счёт", "wallet", "accountid"]) {
+                map.account = idx
+            } else if map.payment == nil, matches(h, ["payment", "оплата", "method", "pay"]) {
                 map.payment = idx
             } else if map.note == nil, matches(h, ["note", "notes", "comment", "description", "описание", "комментарий", "memo"]) {
                 map.note = idx
@@ -146,6 +151,13 @@ enum CSVImport {
             return .unspecified
         }()
 
+        let account: String = {
+            if let i = map.account, i < cells.count {
+                return cells[i].trimmingCharacters(in: .whitespacesAndNewlines)
+            }
+            return ""
+        }()
+
         let note: String? = {
             if let i = map.note, i < cells.count {
                 let n = cells[i].trimmingCharacters(in: .whitespacesAndNewlines)
@@ -161,6 +173,7 @@ enum CSVImport {
             currency: currency,
             categoryName: categoryName,
             payment: payment,
+            account: account,
             note: note
         )
     }

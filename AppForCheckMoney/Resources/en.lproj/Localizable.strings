@@ -297,6 +297,13 @@
 "debt.settled" = "Settled";
 "debt.showSettled" = "Show settled";
 "debt.openFormat" = "%d open";
+"debt.empty" = "No debts yet";
+"debt.summary" = "Open summary";
+"debt.partialSettle" = "Partial settle";
+"debt.settleAmount" = "Settle amount";
+"debt.settleAll" = "Full remaining";
+"debt.remainingFormat" = "Remaining: %@";
+"debt.accountFormat" = "Account: %@";
 
 "space.title" = "Spaces";
 "space.yours" = "Your spaces";

@@ -4,25 +4,67 @@ import SwiftData
 struct DebtsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @EnvironmentObject private var settings: AppSettingsStore
     @Query(sort: \MoneyDebt.createdAt, order: .reverse) private var debts: [MoneyDebt]
+    @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
+    @Query private var transactions: [MoneyTransaction]
+    @ObservedObject private var currencySettings = CurrencySettings.shared
 
     @State private var person = ""
     @State private var amountText = ""
     @State private var direction: DebtDirection = .iOwe
     @State private var currency: AppCurrency = .byn
     @State private var note = ""
+    @State private var accountId: String = AccountIDs.cashBYN
     @State private var showSettled = false
+    @State private var settleDebt: MoneyDebt?
+    @State private var settleText = ""
+    @State private var settleAccountId: String = AccountIDs.cashBYN
+    @State private var editingDebt: MoneyDebt?
+    @State private var saveError: String?
 
     private var visible: [MoneyDebt] {
         debts.filter { showSettled || !$0.isSettled }
+    }
+
+    private var openDebts: [MoneyDebt] { debts.filter { !$0.isSettled } }
+
+    private var summaryIOwe: Double {
+        openDebts.filter { $0.direction == .iOwe }.reduce(0) { partial, debt in
+            let prog = AccountLedger.debtProgress(debt: debt, transactions: transactions)
+            return partial + CurrencyConverter.convert(
+                prog.remaining,
+                from: debt.currency,
+                to: currencySettings.displayCurrency
+            )
+        }
+    }
+
+    private var summaryOwedToMe: Double {
+        openDebts.filter { $0.direction == .owedToMe }.reduce(0) { partial, debt in
+            let prog = AccountLedger.debtProgress(debt: debt, transactions: transactions)
+            return partial + CurrencyConverter.convert(
+                prog.remaining,
+                from: debt.currency,
+                to: currencySettings.displayCurrency
+            )
+        }
     }
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
+                    summaryBlock
+
                     Toggle(L10n.string("debt.showSettled"), isOn: $showSettled)
                         .font(.subheadline)
+
+                    if visible.isEmpty {
+                        Text(L10n.string("debt.empty"))
+                            .font(.footnote)
+                            .themeTertiary()
+                    }
 
                     ForEach(visible, id: \.id) { debt in
                         debtCard(debt)
@@ -48,6 +90,7 @@ struct DebtsView: View {
                                 }
                             }
                             .pickerStyle(.segmented)
+                            AccountPickerField(accounts: accounts, selectedId: $accountId)
                             TextField(L10n.string("field.note"), text: $note)
                                 .glassField()
                             Button(L10n.string("debt.create")) { createDebt() }
@@ -57,6 +100,12 @@ struct DebtsView: View {
                                         || (Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
                                 )
                         }
+                    }
+
+                    if let saveError {
+                        Text(saveError)
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.expense)
                     }
                 }
                 .padding(.horizontal, AppTheme.pageInset)
@@ -70,11 +119,56 @@ struct DebtsView: View {
                     Button(L10n.string("common.close")) { dismiss() }
                 }
             }
+            .onAppear {
+                accountId = AccountCatalog.primaryId(in: accounts)
+            }
+            .sheet(isPresented: Binding(
+                get: { settleDebt != nil },
+                set: { if !$0 { settleDebt = nil; settleText = "" } }
+            )) {
+                if let settleDebt {
+                    settleSheet(settleDebt)
+                }
+            }
+            .sheet(isPresented: Binding(
+                get: { editingDebt != nil },
+                set: { if !$0 { editingDebt = nil } }
+            )) {
+                if let editingDebt {
+                    DebtEditSheet(debt: editingDebt, accounts: accounts)
+                }
+            }
+        }
+    }
+
+    private var summaryBlock: some View {
+        GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(L10n.string("debt.summary"))
+                    .font(.footnote.weight(.semibold))
+                    .themeSecondary()
+                HStack {
+                    Text(L10n.string("debt.iOwe"))
+                    Spacer()
+                    Text(MoneyFormat.currency(summaryIOwe, code: currencySettings.displayCurrency))
+                        .font(.subheadline.monospacedDigit())
+                }
+                HStack {
+                    Text(L10n.string("debt.owedToMe"))
+                    Spacer()
+                    Text(MoneyFormat.currency(summaryOwedToMe, code: currencySettings.displayCurrency))
+                        .font(.subheadline.monospacedDigit())
+                }
+            }
         }
     }
 
     private func debtCard(_ debt: MoneyDebt) -> some View {
-        GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
+        let prog = AccountLedger.debtProgress(debt: debt, transactions: transactions)
+        let source = accounts.first {
+            $0.id == (debt.accountId ?? AccountCatalog.primaryId(in: accounts))
+        }
+        return GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -84,26 +178,107 @@ struct DebtsView: View {
                             .themeTertiary()
                     }
                     Spacer()
-                    Text(MoneyFormat.currency(debt.amount, code: debt.currency))
+                    Text(MoneyFormat.currency(prog.remaining, code: debt.currency))
                         .font(.subheadline.weight(.semibold).monospacedDigit())
                 }
+                ProgressView(value: prog.ratio)
+                    .tint(.primary)
+                HStack {
+                    Text(MoneyFormat.currency(prog.paid, code: debt.currency))
+                    Text("/")
+                    Text(MoneyFormat.currency(debt.amount, code: debt.currency))
+                    Spacer()
+                    Text("\(Int((prog.ratio * 100).rounded()))%")
+                        .themeTertiary()
+                }
+                .font(.caption.monospacedDigit())
+                .foregroundStyle(.secondary)
+
+                if let source {
+                    Text(
+                        String(
+                            format: L10n.string("debt.accountFormat"),
+                            source.name
+                        )
+                    )
+                    .font(.caption2)
+                    .themeTertiary()
+                }
+
                 if let note = debt.note, !note.isEmpty {
                     Text(note).font(.caption).themeSecondary()
                 }
+
                 if debt.isSettled {
                     Text(L10n.string("debt.settled"))
                         .font(.caption.weight(.medium))
                         .themeTertiary()
                 } else {
-                    Button(L10n.string("debt.settle")) {
-                        debt.settle()
-                        try? modelContext.save()
+                    HStack(spacing: 12) {
+                        Button(L10n.string("debt.partialSettle")) {
+                            settleDebt = debt
+                            settleText = ""
+                            settleAccountId = debt.accountId
+                                ?? AccountCatalog.primaryId(in: accounts)
+                        }
+                        .font(.caption.weight(.semibold))
+                        Button(L10n.string("common.edit")) { editingDebt = debt }
+                            .font(.caption.weight(.semibold))
+                        Spacer()
+                        Button(L10n.string("common.delete"), role: .destructive) {
+                            deleteDebt(debt)
+                        }
+                        .font(.caption.weight(.semibold))
                     }
-                    .font(.caption.weight(.semibold))
                 }
             }
             .opacity(debt.isSettled ? 0.55 : 1)
         }
+    }
+
+    private func settleSheet(_ debt: MoneyDebt) -> some View {
+        let prog = AccountLedger.debtProgress(debt: debt, transactions: transactions)
+        return NavigationStack {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(debt.personName).font(.headline)
+                Text(
+                    String(
+                        format: L10n.string("debt.remainingFormat"),
+                        MoneyFormat.currency(prog.remaining, code: debt.currency)
+                    )
+                )
+                .font(.footnote)
+                .themeSecondary()
+                TextField(L10n.string("debt.settleAmount"), text: $settleText)
+                    .keyboardType(.decimalPad)
+                    .glassField()
+                AccountPickerField(accounts: accounts, selectedId: $settleAccountId)
+                Button(L10n.string("debt.settleAll")) {
+                    settleText = String(format: "%g", prog.remaining)
+                }
+                .font(.caption.weight(.semibold))
+                Spacer()
+            }
+            .padding(20)
+            .liquidScreen()
+            .navigationTitle(L10n.string("debt.partialSettle"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) {
+                        settleDebt = nil
+                        settleText = ""
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) {
+                        confirmSettle(debt)
+                    }
+                    .disabled((Double(settleText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 
     private func createDebt() {
@@ -111,6 +286,9 @@ struct DebtsView: View {
         guard let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")),
               amount > 0, !who.isEmpty
         else { return }
+        let resolved = accounts.contains(where: { $0.id == accountId && !$0.isArchived })
+            ? accountId
+            : AccountCatalog.primaryId(in: accounts)
         modelContext.insert(MoneyDebt(
             personName: who,
             amount: amount,
@@ -118,11 +296,157 @@ struct DebtsView: View {
             direction: direction,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? nil
-                : note.trimmingCharacters(in: .whitespacesAndNewlines)
+                : note.trimmingCharacters(in: .whitespacesAndNewlines),
+            accountId: resolved
         ))
-        try? modelContext.save()
+        guard persist() else { return }
         person = ""
         amountText = ""
         note = ""
+    }
+
+    private func confirmSettle(_ debt: MoneyDebt) {
+        let amount = Double(settleText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        guard amount > 0 else { return }
+        let prog = AccountLedger.debtProgress(debt: debt, transactions: transactions)
+        let pay = min(amount, max(prog.remaining, amount))
+        let resolved = accounts.contains(where: { $0.id == settleAccountId && !$0.isArchived })
+            ? settleAccountId
+            : AccountCatalog.primaryId(in: accounts)
+        let tx = AccountLedger.makeDebtSettleTransaction(
+            debt: debt,
+            amount: pay,
+            accountId: resolved
+        )
+        modelContext.insert(tx)
+        debt.accountId = resolved
+        let next = AccountLedger.debtProgress(
+            debt: debt,
+            transactions: transactions + [tx]
+        )
+        if next.remaining <= 0.009 {
+            debt.settle()
+        }
+        guard persist() else {
+            modelContext.delete(tx)
+            return
+        }
+        PhoneWatchSync.shared.pushSnapshot()
+        if tx.type == .expense, let account = accounts.first(where: { $0.id == resolved }) {
+            let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions
+            Task {
+                await AccountLimitService.evaluateAndNotify(
+                    account: account,
+                    transactions: all,
+                    settings: settings
+                )
+            }
+        }
+        settleDebt = nil
+        settleText = ""
+    }
+
+    private func deleteDebt(_ debt: MoneyDebt) {
+        for tx in transactions where tx.linkKind == .debt && tx.linkId == debt.id {
+            tx.linkKind = .none
+            tx.linkId = ""
+        }
+        modelContext.delete(debt)
+        _ = persist()
+        PhoneWatchSync.shared.pushSnapshot()
+    }
+
+    private func persist() -> Bool {
+        do {
+            try modelContext.save()
+            saveError = nil
+            return true
+        } catch {
+            saveError = L10n.string("store.saveFailed")
+            return false
+        }
+    }
+}
+
+private struct DebtEditSheet: View {
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @Bindable var debt: MoneyDebt
+    let accounts: [MoneyAccount]
+
+    @State private var person = ""
+    @State private var amountText = ""
+    @State private var direction: DebtDirection = .iOwe
+    @State private var currency: AppCurrency = .byn
+    @State private var accountId = AccountIDs.cashBYN
+    @State private var note = ""
+
+    var body: some View {
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 12) {
+                TextField(L10n.string("debt.person"), text: $person)
+                    .glassField()
+                TextField(L10n.string("debt.amount"), text: $amountText)
+                    .keyboardType(.decimalPad)
+                    .glassField()
+                Picker(L10n.string("debt.direction"), selection: $direction) {
+                    ForEach(DebtDirection.allCases) { d in
+                        Text(d.title).tag(d)
+                    }
+                }
+                .pickerStyle(.segmented)
+                Picker(L10n.string("field.currency"), selection: $currency) {
+                    ForEach(AppCurrency.allCases) { code in
+                        Text(code.code).tag(code)
+                    }
+                }
+                .pickerStyle(.segmented)
+                AccountPickerField(accounts: accounts, selectedId: $accountId)
+                TextField(L10n.string("field.note"), text: $note)
+                    .glassField()
+                Spacer()
+            }
+            .padding(20)
+            .liquidScreen()
+            .navigationTitle(L10n.string("common.edit"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) { save() }
+                }
+            }
+            .onAppear {
+                person = debt.personName
+                amountText = String(format: "%g", debt.amount)
+                direction = debt.direction
+                currency = debt.currency
+                accountId = debt.accountId ?? AccountCatalog.primaryId(in: accounts)
+                note = debt.note ?? ""
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+
+    private func save() {
+        let who = person.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")),
+              amount > 0, !who.isEmpty
+        else { return }
+        debt.personName = who
+        debt.amount = amount
+        debt.direction = direction
+        debt.currency = currency
+        debt.accountId = accounts.contains(where: { $0.id == accountId && !$0.isArchived })
+            ? accountId
+            : AccountCatalog.primaryId(in: accounts)
+        debt.note = note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            ? nil
+            : note.trimmingCharacters(in: .whitespacesAndNewlines)
+        try? modelContext.save()
+        PhoneWatchSync.shared.pushSnapshot()
+        dismiss()
     }
 }

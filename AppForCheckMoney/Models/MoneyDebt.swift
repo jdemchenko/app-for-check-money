@@ -1,7 +1,7 @@
 import Foundation
 import SwiftData
 
-/// Person-level debt: I owe someone, or they owe me.
+/// Person-level debt: I owe someone, or they owe me. Progress = linked History moves.
 @Model
 final class MoneyDebt {
     @Attribute(.unique) var id: String
@@ -13,6 +13,7 @@ final class MoneyDebt {
     var note: String?
     var createdAt: Date
     var settledAt: Date?
+    /// Account used for settle / receive money moves.
     var accountId: String?
 
     init(
@@ -51,6 +52,11 @@ final class MoneyDebt {
 
     func settle(at date: Date = .now) {
         settledAt = date
+    }
+
+    func progress(paid: Double) -> Double {
+        guard amount > 0 else { return 0 }
+        return min(1, max(0, paid / amount))
     }
 }
 

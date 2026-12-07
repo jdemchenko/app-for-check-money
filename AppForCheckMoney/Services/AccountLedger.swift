@@ -99,4 +99,45 @@ enum AccountLedger {
             linkId: goal.id
         )
     }
+
+    /// Paid / received so far toward a debt (linked History rows).
+    static func debtProgress(
+        debt: MoneyDebt,
+        transactions: [MoneyTransaction]
+    ) -> (paid: Double, remaining: Double, ratio: Double) {
+        let linked = transactions.filter {
+            $0.linkKind == .debt && $0.linkId == debt.id
+        }
+        var paid = linked.reduce(0.0) { partial, tx in
+            partial + CurrencyConverter.convert(tx.amount, from: tx.currency, to: debt.currency)
+        }
+        paid = max(0, (paid * 100).rounded() / 100)
+        let remaining = max(0, ((debt.amount - paid) * 100).rounded() / 100)
+        return (paid, remaining, debt.progress(paid: paid))
+    }
+
+    /// Partial settle: iOwe → expense from account; owedToMe → income to account.
+    static func makeDebtSettleTransaction(
+        debt: MoneyDebt,
+        amount: Double,
+        accountId: String,
+        source: EntrySource = .manual,
+        date: Date = .now
+    ) -> MoneyTransaction {
+        let rounded = (amount * 100).rounded() / 100
+        let type: TransactionType = debt.direction == .iOwe ? .expense : .income
+        let categoryId = debt.direction == .iOwe ? "other-expense" : "other-income"
+        return MoneyTransaction(
+            amount: rounded,
+            type: type,
+            categoryId: categoryId,
+            note: debt.personName,
+            date: date,
+            source: source,
+            currency: debt.currency,
+            accountId: accountId,
+            linkKind: .debt,
+            linkId: debt.id
+        )
+    }
 }

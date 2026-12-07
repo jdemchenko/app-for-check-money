@@ -144,6 +144,23 @@ const debt = { person: "Ivan", amount: 20, settledAt: null };
 const settled = settle(debt);
 check("debt settle stamps date", Boolean(settled.settledAt));
 
+function debtProgress(debt, txs) {
+  const linked = txs.filter((tx) => tx.linkKind === "debt" && tx.linkId === debt.id);
+  const paid = round2(
+    linked.reduce((s, tx) => s + convert(Math.abs(tx.signed), tx.currency, debt.currency), 0)
+  );
+  const remaining = Math.max(0, round2(debt.amount - paid));
+  const ratio = debt.amount > 0 ? Math.min(1, Math.max(0, paid / debt.amount)) : 0;
+  return { paid, remaining, ratio };
+}
+const debtObj = { id: "debt-1", amount: 100, currency: "byn" };
+const debtTxs = [
+  { signed: -40, currency: "byn", linkKind: "debt", linkId: "debt-1" },
+];
+const dprog = debtProgress(debtObj, debtTxs);
+check("debt partial progress 0.4", Math.abs(dprog.ratio - 0.4) < 0.001, `got ${dprog.ratio}`);
+check("debt remaining 60", dprog.remaining === 60, `got ${dprog.remaining}`);
+
 // Monthly account limit remaining (mirrors AccountLimitService.monthSpend)
 function monthSpend(account, txs, countTransfers) {
   return round2(
