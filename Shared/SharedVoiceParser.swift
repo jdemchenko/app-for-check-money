@@ -21,9 +21,9 @@ struct SharedVoiceDraft: Equatable {
     /// Detected subscription brand id (`apple_music`, `spotify`, …) for confirm UI.
     var subscriptionBrandRaw: String?
     /// Named account from speech («со счета Квартира»). `nil` → use primary at save.
-    var accountId: String?
+    var accountId: String? = nil
     /// Goal top-up from speech («на цель Отпуск»). `nil` → normal expense.
-    var goalId: String?
+    var goalId: String? = nil
 
     /// Set when speech contains negation / refund-confirm blockers — never autosave.
     var blocksAutosave: Bool = false
