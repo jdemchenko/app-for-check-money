@@ -452,8 +452,7 @@ struct HistoryView: View {
             Text(MoneyFormat.dayLabel(day))
             Spacer(minLength: 8)
             if daySpend > 0 {
-                Text("−" + MoneyFormat.currency(daySpend, code: currencySettings.displayCurrency))
-                    .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
+                BynText("−" + MoneyFormat.currency(daySpend, code: currencySettings.displayCurrency), style: .caption, weight: .semibold, monospacedDigit: true)
             }
         }
         .font(.subheadline.weight(.semibold))

@@ -1,7 +1,7 @@
 import Foundation
 
 /// App UI language. Voice parsing stays RU-first regardless of this setting.
-enum AppLanguage: String, CaseIterable, Identifiable {
+enum AppLanguage: String, CaseIterable, Identifiable, Hashable {
     case system
     case ru
     case be

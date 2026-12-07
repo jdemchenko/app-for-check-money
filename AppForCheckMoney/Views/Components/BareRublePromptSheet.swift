@@ -56,8 +56,7 @@ struct BareRublePromptSheet: View {
             selection = code
         } label: {
             HStack(spacing: 12) {
-                Text(code.displaySymbol)
-                    .font(BynCurrencySymbol.font(.body, weight: .semibold, design: .monospaced))
+                BynText(code.displaySymbol, style: .body, weight: .semibold, design: .monospaced)
                     .frame(width: 36, alignment: .leading)
                     .foregroundStyle(.secondary)
                 Text(code == .rub

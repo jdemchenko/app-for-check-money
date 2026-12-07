@@ -23,11 +23,14 @@
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>CheckMoney uses the microphone for voice expense entry.</string>
+	<string>CheckMoney uses the microphone only to dictate expense drafts on this device. Audio is processed on-device and is not stored or uploaded.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>CheckMoney converts speech into expense drafts you confirm before saving.</string>
+	<string>CheckMoney converts speech into expense drafts with on-device recognition. If on-device speech is unavailable, use manual entry; audio is not sent to Apple servers or the developer.</string>
 	<key>NSFaceIDUsageDescription</key>
-	<string>CheckMoney can lock the app with Face ID so only you see your balances.</string>
+	<string>CheckMoney can lock the app with Face ID, Touch ID, or your device passcode so only you can open your balances.</string>
+	<!-- PhotosPicker does not require library access; this string covers any future limited-library fallback. -->
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>CheckMoney lets you choose a profile photo from your library. The cropped image stays on this device.</string>
 	<!-- Expanded at build: TeamID.com.jdemchenko.AppForCheckMoney (must match keychain-access-groups). -->
 	<key>CheckMoneyKeychainAccessGroup</key>
 	<string>$(DEVELOPMENT_TEAM).com.jdemchenko.AppForCheckMoney</string>

@@ -12,9 +12,13 @@ enum AppTab: Hashable {
 /// Uses `Tab` (iOS 18+) so iOS 26 applies system Liquid Glass to the tab bar with no custom chrome.
 struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
+    /// Observe language/appearance publishes so tab titles refresh without recreating `@State`.
+    @EnvironmentObject private var settings: AppSettingsStore
     @State private var selectedTab: AppTab = .home
 
     var body: some View {
+        // Touch `preferredLanguage` so SwiftUI re-evaluates labels when it changes.
+        let _ = settings.preferredLanguage
         TabView(selection: $selectedTab) {
             Tab(L10n.string("tab.home"), systemImage: "house.fill", value: AppTab.home) {
                 HomeView(selectedTab: $selectedTab)

@@ -240,14 +240,13 @@ struct VoiceBatchConfirmView: View {
             type: batchTotalDisplay >= 0 ? .income : .expense,
             code: displayCurrency
         )
-        return Text(
+        return BynText(
             String(
                 format: L10n.string("voice.batchSummary"),
                 L10n.batchEntryCount(editableDrafts.count),
                 totalText
             )
-        )
-        .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
+        , style: .subheadline, weight: .semibold, monospacedDigit: true)
         .foregroundStyle(.primary)
         .padding(.top, 2)
     }
@@ -261,12 +260,11 @@ struct VoiceBatchConfirmView: View {
                     .font(.footnote.weight(.semibold))
                     .themeSecondary()
                 Spacer()
-                Text(MoneyFormat.signed(
+                BynText(MoneyFormat.signed(
                     abs(group.totalDisplay),
                     type: group.totalDisplay >= 0 ? .income : .expense,
                     code: displayCurrency
-                ))
-                .font(BynCurrencySymbol.font(.footnote).monospacedDigit())
+                ), style: .footnote, monospacedDigit: true)
                 .themeTertiary()
             }
 
@@ -346,12 +344,10 @@ struct VoiceBatchConfirmView: View {
                     Spacer(minLength: 8)
 
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(MoneyFormat.signed(displayAmount, type: type, code: displayCurrency))
-                            .font(BynCurrencySymbol.font(.body, weight: .semibold).monospacedDigit())
+                        BynText(MoneyFormat.signed(displayAmount, type: type, code: displayCurrency), style: .body, weight: .semibold, monospacedDigit: true)
                             .foregroundStyle(type == .income ? AppTheme.income : Color.primary)
                         if nativeCode != displayCurrency {
-                            Text(MoneyFormat.signed(native, type: type, code: nativeCode))
-                                .font(BynCurrencySymbol.font(.caption2).monospacedDigit())
+                            BynText(MoneyFormat.signed(native, type: type, code: nativeCode), style: .caption2, monospacedDigit: true)
                                 .themeTertiary()
                         }
                     }

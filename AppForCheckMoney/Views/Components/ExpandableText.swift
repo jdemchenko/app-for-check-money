@@ -5,8 +5,6 @@ import SwiftUI
 struct ExpandableText: View {
     let text: String
     var collapsedLines: Int = 2
-    /// Defaults to BYN-capable cascade — quiet feedback / limit copy often embeds amounts.
-    var font: Font = BynCurrencySymbol.font(.footnote)
 
     @State private var expanded = false
 
@@ -17,8 +15,8 @@ struct ExpandableText: View {
             }
         } label: {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                Text(text)
-                    .font(font)
+                // Amounts in quiet feedback may embed U+E000 — use explicit glyph runs.
+                BynText(text, style: .footnote)
                     .themeSecondary()
                     .multilineTextAlignment(.leading)
                     .lineLimit(expanded ? nil : collapsedLines)

@@ -11,7 +11,7 @@ enum AccountState: String, Codable, CaseIterable, Identifiable {
 }
 
 /// How often guest/signed-in data should sync once CloudKit lands.
-enum SyncFrequency: String, Codable, CaseIterable, Identifiable {
+enum SyncFrequency: String, Codable, CaseIterable, Identifiable, Hashable {
     case daily
     case weekly
     case monthly

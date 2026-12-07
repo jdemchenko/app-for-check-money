@@ -74,6 +74,13 @@
 		AC00000000000000000001 /* AccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC00000000000000000001 /* AccountStore.swift */; };
 		AC00000000000000000002 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC00000000000000000002 /* AccountView.swift */; };
 		AC00000000000000000003 /* GuestModeBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC00000000000000000003 /* GuestModeBanner.swift */; };
+		PD00000000000000000011 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000001 /* ProfileStore.swift */; };
+		PD00000000000000000012 /* SettingsDisclosureSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000002 /* SettingsDisclosureSection.swift */; };
+		PD00000000000000000016 /* SettingsMenuRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000006 /* SettingsMenuRow.swift */; };
+		PD00000000000000000013 /* ProfileAvatarCropView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000003 /* ProfileAvatarCropView.swift */; };
+		PD00000000000000000014 /* ProfileEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000004 /* ProfileEditView.swift */; };
+		PD00000000000000000015 /* DocumentDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000005 /* DocumentDetailView.swift */; };
+		AP00000000000000000011 /* ApplePayGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AP00000000000000000001 /* ApplePayGuideView.swift */; };
 		A2000000000000000000000A /* TextNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000001 /* TextNormalizer.swift */; };
 		A2000000000000000000000B /* SharedCategoryMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000002 /* SharedCategoryMatcher.swift */; };
 		A2000000000000000000000C /* SharedVoiceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000003 /* SharedVoiceParser.swift */; };
@@ -231,6 +238,13 @@
 		BC00000000000000000001 /* AccountStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountStore.swift; sourceTree = "<group>"; };
 		BC00000000000000000002 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		BC00000000000000000003 /* GuestModeBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestModeBanner.swift; sourceTree = "<group>"; };
+		PD00000000000000000001 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
+		PD00000000000000000002 /* SettingsDisclosureSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsDisclosureSection.swift; sourceTree = "<group>"; };
+		PD00000000000000000006 /* SettingsMenuRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsMenuRow.swift; sourceTree = "<group>"; };
+		PD00000000000000000003 /* ProfileAvatarCropView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileAvatarCropView.swift; sourceTree = "<group>"; };
+		PD00000000000000000004 /* ProfileEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditView.swift; sourceTree = "<group>"; };
+		PD00000000000000000005 /* DocumentDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentDetailView.swift; sourceTree = "<group>"; };
+		AP00000000000000000001 /* ApplePayGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplePayGuideView.swift; sourceTree = "<group>"; };
 		B40000000000000000000004 /* WatchDictateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDictateView.swift; sourceTree = "<group>"; };
 		B40000000000000000000005 /* WatchSpeechRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSpeechRecognizer.swift; sourceTree = "<group>"; };
 		B60000000000000000000001 /* AppSettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsStore.swift; sourceTree = "<group>"; };
@@ -374,6 +388,7 @@
 				B1000000000000000000001F /* PhoneWatchSync.swift */,
 				B60000000000000000000001 /* AppSettingsStore.swift */,
 				BC00000000000000000001 /* AccountStore.swift */,
+				PD00000000000000000001 /* ProfileStore.swift */,
 				B60000000000000000000003 /* RecurringEngine.swift */,
 				B60000000000000000000004 /* CSVExport.swift */,
 				B90000000000000000000001 /* CSVImport.swift */,
@@ -395,6 +410,9 @@
 				B10000000000000000000009 /* RootTabView.swift */,
 				B1000000000000000000000A /* HomeView.swift */,
 				BC00000000000000000002 /* AccountView.swift */,
+				PD00000000000000000004 /* ProfileEditView.swift */,
+				PD00000000000000000005 /* DocumentDetailView.swift */,
+				AP00000000000000000001 /* ApplePayGuideView.swift */,
 				BC00000000000000000003 /* GuestModeBanner.swift */,
 				B1000000000000000000001B /* StatsView.swift */,
 				B1000000000000000000000B /* AddTransactionView.swift */,
@@ -437,6 +455,9 @@
 				B10000000000000000000028 /* AccountPickerField.swift */,
 				B10000000000000000000029 /* AccountLimitFields.swift */,
 				B40000000000000000000007 /* BareRublePromptSheet.swift */,
+				PD00000000000000000002 /* SettingsDisclosureSection.swift */,
+				PD00000000000000000006 /* SettingsMenuRow.swift */,
+				PD00000000000000000003 /* ProfileAvatarCropView.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -782,6 +803,13 @@
 				AC00000000000000000001 /* AccountStore.swift in Sources */,
 				AC00000000000000000002 /* AccountView.swift in Sources */,
 				AC00000000000000000003 /* GuestModeBanner.swift in Sources */,
+				PD00000000000000000011 /* ProfileStore.swift in Sources */,
+				PD00000000000000000012 /* SettingsDisclosureSection.swift in Sources */,
+				PD00000000000000000016 /* SettingsMenuRow.swift in Sources */,
+				PD00000000000000000013 /* ProfileAvatarCropView.swift in Sources */,
+				PD00000000000000000014 /* ProfileEditView.swift in Sources */,
+				PD00000000000000000015 /* DocumentDetailView.swift in Sources */,
+				AP00000000000000000011 /* ApplePayGuideView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -29,7 +29,7 @@ struct AccountLimitFields: View {
                 Toggle(L10n.string("limit.alertEnable"), isOn: $alertsEnabled)
                 if alertsEnabled {
                     Picker(L10n.string("limit.threshold"), selection: $usePresetThreshold) {
-                        Text(
+                        BynText(
                             String(
                                 format: L10n.string("limit.thresholdPreset"),
                                 MoneyFormat.currency(
@@ -37,8 +37,7 @@ struct AccountLimitFields: View {
                                     code: currency
                                 )
                             )
-                        )
-                        .font(BynCurrencySymbol.font(.caption).monospacedDigit())
+                        , style: .caption, monospacedDigit: true)
                         .tag(true)
                         Text(L10n.string("limit.thresholdCustom")).tag(false)
                     }

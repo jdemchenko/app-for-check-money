@@ -1,5 +1,7 @@
 import Foundation
 import Combine
+import SwiftUI
+import UIKit
 
 /// Lightweight preferences (budget, lock, onboarding). Not CloudKit-synced on Personal Team.
 @MainActor
@@ -21,6 +23,7 @@ final class AppSettingsStore: ObservableObject {
         static let reminderEnabled = "settings.reminder.enabled"
         static let reminderHour = "settings.reminder.hour"
         static let language = "settings.language"
+        static let appearance = "settings.appearance"
     }
 
     @Published var budgetEnabled: Bool {
@@ -111,6 +114,16 @@ final class AppSettingsStore: ObservableObject {
         didSet { defaults.set(preferredLanguage.rawValue, forKey: Key.language) }
     }
 
+    /// App appearance: system / light / dark (`preferredColorScheme` + window UI style).
+    @Published var appearance: AppAppearance {
+        didSet {
+            defaults.set(appearance.rawValue, forKey: Key.appearance)
+            // `preferredColorScheme(nil)` alone does not clear a prior Light/Dark override
+            // on the hosting window — Settings/sheets stay stuck until relaunch.
+            AppAppearance.applyToAllWindows(appearance)
+        }
+    }
+
     private init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
 
@@ -124,6 +137,7 @@ final class AppSettingsStore: ObservableObject {
         let hourStored = defaults.object(forKey: Key.reminderHour) as? Int
         let hour = hourStored ?? 21
         let language = AppLanguage.parse(defaults.string(forKey: Key.language))
+        let appearanceValue = AppAppearance.parse(defaults.string(forKey: Key.appearance))
 
         let cats: [String: Double]
         if let data = defaults.data(forKey: Key.categoryBudgets),
@@ -190,7 +204,10 @@ final class AppSettingsStore: ObservableObject {
         reminderEnabled = reminderOn
         reminderHour = max(0, min(23, hour))
         preferredLanguage = language
+        appearance = appearanceValue
         onboardingDone = done
+        // Init assigns before scenes may exist; apply again from AppRootHost.onAppear.
+        AppAppearance.applyToAllWindows(appearanceValue)
     }
 
     func categoryBudget(for id: String) -> Double? {
@@ -284,6 +301,60 @@ struct AccountLimitPrefs: Codable, Equatable {
             countTransfers: countTransfers,
             alertsEnabled: alertsEnabled
         )
+    }
+}
+
+/// Persisted appearance preference for `preferredColorScheme`.
+enum AppAppearance: String, CaseIterable, Identifiable, Codable {
+    case system
+    case light
+    case dark
+
+    var id: String { rawValue }
+
+    var titleKey: String {
+        switch self {
+        case .system: return "settings.appearance.system"
+        case .light: return "settings.appearance.light"
+        case .dark: return "settings.appearance.dark"
+        }
+    }
+
+    /// `nil` follows the system setting (SwiftUI). Pair with `applyToAllWindows` for UIKit.
+    var preferredColorScheme: ColorScheme? {
+        switch self {
+        case .system: return nil
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+
+    /// Explicit UIKit style — `.unspecified` clears Light/Dark overrides immediately.
+    var userInterfaceStyle: UIUserInterfaceStyle {
+        switch self {
+        case .system: return .unspecified
+        case .light: return .light
+        case .dark: return .dark
+        }
+    }
+
+    static func parse(_ raw: String?) -> AppAppearance {
+        guard let raw, let value = AppAppearance(rawValue: raw) else { return .system }
+        return value
+    }
+
+    /// Force every connected window (and thus presented sheets) onto this style.
+    @MainActor
+    static func applyToAllWindows(_ appearance: AppAppearance) {
+        let style = appearance.userInterfaceStyle
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            for window in windowScene.windows {
+                if window.overrideUserInterfaceStyle != style {
+                    window.overrideUserInterfaceStyle = style
+                }
+            }
+        }
     }
 }
 

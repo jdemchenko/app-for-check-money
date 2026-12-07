@@ -101,14 +101,15 @@ private struct AppRootHost: View {
                     .zIndex(2)
             }
 
+            // Above LaunchWow so first-launch / Settings replay is never hidden under splash.
             if !settings.onboardingDone {
                 OnboardingView { settings.onboardingDone = true }
                     .transition(.opacity)
-                    .zIndex(3)
+                    .zIndex(8)
             }
 
-            // Cold mic+cards splash — never covers Face ID (lock sits before this).
-            if isUnlocked, launchWow.phase == .cold {
+            // Cold mic+cards splash — never covers Face ID or onboarding.
+            if isUnlocked, settings.onboardingDone, launchWow.phase == .cold {
                 LaunchWowOverlay(mode: .cold) {
                     launchWow.finishOverlay()
                 }
@@ -127,9 +128,12 @@ private struct AppRootHost: View {
                 .zIndex(6)
             }
         }
+        .preferredColorScheme(settings.appearance.preferredColorScheme)
+        // Locale only — do NOT `.id(language)` here: that recreates TabView/Navigation
+        // and drops Settings sheet + scroll/section state (resets to Home).
         .environment(\.locale, settings.preferredLanguage.locale)
-        .id(settings.preferredLanguage.rawValue)
         .onAppear {
+            AppAppearance.applyToAllWindows(settings.appearance)
             syncLockState()
             if !settings.lockEnabled {
                 unlocked = true
@@ -162,6 +166,9 @@ private struct AppRootHost: View {
                 launchWow.onUnlocked(reduceMotion: reduceMotion)
             }
         }
+        .onChange(of: settings.appearance) { _, newValue in
+            AppAppearance.applyToAllWindows(newValue)
+        }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:
@@ -170,6 +177,8 @@ private struct AppRootHost: View {
                 launchWow.onBackground()
                 publishWidget()
             case .active:
+                // Re-apply in case a new window appeared while backgrounded.
+                AppAppearance.applyToAllWindows(settings.appearance)
                 _ = RecurringEngine.applyDue(in: modelContext)
                 PhoneWatchSync.shared.refreshAfterForeground()
                 Task {
