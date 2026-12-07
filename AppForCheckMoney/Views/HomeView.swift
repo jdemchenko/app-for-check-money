@@ -732,7 +732,8 @@ struct HomeView: View {
             return
         }
         if first.amount != nil {
-            overrideCategoryId = first.categoryId
+            // Keep keyword matches; empty string leaves confirm unselected (no housing / soft default).
+            overrideCategoryId = first.categoryMatchedByKeyword ? first.categoryId : ""
             overrideAccountId = first.accountId ?? AccountCatalog.primaryId(in: accounts)
             pendingDraft = first
         } else {

@@ -75,6 +75,7 @@ private struct AppRootHost: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var settings: AppSettingsStore
 
     @Query private var transactions: [MoneyTransaction]
@@ -84,6 +85,7 @@ private struct AppRootHost: View {
     @ObservedObject private var launchWow = LaunchWowStore.shared
 
     @State private var unlocked = false
+    @State private var showBareRublePrompt = false
 
     private var isUnlocked: Bool { !settings.lockEnabled || unlocked }
 
@@ -112,6 +114,17 @@ private struct AppRootHost: View {
                 .transition(.opacity)
                 .zIndex(4)
             }
+
+            if showBareRublePrompt {
+                Color.black.opacity(colorScheme == .dark ? 0.35 : 0.12)
+                    .ignoresSafeArea()
+                    .zIndex(5)
+                BareRublePromptSheet {
+                    showBareRublePrompt = false
+                }
+                .transition(.opacity.combined(with: .scale(scale: 0.98)))
+                .zIndex(6)
+            }
         }
         .environment(\.locale, settings.preferredLanguage.locale)
         .id(settings.preferredLanguage.rawValue)
@@ -127,6 +140,8 @@ private struct AppRootHost: View {
                 launchWow.deferColdUntilUnlock()
             }
             SeedData.ensureLedgerDefaults(in: modelContext)
+            currencySettings.applyBareRubleDefaultIfNeeded()
+            considerBareRublePrompt()
             Task { @MainActor in
                 PhoneWatchSync.shared.start(modelContext: modelContext)
                 let ok = await ReminderService.apply(
@@ -184,6 +199,22 @@ private struct AppRootHost: View {
         .onChange(of: accounts.map { "\($0.id):\($0.includeInHome):\($0.isArchived):\($0.openingBalance)" }) { _, _ in
             publishWidget()
         }
+        .onChange(of: settings.onboardingDone) { _, done in
+            if done { considerBareRublePrompt() }
+        }
+        .onChange(of: launchWow.phase) { _, _ in
+            considerBareRublePrompt()
+        }
+    }
+
+    private func considerBareRublePrompt() {
+        guard settings.onboardingDone else {
+            showBareRublePrompt = false
+            return
+        }
+        currencySettings.applyBareRubleDefaultIfNeeded()
+        showBareRublePrompt = currencySettings.shouldAskBareRubleMeaning
+            && launchWow.phase != .cold
     }
 
     private func syncLockState() {

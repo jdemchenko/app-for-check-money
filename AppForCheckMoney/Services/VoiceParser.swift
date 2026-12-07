@@ -8,9 +8,9 @@ struct VoiceDraft: Equatable {
     var rawText: String
     /// True when a category keyword actually matched (not a blind fallback).
     var categoryMatchedByKeyword: Bool
-    /// Explicit foreign currency from speech (USD/EUR/…).
-    /// `nil` when the user said «руб» / bare amount — use Settings **entry** currency (default BYN).
-    /// Session «в рб» stamps `.byn` for bare «руб».
+    /// Explicit currency from speech (USD/EUR/RUB/BYN/…).
+    /// `nil` for bare amounts without a unit — use Settings **entry** currency.
+    /// Bare «руб»/«р» follow `CurrencySettings.bareRubleCurrency`.
     var currency: AppCurrency?
     /// Recurring cadence from speech (`weekly` / `monthly`).
     var frequency: RecurringFrequency?

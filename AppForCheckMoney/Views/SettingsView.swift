@@ -33,6 +33,8 @@ struct SettingsView: View {
                         selection: $currencySettings.entryCurrency
                     )
 
+                    bareRubleBlock
+
                     ledgerLinkBlock
                     budgetBlock
                     categoryBudgetBlock
@@ -119,6 +121,26 @@ struct SettingsView: View {
                         }
                     }
                 }
+            }
+        }
+    }
+
+    private var bareRubleBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            QuietSectionLabel(text: L10n.string("settings.bareRubleTitle"))
+            Text(L10n.string("settings.bareRubleHint"))
+                .font(.footnote)
+                .themeTertiary()
+
+            GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
+                Picker(
+                    L10n.string("settings.bareRubleTitle"),
+                    selection: $currencySettings.bareRubleCurrency
+                ) {
+                    Text(L10n.string("settings.bareRubleByn")).tag(AppCurrency.byn)
+                    Text(L10n.string("settings.bareRubleRub")).tag(AppCurrency.rub)
+                }
+                .pickerStyle(.segmented)
             }
         }
     }

@@ -51,12 +51,40 @@ struct OnboardingView: View {
                             currencySettings.displayCurrency = .byn
                         }
                     }
-                    .onChange(of: currencySettings.entryCurrency) { _, _ in
+                    .onChange(of: currencySettings.entryCurrency) { _, newValue in
                         UserDefaults.standard.set(true, forKey: "settings.onboarding.currencyTouched")
+                        currencySettings.displayCurrency = newValue
+                    }
+                }
+
+                if currencySettings.entryCurrency == .byn || currencySettings.entryCurrency == .rub {
+                    VStack(alignment: .leading, spacing: AppTheme.spaceTight) {
+                        QuietSectionLabel(text: L10n.string("settings.bareRubleTitle"))
+                        Text(L10n.string("settings.bareRubleHint"))
+                            .font(AppTheme.TypeScale.footnote)
+                            .themeTertiary()
+                        Picker(
+                            L10n.string("settings.bareRubleTitle"),
+                            selection: $currencySettings.bareRubleCurrency
+                        ) {
+                            Text(L10n.string("settings.bareRubleByn")).tag(AppCurrency.byn)
+                            Text(L10n.string("settings.bareRubleRub")).tag(AppCurrency.rub)
+                        }
+                        .pickerStyle(.segmented)
+                        .onAppear {
+                            currencySettings.bareRubleCurrency = currencySettings.entryCurrency
+                        }
                     }
                 }
 
                 GlassActionButton(title: L10n.string("onboarding.continue")) {
+                    if currencySettings.entryCurrency == .byn || currencySettings.entryCurrency == .rub {
+                        currencySettings.completeBareRublePrompt(
+                            selection: currencySettings.bareRubleCurrency
+                        )
+                    } else {
+                        currencySettings.applyBareRubleDefaultIfNeeded()
+                    }
                     onFinish()
                 }
             }

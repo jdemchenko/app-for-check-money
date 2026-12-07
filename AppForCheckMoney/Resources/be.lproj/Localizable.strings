@@ -33,7 +33,7 @@
 "settings.displayCurrency" = "Валюта адлюстравання";
 "settings.displayCurrencyHint" = "Вынікі пералічваюцца у гэту валюту. Ужо захаваныя аперацыі не мяняюцца.";
 "settings.entryCurrency" = "Валюта новых запісау";
-"settings.entryCurrencyHint" = "Ставіцца на новыя галасавыя/ручныя аперацыі. «руб» у мауленні = гэтая валюта (не RUB).";
+"settings.entryCurrencyHint" = "Ставіцца на новыя галасавыя/ручныя аперацыі, калі валюта у мауленні не сказана.";
 "settings.ratesHint" = "Пералік па прыблізных статычных курсах (апора BYN) толькі для агляду - не жывы FX.";
 "settings.ratesTitle" = "Курсы валют";
 "settings.ratesRefresh" = "Абнавіць курсы";
@@ -168,7 +168,7 @@
 "onboarding.voiceTitle" = "Утрымлівайце мікрафон";
 "onboarding.voiceBody" = "Скажыце суму і катэгорыю - CheckMoney падрыхтуе чарнавік.";
 "onboarding.bynTitle" = "Па змаучанні BYN";
-"onboarding.bynBody" = "«Рублеу» - валюта уводу (BYN). Долары і еура - толькі калі сказаны яуна.";
+"onboarding.bynBody" = "Абярыце, як разумець голыя «руб» / «р». Долары і еура - толькі калі сказаны яуна.";
 "onboarding.continue" = "Працягнуць";
 
 "recurring.title" = "Пауторы";
@@ -406,3 +406,7 @@
 "notification.expandHint" = "Паказаць поуны тэкст";
 "notification.collapseHint" = "Згарнуць";
 
+"settings.bareRubleTitle" = "Як разумець \"рубль\" і \"р\"";
+"settings.bareRubleHint" = "Голыя руб / р / рублеў ідуць у абраную валюту. Яўныя «беларускіх» / «расійскіх» заўседы важнейшыя. ₽ і RUB - расійскі рубель.";
+"settings.bareRubleByn" = "Беларускі рубель (BYN)";
+"settings.bareRubleRub" = "Расійскі рубель (RUB)";

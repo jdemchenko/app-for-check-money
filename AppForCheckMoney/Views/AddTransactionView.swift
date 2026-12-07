@@ -119,7 +119,8 @@ struct AddTransactionView: View {
             }
             if let id = parsed.categoryId {
                 categoryId = id
-                autoAssigned = true
+                // Only show «Авто» when a keyword actually matched — never for blind «Другое».
+                autoAssigned = parsed.categoryMatchedByKeyword
             }
             if !parsed.note.isEmpty {
                 note = parsed.note
