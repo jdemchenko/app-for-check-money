@@ -4,17 +4,22 @@ import UIKit
 /// Step-by-step Shortcuts setup for silent Apple Pay logging.
 /// Expects to live inside a `NavigationStack` (sheet host or onboarding push).
 struct ApplePayGuideView: View {
+    /// Site download page for the branded CheckMoney Wallet shortcut (not the automation).
+    static let readyShortcutURL = URL(
+        string: "https://checkmoney.mellowapps.app/wallet/"
+    )!
+
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
 
-    /// Screenshots are content-matched: list → Wallet pick → card → mapping → options.
+    /// Automation-only steps after the ready shortcut is installed.
+    /// Screenshots still match Wallet trigger / card / options screens.
     private let steps: [(number: Int, assetName: String?)] = [
-        (1, nil),
-        (2, "ApplePayGuideStep2"),
-        (3, "ApplePayGuideStep3"),
-        (4, "ApplePayGuideStep4"),
-        (5, "ApplePayGuideStep5"),
-        (6, nil),
+        (1, "ApplePayGuideStep2"),
+        (2, "ApplePayGuideStep3"),
+        (3, nil),
+        (4, "ApplePayGuideStep5"),
+        (5, nil),
     ]
 
     var body: some View {
@@ -29,6 +34,20 @@ struct ApplePayGuideView: View {
                     .font(.footnote)
                     .themeTertiary()
                     .fixedSize(horizontal: false, vertical: true)
+
+                Text(L10n.string("applePay.shortcutShareNote"))
+                    .font(.footnote)
+                    .themeTertiary()
+                    .fixedSize(horizontal: false, vertical: true)
+
+                GlassActionButton(
+                    title: L10n.string("applePay.downloadShortcut"),
+                    systemImage: "arrow.down.app"
+                ) {
+                    openReadyShortcut()
+                }
+
+                QuietSectionLabel(text: L10n.string("applePay.automationSection"))
 
                 ForEach(steps, id: \.number) { step in
                     guideStep(number: step.number, assetName: step.assetName)
@@ -98,6 +117,10 @@ struct ApplePayGuideView: View {
                 }
             }
         }
+    }
+
+    private func openReadyShortcut() {
+        UIApplication.shared.open(Self.readyShortcutURL)
     }
 
     private func openShortcutsApp() {

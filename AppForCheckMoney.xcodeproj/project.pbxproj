@@ -46,6 +46,7 @@
 		A1000000000000000000002E /* AccountPickerField.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000028 /* AccountPickerField.swift */; };
 		A1000000000000000000002F /* AccountLimitFields.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000029 /* AccountLimitFields.swift */; };
 		A10000000000000000000030 /* AccountLimitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002A /* AccountLimitService.swift */; };
+		A10000000000000000000032 /* LimitNoticeBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002C /* LimitNoticeBanner.swift */; };
 		A10000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* Assets.xcassets */; };
 		A10000000000000000000011 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000011 /* Localizable.strings */; };
 		A1000000000000000000001C /* PhoneWatchSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001F /* PhoneWatchSync.swift */; };
@@ -204,6 +205,7 @@
 		B10000000000000000000028 /* AccountPickerField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountPickerField.swift; sourceTree = "<group>"; };
 		B10000000000000000000029 /* AccountLimitFields.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountLimitFields.swift; sourceTree = "<group>"; };
 		B1000000000000000000002A /* AccountLimitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountLimitService.swift; sourceTree = "<group>"; };
+		B1000000000000000000002C /* LimitNoticeBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitNoticeBanner.swift; sourceTree = "<group>"; };
 		B10000000000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B10000000000000000000012 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		B10000000000000000000013 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -454,6 +456,7 @@
 				B10000000000000000000027 /* ExpandableText.swift */,
 				B10000000000000000000028 /* AccountPickerField.swift */,
 				B10000000000000000000029 /* AccountLimitFields.swift */,
+				B1000000000000000000002C /* LimitNoticeBanner.swift */,
 				B40000000000000000000007 /* BareRublePromptSheet.swift */,
 				PD00000000000000000002 /* SettingsDisclosureSection.swift */,
 				PD00000000000000000006 /* SettingsMenuRow.swift */,
@@ -783,6 +786,7 @@
 				A1000000000000000000002E /* AccountPickerField.swift in Sources */,
 				A1000000000000000000002F /* AccountLimitFields.swift in Sources */,
 				A10000000000000000000030 /* AccountLimitService.swift in Sources */,
+				A10000000000000000000032 /* LimitNoticeBanner.swift in Sources */,
 				A10000000000000000000020 /* TextNormalizer.swift in Sources */,
 				A10000000000000000000021 /* SharedCategoryMatcher.swift in Sources */,
 				AA00000000000000000001 /* MoneySpace.swift in Sources */,

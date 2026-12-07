@@ -1,8 +1,12 @@
 import Foundation
+import OSLog
 import SwiftData
+import UIKit
 
-/// Per-account calendar-month spend caps and remaining / exceeded local notices.
+/// Per-account calendar-month spend caps and remaining / reached / exceeded notices.
 enum AccountLimitService {
+    private static let log = Logger(subsystem: "com.jdemchenko.AppForCheckMoney", category: "AccountLimit")
+
     struct Snapshot: Equatable {
         let limit: Double
         let spent: Double
@@ -10,7 +14,10 @@ enum AccountLimitService {
         let threshold: Double
         let currency: AppCurrency
 
-        var isOver: Bool { spent >= limit && limit > 0 }
+        /// Spent at or past the monthly cap.
+        var isReached: Bool { limit > 0 && spent >= limit }
+        /// Spent strictly past the monthly cap.
+        var isExceeded: Bool { limit > 0 && spent > limit }
         var remainingAtOrBelowThreshold: Bool {
             limit > 0 && remaining <= threshold
         }
@@ -18,19 +25,48 @@ enum AccountLimitService {
 
     enum NoticeKind: String, CaseIterable {
         case threshold
+        case reached
         case exceeded
     }
 
     /// Persisted once-per-month / per-level fire state (keyed by account id).
     struct FireState: Codable, Equatable {
         var monthKey: String
-        /// `amount|threshold` - reset fires when the user edits the limit.
+        /// `amount|threshold` — reset fires when the user edits the limit.
         var prefsSignature: String
         var thresholdFired: Bool
+        var reachedFired: Bool
         var exceededFired: Bool
+
+        enum CodingKeys: String, CodingKey {
+            case monthKey, prefsSignature, thresholdFired, reachedFired, exceededFired
+        }
+
+        init(
+            monthKey: String,
+            prefsSignature: String,
+            thresholdFired: Bool,
+            reachedFired: Bool,
+            exceededFired: Bool
+        ) {
+            self.monthKey = monthKey
+            self.prefsSignature = prefsSignature
+            self.thresholdFired = thresholdFired
+            self.reachedFired = reachedFired
+            self.exceededFired = exceededFired
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            monthKey = try c.decode(String.self, forKey: .monthKey)
+            prefsSignature = try c.decode(String.self, forKey: .prefsSignature)
+            thresholdFired = try c.decodeIfPresent(Bool.self, forKey: .thresholdFired) ?? false
+            reachedFired = try c.decodeIfPresent(Bool.self, forKey: .reachedFired) ?? false
+            exceededFired = try c.decodeIfPresent(Bool.self, forKey: .exceededFired) ?? false
+        }
     }
 
-    private static let fireStateKey = "settings.limit.fired.v1"
+    private static let fireStateKey = "settings.limit.fired.v2"
 
     static func monthSpend(
         account: MoneyAccount,
@@ -89,6 +125,16 @@ enum AccountLimitService {
         String(format: "%.2f|%.2f", prefs.amount, prefs.alertThreshold)
     }
 
+    private static func blankFireState(monthKey: String, signature: String) -> FireState {
+        FireState(
+            monthKey: monthKey,
+            prefsSignature: signature,
+            thresholdFired: false,
+            reachedFired: false,
+            exceededFired: false
+        )
+    }
+
     /// Pure gate: which notice levels should fire given snapshot + persisted state.
     static func pendingNoticeKinds(
         snapshot: Snapshot,
@@ -97,32 +143,27 @@ enum AccountLimitService {
         monthKey: String
     ) -> (kinds: [NoticeKind], nextState: FireState) {
         let signature = prefsSignature(prefs)
-        var state = fireState
-        if state?.monthKey != monthKey || state?.prefsSignature != signature {
-            state = FireState(
-                monthKey: monthKey,
-                prefsSignature: signature,
-                thresholdFired: false,
-                exceededFired: false
-            )
+        var next = fireState
+        if next?.monthKey != monthKey || next?.prefsSignature != signature {
+            next = blankFireState(monthKey: monthKey, signature: signature)
         }
-        var kinds: [NoticeKind] = []
-        var next = state ?? FireState(
-            monthKey: monthKey,
-            prefsSignature: signature,
-            thresholdFired: false,
-            exceededFired: false
-        )
+        next = next ?? blankFireState(monthKey: monthKey, signature: signature)
 
-        if snapshot.remainingAtOrBelowThreshold, !next.thresholdFired {
+        var kinds: [NoticeKind] = []
+
+        if snapshot.remainingAtOrBelowThreshold, !next!.thresholdFired {
             kinds.append(.threshold)
-            next.thresholdFired = true
+            next!.thresholdFired = true
         }
-        if snapshot.isOver, !next.exceededFired {
+        if snapshot.isReached, !next!.reachedFired {
+            kinds.append(.reached)
+            next!.reachedFired = true
+        }
+        if snapshot.isExceeded, !next!.exceededFired {
             kinds.append(.exceeded)
-            next.exceededFired = true
+            next!.exceededFired = true
         }
-        return (kinds, next)
+        return (kinds, next!)
     }
 
     static func loadFireStates(defaults: UserDefaults = .standard) -> [String: FireState] {
@@ -143,6 +184,7 @@ enum AccountLimitService {
         var all = loadFireStates(defaults: defaults)
         all.removeValue(forKey: accountId)
         saveFireStates(all, defaults: defaults)
+        log.debug("cleared fire state account=\(accountId, privacy: .public)")
     }
 
     @MainActor
@@ -153,50 +195,86 @@ enum AccountLimitService {
         now: Date = .now,
         defaults: UserDefaults = .standard
     ) async {
-        guard settings.limitNoticesEnabled else { return }
-        guard let prefs = settings.accountLimit(for: account.id), prefs.alertsEnabled else { return }
+        guard settings.limitNoticesEnabled else {
+            log.debug("skip evaluate: global mute account=\(account.id, privacy: .public)")
+            return
+        }
+        guard let prefs = settings.accountLimit(for: account.id), prefs.alertsEnabled else {
+            log.debug("skip evaluate: no prefs/alerts account=\(account.id, privacy: .public)")
+            return
+        }
         guard let snap = snapshot(account: account, transactions: transactions, prefs: prefs, now: now) else {
+            log.debug("skip evaluate: no snapshot account=\(account.id, privacy: .public)")
             return
         }
 
         let key = monthKey(for: now)
         var all = loadFireStates(defaults: defaults)
+        let prior = all[account.id]
         let (kinds, next) = pendingNoticeKinds(
             snapshot: snap,
             prefs: prefs,
-            fireState: all[account.id],
+            fireState: prior,
             monthKey: key
+        )
+        log.info(
+            """
+            evaluate account=\(account.id, privacy: .public) \
+            spent=\(snap.spent, format: .fixed(precision: 2)) \
+            limit=\(snap.limit, format: .fixed(precision: 2)) \
+            remaining=\(snap.remaining, format: .fixed(precision: 2)) \
+            threshold=\(snap.threshold, format: .fixed(precision: 2)) \
+            kinds=\(kinds.map(\.rawValue).joined(separator: ","), privacy: .public) \
+            priorFired=t\(prior?.thresholdFired == true ? 1 : 0)r\(prior?.reachedFired == true ? 1 : 0)e\(prior?.exceededFired == true ? 1 : 0) \
+            appState=\(UIApplication.shared.applicationState.rawValue)
+            """
         )
         guard !kinds.isEmpty else { return }
 
+        let foreground = UIApplication.shared.applicationState == .active
         for kind in kinds {
             let title = L10n.string("limit.noticeTitle")
-            let fullText: String
-            switch kind {
-            case .threshold:
-                fullText = String(
-                    format: L10n.string("limit.noticeBody"),
-                    account.name,
-                    MoneyFormat.plainCurrency(snap.remaining, code: snap.currency),
-                    MoneyFormat.plainCurrency(snap.limit, code: snap.currency)
+            let fullText = bodyText(kind: kind, account: account, snap: snap)
+            if foreground {
+                LimitNoticePresenter.shared.present(title: title, body: fullText)
+                log.info("in-app toast kind=\(kind.rawValue, privacy: .public) account=\(account.id, privacy: .public)")
+            } else {
+                await ReminderService.scheduleLimitNotice(
+                    accountId: account.id,
+                    kind: kind.rawValue,
+                    title: title,
+                    fullText: fullText
                 )
-            case .exceeded:
-                fullText = String(
-                    format: L10n.string("limit.exceededBody"),
-                    account.name,
-                    MoneyFormat.plainCurrency(snap.limit, code: snap.currency)
-                )
+                log.info("scheduled UN kind=\(kind.rawValue, privacy: .public) account=\(account.id, privacy: .public)")
             }
-            await ReminderService.scheduleLimitNotice(
-                accountId: account.id,
-                kind: kind.rawValue,
-                title: title,
-                fullText: fullText
-            )
         }
 
         all[account.id] = next
         saveFireStates(all, defaults: defaults)
+    }
+
+    private static func bodyText(kind: NoticeKind, account: MoneyAccount, snap: Snapshot) -> String {
+        switch kind {
+        case .threshold:
+            return String(
+                format: L10n.string("limit.noticeBody"),
+                account.name,
+                MoneyFormat.plainCurrency(snap.remaining, code: snap.currency),
+                MoneyFormat.plainCurrency(snap.limit, code: snap.currency)
+            )
+        case .reached:
+            return String(
+                format: L10n.string("limit.reachedBody"),
+                account.name,
+                MoneyFormat.plainCurrency(snap.limit, code: snap.currency)
+            )
+        case .exceeded:
+            return String(
+                format: L10n.string("limit.exceededBody"),
+                account.name,
+                MoneyFormat.plainCurrency(snap.limit, code: snap.currency)
+            )
+        }
     }
 
     /// Launch / foreground: re-check every account that has a limit.
@@ -207,7 +285,10 @@ enum AccountLimitService {
         settings: AppSettingsStore,
         now: Date = .now
     ) async {
-        guard settings.limitNoticesEnabled else { return }
+        guard settings.limitNoticesEnabled else {
+            log.debug("evaluateAll skipped: global mute")
+            return
+        }
         for account in accounts where !account.isArchived {
             guard settings.accountLimit(for: account.id) != nil else { continue }
             await evaluateAndNotify(
@@ -229,7 +310,51 @@ enum AccountLimitService {
         let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
         let txs = (try? context.fetch(FetchDescriptor<MoneyTransaction>())) ?? []
         let resolved = accountId.isEmpty ? AccountIDs.cashBYN : accountId
-        guard let account = accounts.first(where: { $0.id == resolved }) else { return }
+        guard let account = accounts.first(where: { $0.id == resolved }) else {
+            log.error("evaluateAccountId missing account=\(resolved, privacy: .public)")
+            return
+        }
         await evaluateAndNotify(account: account, transactions: txs, settings: settings)
+    }
+
+    /// Settings diagnostic: clear fire flags for one account and re-evaluate (or toast a probe).
+    @MainActor
+    static func runDiagnostic(
+        accounts: [MoneyAccount],
+        transactions: [MoneyTransaction],
+        settings: AppSettingsStore
+    ) async {
+        let auth = await ReminderService.authorizationGranted()
+        log.info("diagnostic authGranted=\(auth) mute=\(!settings.limitNoticesEnabled)")
+        guard settings.limitNoticesEnabled else {
+            LimitNoticePresenter.shared.present(
+                title: L10n.string("limit.noticeTitle"),
+                body: L10n.string("limit.diagnosticMuted")
+            )
+            return
+        }
+        let targets = accounts.filter { !$0.isArchived && settings.accountLimit(for: $0.id) != nil }
+        if targets.isEmpty {
+            LimitNoticePresenter.shared.present(
+                title: L10n.string("limit.noticeTitle"),
+                body: L10n.string("limit.diagnosticNoLimits")
+            )
+            return
+        }
+        for account in targets {
+            clearFireState(for: account.id)
+            await evaluateAndNotify(
+                account: account,
+                transactions: transactions,
+                settings: settings
+            )
+        }
+        // If nothing was pending (under threshold), still prove the in-app toast path.
+        if LimitNoticePresenter.shared.current == nil {
+            LimitNoticePresenter.shared.present(
+                title: L10n.string("limit.noticeTitle"),
+                body: L10n.string("limit.diagnosticOk")
+            )
+        }
     }
 }

@@ -128,6 +128,9 @@ private struct AppRootHost: View {
                 .transition(.opacity.combined(with: .scale(scale: 0.98)))
                 .zIndex(6)
             }
+
+            LimitNoticeBannerOverlay()
+                .zIndex(7)
         }
         .preferredColorScheme(settings.appearance.preferredColorScheme)
         // Locale only — do NOT `.id(language)` here: that recreates TabView/Navigation

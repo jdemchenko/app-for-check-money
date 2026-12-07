@@ -8,6 +8,8 @@ struct SettingsView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
+    @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
+    @Query private var transactions: [MoneyTransaction]
 
     // Currency lists are heavy; default collapsed so first Settings paint stays light.
     @AppStorage("settings.section.displayCurrency.expanded") private var displayCurrencyExpanded = false
@@ -455,6 +457,18 @@ struct SettingsView: View {
                     Text(L10n.string("limit.noticesHint"))
                         .font(.caption2)
                         .themeTertiary()
+
+                    Button(L10n.string("limit.diagnosticButton")) {
+                        Task { @MainActor in
+                            await AccountLimitService.runDiagnostic(
+                                accounts: accounts,
+                                transactions: transactions,
+                                settings: settings
+                            )
+                        }
+                    }
+                    .font(.caption.weight(.semibold))
+                    .disabled(!settings.limitNoticesEnabled)
 
                     if settings.reminderDeniedBanner {
                         Text(L10n.string("reminder.denied"))

@@ -93,18 +93,24 @@ enum ReminderService {
         }
     }
 
-    /// Account limit notice: fire almost immediately via time-interval trigger.
-    /// (Calendar triggers at minute precision often land in the past for "now + 2s".)
+    /// Account limit notice: fire via time-interval trigger (≥1s; calendar "now" often misses).
     @MainActor
     static func scheduleLimitNotice(
         accountId: String,
         kind: String,
         title: String,
         fullText: String,
-        delay: TimeInterval = 0.75
+        delay: TimeInterval = 1.0
     ) async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        let status = settings.authorizationStatus
         let granted = await requestAuthorization()
-        guard granted else { return }
+        guard granted else {
+            #if DEBUG
+            print("limit notice skipped: auth=\(status.rawValue) account=\(accountId) kind=\(kind)")
+            #endif
+            return
+        }
 
         let center = UNUserNotificationCenter.current()
         let identifier = limitPrefix + kind + "." + accountId
@@ -113,7 +119,7 @@ enum ReminderService {
 
         let content = makeExpandableContent(title: title, fullText: fullText, kind: "limit.\(kind)")
         let trigger = UNTimeIntervalNotificationTrigger(
-            timeInterval: max(0.5, delay),
+            timeInterval: max(1.0, delay),
             repeats: false
         )
         let request = UNNotificationRequest(
@@ -121,7 +127,13 @@ enum ReminderService {
             content: content,
             trigger: trigger
         )
-        try? await center.add(request)
+        do {
+            try await center.add(request)
+        } catch {
+            #if DEBUG
+            print("limit notice schedule failed: \(error.localizedDescription)")
+            #endif
+        }
     }
 
     /// Builds notification content whose body is the full text (expandable on Lock Screen / long-press).
@@ -197,6 +209,16 @@ final class CheckMoneyNotificationDelegate: NSObject, UNUserNotificationCenterDe
         _ center: UNUserNotificationCenter,
         willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        let kind = notification.request.content.userInfo["checkmoney.kind"] as? String ?? ""
+        // Limit notices: one channel only while on-screen — in-app toast, not system banner.
+        if kind.hasPrefix("limit.") {
+            let title = notification.request.content.title
+            let body = notification.request.content.body
+            await MainActor.run {
+                LimitNoticePresenter.shared.present(title: title, body: body)
+            }
+            return []
+        }
+        return [.banner, .list, .sound]
     }
 }

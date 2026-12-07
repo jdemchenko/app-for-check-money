@@ -104,7 +104,7 @@ struct AccountsView: View {
                 set: { if !$0 { editing = nil } }
             )) {
                 if let editing {
-                    AccountEditSheet(account: editing, accounts: accounts)
+                    AccountEditSheet(account: editing, accounts: accounts, transactions: transactions)
                 }
             }
             .onAppear {
@@ -243,6 +243,12 @@ struct AccountsView: View {
             Task { @MainActor in
                 let granted = await ReminderService.requestAuthorization()
                 limitPermissionDenied = !granted
+                // Already-over / at-threshold spend must notify on save, not only on next expense.
+                await AccountLimitService.evaluateAndNotify(
+                    account: account,
+                    transactions: transactions,
+                    settings: settings
+                )
             }
         }
         name = ""
@@ -312,6 +318,7 @@ private struct AccountEditSheet: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @Bindable var account: MoneyAccount
     let accounts: [MoneyAccount]
+    let transactions: [MoneyTransaction]
 
     @State private var name: String = ""
     @State private var currency: AppCurrency = .byn
@@ -429,6 +436,11 @@ private struct AccountEditSheet: View {
                 let granted = await ReminderService.requestAuthorization()
                 if granted {
                     limitPermissionDenied = false
+                    await AccountLimitService.evaluateAndNotify(
+                        account: account,
+                        transactions: transactions,
+                        settings: settings
+                    )
                     dismiss()
                 } else {
                     limitPermissionDenied = true

@@ -292,7 +292,7 @@ check("limit spend skips goal transfers", spentNoTransfer === 50, `got ${spentNo
 const remaining = round2(200 - spentNoTransfer);
 check("limit remaining threshold hit", remaining <= 200 && remaining === 150, `got ${remaining}`);
 
-/** Mirrors AccountLimitService.pendingNoticeKinds */
+/** Mirrors AccountLimitService.pendingNoticeKinds (threshold / reached / exceeded). */
 function prefsSignature(prefs) {
   return `${prefs.amount.toFixed(2)}|${prefs.alertThreshold.toFixed(2)}`;
 }
@@ -304,6 +304,7 @@ function pendingNoticeKinds(snap, prefs, fireState, monthKey) {
       monthKey,
       prefsSignature: signature,
       thresholdFired: false,
+      reachedFired: false,
       exceededFired: false,
     };
   }
@@ -313,7 +314,11 @@ function pendingNoticeKinds(snap, prefs, fireState, monthKey) {
     kinds.push("threshold");
     next.thresholdFired = true;
   }
-  if (snap.spent >= snap.limit && snap.limit > 0 && !next.exceededFired) {
+  if (snap.spent >= snap.limit && snap.limit > 0 && !next.reachedFired) {
+    kinds.push("reached");
+    next.reachedFired = true;
+  }
+  if (snap.spent > snap.limit && snap.limit > 0 && !next.exceededFired) {
     kinds.push("exceeded");
     next.exceededFired = true;
   }
@@ -332,16 +337,49 @@ check(
 const ivanDedupe = pendingNoticeKinds(ivanSnap, ivanPrefs, ivanFirst.next, "2026-12");
 check("limit threshold dedupe same month", ivanDedupe.kinds.length === 0);
 
-// Exceeded level
+// Exactly at limit → threshold + reached (not exceeded)
+const atLimitSnap = { limit: 300, spent: 300, remaining: 0, threshold: 50 };
+const atLimitFirst = pendingNoticeKinds(atLimitSnap, ivanPrefs, null, "2026-12");
+check(
+  "limit reached fires threshold+reached",
+  atLimitFirst.kinds.includes("threshold") &&
+    atLimitFirst.kinds.includes("reached") &&
+    !atLimitFirst.kinds.includes("exceeded"),
+  `got ${JSON.stringify(atLimitFirst.kinds)}`
+);
+
+// Already exceeded on save/launch → all three levels once
 const overSnap = { limit: 300, spent: 310, remaining: 0, threshold: 50 };
 const overFirst = pendingNoticeKinds(overSnap, ivanPrefs, null, "2026-12");
 check(
-  "limit exceeded fires threshold+exceeded",
-  overFirst.kinds.includes("threshold") && overFirst.kinds.includes("exceeded"),
+  "limit already-over fires threshold+reached+exceeded",
+  overFirst.kinds.includes("threshold") &&
+    overFirst.kinds.includes("reached") &&
+    overFirst.kinds.includes("exceeded"),
   `got ${JSON.stringify(overFirst.kinds)}`
 );
 const overDedupe = pendingNoticeKinds(overSnap, ivanPrefs, overFirst.next, "2026-12");
 check("limit exceeded dedupe", overDedupe.kinds.length === 0);
+
+// Escalation: threshold already fired, then spend jumps over limit
+const afterThreshold = pendingNoticeKinds(
+  overSnap,
+  ivanPrefs,
+  { ...ivanFirst.next, reachedFired: false, exceededFired: false },
+  "2026-12"
+);
+check(
+  "limit escalation after threshold fires reached+exceeded only",
+  !afterThreshold.kinds.includes("threshold") &&
+    afterThreshold.kinds.includes("reached") &&
+    afterThreshold.kinds.includes("exceeded"),
+  `got ${JSON.stringify(afterThreshold.kinds)}`
+);
+
+// Wrong account spend must not affect this account's snapshot inputs (gate uses snap.spent)
+const otherAccountSnap = { limit: 300, spent: 0, remaining: 300, threshold: 50 };
+const otherPending = pendingNoticeKinds(otherAccountSnap, ivanPrefs, null, "2026-12");
+check("limit other-account spend does not fire", otherPending.kinds.length === 0);
 
 // Month reset
 const nextMonth = pendingNoticeKinds(ivanSnap, ivanPrefs, ivanFirst.next, "2027-01");
