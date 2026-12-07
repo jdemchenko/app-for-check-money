@@ -414,3 +414,21 @@
 "notification.expandHint" = "Показать полный текст";
 "notification.collapseHint" = "Свернуть";
 
+
+"account.title" = "Аккаунт";
+"account.guest.bannerTitle" = "Гостевой режим";
+"account.guest.bannerBody" = "Данные пока хранятся на этом устройстве. Чтобы сохранить их, войдите или зарегистрируйтесь.";
+"account.guest.bannerHint" = "Открыть экран аккаунта";
+"account.signIn.section" = "Вход";
+"account.signIn.hint" = "Аккаунт позволит сохранить данные и пользоваться приложением на нескольких устройствах.";
+"account.signIn.apple" = "Войти с Apple";
+"account.signIn.comingSoon" = "Вход появится позже";
+"account.sync.section" = "Синхронизация с iCloud";
+"account.sync.hint" = "Настройки на будущее: реальная синхронизация еще не подключена.";
+"account.sync.toggle" = "Синхронизация с iCloud";
+"account.sync.frequency" = "Частота";
+"account.sync.frequency.daily" = "Ежедневно";
+"account.sync.frequency.weekly" = "Раз в неделю";
+"account.sync.frequency.monthly" = "Раз в месяц";
+"account.sync.frequency.off" = "Выкл";
+"account.sync.wipeWarning" = "Без синхронизации при выходе из аккаунта данные будут стерты. Включите синхронизацию.";
