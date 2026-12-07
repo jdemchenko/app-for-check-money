@@ -18,6 +18,7 @@ enum AccountLimitService {
         var isReached: Bool { limit > 0 && spent >= limit }
         /// Spent strictly past the monthly cap.
         var isExceeded: Bool { limit > 0 && spent > limit }
+        /// Remaining (limit − month spend) at or below the alert threshold.
         var remainingAtOrBelowThreshold: Bool {
             limit > 0 && remaining <= threshold
         }
@@ -66,7 +67,28 @@ enum AccountLimitService {
         }
     }
 
-    private static let fireStateKey = "settings.limit.fired.v2"
+    /// Last evaluation outcome for Settings diagnostics (phone-visible).
+    struct LastCheck: Codable, Equatable {
+        var updatedAt: Date
+        var accountId: String
+        var accountName: String
+        var remaining: Double
+        var threshold: Double
+        var limit: Double
+        var spent: Double
+        var currencyCode: String
+        var kinds: [String]
+        var outcome: String
+        var authGranted: Bool
+        var muted: Bool
+        var alreadyFired: Bool
+    }
+
+    /// v3: always schedule UN + optional toast; drop sticky v1/v2 flags from earlier builds.
+    private static let fireStateKey = "settings.limit.fired.v3"
+    private static let legacyFireKeys = ["settings.limit.fired.v1", "settings.limit.fired.v2"]
+    private static let lastCheckKey = "settings.limit.lastCheck.v1"
+    private static let migratedKey = "settings.limit.fired.migrated.v3"
 
     static func monthSpend(
         account: MoneyAccount,
@@ -135,6 +157,17 @@ enum AccountLimitService {
         )
     }
 
+    /// Drop sticky flags from older builds once (v1/v2 toast-only path left users muted).
+    static func migrateFireStateIfNeeded(defaults: UserDefaults = .standard) {
+        guard defaults.object(forKey: migratedKey) == nil else { return }
+        for key in legacyFireKeys {
+            defaults.removeObject(forKey: key)
+        }
+        defaults.removeObject(forKey: fireStateKey)
+        defaults.set(true, forKey: migratedKey)
+        log.info("migrated limit fire state to v3 (cleared legacy flags)")
+    }
+
     /// Pure gate: which notice levels should fire given snapshot + persisted state.
     static func pendingNoticeKinds(
         snapshot: Snapshot,
@@ -144,6 +177,7 @@ enum AccountLimitService {
     ) -> (kinds: [NoticeKind], nextState: FireState) {
         let signature = prefsSignature(prefs)
         var next = fireState
+        // Month change, limit/threshold edit, or legacy/blank state → re-arm.
         if next?.monthKey != monthKey || next?.prefsSignature != signature {
             next = blankFireState(monthKey: monthKey, signature: signature)
         }
@@ -167,6 +201,7 @@ enum AccountLimitService {
     }
 
     static func loadFireStates(defaults: UserDefaults = .standard) -> [String: FireState] {
+        migrateFireStateIfNeeded(defaults: defaults)
         guard let data = defaults.data(forKey: fireStateKey),
               let decoded = try? JSONDecoder().decode([String: FireState].self, from: data)
         else { return [:] }
@@ -179,12 +214,29 @@ enum AccountLimitService {
         }
     }
 
-    /// Clear fired flags for one account (limit removed or caller wants a clean slate).
     static func clearFireState(for accountId: String, defaults: UserDefaults = .standard) {
+        migrateFireStateIfNeeded(defaults: defaults)
         var all = loadFireStates(defaults: defaults)
         all.removeValue(forKey: accountId)
         saveFireStates(all, defaults: defaults)
         log.debug("cleared fire state account=\(accountId, privacy: .public)")
+    }
+
+    static func clearAllFireStates(defaults: UserDefaults = .standard) {
+        migrateFireStateIfNeeded(defaults: defaults)
+        defaults.removeObject(forKey: fireStateKey)
+        log.info("cleared all limit fire states")
+    }
+
+    static func loadLastCheck(defaults: UserDefaults = .standard) -> LastCheck? {
+        guard let data = defaults.data(forKey: lastCheckKey) else { return nil }
+        return try? JSONDecoder().decode(LastCheck.self, from: data)
+    }
+
+    static func saveLastCheck(_ check: LastCheck, defaults: UserDefaults = .standard) {
+        if let data = try? JSONEncoder().encode(check) {
+            defaults.set(data, forKey: lastCheckKey)
+        }
     }
 
     @MainActor
@@ -195,16 +247,54 @@ enum AccountLimitService {
         now: Date = .now,
         defaults: UserDefaults = .standard
     ) async {
+        migrateFireStateIfNeeded(defaults: defaults)
+        let auth = await ReminderService.authorizationGranted()
+
         guard settings.limitNoticesEnabled else {
+            saveLastCheck(
+                LastCheck(
+                    updatedAt: now,
+                    accountId: account.id,
+                    accountName: account.name,
+                    remaining: 0,
+                    threshold: 0,
+                    limit: 0,
+                    spent: 0,
+                    currencyCode: account.currency.code,
+                    kinds: [],
+                    outcome: L10n.string("limit.diag.outcomeMuted"),
+                    authGranted: auth,
+                    muted: true,
+                    alreadyFired: false
+                ),
+                defaults: defaults
+            )
             log.debug("skip evaluate: global mute account=\(account.id, privacy: .public)")
             return
         }
         guard let prefs = settings.accountLimit(for: account.id), prefs.alertsEnabled else {
+            saveLastCheck(
+                LastCheck(
+                    updatedAt: now,
+                    accountId: account.id,
+                    accountName: account.name,
+                    remaining: 0,
+                    threshold: 0,
+                    limit: 0,
+                    spent: 0,
+                    currencyCode: account.currency.code,
+                    kinds: [],
+                    outcome: L10n.string("limit.diag.outcomeNoAlerts"),
+                    authGranted: auth,
+                    muted: false,
+                    alreadyFired: false
+                ),
+                defaults: defaults
+            )
             log.debug("skip evaluate: no prefs/alerts account=\(account.id, privacy: .public)")
             return
         }
         guard let snap = snapshot(account: account, transactions: transactions, prefs: prefs, now: now) else {
-            log.debug("skip evaluate: no snapshot account=\(account.id, privacy: .public)")
             return
         }
 
@@ -217,40 +307,115 @@ enum AccountLimitService {
             fireState: prior,
             monthKey: key
         )
+        let alreadyFired = kinds.isEmpty
+            && snap.remainingAtOrBelowThreshold
+            && (prior?.thresholdFired == true)
+            && prior?.monthKey == key
+            && prior?.prefsSignature == prefsSignature(prefs)
+
         log.info(
             """
-            evaluate account=\(account.id, privacy: .public) \
+            evaluate account=\(account.id, privacy: .public) name=\(account.name, privacy: .public) \
             spent=\(snap.spent, format: .fixed(precision: 2)) \
             limit=\(snap.limit, format: .fixed(precision: 2)) \
             remaining=\(snap.remaining, format: .fixed(precision: 2)) \
             threshold=\(snap.threshold, format: .fixed(precision: 2)) \
             kinds=\(kinds.map(\.rawValue).joined(separator: ","), privacy: .public) \
             priorFired=t\(prior?.thresholdFired == true ? 1 : 0)r\(prior?.reachedFired == true ? 1 : 0)e\(prior?.exceededFired == true ? 1 : 0) \
-            appState=\(UIApplication.shared.applicationState.rawValue)
+            appState=\(UIApplication.shared.applicationState.rawValue) auth=\(auth)
             """
         )
-        guard !kinds.isEmpty else { return }
 
         let foreground = UIApplication.shared.applicationState == .active
-        for kind in kinds {
-            let title = L10n.string("limit.noticeTitle")
-            let fullText = bodyText(kind: kind, account: account, snap: snap)
-            if foreground {
-                LimitNoticePresenter.shared.present(title: title, body: fullText)
-                log.info("in-app toast kind=\(kind.rawValue, privacy: .public) account=\(account.id, privacy: .public)")
+        var outcome: String
+        if kinds.isEmpty {
+            if alreadyFired {
+                outcome = L10n.string("limit.diag.outcomeAlreadyFired")
+            } else if snap.remaining > snap.threshold {
+                outcome = String(
+                    format: L10n.string("limit.diag.outcomeUnderThreshold"),
+                    MoneyFormat.plainCurrency(snap.remaining, code: snap.currency),
+                    MoneyFormat.plainCurrency(snap.threshold, code: snap.currency)
+                )
             } else {
+                outcome = L10n.string("limit.diag.outcomeNone")
+            }
+            saveLastCheck(
+                LastCheck(
+                    updatedAt: now,
+                    accountId: account.id,
+                    accountName: account.name,
+                    remaining: snap.remaining,
+                    threshold: snap.threshold,
+                    limit: snap.limit,
+                    spent: snap.spent,
+                    currencyCode: snap.currency.code,
+                    kinds: [],
+                    outcome: outcome,
+                    authGranted: auth,
+                    muted: false,
+                    alreadyFired: alreadyFired
+                ),
+                defaults: defaults
+            )
+            return
+        }
+
+        if !auth {
+            outcome = L10n.string("limit.diag.outcomeNoAuth")
+            // Still show in-app toast so the user sees something while fixing permission.
+            if foreground {
+                for kind in kinds {
+                    LimitNoticePresenter.shared.present(
+                        title: L10n.string("limit.noticeTitle"),
+                        body: bodyText(kind: kind, account: account, snap: snap)
+                    )
+                }
+            }
+        } else {
+            // Always schedule iOS local notifications (lock screen / NC).
+            // When the app is active, also show the quiet toast; willPresent suppresses the system banner.
+            for kind in kinds {
+                let title = L10n.string("limit.noticeTitle")
+                let fullText = bodyText(kind: kind, account: account, snap: snap)
                 await ReminderService.scheduleLimitNotice(
                     accountId: account.id,
                     kind: kind.rawValue,
                     title: title,
                     fullText: fullText
                 )
-                log.info("scheduled UN kind=\(kind.rawValue, privacy: .public) account=\(account.id, privacy: .public)")
+                if foreground {
+                    LimitNoticePresenter.shared.present(title: title, body: fullText)
+                }
+                log.info(
+                    "delivered kind=\(kind.rawValue, privacy: .public) account=\(account.id, privacy: .public) foreground=\(foreground)"
+                )
             }
+            outcome = foreground
+                ? L10n.string("limit.diag.outcomeToastAndUN")
+                : L10n.string("limit.diag.outcomeUN")
         }
 
         all[account.id] = next
         saveFireStates(all, defaults: defaults)
+        saveLastCheck(
+            LastCheck(
+                updatedAt: now,
+                accountId: account.id,
+                accountName: account.name,
+                remaining: snap.remaining,
+                threshold: snap.threshold,
+                limit: snap.limit,
+                spent: snap.spent,
+                currencyCode: snap.currency.code,
+                kinds: kinds.map(\.rawValue),
+                outcome: outcome,
+                authGranted: auth,
+                muted: false,
+                alreadyFired: false
+            ),
+            defaults: defaults
+        )
     }
 
     private static func bodyText(kind: NoticeKind, account: MoneyAccount, snap: Snapshot) -> String {
@@ -285,6 +450,7 @@ enum AccountLimitService {
         settings: AppSettingsStore,
         now: Date = .now
     ) async {
+        migrateFireStateIfNeeded()
         guard settings.limitNoticesEnabled else {
             log.debug("evaluateAll skipped: global mute")
             return
@@ -300,7 +466,6 @@ enum AccountLimitService {
         }
     }
 
-    /// Shared helper for App Intents / engines that only have a ModelContext.
     @MainActor
     static func evaluateAccountId(
         _ accountId: String,
@@ -317,14 +482,15 @@ enum AccountLimitService {
         await evaluateAndNotify(account: account, transactions: txs, settings: settings)
     }
 
-    /// Settings diagnostic: clear fire flags for one account and re-evaluate (or toast a probe).
+    /// Settings diagnostic: clear fire flags, re-evaluate, always schedule a probe UN.
     @MainActor
     static func runDiagnostic(
         accounts: [MoneyAccount],
         transactions: [MoneyTransaction],
         settings: AppSettingsStore
     ) async {
-        let auth = await ReminderService.authorizationGranted()
+        migrateFireStateIfNeeded()
+        let auth = await ReminderService.requestAuthorization()
         log.info("diagnostic authGranted=\(auth) mute=\(!settings.limitNoticesEnabled)")
         guard settings.limitNoticesEnabled else {
             LimitNoticePresenter.shared.present(
@@ -341,15 +507,23 @@ enum AccountLimitService {
             )
             return
         }
+
+        clearAllFireStates()
         for account in targets {
-            clearFireState(for: account.id)
             await evaluateAndNotify(
                 account: account,
                 transactions: transactions,
                 settings: settings
             )
         }
-        // If nothing was pending (under threshold), still prove the in-app toast path.
+
+        // Always schedule a probe local notification so lock-screen path is testable.
+        await ReminderService.scheduleLimitNotice(
+            accountId: "diagnostic",
+            kind: "test",
+            title: L10n.string("limit.noticeTitle"),
+            fullText: L10n.string("limit.diagnosticProbeUN")
+        )
         if LimitNoticePresenter.shared.current == nil {
             LimitNoticePresenter.shared.present(
                 title: L10n.string("limit.noticeTitle"),
