@@ -412,3 +412,21 @@
 "settings.bareRubleHint" = "Голыя руб / р / рублеў ідуць у абраную валюту. Яўныя «беларускіх» / «расійскіх» заўседы важнейшыя. ₽ і RUB - расійскі рубель.";
 "settings.bareRubleByn" = "Беларускі рубель (BYN)";
 "settings.bareRubleRub" = "Расійскі рубель (RUB)";
+
+"account.title" = "Акаўнт";
+"account.guest.bannerTitle" = "Гасцявы рэжым";
+"account.guest.bannerBody" = "Дадзеныя пакуль захоўваюцца на гэтай прыладзе. Каб захаваць іх, увайдзіце або зарэгіструйцеся.";
+"account.guest.bannerHint" = "Адкрыць экран акаўнта";
+"account.signIn.section" = "Уваход";
+"account.signIn.hint" = "Акаўнт дазволіць захаваць дадзеныя і карыстацца праграмай на некалькіх прыладах.";
+"account.signIn.apple" = "Увайсці з Apple";
+"account.signIn.comingSoon" = "Уваход з'явіцца пазней";
+"account.sync.section" = "Сінхранізацыя з iCloud";
+"account.sync.hint" = "Налады на будучыню: рэальная сінхранізацыя яшчэ не падключана.";
+"account.sync.toggle" = "Сінхранізацыя з iCloud";
+"account.sync.frequency" = "Частата";
+"account.sync.frequency.daily" = "Штодня";
+"account.sync.frequency.weekly" = "Раз на тыдзень";
+"account.sync.frequency.monthly" = "Раз на месяц";
+"account.sync.frequency.off" = "Выкл";
+"account.sync.wipeWarning" = "Без сінхранізацыі пры выхадзе з акаўнта дадзеныя будуць сцёртыя. Уключыце сінхранізацыю.";

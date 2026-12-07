@@ -415,3 +415,21 @@
 "notification.expandHint" = "Show full text";
 "notification.collapseHint" = "Collapse";
 
+
+"account.title" = "Account";
+"account.guest.bannerTitle" = "Guest mode";
+"account.guest.bannerBody" = "Data is stored on this device for now. Sign in or register to keep it.";
+"account.guest.bannerHint" = "Open account screen";
+"account.signIn.section" = "Sign in";
+"account.signIn.hint" = "An account will let you keep your data and use the app on multiple devices.";
+"account.signIn.apple" = "Sign in with Apple";
+"account.signIn.comingSoon" = "Sign in coming later";
+"account.sync.section" = "iCloud sync";
+"account.sync.hint" = "Future settings: real sync is not connected yet.";
+"account.sync.toggle" = "Sync with iCloud";
+"account.sync.frequency" = "Frequency";
+"account.sync.frequency.daily" = "Daily";
+"account.sync.frequency.weekly" = "Weekly";
+"account.sync.frequency.monthly" = "Monthly";
+"account.sync.frequency.off" = "Off";
+"account.sync.wipeWarning" = "Without sync, signing out will erase your data. Turn sync on.";
