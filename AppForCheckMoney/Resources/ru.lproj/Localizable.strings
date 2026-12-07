@@ -255,6 +255,22 @@
 "budget.accounts" = "Бюджеты по счетам";
 "budget.accountsHint" = "Месячный лимит трат со счета (в валюте общего бюджета).";
 
+"limit.enable" = "Месячный лимит трат";
+"limit.amount" = "Лимит за месяц";
+"limit.amountHint" = "В валюте счета (%@). Календарный месяц.";
+"limit.alertEnable" = "Уведомление об остатке лимита";
+"limit.threshold" = "Порог остатка";
+"limit.thresholdPreset" = "Пресет %@";
+"limit.thresholdCustom" = "Своя сумма";
+"limit.thresholdAmount" = "Остаток для уведомления";
+"limit.countTransfers" = "Считать переводы на цели и долги";
+"limit.countTransfersHint" = "Если выключить, пополнения целей и погашения долгов не входят в лимит.";
+"limit.noticesEnabled" = "Уведомления о лимитах счетов";
+"limit.noticesHint" = "Локальные уведомления, когда остаток лимита достигает порога. Можно отключить здесь.";
+"limit.noticeTitle" = "Лимит счета";
+"limit.noticeBody" = "%@: осталось %@ из %@ за месяц";
+"limit.remainingFormat" = "Лимит: %@ из %@";
+
 "goals.title" = "Цели";
 "goals.add" = "Новая цель";
 "goals.name" = "Название";

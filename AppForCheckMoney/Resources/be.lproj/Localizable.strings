@@ -253,6 +253,22 @@
 "budget.accounts" = "Бюджэты па рахунках";
 "budget.accountsHint" = "Месячны ліміт выдаткау з рахунку (у валюце агульнага бюджэту).";
 
+"limit.enable" = "Месячны ліміт выдаткаў";
+"limit.amount" = "Ліміт за месяц";
+"limit.amountHint" = "У валюце рахунку (%@). Каляндарны месяц.";
+"limit.alertEnable" = "Апавяшчэнне пра астатак ліміту";
+"limit.threshold" = "Парог астатку";
+"limit.thresholdPreset" = "Пресет %@";
+"limit.thresholdCustom" = "Свая сума";
+"limit.thresholdAmount" = "Астатак для апавяшчэння";
+"limit.countTransfers" = "Лічыць пераводы на мэты і даўгі";
+"limit.countTransfersHint" = "Калі выключыць, папаўненні мэт і пагашэнні даўгоў не ўваходзяць у ліміт.";
+"limit.noticesEnabled" = "Апавяшчэнні пра ліміты рахункаў";
+"limit.noticesHint" = "Лакальныя апавяшчэнні, калі астатак ліміту дасягае парога. Можна выключыць тут.";
+"limit.noticeTitle" = "Ліміт рахунку";
+"limit.noticeBody" = "%@: засталося %@ з %@ за месяц";
+"limit.remainingFormat" = "Ліміт: %@ з %@";
+
 "goals.title" = "Мэты";
 "goals.add" = "Новая мэта";
 "goals.name" = "Назва";

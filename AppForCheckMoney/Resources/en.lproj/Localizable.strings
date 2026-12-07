@@ -255,6 +255,22 @@
 "budget.accounts" = "Account budgets";
 "budget.accountsHint" = "Monthly spend cap per account (in the shared budget currency).";
 
+"limit.enable" = "Monthly spend limit";
+"limit.amount" = "Monthly limit";
+"limit.amountHint" = "In account currency (%@). Calendar month.";
+"limit.alertEnable" = "Notify when remaining hits threshold";
+"limit.threshold" = "Remaining threshold";
+"limit.thresholdPreset" = "Preset %@";
+"limit.thresholdCustom" = "Custom amount";
+"limit.thresholdAmount" = "Remaining to notify at";
+"limit.countTransfers" = "Count goal and debt transfers";
+"limit.countTransfersHint" = "When off, goal top-ups and debt payments stay outside the limit.";
+"limit.noticesEnabled" = "Account limit notices";
+"limit.noticesHint" = "Local alerts when remaining limit reaches the threshold. Turn off here anytime.";
+"limit.noticeTitle" = "Account limit";
+"limit.noticeBody" = "%@: %@ left of %@ this month";
+"limit.remainingFormat" = "Limit: %@ of %@";
+
 "goals.title" = "Goals";
 "goals.add" = "New goal";
 "goals.name" = "Name";

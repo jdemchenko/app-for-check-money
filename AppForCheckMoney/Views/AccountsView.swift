@@ -13,8 +13,15 @@ struct AccountsView: View {
     @State private var openingText = ""
     @State private var includeInHome = true
     @State private var makePrimary = false
+    @State private var limitEnabled = false
+    @State private var limitAmountText = ""
+    @State private var limitUsePreset = true
+    @State private var limitCustomThreshold = ""
+    @State private var limitCountTransfers = true
+    @State private var limitAlertsEnabled = true
     @State private var editing: MoneyAccount?
     @State private var saveError: String?
+    @EnvironmentObject private var settings: AppSettingsStore
 
     private var activeAccounts: [MoneyAccount] {
         AccountCatalog.active(accounts)
@@ -50,6 +57,15 @@ struct AccountsView: View {
                                 .glassField()
                             Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
                             Toggle(L10n.string("accounts.makePrimary"), isOn: $makePrimary)
+                            AccountLimitFields(
+                                enabled: $limitEnabled,
+                                amountText: $limitAmountText,
+                                usePresetThreshold: $limitUsePreset,
+                                customThresholdText: $limitCustomThreshold,
+                                countTransfers: $limitCountTransfers,
+                                alertsEnabled: $limitAlertsEnabled,
+                                currency: currency
+                            )
                             Button(L10n.string("accounts.create")) { createAccount() }
                                 .buttonStyle(.borderedProminent)
                                 .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -116,6 +132,11 @@ struct AccountsView: View {
                         Text(flagsLine(account))
                             .font(.caption2)
                             .themeTertiary()
+                        if let limitLine = limitLine(account) {
+                            Text(limitLine)
+                                .font(.caption2)
+                                .themeSecondary()
+                        }
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
@@ -163,6 +184,19 @@ struct AccountsView: View {
         return parts.joined(separator: " · ")
     }
 
+    private func limitLine(_ account: MoneyAccount) -> String? {
+        guard let snap = AccountLimitService.snapshot(
+            account: account,
+            transactions: transactions,
+            prefs: settings.accountLimit(for: account.id)
+        ) else { return nil }
+        return String(
+            format: L10n.string("limit.remainingFormat"),
+            MoneyFormat.currency(snap.remaining, code: snap.currency),
+            MoneyFormat.currency(snap.limit, code: snap.currency)
+        )
+    }
+
     private func createAccount() {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
@@ -184,6 +218,17 @@ struct AccountsView: View {
         } else {
             AccountCatalog.ensurePrimary(in: accounts + [account])
         }
+        settings.setAccountLimit(
+            AccountLimitFields.resolve(
+                enabled: limitEnabled,
+                amountText: limitAmountText,
+                usePresetThreshold: limitUsePreset,
+                customThresholdText: limitCustomThreshold,
+                countTransfers: limitCountTransfers,
+                alertsEnabled: limitAlertsEnabled
+            ),
+            for: account.id
+        )
         guard persist() else {
             modelContext.delete(account)
             return
@@ -193,6 +238,12 @@ struct AccountsView: View {
         openingText = ""
         includeInHome = true
         makePrimary = false
+        limitEnabled = false
+        limitAmountText = ""
+        limitUsePreset = true
+        limitCustomThreshold = ""
+        limitCountTransfers = true
+        limitAlertsEnabled = true
     }
 
     private func setPrimary(_ account: MoneyAccount) {
@@ -222,6 +273,7 @@ struct AccountsView: View {
         for tx in transactions where tx.accountId == account.id || (tx.accountId.isEmpty && account.id == AccountIDs.cashBYN) {
             tx.accountId = fallback
         }
+        settings.setAccountLimit(nil, for: account.id)
         modelContext.delete(account)
         let remaining = accounts.filter { $0.id != account.id }
         AccountCatalog.ensurePrimary(in: remaining)
@@ -246,6 +298,7 @@ struct AccountsView: View {
 private struct AccountEditSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var settings: AppSettingsStore
     @Bindable var account: MoneyAccount
     let accounts: [MoneyAccount]
 
@@ -254,6 +307,12 @@ private struct AccountEditSheet: View {
     @State private var openingText: String = ""
     @State private var includeInHome = true
     @State private var makePrimary = false
+    @State private var limitEnabled = false
+    @State private var limitAmountText = ""
+    @State private var limitUsePreset = true
+    @State private var limitCustomThreshold = ""
+    @State private var limitCountTransfers = true
+    @State private var limitAlertsEnabled = true
 
     var body: some View {
         NavigationStack {
@@ -272,6 +331,15 @@ private struct AccountEditSheet: View {
                         .glassField()
                     Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
                     Toggle(L10n.string("accounts.makePrimary"), isOn: $makePrimary)
+                    AccountLimitFields(
+                        enabled: $limitEnabled,
+                        amountText: $limitAmountText,
+                        usePresetThreshold: $limitUsePreset,
+                        customThresholdText: $limitCustomThreshold,
+                        countTransfers: $limitCountTransfers,
+                        alertsEnabled: $limitAlertsEnabled,
+                        currency: currency
+                    )
                     GlassActionButton(title: L10n.string("common.save")) {
                         save()
                     }
@@ -295,6 +363,15 @@ private struct AccountEditSheet: View {
                     : String(format: "%g", account.openingBalance)
                 includeInHome = account.includeInHome
                 makePrimary = account.isPrimary
+                AccountLimitFields.apply(
+                    prefs: settings.accountLimit(for: account.id),
+                    enabled: &limitEnabled,
+                    amountText: &limitAmountText,
+                    usePresetThreshold: &limitUsePreset,
+                    customThresholdText: &limitCustomThreshold,
+                    countTransfers: &limitCountTransfers,
+                    alertsEnabled: &limitAlertsEnabled
+                )
             }
         }
     }
@@ -315,6 +392,17 @@ private struct AccountEditSheet: View {
             }
         }
         AccountCatalog.ensurePrimary(in: accounts)
+        settings.setAccountLimit(
+            AccountLimitFields.resolve(
+                enabled: limitEnabled,
+                amountText: limitAmountText,
+                usePresetThreshold: limitUsePreset,
+                customThresholdText: limitCustomThreshold,
+                countTransfers: limitCountTransfers,
+                alertsEnabled: limitAlertsEnabled
+            ),
+            for: account.id
+        )
         try? modelContext.save()
         PhoneWatchSync.shared.pushSnapshot()
         dismiss()

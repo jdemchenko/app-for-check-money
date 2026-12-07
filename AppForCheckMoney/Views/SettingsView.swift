@@ -380,6 +380,11 @@ struct SettingsView: View {
                         }
                     }
 
+                    Toggle(L10n.string("limit.noticesEnabled"), isOn: $settings.limitNoticesEnabled)
+                    Text(L10n.string("limit.noticesHint"))
+                        .font(.caption2)
+                        .themeTertiary()
+
                     if settings.reminderDeniedBanner {
                         Text(L10n.string("reminder.denied"))
                             .font(.caption)

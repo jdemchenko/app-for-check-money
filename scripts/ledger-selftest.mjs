@@ -139,6 +139,27 @@ const debt = { person: "Ivan", amount: 20, settledAt: null };
 const settled = settle(debt);
 check("debt settle stamps date", Boolean(settled.settledAt));
 
+// Monthly account limit remaining (mirrors AccountLimitService.monthSpend)
+function monthSpend(account, txs, countTransfers) {
+  return round2(
+    txs
+      .filter((tx) => tx.signed < 0)
+      .filter((tx) => (tx.accountId || "account-cash-byn") === account.id)
+      .filter((tx) => (countTransfers ? true : !tx.linkKind))
+      .reduce((s, tx) => s + convert(Math.abs(tx.signed), tx.currency, account.currency), 0)
+  );
+}
+const limitTxs = [
+  { accountId: "account-cash-byn", currency: "byn", signed: -50, linkKind: "" },
+  { accountId: "account-cash-byn", currency: "byn", signed: -30, linkKind: "goal" },
+];
+const spentAll = monthSpend(cash, limitTxs, true);
+const spentNoTransfer = monthSpend(cash, limitTxs, false);
+check("limit spend counts transfers", spentAll === 80, `got ${spentAll}`);
+check("limit spend skips goal transfers", spentNoTransfer === 50, `got ${spentNoTransfer}`);
+const remaining = round2(200 - spentNoTransfer);
+check("limit remaining threshold hit", remaining <= 200 && remaining === 150, `got ${remaining}`);
+
 console.log("---");
 console.log(`failed: ${failed}`);
 process.exit(failed ? 1 : 0);

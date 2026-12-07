@@ -13,6 +13,8 @@ final class AppSettingsStore: ObservableObject {
         static let budgetCurrency = "settings.budget.currency"
         static let categoryBudgets = "settings.budget.categories"
         static let accountBudgets = "settings.budget.accounts"
+        static let accountLimits = "settings.limit.accounts"
+        static let limitNoticesEnabled = "settings.limit.notices.enabled"
         static let lockEnabled = "settings.lock.enabled"
         static let onboardingDone = "settings.onboarding.done"
         static let iCloudPrefer = "settings.icloud.prefer"
@@ -39,9 +41,19 @@ final class AppSettingsStore: ObservableObject {
         didSet { persistCategoryBudgets() }
     }
 
-    /// Optional per-account monthly spend limits (same currency as `budgetCurrency`).
+    /// Legacy flat caps (budget currency). Migrated into `accountLimits` when present.
     @Published var accountBudgets: [String: Double] {
         didSet { persistAccountBudgets() }
+    }
+
+    /// Per-account monthly spend limits in **account currency**, with alert prefs.
+    @Published var accountLimits: [String: AccountLimitPrefs] {
+        didSet { persistAccountLimits() }
+    }
+
+    /// Master switch for remaining-limit local notifications (Settings).
+    @Published var limitNoticesEnabled: Bool {
+        didSet { defaults.set(limitNoticesEnabled, forKey: Key.limitNoticesEnabled) }
     }
 
     @Published var lockEnabled: Bool {
@@ -129,6 +141,30 @@ final class AppSettingsStore: ObservableObject {
             accountCaps = [:]
         }
 
+        var limits: [String: AccountLimitPrefs]
+        if let data = defaults.data(forKey: Key.accountLimits),
+           let decoded = try? JSONDecoder().decode([String: AccountLimitPrefs].self, from: data) {
+            limits = decoded
+        } else {
+            limits = [:]
+            // Migrate flat legacy caps into structured prefs (threshold default 200).
+            for (id, cap) in accountCaps where cap > 0 {
+                limits[id] = AccountLimitPrefs(
+                    amount: cap,
+                    alertThreshold: min(200, cap),
+                    countTransfers: true,
+                    alertsEnabled: true
+                )
+            }
+        }
+
+        let limitNotices: Bool
+        if defaults.object(forKey: Key.limitNoticesEnabled) != nil {
+            limitNotices = defaults.bool(forKey: Key.limitNoticesEnabled)
+        } else {
+            limitNotices = true
+        }
+
         let done: Bool
         if defaults.object(forKey: Key.onboardingDone) != nil {
             done = defaults.bool(forKey: Key.onboardingDone)
@@ -147,6 +183,8 @@ final class AppSettingsStore: ObservableObject {
         budgetCurrency = currency
         categoryBudgets = cats
         accountBudgets = accountCaps
+        accountLimits = limits
+        limitNoticesEnabled = limitNotices
         lockEnabled = lock
         preferiCloudSync = preferCloud
         reminderEnabled = reminderOn
@@ -185,6 +223,23 @@ final class AppSettingsStore: ObservableObject {
         accountBudgets = next
     }
 
+    func accountLimit(for id: String) -> AccountLimitPrefs? {
+        guard let prefs = accountLimits[id], prefs.amount > 0 else { return nil }
+        return prefs
+    }
+
+    func setAccountLimit(_ prefs: AccountLimitPrefs?, for id: String) {
+        var next = accountLimits
+        if let prefs, prefs.amount > 0 {
+            next[id] = prefs
+        } else {
+            next.removeValue(forKey: id)
+        }
+        accountLimits = next
+        // Keep legacy map roughly in sync for older readers.
+        setAccountBudget(prefs?.amount, for: id)
+    }
+
     private func persistCategoryBudgets() {
         if let data = try? JSONEncoder().encode(categoryBudgets) {
             defaults.set(data, forKey: Key.categoryBudgets)
@@ -195,6 +250,40 @@ final class AppSettingsStore: ObservableObject {
         if let data = try? JSONEncoder().encode(accountBudgets) {
             defaults.set(data, forKey: Key.accountBudgets)
         }
+    }
+
+    private func persistAccountLimits() {
+        if let data = try? JSONEncoder().encode(accountLimits) {
+            defaults.set(data, forKey: Key.accountLimits)
+        }
+    }
+}
+
+/// Monthly spend cap for one account (amounts in that account's currency).
+struct AccountLimitPrefs: Codable, Equatable {
+    /// Calendar-month expense cap.
+    var amount: Double
+    /// Notify when remaining limit hits this value (preset often 200).
+    var alertThreshold: Double
+    /// When false, goal/debt transfer expenses do not count toward the cap.
+    var countTransfers: Bool
+    /// Per-limit alert preference (also gated by Settings master switch).
+    var alertsEnabled: Bool
+
+    static let defaultThreshold: Double = 200
+
+    static func make(
+        amount: Double,
+        alertThreshold: Double = defaultThreshold,
+        countTransfers: Bool = true,
+        alertsEnabled: Bool = true
+    ) -> AccountLimitPrefs {
+        AccountLimitPrefs(
+            amount: amount,
+            alertThreshold: max(0, alertThreshold),
+            countTransfers: countTransfers,
+            alertsEnabled: alertsEnabled
+        )
     }
 }
 

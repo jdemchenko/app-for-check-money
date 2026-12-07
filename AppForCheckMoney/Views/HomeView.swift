@@ -791,12 +791,25 @@ struct HomeView: View {
         pendingDraft = nil
         overrideAccountId = nil
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        evaluateAccountLimit(for: resolvedAccount)
         // No «Готово» toast — optional quiet day / category % (DeepSeek metrics, ADA-quiet).
         if (draft.type ?? .expense) == .expense {
             presentQuietFeedback(for: tx)
         } else {
             quietFeedback = nil
             maybeCelebrateBudgetUnderLimit()
+        }
+    }
+
+    private func evaluateAccountLimit(for accountId: String) {
+        guard let account = accounts.first(where: { $0.id == accountId }) else { return }
+        let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions
+        Task {
+            await AccountLimitService.evaluateAndNotify(
+                account: account,
+                transactions: all,
+                settings: settings
+            )
         }
     }
 
@@ -867,6 +880,8 @@ struct HomeView: View {
         pendingBatchPhrase = ""
         speech.clearTranscript()
         UINotificationFeedbackGenerator().notificationOccurred(.success)
+        let touched = Set(batch.compactMap { resolvedAccountId($0.accountId) })
+        for id in touched { evaluateAccountLimit(for: id) }
         if let lastExpense {
             presentQuietFeedback(for: lastExpense)
         } else {

@@ -31,6 +31,7 @@ struct AddTransactionView: View {
     @State private var accountId: String = AccountIDs.cashBYN
     @StateObject private var speech = SpeechRecognizer()
     @ObservedObject private var currencySettings = CurrencySettings.shared
+    @EnvironmentObject private var settings: AppSettingsStore
 
     private var availableCategories: [MoneyCategory] {
         CategoryMatcher.categories(for: type, in: categories)
@@ -349,6 +350,16 @@ struct AddTransactionView: View {
         modelContext.insert(tx)
         try? modelContext.save()
         PhoneWatchSync.shared.pushSnapshot()
+        if type == .expense, let account = accounts.first(where: { $0.id == resolvedAccount }) {
+            let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? []
+            Task {
+                await AccountLimitService.evaluateAndNotify(
+                    account: account,
+                    transactions: all,
+                    settings: settings
+                )
+            }
+        }
 
         amountText = ""
         note = ""

@@ -22,6 +22,10 @@ final class MoneyTransaction {
     var accountId: String = ""
     /// Empty → private default space.
     var spaceId: String = SpaceIDs.privateDefault
+    /// "" | goal | debt — marks piggy / debt money moves for limit accounting.
+    var linkKindRaw: String = ""
+    /// Linked goal / debt id when `linkKindRaw` is set.
+    var linkId: String = ""
 
     init(
         id: String = UUID().uuidString,
@@ -35,7 +39,9 @@ final class MoneyTransaction {
         currency: AppCurrency = .byn,
         paymentMethod: PaymentMethod = .unspecified,
         accountId: String = AccountIDs.cashBYN,
-        spaceId: String = SpaceIDs.privateDefault
+        spaceId: String = SpaceIDs.privateDefault,
+        linkKind: TransactionLinkKind = .none,
+        linkId: String = ""
     ) {
         self.id = id
         self.amount = amount
@@ -49,6 +55,17 @@ final class MoneyTransaction {
         self.paymentMethodRaw = paymentMethod.rawValue
         self.accountId = accountId
         self.spaceId = spaceId
+        self.linkKindRaw = linkKind.rawValue
+        self.linkId = linkId
+    }
+
+    var linkKind: TransactionLinkKind {
+        get { TransactionLinkKind(rawValue: linkKindRaw) ?? .none }
+        set { linkKindRaw = newValue.rawValue }
+    }
+
+    var isGoalOrDebtTransfer: Bool {
+        linkKind == .goal || linkKind == .debt
     }
 
     var type: TransactionType {
@@ -90,4 +107,10 @@ enum EntrySource: String, Codable {
     case voice
     /// Wallet / Shortcuts Transaction automation (silent Apple Pay log).
     case applePay
+}
+
+enum TransactionLinkKind: String, Codable {
+    case none = ""
+    case goal
+    case debt
 }
