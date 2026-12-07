@@ -18,6 +18,8 @@
   --space-5: 1.35rem;
   --space-6: 1.75rem;
   --space-7: 2.5rem;
+  /* Between major blocks / sections: ~48px mobile → ~72–96px desktop */
+  --section-gap: clamp(3rem, 5.5vw, 6rem);
   --text-xs: 0.78rem;
   --text-sm: 0.86rem;
   --text-md: 0.95rem;
@@ -630,7 +632,7 @@ a:focus:not(:focus-visible) {
 }
 
 /* Sections */
-.section { padding: var(--space-7) 0; }
+.section { padding: var(--section-gap) 0; }
 
 .section-head {
   max-width: 38rem;
@@ -865,10 +867,12 @@ html.js [data-reveal].is-in {
 /* Floating phones / designer frames */
 .float-stage {
   position: relative;
-  min-height: 24rem;
+  min-height: 22rem;
   display: grid;
   place-items: center;
-  margin-top: 0.5rem;
+  /* Same rhythm as section ↔ section */
+  margin-top: var(--section-gap);
+  align-items: center;
 }
 
 .phone {
@@ -877,7 +881,7 @@ html.js [data-reveal].is-in {
   padding: 0.5rem;
   background: linear-gradient(160deg, color-mix(in srgb, var(--phone-bezel) 88%, #444), var(--phone-bezel));
   box-shadow: var(--shadow);
-  width: min(100%, 15.5rem);
+  width: min(100%, 14rem);
   transition: transform 200ms linear;
   will-change: transform;
 }
@@ -886,7 +890,7 @@ html.js [data-reveal].is-in {
   border-radius: 1.25rem;
   width: 100%;
   height: auto;
-  max-height: min(62vh, 34rem);
+  max-height: min(52vh, 28rem);
   object-fit: contain;
   object-position: top center;
   background: #000;
@@ -898,7 +902,7 @@ html.js [data-reveal].is-in {
   background: transparent;
   border-radius: 1.15rem;
   overflow: visible;
-  width: min(100%, 16.5rem);
+  width: min(100%, 14.5rem);
 }
 
 .phone.framed-shot img {
@@ -907,32 +911,41 @@ html.js [data-reveal].is-in {
   display: block;
   width: 100%;
   height: auto;
-  max-height: min(62vh, 34rem);
+  max-height: min(52vh, 28rem);
   object-fit: contain;
   object-position: top center;
 }
 
 .phone.back {
   position: absolute;
-  width: min(42%, 12rem);
+  width: min(38%, 10.5rem);
   opacity: 0.72;
   filter: saturate(0.95);
+  top: 50%;
+  --tilt: 0deg;
+  transform: translateY(-50%) rotate(var(--tilt));
 }
 
 .phone.framed-shot.back {
-  width: min(46%, 13rem);
+  width: min(40%, 11.25rem);
   opacity: 0.88;
 }
 
-.phone.back.left { left: 2%; top: 10%; transform: rotate(-7deg); }
-.phone.back.right { right: 2%; top: 16%; transform: rotate(6deg); }
+.phone.back.left {
+  left: 4%;
+  --tilt: -5deg;
+}
+.phone.back.right {
+  right: 4%;
+  --tilt: 5deg;
+}
 .phone.front { z-index: 2; }
 
 /* Horizontal gallery of designer frames */
 .shots {
   display: grid;
   grid-auto-flow: column;
-  grid-auto-columns: minmax(13.5rem, 15.5rem);
+  grid-auto-columns: minmax(12rem, 14rem);
   gap: var(--space-3);
   overflow-x: auto;
   padding: 0.25rem 0 0.85rem;
@@ -942,6 +955,7 @@ html.js [data-reveal].is-in {
   box-sizing: border-box;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
+  align-items: start;
 }
 
 .shot {
@@ -953,12 +967,16 @@ html.js [data-reveal].is-in {
   border: 1px solid var(--line);
   background: color-mix(in srgb, var(--bg-elev) 70%, #000 8%);
   box-shadow: var(--shadow);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
 }
 
 .shot img {
   width: 100%;
   height: auto;
-  max-height: min(58vh, 28rem);
+  max-height: min(50vh, 24rem);
+  aspect-ratio: 9 / 16;
   object-fit: contain;
   object-position: top center;
   display: block;
@@ -1129,16 +1147,16 @@ a.footer-brand:hover { color: var(--accent-ink); }
     grid-template-columns: 1fr;
   }
   .float-stage {
-    min-height: 20rem;
+    min-height: 19rem;
   }
   .phone.framed-shot.front {
-    width: min(72vw, 14.5rem);
+    width: min(68vw, 13.5rem);
   }
   .phone.framed-shot.back {
-    width: min(38vw, 9.5rem);
+    width: min(34vw, 8.75rem);
   }
   .shot img {
-    max-height: min(55vh, 24rem);
+    max-height: min(48vh, 22rem);
   }
 }
 
@@ -1168,11 +1186,12 @@ a.footer-brand:hover { color: var(--accent-ink); }
     align-items: start;
   }
 
-  .float-stage { min-height: 30rem; }
-  .phone.front { width: 16.5rem; }
-  .phone.framed-shot.front { width: 18rem; }
+  .float-stage { min-height: 26rem; }
+  .phone.front { width: 14.5rem; }
+  .phone.framed-shot.front { width: 15.5rem; }
+  .phone.framed-shot.back { width: 11.5rem; }
   .phone.framed-shot img {
-    max-height: min(70vh, 36rem);
+    max-height: min(56vh, 30rem);
   }
   .shots {
     grid-auto-flow: row;
@@ -1180,9 +1199,17 @@ a.footer-brand:hover { color: var(--accent-ink); }
     grid-auto-columns: unset;
     overflow: visible;
     scroll-snap-type: none;
+    align-items: start;
+    justify-items: center;
+    max-width: 52rem;
+    margin-inline: auto;
+    gap: var(--space-4);
+  }
+  .shot {
+    max-width: 15.5rem;
   }
   .shot img {
-    max-height: none;
+    max-height: 24rem;
   }
 }
 
