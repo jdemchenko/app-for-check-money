@@ -52,8 +52,11 @@ const SPELLED_TOKENS = new Set([
   "итого", "total",
 ]);
 
-const CURRENCY_TOKEN = "(белорусск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|бел(?:\\.?\\s*)?руб(?:л(?:ей|я|ь)?)?|российск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|русск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|₽|р\\.?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|pounds?|\\$|€|£)";
-const AMOUNT_CURRENCY_UNIT = "(?:₽|\\$|€|£|белорусск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|бел(?:\\.?\\s*)?руб(?:л(?:ей|я|ь)?)?|российск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|русск(?:их|ий|ого|ом|ими)?\\s+руб(?:л(?:ей|я|ь|ями)?)?|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|р\\.?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)";
+/** Mirrors SharedBareRubleCurrency — bare «руб»/«р» map to this (byn|rub). */
+let bareRubleSetting = "byn";
+
+const CURRENCY_TOKEN = "(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|₽|р\\.?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|pounds?|\\$|€|£)";
+const AMOUNT_CURRENCY_UNIT = "(?:₽|\\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|р\\.?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)";
 const AMOUNT_NUMBER = "(\\d+(?:\\s+\\d{3})*(?:[.,]\\d{1,2})?)";
 const COMMODITY_CURRENCY = new RegExp(
   `${WB}(?:покупк[ауие]|купил[аи]?|bought|buying|purchase[sd]?|buy)\\s+${CURRENCY_TOKEN}${WA}`,
@@ -558,7 +561,10 @@ function stripAmountsAndCurrency(text) {
   working = working.replace(new RegExp(`${CURRENCY_TOKEN}\\s*${AMOUNT_NUMBER}`, "gi"), " ");
   working = working.replace(/\d[\d\s.,]*/g, " ");
   working = working.replace(
-    new RegExp(`${WB}(руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|₽|р\\.?)${WA}`, "gi"),
+    new RegExp(
+      `${WB}(белорусск\\w*|российск\\w*|русск\\w*|росс\\.?|бел\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|₽|р\\.?|рф)${WA}`,
+      "gi"
+    ),
     " "
   );
   working = stripSpelled(working);
@@ -659,13 +665,15 @@ function extractNote(rawText, matched) {
   return finalizeNote(working, matched);
 }
 
-function resolveCurrencyToken(raw) {
+function resolveCurrencyToken(raw, bare = bareRubleSetting) {
+  const bareCode = bare === "rub" ? "rub" : "byn";
+  // ₽ is always market RUB (before normalize strips the symbol).
+  if (String(raw).includes("₽")) return "rub";
   // Map symbols before normalize — normalize() strips €/$/£/₽.
   let t = String(raw)
     .replace(/\$/g, " usd ")
     .replace(/€/g, " eur ")
-    .replace(/£/g, " gbp ")
-    .replace(/₽/g, " rub ");
+    .replace(/£/g, " gbp ");
   t = normalize(t);
   const parts = new Set(t.split(/\s+/).filter(Boolean));
   if (t.includes("dollar") || t === "usd" || t.startsWith("доллар") || parts.has("usd")) return "usd";
@@ -679,19 +687,22 @@ function resolveCurrencyToken(raw) {
   ) {
     return "gbp";
   }
-  // BYN before bare «руб» / «русск» (белорусск contains «русск»).
+  // Explicit BYN before bare «руб» / «русск» (белорусск contains «русск»).
   if (t === "byn" || t === "br" || t.includes("бел") || t.includes("белорус")) return "byn";
-  // «руб» / «р» / ₽ / RUB / российских|русских рублей → RUB.
+  // Explicit RUB: ISO code, российск… / русск… / росс. / руб рф.
   if (
     t === "rub" ||
-    t === "р" ||
-    t.startsWith("руб") ||
-    t.includes("руб") ||
     t.includes("российск") ||
+    t.includes("росс") ||
+    t.includes("рф") ||
     t.includes("русск") ||
     parts.has("rub")
   ) {
     return "rub";
+  }
+  // Bare «руб» / «р» / ruble(s) → Settings choice.
+  if (t === "р" || t.startsWith("руб") || t.includes("руб") || t.includes("ruble")) {
+    return bareCode;
   }
   return null;
 }
@@ -703,7 +714,7 @@ function looksLikeCurrencyToken(s) {
 }
 
 /** Amount-attached currency wins over trailing commodity words. Returns {currency, unitFound}. */
-function inferCurrencyDetailed(text) {
+function inferCurrencyDetailed(text, bare = bareRubleSetting) {
   const patterns = [
     new RegExp(`${AMOUNT_NUMBER}\\s*${CURRENCY_TOKEN}`, "gi"),
     new RegExp(`${CURRENCY_TOKEN}\\s*${AMOUNT_NUMBER}`, "gi"),
@@ -718,7 +729,7 @@ function inferCurrencyDetailed(text) {
     }
   }
   if (best) {
-    return { currency: resolveCurrencyToken(best.token), unitFound: true };
+    return { currency: resolveCurrencyToken(best.token, bare), unitFound: true };
   }
 
   let working = text.replace(COMMODITY_CURRENCY, " ");
@@ -1025,7 +1036,7 @@ function isBeautySalon(text) {
   return BEAUTY_SALON_CUE.test(text);
 }
 
-function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null) {
+function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null, bare = bareRubleSetting) {
   const session = sessionCurrency ?? detectSessionCurrency(rawText);
   const anchor = detectDateAnchor(rawText);
   const offset = dayOffset ?? anchor?.offset ?? null;
@@ -1086,7 +1097,7 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   }
   let note = extractNote(working, matched);
   if (brand) note = brand.name;
-  const inferred = inferCurrencyDetailed(working);
+  const inferred = inferCurrencyDetailed(working, bare);
   let currency = inferred.currency;
   if (currency == null && session != null && !inferred.unitFound) {
     currency = session;
@@ -1257,15 +1268,15 @@ const cases = [
     expect: { amount: 80000, categoryId: "salary", note: "", autosave: true, type: "income" },
   },
   {
-    name: "7 RU beauty / косметика (руб → RUB)",
+    name: "7 RU beauty / косметика (руб → bare setting BYN)",
     input: "17 руб косметика",
-    expect: { amount: 17, categoryId: "beauty", note: "", autosave: true, currency: "rub" },
+    expect: { amount: 17, categoryId: "beauty", note: "", autosave: true, currency: "byn" },
   },
   // DeepSeek free-form patterns
   {
     name: "ds phone top-up → telecom + note",
     input: "20 рублей закинул на свой телефон",
-    expect: { amount: 20, categoryId: "telecom", note: "телефон", autosave: true, currency: "rub" },
+    expect: { amount: 20, categoryId: "telecom", note: "телефон", autosave: true, currency: "byn" },
   },
   {
     name: "ds bus fare → transport + проезд note",
@@ -1287,12 +1298,12 @@ const cases = [
   {
     name: "fx руб amount wins over покупка долларов",
     input: "900 рублей, покупка долларов",
-    expect: { amount: 900, currency: "rub", note: "покупка долларов", autosave: false },
+    expect: { amount: 900, currency: "byn", note: "покупка долларов", autosave: false },
   },
   {
     name: "fx руб + купил доллары",
     input: "500 рублей купил доллары",
-    expect: { amount: 500, currency: "rub" },
+    expect: { amount: 500, currency: "byn" },
   },
   {
     name: "fx dollars still stamps when unit on amount",
@@ -1303,22 +1314,22 @@ const cases = [
   {
     name: "hybrid тыща 200 → 1200",
     input: "тыща 200 руб подарки деньги ульяне",
-    expect: { amount: 1200, categoryId: "gifts", currency: "rub", noteIncludes: "ульяне" },
+    expect: { amount: 1200, categoryId: "gifts", currency: "byn", noteIncludes: "ульяне" },
   },
   {
     name: "hybrid тысяча 200",
     input: "тысяча 200 рублей",
-    expect: { amount: 1200, currency: "rub" },
+    expect: { amount: 1200, currency: "byn" },
   },
   {
     name: "hybrid две тысячи 50",
     input: "две тысячи 50 рублей",
-    expect: { amount: 2050, currency: "rub" },
+    expect: { amount: 2050, currency: "byn" },
   },
   {
-    name: "ivan 100р продукты → food + RUB",
+    name: "ivan 100р продукты → food + bare BYN",
     input: "100р продукты",
-    expect: { amount: 100, categoryId: "food", currency: "rub", note: "", autosave: true },
+    expect: { amount: 100, categoryId: "food", currency: "byn", note: "", autosave: true },
   },
   {
     name: "ivan 50 долларов покупка техники → telecom",
@@ -1328,12 +1339,48 @@ const cases = [
   {
     name: "ivan 100р магазин → food not housing",
     input: "100р магазин",
-    expect: { amount: 100, categoryId: "food", currency: "rub", autosave: true },
+    expect: { amount: 100, categoryId: "food", currency: "byn", autosave: true },
   },
   {
-    name: "ivan 300 рублей аренда → housing + RUB",
+    name: "ivan 300 рублей аренда → housing + bare BYN",
     input: "300 рублей аренда",
-    expect: { amount: 300, categoryId: "housing", currency: "rub", autosave: true },
+    expect: { amount: 300, categoryId: "housing", currency: "byn", autosave: true },
+  },
+  {
+    name: "bare setting BYN: 100р продукты",
+    input: "100р продукты",
+    bareRuble: "byn",
+    expect: { amount: 100, categoryId: "food", currency: "byn", note: "", autosave: true },
+  },
+  {
+    name: "bare setting BYN: 100 руб такси",
+    input: "100 руб такси",
+    bareRuble: "byn",
+    expect: { amount: 100, categoryId: "transport", currency: "byn", autosave: true },
+  },
+  {
+    name: "bare setting BYN: 100 российских рублей такси → RUB",
+    input: "100 российских рублей такси",
+    bareRuble: "byn",
+    expect: { amount: 100, categoryId: "transport", currency: "rub", autosave: true },
+  },
+  {
+    name: "bare setting RUB: 100 белорусских рублей такси → BYN",
+    input: "100 белорусских рублей такси",
+    bareRuble: "rub",
+    expect: { amount: 100, categoryId: "transport", currency: "byn", autosave: true },
+  },
+  {
+    name: "bare setting RUB: ставка 50 р.",
+    input: "ставка 50 р.",
+    bareRuble: "rub",
+    expect: { amount: 50, currency: "rub", noteIncludes: "ставка" },
+  },
+  {
+    name: "bare setting BYN: ставка 50 р.",
+    input: "ставка 50 р.",
+    bareRuble: "byn",
+    expect: { amount: 50, currency: "byn", noteIncludes: "ставка" },
   },
   {
     name: "recurring Netflix every month",
@@ -1400,7 +1447,10 @@ let failed = 0;
 const results = [];
 
 for (const c of cases) {
+  const prevBare = bareRubleSetting;
+  if (c.bareRuble) bareRubleSetting = c.bareRuble;
   let draft = parse(c.input);
+  bareRubleSetting = prevBare;
   const bugs = [];
 
   if (Object.prototype.hasOwnProperty.call(c.expect, "amount")) {
@@ -1480,10 +1530,10 @@ const multiCases = [
         frequency: "monthly",
         subscriptionBrand: "yandex_music",
       },
-      { amount: 40, currency: "rub", categoryId: "food", dayOffset: -1 },
+      { amount: 40, currency: "byn", categoryId: "food", dayOffset: -1 },
       {
         amount: 18,
-        currency: "rub",
+        currency: "byn",
         categoryId: "transport",
         dayOffset: 0,
         dayPart: "morning",
@@ -1562,7 +1612,7 @@ const multiCases = [
       },
       {
         amount: 15,
-        currency: "rub",
+        currency: "byn",
         categoryId: "food",
         type: "expense",
         dayOffset: 0,
@@ -1578,7 +1628,7 @@ const multiCases = [
     expect: [
       {
         amount: 30,
-        currency: "rub",
+        currency: "byn",
         categoryId: "food",
         dayOffset: -1,
         dayPart: "morning",
@@ -1593,7 +1643,7 @@ const multiCases = [
       },
       {
         amount: 17,
-        currency: "rub",
+        currency: "byn",
         categoryId: "food",
         dayOffset: -1,
         dayPart: "evening",
@@ -1602,13 +1652,13 @@ const multiCases = [
       },
       {
         amount: 30,
-        currency: "rub",
+        currency: "byn",
         categoryId: "transport",
         dayOffset: 0,
       },
       {
         amount: 15,
-        currency: "rub",
+        currency: "byn",
         categoryId: "food",
         dayOffset: 0,
         type: "expense",
@@ -1748,14 +1798,14 @@ const multiCases = [
   if (eurDrafts[0]?.currency !== "eur") {
     bugs.push(`seq EUR got ${eurDrafts[0]?.currency}`);
   }
-  // Spoken «руб» under EUR session must be RUB (never EUR).
+  // Spoken «руб» under EUR session follows bare setting (never EUR).
   const rubUnderEur = parseMany("валюта евро кофе 10 руб");
-  if (rubUnderEur[0]?.currency !== "rub") {
-    bugs.push(`руб under EUR session got ${rubUnderEur[0]?.currency} expected rub`);
+  if (rubUnderEur[0]?.currency !== "byn") {
+    bugs.push(`руб under EUR session got ${rubUnderEur[0]?.currency} expected byn`);
   }
-  // Spoken «руб» under BYN session stamps rub (explicit unit wins).
+  // Spoken «руб» under BYN session follows bare setting (default byn).
   const rubUnderByn = parseMany("в рб моя валюта белорусский рубль кофе 10 руб");
-  if (rubUnderByn[0]?.currency !== "rub") {
+  if (rubUnderByn[0]?.currency !== "byn") {
     bugs.push(`руб under BYN session got ${rubUnderByn[0]?.currency}`);
   }
   // Белорусских рублей stays BYN.

@@ -22,6 +22,7 @@ final class WatchStore: NSObject, ObservableObject {
     func reloadFromDisk() {
         if let snap = LocalSyncStore.readSnapshot() {
             snapshot = snap
+            SharedBareRubleCurrency.applySynced(snap.bareRubleCurrencyRaw)
         } else if snapshot.categories.isEmpty {
             snapshot = .empty
         }
@@ -155,6 +156,7 @@ final class WatchStore: NSObject, ObservableObject {
               let snap = try? JSONDecoder.iso8601.decode(WatchSnapshot.self, from: data)
         else { return }
         snapshot = snap
+        SharedBareRubleCurrency.applySynced(snap.bareRubleCurrencyRaw)
         try? LocalSyncStore.writeSnapshot(snap)
     }
 }

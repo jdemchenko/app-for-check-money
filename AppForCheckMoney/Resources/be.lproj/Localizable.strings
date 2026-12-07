@@ -1,0 +1,6 @@
+/* Bare-ruble voice setting — minimal BE set (merge carefully with PR #7/#10 full catalog). */
+"settings.bareRubleTitle" = "Як разумець \"рубль\" і \"р\"";
+"settings.bareRubleHint" = "Голыя руб / р / рублёў ідуць у абраную валюту. Яўныя «беларускіх» / «расійскіх» заўсёды важнейшыя. ₽ і RUB - расійскі рубель.";
+"settings.bareRubleByn" = "Беларускі рубель (BYN)";
+"settings.bareRubleRub" = "Расійскі рубель (RUB)";
+"common.done" = "Гатова";

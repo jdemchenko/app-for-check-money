@@ -97,6 +97,8 @@ struct WatchSnapshot: Codable, Hashable {
     var todayExpense: Double
     var categories: [SharedCategoryDTO]
     var recent: [SharedTransactionDTO]
+    /// How Watch voice maps bare «руб»/«р» (synced from phone Settings).
+    var bareRubleCurrencyRaw: String
 
     var displayCurrency: SharedCurrencyCode {
         SharedCurrencyCode(rawValue: displayCurrencyRaw) ?? .byn
@@ -112,8 +114,47 @@ struct WatchSnapshot: Codable, Hashable {
             monthExpense: 0,
             todayExpense: 0,
             categories: SharedSeed.defaultExpenseCategories,
-            recent: []
+            recent: [],
+            bareRubleCurrencyRaw: SharedBareRubleCurrency.byn.rawValue
         )
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case updatedAt, displayCurrencyRaw, monthIncome, monthExpense, todayExpense
+        case categories, recent, bareRubleCurrencyRaw
+    }
+
+    init(
+        updatedAt: Date,
+        displayCurrencyRaw: String,
+        monthIncome: Double,
+        monthExpense: Double,
+        todayExpense: Double,
+        categories: [SharedCategoryDTO],
+        recent: [SharedTransactionDTO],
+        bareRubleCurrencyRaw: String = SharedBareRubleCurrency.byn.rawValue
+    ) {
+        self.updatedAt = updatedAt
+        self.displayCurrencyRaw = displayCurrencyRaw
+        self.monthIncome = monthIncome
+        self.monthExpense = monthExpense
+        self.todayExpense = todayExpense
+        self.categories = categories
+        self.recent = recent
+        self.bareRubleCurrencyRaw = bareRubleCurrencyRaw
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        displayCurrencyRaw = try c.decode(String.self, forKey: .displayCurrencyRaw)
+        monthIncome = try c.decode(Double.self, forKey: .monthIncome)
+        monthExpense = try c.decode(Double.self, forKey: .monthExpense)
+        todayExpense = try c.decode(Double.self, forKey: .todayExpense)
+        categories = try c.decode([SharedCategoryDTO].self, forKey: .categories)
+        recent = try c.decode([SharedTransactionDTO].self, forKey: .recent)
+        bareRubleCurrencyRaw = try c.decodeIfPresent(String.self, forKey: .bareRubleCurrencyRaw)
+            ?? SharedBareRubleCurrency.byn.rawValue
     }
 }
 

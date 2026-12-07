@@ -56,9 +56,12 @@
 		A10000000000000000000020 /* TextNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000001 /* TextNormalizer.swift */; };
 		A10000000000000000000021 /* SharedCategoryMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000002 /* SharedCategoryMatcher.swift */; };
 		A10000000000000000000022 /* SharedVoiceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000003 /* SharedVoiceParser.swift */; };
+		A90000000000000000000001 /* SharedVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000006 /* SharedVoiceSettings.swift */; };
+		A90000000000000000000002 /* BareRublePromptSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000007 /* BareRublePromptSheet.swift */; };
 		A2000000000000000000000A /* TextNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000001 /* TextNormalizer.swift */; };
 		A2000000000000000000000B /* SharedCategoryMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000002 /* SharedCategoryMatcher.swift */; };
 		A2000000000000000000000C /* SharedVoiceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000003 /* SharedVoiceParser.swift */; };
+		A90000000000000000000003 /* SharedVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000006 /* SharedVoiceSettings.swift */; };
 		A2000000000000000000000D /* AmountWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001D /* AmountWords.swift */; };
 		A2000000000000000000000E /* WatchDictateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000004 /* WatchDictateView.swift */; };
 		A2000000000000000000000F /* WatchSpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000005 /* WatchSpeechRecognizer.swift */; };
@@ -198,6 +201,9 @@
 		B40000000000000000000001 /* TextNormalizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextNormalizer.swift; sourceTree = "<group>"; };
 		B40000000000000000000002 /* SharedCategoryMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedCategoryMatcher.swift; sourceTree = "<group>"; };
 		B40000000000000000000003 /* SharedVoiceParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedVoiceParser.swift; sourceTree = "<group>"; };
+		B40000000000000000000006 /* SharedVoiceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedVoiceSettings.swift; sourceTree = "<group>"; };
+		B40000000000000000000007 /* BareRublePromptSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BareRublePromptSheet.swift; sourceTree = "<group>"; };
+		B10000000000000000000030 /* be */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = be; path = be.lproj/Localizable.strings; sourceTree = "<group>"; };
 		B40000000000000000000004 /* WatchDictateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDictateView.swift; sourceTree = "<group>"; };
 		B40000000000000000000005 /* WatchSpeechRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSpeechRecognizer.swift; sourceTree = "<group>"; };
 		B60000000000000000000001 /* AppSettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsStore.swift; sourceTree = "<group>"; };
@@ -396,6 +402,7 @@
 				B10000000000000000000023 /* QuietConfirmPanel.swift */,
 				B10000000000000000000024 /* VoiceBatchConfirmView.swift */,
 				B10000000000000000000025 /* LaunchWowOverlay.swift */,
+				B40000000000000000000007 /* BareRublePromptSheet.swift */,
 			);
 			path = Components;
 			sourceTree = "<group>";
@@ -409,6 +416,7 @@
 				B40000000000000000000001 /* TextNormalizer.swift */,
 				B40000000000000000000002 /* SharedCategoryMatcher.swift */,
 				B40000000000000000000003 /* SharedVoiceParser.swift */,
+				B40000000000000000000006 /* SharedVoiceSettings.swift */,
 				B80000000000000000000001 /* SharedWidgetSnapshot.swift */,
 			);
 			path = Shared;
@@ -575,6 +583,7 @@
 			knownRegions = (
 				en,
 				ru,
+				be,
 				Base,
 			);
 			mainGroup = E10000000000000000000001;
@@ -714,6 +723,8 @@
 				AA0000000000000000000A /* DebtsView.swift in Sources */,
 				AA0000000000000000000B /* SpacesView.swift in Sources */,
 				A10000000000000000000022 /* SharedVoiceParser.swift in Sources */,
+				A90000000000000000000001 /* SharedVoiceSettings.swift in Sources */,
+				A90000000000000000000002 /* BareRublePromptSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -732,6 +743,7 @@
 				A2000000000000000000000A /* TextNormalizer.swift in Sources */,
 				A2000000000000000000000B /* SharedCategoryMatcher.swift in Sources */,
 				A2000000000000000000000C /* SharedVoiceParser.swift in Sources */,
+				A90000000000000000000003 /* SharedVoiceSettings.swift in Sources */,
 				A2000000000000000000000D /* AmountWords.swift in Sources */,
 				A2000000000000000000000E /* WatchDictateView.swift in Sources */,
 				A2000000000000000000000F /* WatchSpeechRecognizer.swift in Sources */,
@@ -778,6 +790,7 @@
 			children = (
 				B10000000000000000000012 /* en */,
 				B10000000000000000000013 /* ru */,
+				B10000000000000000000030 /* be */,
 			);
 			name = Localizable.strings;
 			sourceTree = "<group>";
