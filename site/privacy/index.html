@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Конфиденциальность - CheckMoney</title>
-  <meta name="description" content="Политика конфиденциальности CheckMoney: локальные данные, on-device речь, курсы myfin.by, без трекинга.">
+  <meta name="description" content="Политика конфиденциальности CheckMoney: локальные данные, on-device речь, курсы НБРБ / currency-api / ExchangeRate-API, без трекинга.">
   <link rel="stylesheet" href="../styles.css">
 </head>
 <body>
@@ -46,7 +46,7 @@
 
       <div class="panel">
         <h2>Сеть</h2>
-        <p>Единственный штатный сетевой запрос приложения - получение курсов валют с <code>api.myfin.by</code> (доска НБРБ) для отображения итогов. В запрос не включаются ваши операции, имя или идентификатор аккаунта (аккаунта нет).</p>
+        <p>Единственный штатный сетевой запрос приложения - получение курсов валют для отображения итогов. Цепочка: официальный <code>api.nbrb.by</code> (НБРБ), затем currency-api (jsDelivr / Cloudflare Pages), затем <code>open.er-api.com</code> (Rates by ExchangeRate-API.com). В запрос не включаются ваши операции, имя или идентификатор аккаунта (аккаунта нет).</p>
         <p>Если сеть недоступна, используются кэш на устройстве или встроенные запасные курсы. Сохраненные суммы операций при обновлении курсов не меняются.</p>
       </div>
 

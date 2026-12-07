@@ -9,7 +9,7 @@ Primary language: **Russian** · Secondary: **English (U.S.)**
 
 Проверено по коду на ветке `cursor/ui-hig-pass-50c5` (без правок исходников приложения):
 - речь на iPhone: только on-device (`requiresOnDeviceRecognition`), иначе ручной ввод;
-- сеть: `https://api.myfin.by/currency/nbrb`;
+- сеть: FX-цепочка `api.nbrb.by` → currency-api → `open.er-api.com`;
 - книга: SwiftData local, `cloudKitDatabase: .none`;
 - Face ID: опциональный lock; Keychain Sharing - снимок виджета;
 - уведомления: только локальные;
@@ -102,7 +102,7 @@ CheckMoney - спокойный голосовой учет расходов д�
 • Виджет на Home Screen
 
 Валюты
-Опора на BYN. Также RUB, USD, EUR и GBP. Курсы для итогов подтягиваются с myfin.by (НБРБ); уже сохраненные суммы не переписываются.
+Опора на BYN. Также RUB, USD, EUR и GBP. Курсы для итогов: НБРБ, запасные currency-api и ExchangeRate-API.com (Rates by ExchangeRate-API.com); уже сохраненные суммы не переписываются.
 
 Приватность
 Книга хранится на устройстве. Распознавание речи на iPhone - только на устройстве; если оно недоступно, используйте ручной ввод. Без регистрации, без рекламы и без трекинга. Опционально - блокировка Face ID или Touch ID. Напоминания - локальные.
@@ -126,7 +126,7 @@ What you get
 • Home Screen widget
 
 Currencies
-BYN-first, plus RUB, USD, EUR, and GBP. Display totals use rates from myfin.by (NBRB); saved amounts are never rewritten.
+BYN-first, plus RUB, USD, EUR, and GBP. Display totals use NBRB rates with currency-api and ExchangeRate-API.com fallbacks (Rates by ExchangeRate-API.com); saved amounts are never rewritten.
 
 Privacy
 Your ledger stays on device. On iPhone, speech recognition is on-device only; if that model is unavailable, use manual entry. No sign-in, no ads, no tracking. Optional Face ID or Touch ID lock. Reminders are local.
@@ -170,7 +170,7 @@ mic,finance,money,ledger,BYN,categories,history,stats,income,wallet,savings,cash
 
 • Голосовой ввод трат на устройстве
 • Ручной ввод, категории и история
-• BYN и мультивалютные итоги (курсы myfin.by)
+• BYN и мультивалютные итоги (курсы НБРБ + запасные источники)
 • Бюджеты, цели, регулярные платежи
 • Виджет и опциональная блокировка Face ID
 • Локальные напоминания
@@ -183,7 +183,7 @@ First App Store release of CheckMoney.
 
 • On-device voice expense entry
 • Manual entry, categories, and history
-• BYN-first multi-currency totals (myfin.by rates)
+• BYN-first multi-currency totals (NBRB + fallback FX sources)
 • Budgets, goals, and recurring rules
 • Widget and optional Face ID lock
 • Local reminders
@@ -201,7 +201,7 @@ First App Store release of CheckMoney.
 - Голос: Home → зажать mic → «кофе 5» → отпустить.
 - Разрешения: Microphone, Speech Recognition; при отказе - ручной ввод.
 - Face ID: Settings → включить lock; после ухода в фон снова спросит биометрию.
-- Сеть: только курсы myfin.by; офлайн тоже работает (кэш / запасные курсы).
+- Сеть: курсы НБРБ / currency-api / open.er-api.com; офлайн тоже работает (кэш / запасные курсы).
 - iCloud / family sync в этой версии не активен - не тестировать как готовый sync.
 
 ### English (вставить в Review Notes)
@@ -222,7 +222,7 @@ Face ID / lock (optional):
 Settings → enable lock. Background the app, reopen - biometrics/passcode gate. While locked, URL/CSV/Siri writes are blocked.
 
 Network:
-The app may fetch FX rates from https://api.myfin.by/currency/nbrb for display totals only. Ledger works offline with cache/fallback rates.
+The app may fetch FX rates from https://api.nbrb.by (primary), currency-api mirrors, and https://open.er-api.com (Rates by ExchangeRate-API.com) for display totals only. Ledger works offline with cache/fallback rates.
 
 Not in scope for this build:
 CloudKit / family Spaces sync is not enabled (local store only). Watch companion is not required for iPhone review.
@@ -250,14 +250,14 @@ CloudKit / family Spaces sync is not enabled (local store only). Watch companion
 - микрофон используется локально для ASR;
 - Face ID - системная биометрия;
 - Keychain - локальный снимок виджета;
-- myfin.by - публичные курсы без персональных полей.
+- api.nbrb.by / currency-api / open.er-api.com - публичные курсы без персональных полей; ExchangeRate-API требует attribution.
 
 ---
 
 ## 7. Export Compliance
 
 **Does your app use encryption?**  
-Uses HTTPS only (standard encryption for `api.myfin.by`).  
+Uses HTTPS only (standard encryption for `api.nbrb.by`, currency-api CDNs, and `open.er-api.com`).  
 
 В типичном сценарии Connect:
 - **App uses encryption** → Yes (HTTPS), then
