@@ -28,18 +28,16 @@ struct TransactionRowView: View {
             Spacer(minLength: 8)
 
             VStack(alignment: .trailing, spacing: 2) {
-                Text(MoneyFormat.signed(transaction: transaction))
-                    .font(BynCurrencySymbol.font(.body, weight: .semibold).monospacedDigit())
+                BynText(MoneyFormat.signed(transaction: transaction), style: .body, weight: .semibold, monospacedDigit: true)
                     .foregroundStyle(
                         transaction.type == .income ? AppTheme.income : Color.primary
                     )
                 if let displayCurrency,
                    displayCurrency != transaction.currency {
-                    Text(MoneyFormat.currency(
+                    BynText(MoneyFormat.currency(
                         transaction.amountIn(displayCurrency),
                         code: displayCurrency
-                    ))
-                    .font(BynCurrencySymbol.font(.caption2).monospacedDigit())
+                    ), style: .caption2, monospacedDigit: true)
                     .themeTertiary()
                 }
             }

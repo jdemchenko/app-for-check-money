@@ -133,18 +133,15 @@ struct AccountsView: View {
                             .font(.caption2)
                             .themeTertiary()
                         if let limitLine = limitLine(account) {
-                            Text(limitLine)
-                                .font(BynCurrencySymbol.font(.caption2).monospacedDigit())
+                            BynText(limitLine, style: .caption2, monospacedDigit: true)
                                 .themeSecondary()
                         }
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
-                        Text(MoneyFormat.currency(native, code: account.currency))
-                            .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
+                        BynText(MoneyFormat.currency(native, code: account.currency), style: .subheadline, weight: .semibold, monospacedDigit: true)
                         if account.currency != currencySettings.displayCurrency {
-                            Text(MoneyFormat.currency(display, code: currencySettings.displayCurrency))
-                                .font(BynCurrencySymbol.font(.caption2).monospacedDigit())
+                            BynText(MoneyFormat.currency(display, code: currencySettings.displayCurrency), style: .caption2, monospacedDigit: true)
                                 .themeTertiary()
                         }
                     }

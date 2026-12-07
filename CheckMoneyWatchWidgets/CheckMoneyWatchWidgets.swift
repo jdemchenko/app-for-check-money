@@ -51,8 +51,7 @@ struct TodaySpendWidgetView: View {
     var body: some View {
         switch family {
         case .accessoryInline:
-            Text("−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))")
-                .font(BynCurrencySymbol.font(.body))
+            BynText("−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))", style: .body)
         case .accessoryCircular:
             ZStack {
                 AccessoryWidgetBackground()
@@ -69,10 +68,8 @@ struct TodaySpendWidgetView: View {
                 Text("Today")
                     .font(.caption2)
                     .foregroundStyle(.secondary)
-                Text("−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))")
-                    .font(BynCurrencySymbol.font(.headline).monospacedDigit())
-                Text(SharedMoneyFormat.currency(entry.balance, code: entry.currency))
-                    .font(BynCurrencySymbol.font(.caption2))
+                BynText("−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))", style: .headline, monospacedDigit: true)
+                BynText(SharedMoneyFormat.currency(entry.balance, code: entry.currency), style: .caption2)
                     .foregroundStyle(.secondary)
             }
         }

@@ -57,7 +57,7 @@ enum AppTheme {
         static let footnote = BynCurrencySymbol.font(.footnote)
         static let caption = BynCurrencySymbol.font(.caption)
         static let caption2 = BynCurrencySymbol.font(.caption2)
-        /// Money display — rounded SF for numerals; BYN PUA via CheckMoneyBYN cascade.
+        /// Prefer `BynText(..., size: 48, design: .rounded)` for money — cascade fonts drop U+E000 on device.
         static let moneyHero = BynCurrencySymbol.system(size: 48, weight: .semibold, design: .rounded)
         static let moneyTitle = BynCurrencySymbol.font(.title, weight: .semibold, design: .rounded)
     }

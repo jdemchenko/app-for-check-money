@@ -196,8 +196,7 @@ struct LaunchWowOverlay: View {
                 .frame(width: 16, height: 16)
 
             VStack(alignment: .leading, spacing: 1) {
-                Text(L10n.string(item.amountKey))
-                    .font(BynCurrencySymbol.system(size: 11, weight: .semibold))
+                BynText(L10n.string(item.amountKey), size: 11, weight: .semibold)
                     .tracking(-0.22)
                     .foregroundStyle(Palette.text)
                     .lineLimit(1)
@@ -678,6 +677,10 @@ extension EnvironmentValues {
 struct AnimatedCurrencyLabel: View, Animatable {
     var amount: Double
     var code: AppCurrency
+    /// Point size for the amount (do not wrap with `.font` — that drops the U+E000 run).
+    var size: CGFloat = 48
+    var weight: Font.Weight = .semibold
+    var design: Font.Design = .rounded
 
     var animatableData: Double {
         get { amount }
@@ -685,8 +688,13 @@ struct AnimatedCurrencyLabel: View, Animatable {
     }
 
     var body: some View {
-        Text(MoneyFormat.currency(amount, code: code))
-            .font(BynCurrencySymbol.font(.title2, weight: .semibold).monospacedDigit())
+        BynText(
+            MoneyFormat.currency(amount, code: code),
+            size: size,
+            weight: weight,
+            design: design,
+            monospacedDigit: true
+        )
     }
 }
 

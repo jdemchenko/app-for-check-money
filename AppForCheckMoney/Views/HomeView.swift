@@ -359,7 +359,6 @@ struct HomeView: View {
                 .accessibilityAddTraits(.isHeader)
 
             AnimatedCurrencyLabel(amount: displayedBalance, code: displayCurrency)
-                .font(AppTheme.TypeScale.moneyHero)
                 .foregroundStyle(.primary)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
@@ -367,12 +366,12 @@ struct HomeView: View {
                 .opacity(balanceReveal)
                 .offset(y: (1 - balanceReveal) * 10)
 
-            Text(
+            BynText(
                 L10n.string("home.monthCashflow")
                     + " · "
-                    + MoneyFormat.currency(monthCashflow, code: displayCurrency)
+                    + MoneyFormat.currency(monthCashflow, code: displayCurrency),
+                style: .subheadline
             )
-            .font(AppTheme.TypeScale.subheadline)
             .themeTertiary()
 
             quickMic
@@ -390,16 +389,14 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
                 HStack(spacing: 20) {
                     Label {
-                        Text(MoneyFormat.currency(income, code: displayCurrency))
-                            .font(BynCurrencySymbol.font(.subheadline, weight: .medium).monospacedDigit())
+                        BynText(MoneyFormat.currency(income, code: displayCurrency), style: .subheadline, weight: .medium, monospacedDigit: true)
                     } icon: {
                         Image(systemName: "arrow.down.left")
                     }
                     .foregroundStyle(AppTheme.income)
 
                     Label {
-                        Text(MoneyFormat.currency(expense, code: displayCurrency))
-                            .font(BynCurrencySymbol.font(.subheadline, weight: .medium).monospacedDigit())
+                        BynText(MoneyFormat.currency(expense, code: displayCurrency), style: .subheadline, weight: .medium, monospacedDigit: true)
                     } icon: {
                         Image(systemName: "arrow.up.right")
                     }
@@ -415,8 +412,7 @@ struct HomeView: View {
                             .font(.caption.weight(.medium))
                             .themeSecondary()
                         Spacer(minLength: 8)
-                        Text("−" + MoneyFormat.currency(todayExpense, code: displayCurrency))
-                            .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
+                        BynText("−" + MoneyFormat.currency(todayExpense, code: displayCurrency), style: .caption, weight: .semibold, monospacedDigit: true)
                             .foregroundStyle(AppTheme.expense)
                     }
                     .accessibilityElement(children: .combine)
@@ -432,12 +428,11 @@ struct HomeView: View {
                                 .font(.caption.weight(.medium))
                                 .themeSecondary()
                             Spacer(minLength: 8)
-                            Text(
+                            BynText(
                                 MoneyFormat.currency(spent, code: settings.budgetCurrency)
                                     + " / "
                                     + MoneyFormat.currency(limit, code: settings.budgetCurrency)
-                            )
-                            .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
+                            , style: .caption, weight: .semibold, monospacedDigit: true)
                             .foregroundStyle(
                                 progress >= 1 ? AppTheme.expense : AppTheme.labelSecondary(colorScheme)
                             )
@@ -470,12 +465,11 @@ struct HomeView: View {
                                     .themeSecondary()
                                     .lineLimit(1)
                                 Spacer(minLength: 8)
-                                Text(
+                                BynText(
                                     MoneyFormat.currency(row.spent, code: settings.budgetCurrency)
                                         + " / "
                                         + MoneyFormat.currency(row.limit, code: settings.budgetCurrency)
-                                )
-                                .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
+                                , style: .caption, weight: .semibold, monospacedDigit: true)
                                 .foregroundStyle(
                                     row.progress >= 1 ? AppTheme.expense : AppTheme.labelSecondary(colorScheme)
                                 )
@@ -1048,13 +1042,12 @@ struct ConfirmDraftSheet: View {
                 VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(
+                            BynText(
                                 MoneyFormat.currency(
                                     draft.amount ?? 0,
                                     code: draft.currency ?? CurrencySettings.shared.entryCurrency
                                 )
-                            )
-                            .font(AppTheme.TypeScale.moneyTitle)
+                            , style: .title, weight: .semibold, design: .rounded, monospacedDigit: true)
                             Text(draft.rawText)
                                 .font(AppTheme.TypeScale.footnote)
                                 .foregroundStyle(.secondary)

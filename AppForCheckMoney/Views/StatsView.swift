@@ -81,8 +81,7 @@ struct StatsView: View {
                     .themeSecondary()
 
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
-                    Text(MoneyFormat.currency(snapshot.balance, code: snapshot.displayCurrency))
-                        .font(BynCurrencySymbol.system(size: 36, weight: .semibold, design: .rounded).monospacedDigit())
+                    BynText(MoneyFormat.currency(snapshot.balance, code: snapshot.displayCurrency), size: 36, weight: .semibold, design: .rounded, monospacedDigit: true)
                         .foregroundStyle(.primary)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
@@ -97,15 +96,13 @@ struct StatsView: View {
                         Text(L10n.string("home.income"))
                             .font(.caption)
                             .themeSecondary()
-                        Text(MoneyFormat.currency(snapshot.income, code: snapshot.displayCurrency))
-                            .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
+                        BynText(MoneyFormat.currency(snapshot.income, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
                     }
                     VStack(alignment: .leading, spacing: 2) {
                         Text(L10n.string("home.expense"))
                             .font(.caption)
                             .themeSecondary()
-                        Text(MoneyFormat.currency(snapshot.expense, code: snapshot.displayCurrency))
-                            .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
+                        BynText(MoneyFormat.currency(snapshot.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
                     }
                     Spacer(minLength: 0)
                 }
@@ -115,8 +112,7 @@ struct StatsView: View {
                         ? L10n.string("stats.vsLastWeek")
                         : L10n.string("stats.vsLastMonth")
                     let sign = delta > 0 ? "+" : ""
-                    Text("\(priorLabel) \(sign)\(MoneyFormat.currency(delta, code: snapshot.displayCurrency))")
-                        .font(BynCurrencySymbol.font(.caption).monospacedDigit())
+                    BynText("\(priorLabel) \(sign)\(MoneyFormat.currency(delta, code: snapshot.displayCurrency))", style: .caption, monospacedDigit: true)
                         .foregroundStyle(delta > 0 ? AppTheme.expense : AppTheme.income)
                 }
             }
@@ -141,8 +137,7 @@ struct StatsView: View {
                             Text(only.day.formatted(date: .abbreviated, time: .omitted))
                                 .font(.subheadline.weight(.medium))
                             Spacer(minLength: 8)
-                            Text(MoneyFormat.currency(only.expense, code: snapshot.displayCurrency))
-                                .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
+                            BynText(MoneyFormat.currency(only.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
                         }
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
@@ -174,8 +169,7 @@ struct StatsView: View {
                                     .accessibilityValue(
                                         MoneyFormat.currency(day.expense, code: snapshot.displayCurrency)
                                     )
-                                Text(day.day.formatted(.dateTime.day()))
-                                    .font(BynCurrencySymbol.system(size: 9).monospacedDigit())
+                                BynText(day.day.formatted(.dateTime.day()), size: 9, monospacedDigit: true)
                                     .themeTertiary()
                             }
                             .frame(maxWidth: days.count <= 4 ? 28 : .infinity)
@@ -269,8 +263,7 @@ struct StatsView: View {
                 .font(.subheadline)
                 .themeSecondary()
             Spacer(minLength: 8)
-            Text(value)
-                .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
+            BynText(value, style: .subheadline, weight: .semibold, monospacedDigit: true)
                 .multilineTextAlignment(.trailing)
                 .foregroundStyle(
                     emphasizeExpense == true
@@ -288,8 +281,7 @@ struct StatsView: View {
                 VStack(alignment: .leading, spacing: 12) {
                     ForEach(Array(snapshot.top3.enumerated()), id: \.element.id) { index, row in
                         HStack(spacing: 10) {
-                            Text("\(index + 1)")
-                                .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
+                            BynText("\(index + 1)", style: .caption, weight: .semibold, monospacedDigit: true)
                                 .foregroundStyle(.tertiary)
                                 .frame(width: 16, alignment: .trailing)
                             Image(systemName: row.symbolName)
@@ -300,11 +292,9 @@ struct StatsView: View {
                                 .font(.subheadline.weight(.medium))
                                 .lineLimit(1)
                             Spacer(minLength: 8)
-                            Text(percentLabel(row.share))
-                                .font(BynCurrencySymbol.font(.caption, weight: .medium).monospacedDigit())
+                            BynText(percentLabel(row.share), style: .caption, weight: .medium, monospacedDigit: true)
                                 .foregroundStyle(.secondary)
-                            Text(MoneyFormat.currency(row.amount, code: snapshot.displayCurrency))
-                                .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
+                            BynText(MoneyFormat.currency(row.amount, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
                         }
                     }
                 }
@@ -329,11 +319,9 @@ struct StatsView: View {
                                     .font(.subheadline.weight(.medium))
                                     .lineLimit(1)
                                 Spacer(minLength: 8)
-                                Text(percentLabel(row.share))
-                                    .font(BynCurrencySymbol.font(.caption, weight: .medium).monospacedDigit())
+                                BynText(percentLabel(row.share), style: .caption, weight: .medium, monospacedDigit: true)
                                     .foregroundStyle(.secondary)
-                                Text(MoneyFormat.currency(row.amount, code: snapshot.displayCurrency))
-                                    .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
+                                BynText(MoneyFormat.currency(row.amount, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
                             }
                             GeometryReader { geo in
                                 ZStack(alignment: .leading) {

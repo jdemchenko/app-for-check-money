@@ -1,15 +1,16 @@
 /**
- * Guard: BYN UI amounts must use CheckMoneyBYN cascade (BynCurrencySymbol / AppTheme.TypeScale).
- * Fails if MoneyFormat / SharedMoneyFormat / displaySymbol / currencySymbol Text is followed
- * by a .font(...) that does not mention BynCurrencySymbol or AppTheme.TypeScale / moneyHero|moneyTitle.
+ * Guard: BYN UI amounts must render via BynText / BynCurrencySymbol.attributed
+ * (explicit Font.custom run on U+E000). Cascade-only .font(BynCurrencySymbol…) on
+ * Text(MoneyFormat…) is rejected — device drops cascade with monospacedDigit/rounded.
  *
- * AccessibilityValue strings are ignored (VoiceOver, not drawn glyphs).
+ * Also verifies CheckMoneyBYN.ttf cmap contains U+E000 and PostScript name CheckMoneyBYN.
  */
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const ttfPath = path.join(root, "Shared/Fonts/CheckMoneyBYN.ttf");
 
 function walk(dir, out = []) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
@@ -21,38 +22,139 @@ function walk(dir, out = []) {
   return out;
 }
 
-const amountRe =
-  /MoneyFormat\.(?:currency|signed|plainCurrency)|SharedMoneyFormat\.(?:currency|plainCurrency)|displaySymbol|currencySymbol|BynCurrencySymbol\.character/;
-const fontRe = /\.font\(/;
-const okFontRe = /BynCurrencySymbol|AppTheme\.TypeScale|moneyHero|moneyTitle/;
-const skipContextRe = /accessibilityValue|accessibilityLabel|plainCurrency|plainSymbol/;
+function readU32(buf, off) {
+  return buf.readUInt32BE(off);
+}
+function readU16(buf, off) {
+  return buf.readUInt16BE(off);
+}
 
+/** Minimal TrueType name + cmap reader (format 4 / 12). */
+function inspectTtf(file) {
+  const buf = fs.readFileSync(file);
+  const numTables = readU16(buf, 4);
+  const tables = {};
+  for (let i = 0; i < numTables; i++) {
+    const o = 12 + i * 16;
+    const tag = buf.slice(o, o + 4).toString("ascii");
+    tables[tag] = { offset: readU32(buf, o + 8), length: readU32(buf, o + 12) };
+  }
+  if (!tables.name || !tables.cmap) {
+    throw new Error("TTF missing name/cmap");
+  }
+
+  // name
+  const nOff = tables.name.offset;
+  const count = readU16(buf, nOff + 2);
+  const stringOffset = readU16(buf, nOff + 4);
+  let psName = null;
+  let family = null;
+  for (let i = 0; i < count; i++) {
+    const rec = nOff + 6 + i * 12;
+    const platformID = readU16(buf, rec);
+    const nameID = readU16(buf, rec + 6);
+    const length = readU16(buf, rec + 8);
+    const offset = readU16(buf, rec + 10);
+    const start = nOff + stringOffset + offset;
+    let s;
+    if (platformID === 3) {
+      s = buf.slice(start, start + length).toString("utf16le");
+      // BE in file — swap
+      const be = buf.slice(start, start + length);
+      let out = "";
+      for (let j = 0; j < be.length; j += 2) out += String.fromCharCode((be[j] << 8) | be[j + 1]);
+      s = out;
+    } else {
+      s = buf.slice(start, start + length).toString("latin1");
+    }
+    if (nameID === 6) psName = s;
+    if (nameID === 1) family = s;
+  }
+
+  // cmap — look for U+E000
+  const cOff = tables.cmap.offset;
+  const numTablesC = readU16(buf, cOff + 2);
+  let hasE000 = false;
+  for (let i = 0; i < numTablesC; i++) {
+    const enc = cOff + 4 + i * 8;
+    const subOffset = cOff + readU32(buf, enc + 4);
+    const format = readU16(buf, subOffset);
+    if (format === 4) {
+      const segCountX2 = readU16(buf, subOffset + 6);
+      const segCount = segCountX2 / 2;
+      const endCountOff = subOffset + 14;
+      const startCountOff = endCountOff + segCountX2 + 2;
+      const idDeltaOff = startCountOff + segCountX2;
+      const idRangeOff = idDeltaOff + segCountX2;
+      for (let s = 0; s < segCount; s++) {
+        const end = readU16(buf, endCountOff + s * 2);
+        const start = readU16(buf, startCountOff + s * 2);
+        if (0xe000 >= start && 0xe000 <= end) {
+          hasE000 = true;
+          break;
+        }
+      }
+    } else if (format === 12) {
+      const nGroups = readU32(buf, subOffset + 12);
+      for (let g = 0; g < nGroups; g++) {
+        const go = subOffset + 16 + g * 12;
+        const start = readU32(buf, go);
+        const end = readU32(buf, go + 4);
+        if (0xe000 >= start && 0xe000 <= end) {
+          hasE000 = true;
+          break;
+        }
+      }
+    }
+  }
+  return { psName, family, hasE000 };
+}
+
+const fontInfo = inspectTtf(ttfPath);
+if (fontInfo.psName !== "CheckMoneyBYN" || fontInfo.family !== "CheckMoneyBYN") {
+  console.error("TTF name mismatch:", fontInfo);
+  process.exit(1);
+}
+if (!fontInfo.hasE000) {
+  console.error("TTF cmap missing U+E000");
+  process.exit(1);
+}
+console.log("PASS  ttf CheckMoneyBYN has U+E000 (ps/family CheckMoneyBYN)");
+
+const amountRe =
+  /MoneyFormat\.(?:currency|signed)|SharedMoneyFormat\.(?:currency|plainCurrency)|displaySymbol|currencySymbol|BynCurrencySymbol\.character/;
+const skipContextRe = /accessibilityValue|accessibilityLabel|plainCurrency|plainSymbol|dayLabel/;
 const bugs = [];
+
 for (const file of walk(root)) {
   const rel = path.relative(root, file);
   if (rel.startsWith("Promo/") || rel.startsWith("site/")) continue;
+  if (/ProfileEditView|ProfileAvatarCropView/.test(rel)) continue;
   const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
     if (!amountRe.test(line)) continue;
     if (skipContextRe.test(line)) continue;
-    // Look ahead for .font on this or following lines (same statement / modifiers).
-    let window = "";
-    for (let j = i; j < Math.min(i + 8, lines.length); j++) {
-      window += lines[j] + "\n";
-      if (fontRe.test(lines[j])) {
-        if (!okFontRe.test(window) && !skipContextRe.test(window)) {
-          // Ignore pure non-UI string building without Text(
-          const lookBack = lines.slice(Math.max(0, i - 3), i + 1).join("\n");
-          if (!/Text\s*\(|Text\s*\{|Label\s*\{|ExpandableText|Picker|tag\s*\(/.test(lookBack + window)) {
-            break;
-          }
-          bugs.push(`${rel}:${i + 1}: amount UI font missing BYN cascade → ${lines[j].trim()}`);
+
+    const lookBack = lines.slice(Math.max(0, i - 4), i + 1).join("\n");
+    const lookAhead = lines.slice(i, Math.min(lines.length, i + 8)).join("\n");
+    const window = lookBack + "\n" + lookAhead;
+
+    // Must be UI Text-ish
+    if (!/Text\s*\(|BynText\s*\(|ExpandableText|Picker|Label\s*\{|tag\s*\(/.test(window)) {
+      continue;
+    }
+    // Plain Text with amount + cascade font is a bug
+    if (/\bText\s*\(/.test(window) && !/BynText\s*\(/.test(window)) {
+      if (/\.font\(\s*BynCurrencySymbol|\.font\(\s*AppTheme\.TypeScale\.money/.test(window)) {
+        bugs.push(`${rel}:${i + 1}: Text+cascade font — use BynText → ${line.trim()}`);
+      } else if (/MoneyFormat\.(?:currency|signed)|SharedMoneyFormat\.currency|displaySymbol|currencySymbol/.test(line)) {
+        // Text(...) containing amount without BynText nearby
+        if (/\bText\s*\(.*(?:MoneyFormat|SharedMoneyFormat|displaySymbol|currencySymbol)/.test(line) ||
+            (/\bText\s*\(/.test(lookBack) && /MoneyFormat|SharedMoneyFormat|displaySymbol|currencySymbol/.test(line))) {
+          bugs.push(`${rel}:${i + 1}: amount in Text without BynText → ${line.trim()}`);
         }
-        break;
       }
-      // Stop at blank line or new statement that isn't a modifier
-      if (j > i && /^\S/.test(lines[j]) && !/^\s*\./.test(lines[j])) break;
     }
   }
 }
@@ -62,4 +164,4 @@ if (bugs.length) {
   for (const b of bugs) console.error(" ", b);
   process.exit(1);
 }
-console.log("PASS  byn-glyph-selftest (MoneyFormat UI fonts use BynCurrencySymbol cascade)");
+console.log("PASS  byn-glyph-selftest (amounts use BynText / attributed U+E000 runs)");

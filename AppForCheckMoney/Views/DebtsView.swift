@@ -150,14 +150,12 @@ struct DebtsView: View {
                 HStack {
                     Text(L10n.string("debt.iOwe"))
                     Spacer()
-                    Text(MoneyFormat.currency(summaryIOwe, code: currencySettings.displayCurrency))
-                        .font(BynCurrencySymbol.font(.subheadline).monospacedDigit())
+                    BynText(MoneyFormat.currency(summaryIOwe, code: currencySettings.displayCurrency), style: .subheadline, monospacedDigit: true)
                 }
                 HStack {
                     Text(L10n.string("debt.owedToMe"))
                     Spacer()
-                    Text(MoneyFormat.currency(summaryOwedToMe, code: currencySettings.displayCurrency))
-                        .font(BynCurrencySymbol.font(.subheadline).monospacedDigit())
+                    BynText(MoneyFormat.currency(summaryOwedToMe, code: currencySettings.displayCurrency), style: .subheadline, monospacedDigit: true)
                 }
             }
         }
@@ -178,20 +176,19 @@ struct DebtsView: View {
                             .themeTertiary()
                     }
                     Spacer()
-                    Text(MoneyFormat.currency(prog.remaining, code: debt.currency))
-                        .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
+                    BynText(MoneyFormat.currency(prog.remaining, code: debt.currency), style: .subheadline, weight: .semibold, monospacedDigit: true)
                 }
                 ProgressView(value: prog.ratio)
                     .tint(.primary)
                 HStack {
-                    Text(MoneyFormat.currency(prog.paid, code: debt.currency))
+                    BynText(MoneyFormat.currency(prog.paid, code: debt.currency), style: .caption, monospacedDigit: true)
                     Text("/")
-                    Text(MoneyFormat.currency(debt.amount, code: debt.currency))
+                    BynText(MoneyFormat.currency(debt.amount, code: debt.currency), style: .caption, monospacedDigit: true)
                     Spacer()
                     Text("\(Int((prog.ratio * 100).rounded()))%")
+                        .font(.caption)
                         .themeTertiary()
                 }
-                .font(BynCurrencySymbol.font(.caption).monospacedDigit())
                 .foregroundStyle(.secondary)
 
                 if let source {
@@ -241,13 +238,14 @@ struct DebtsView: View {
         return NavigationStack {
             VStack(alignment: .leading, spacing: 14) {
                 Text(debt.personName).font(.headline)
-                Text(
+                BynText(
                     String(
                         format: L10n.string("debt.remainingFormat"),
                         MoneyFormat.currency(prog.remaining, code: debt.currency)
-                    )
+                    ),
+                    style: .footnote,
+                    monospacedDigit: true
                 )
-                .font(BynCurrencySymbol.font(.footnote).monospacedDigit())
                 .themeSecondary()
                 TextField(L10n.string("debt.settleAmount"), text: $settleText)
                     .keyboardType(.decimalPad)

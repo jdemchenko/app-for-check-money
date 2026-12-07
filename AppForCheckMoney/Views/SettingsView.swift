@@ -508,7 +508,8 @@ struct SettingsView: View {
                             Text(rateLine(code: .gbp))
                             Text(rateLine(code: .rub))
                         }
-                        .font(BynCurrencySymbol.font(.footnote).monospacedDigit())
+                        // Rates use ASCII "BYN"; BynText still safe if symbol ever appears.
+                        .font(.footnote.monospacedDigit())
                         .foregroundStyle(.secondary)
 
                         Spacer(minLength: 8)
@@ -548,12 +549,10 @@ struct SettingsView: View {
                         selection.wrappedValue = code
                     } label: {
                         HStack(spacing: 12) {
-                            Text(code.displaySymbol)
-                                .font(BynCurrencySymbol.font(.body, weight: .semibold, design: .monospaced))
+                            BynText(code.displaySymbol, style: .body, weight: .semibold, design: .monospaced)
                                 .frame(width: 36, alignment: .leading)
                                 .foregroundStyle(.secondary)
-                            Text(code.localizedTitle)
-                                .font(BynCurrencySymbol.font(.body))
+                            BynText(code.localizedTitle, style: .body)
                                 .foregroundStyle(.primary)
                             Spacer(minLength: 0)
                             if selection.wrappedValue == code {

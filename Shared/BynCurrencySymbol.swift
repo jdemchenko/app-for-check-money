@@ -9,41 +9,143 @@ import UIKit
 /// so UI amounts use U+E000 from the bundled `CheckMoneyBYN.ttf`.
 ///
 /// CSV / notifications / Siri / voice stay on plain `"Br"` — never emit the PUA there.
+///
+/// **Rendering:** do not rely on `UIFontDescriptor.cascadeList` through SwiftUI `Font(uiFont)` —
+/// on device (esp. with `.monospacedDigit()` / rounded / semibold) the cascade is dropped and
+/// U+E000 becomes `.notdef` tofu. Always draw amounts via `BynText` / `attributed(_:…)` which
+/// applies `Font.custom(CheckMoneyBYN)` to every U+E000 run explicitly.
 enum BynCurrencySymbol {
     /// Private Use Area glyph provided by CheckMoneyBYN.ttf.
     static let character = "\u{E000}"
     /// Plain-text / export / notification / accessibility fallback.
     static let plainText = "Br"
-    /// PostScript / family name registered via UIAppFonts.
+    /// PostScript name (nameID 6) + family (nameID 1) in CheckMoneyBYN.ttf.
     static let fontName = "CheckMoneyBYN"
     static let fontResource = "CheckMoneyBYN.ttf"
 
     private static var didRegisterFont = false
 
     /// Belt-and-suspenders with UIAppFonts — safe to call from app / widget / watch entry.
-    static func registerFontIfNeeded() {
-        guard !didRegisterFont else { return }
+    @discardableResult
+    static func registerFontIfNeeded() -> Bool {
+        if didRegisterFont {
+            #if canImport(UIKit)
+            return UIFont(name: fontName, size: 12) != nil
+            #else
+            return true
+            #endif
+        }
         didRegisterFont = true
-        let names = [fontResource, (fontResource as NSString).deletingPathExtension]
-        for name in names {
-            if let url = Bundle.main.url(forResource: name, withExtension: "ttf")
-                ?? Bundle.main.url(forResource: name, withExtension: nil)
-            {
-                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-                return
+
+        var registered = false
+        let candidates: [URL?] = [
+            Bundle.main.url(forResource: "CheckMoneyBYN", withExtension: "ttf"),
+            Bundle.main.url(forResource: "CheckMoneyBYN", withExtension: "ttf", subdirectory: "Fonts"),
+            Bundle.main.url(forResource: fontResource, withExtension: nil),
+            Bundle.main.url(forResource: fontResource, withExtension: nil, subdirectory: "Fonts"),
+        ]
+        for case let url? in candidates {
+            var error: Unmanaged<CFError>?
+            if CTFontManagerRegisterFontsForURL(url as CFURL, .process, &error) {
+                registered = true
+                break
             }
         }
-        // Also search nested Fonts/ copies.
-        if let urls = Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: "Fonts") {
+        if !registered, let urls = Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: nil) {
             for url in urls where url.lastPathComponent == fontResource {
                 CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
-                return
+                registered = true
+                break
             }
+        }
+        #if canImport(UIKit)
+        return UIFont(name: fontName, size: 12) != nil || registered
+        #else
+        return registered
+        #endif
+    }
+
+    // MARK: - Attributed rendering (device-safe)
+
+    /// Builds an `AttributedString` with system (or fixed) typography on the whole string and
+    /// `Font.custom(CheckMoneyBYN)` on every U+E000 run so the glyph cannot fall to `.notdef`.
+    static func attributed(
+        _ string: String,
+        size: CGFloat,
+        weight: Font.Weight = .regular,
+        design: Font.Design = .default,
+        monospacedDigit: Bool = false
+    ) -> AttributedString {
+        registerFontIfNeeded()
+        var result = AttributedString(string)
+        guard !string.isEmpty else { return result }
+
+        var base = Font.system(size: size, weight: weight, design: design)
+        if monospacedDigit {
+            base = base.monospacedDigit()
+        }
+        result.font = base
+
+        applyGlyphFont(to: &result, size: size)
+        return result
+    }
+
+    /// Dynamic Type variant — resolves point size from the matching text style.
+    static func attributed(
+        _ string: String,
+        style: Font.TextStyle,
+        weight: Font.Weight = .regular,
+        design: Font.Design = .default,
+        monospacedDigit: Bool = false
+    ) -> AttributedString {
+        let size = pointSize(for: style)
+        return attributed(
+            string,
+            size: size,
+            weight: weight,
+            design: design,
+            monospacedDigit: monospacedDigit
+        )
+    }
+
+    private static func applyGlyphFont(to attributed: inout AttributedString, size: CGFloat) {
+        guard attributed.characters.contains(where: { String($0) == character }) else { return }
+        let glyphFont = Font.custom(fontName, size: size)
+        var search = attributed.startIndex
+        while search < attributed.endIndex,
+              let range = attributed[search...].range(of: character)
+        {
+            attributed[range].font = glyphFont
+            search = range.upperBound
         }
     }
 
+    private static func pointSize(for style: Font.TextStyle) -> CGFloat {
+        #if canImport(UIKit)
+        return UIFont.preferredFont(forTextStyle: uiTextStyle(style)).pointSize
+        #else
+        switch style {
+        case .largeTitle: return 34
+        case .title: return 28
+        case .title2: return 22
+        case .title3: return 20
+        case .headline: return 17
+        case .body: return 17
+        case .callout: return 16
+        case .subheadline: return 15
+        case .footnote: return 13
+        case .caption: return 12
+        case .caption2: return 11
+        @unknown default: return 17
+        }
+        #endif
+    }
+
+    // MARK: - Legacy cascade fonts (non-amount chrome only)
+
     #if canImport(UIKit)
-    /// System (or any) font with CheckMoneyBYN in the cascade so U+E000 draws; digits stay SF.
+    /// System font with CheckMoneyBYN in the cascade. Prefer `BynText` for any string that may
+    /// contain U+E000 — cascade through SwiftUI is unreliable on device.
     static func embedding(_ base: UIFont) -> UIFont {
         registerFontIfNeeded()
         let size = base.pointSize > 0 ? base.pointSize : UIFont.preferredFont(forTextStyle: .body).pointSize
@@ -74,12 +176,10 @@ enum BynCurrencySymbol {
             traits[.weight] = weight
             descriptor = descriptor.addingAttributes([.traits: traits])
         }
-        // Prefer `preferred.pointSize` — modified descriptors often report 0.
         let base = UIFont(descriptor: descriptor, size: size)
         return embedding(base)
     }
 
-    /// Dynamic Type–aware SwiftUI font that can render the BYN PUA glyph.
     static func font(
         _ style: Font.TextStyle,
         weight: Font.Weight = .regular,
@@ -92,7 +192,6 @@ enum BynCurrencySymbol {
         ))
     }
 
-    /// Fixed-size system font (hero amounts) with BYN cascade.
     static func system(
         size: CGFloat,
         weight: UIFont.Weight = .regular,
@@ -125,7 +224,6 @@ enum BynCurrencySymbol {
     }
 
     private static func uiWeight(_ weight: Font.Weight) -> UIFont.Weight {
-        // Font.Weight is a struct (not an enum) — compare explicitly.
         if weight == .ultraLight { return .ultraLight }
         if weight == .thin { return .thin }
         if weight == .light { return .light }
@@ -160,4 +258,46 @@ enum BynCurrencySymbol {
         .system(size: size, weight: weight, design: design)
     }
     #endif
+}
+
+/// Central UI helper for any string that may contain the BYN PUA glyph.
+/// Applies CheckMoneyBYN as an explicit attributed font run on U+E000.
+struct BynText: View {
+    private let attributed: AttributedString
+
+    init(
+        _ content: String,
+        style: Font.TextStyle = .body,
+        weight: Font.Weight = .regular,
+        design: Font.Design = .default,
+        monospacedDigit: Bool = false
+    ) {
+        attributed = BynCurrencySymbol.attributed(
+            content,
+            style: style,
+            weight: weight,
+            design: design,
+            monospacedDigit: monospacedDigit
+        )
+    }
+
+    init(
+        _ content: String,
+        size: CGFloat,
+        weight: Font.Weight = .regular,
+        design: Font.Design = .default,
+        monospacedDigit: Bool = false
+    ) {
+        attributed = BynCurrencySymbol.attributed(
+            content,
+            size: size,
+            weight: weight,
+            design: design,
+            monospacedDigit: monospacedDigit
+        )
+    }
+
+    var body: some View {
+        Text(attributed)
+    }
 }
