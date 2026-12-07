@@ -359,20 +359,17 @@
 
 "applePay.title" = "Apple Pay auto-log";
 "applePay.body" = "Set up Shortcuts once: after a card payment, the expense is saved quietly in CheckMoney.";
-"applePay.step1" = "1. Open Shortcuts → Automation → + → Transaction (Wallet).";
-"applePay.step2" = "2. Pick cards or Any, and run immediately.";
-"applePay.step3" = "3. Add CheckMoney → Record expense.";
-"applePay.step4" = "4. Map Amount, Currency, and Merchant from Transaction variables; leave Account empty for Cash BYN.";
+"applePay.walletNote" = "Works only for cards added to Apple Wallet.";
 "applePay.duplicateNote" = "If the same payment was already logged by voice in the last 5 minutes, a second row is not created.";
 "applePay.openShortcuts" = "Open Shortcuts";
-"applePay.showSteps" = "Step by step";
-"applePay.guideIntro" = "The ready-made flow is built in Shortcuts on device (no paid Developer, no bank API).";
-"applePay.guideStep1" = "1. Shortcuts → Automation tab → create automation.";
-"applePay.guideStep2" = "2. Type: Transaction (Wallet / Apple Pay).";
-"applePay.guideStep3" = "3. Condition: chosen cards or any card; run without asking.";
-"applePay.guideStep4" = "4. App action: Record expense.";
-"applePay.guideStep5" = "5. Wire Amount, Currency, and Merchant from Transaction variables; leave Account empty for Cash BYN.";
-"applePay.guideMapping" = "Merchant goes through the same category matcher as voice. Save is silent - no confirm screen.";
+"applePay.showSteps" = "Step-by-step guide";
+"applePay.guideIntro" = "A short setup in the Shortcuts app. After that, phone payments land in CheckMoney on their own.";
+"applePay.guideStep1" = "Shortcuts → Automation → tap the plus.";
+"applePay.guideStep2" = "Choose \"Wallet\" (\"When I tap my Wallet card or pay...\").";
+"applePay.guideStep3" = "Pick a card, tap Next, Add Action, find CheckMoney → Record expense.";
+"applePay.guideStep4" = "In Amount choose Transaction → Amount, in Merchant choose Transaction → Merchant, currency BYN.";
+"applePay.guideStep5" = "Turn off \"Show When Run\"; in the trigger, leave \"Ask Before Running\" off; save.";
+"applePay.guideStep6" = "Check: pay with your phone - the expense appears in CheckMoney.";
 
 "insights.burnRate" = "Spend vs income";
 "insights.burnRateDetail" = "%d%% of income spent";

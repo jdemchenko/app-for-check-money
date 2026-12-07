@@ -357,21 +357,18 @@
 "shortcuts.widget" = "Виджет Home Screen: баланс месяца, сегодня, бюджет, 7-дневный sparkline (Keychain, Personal Team).";
 
 "applePay.title" = "Автозапись Apple Pay";
-"applePay.body" = "Один раз настройте Shortcuts: после оплаты картой трата тихо попадет в CheckMoney.";
-"applePay.step1" = "1. Откройте Команды → Автоматизация → + → Транзакция (Wallet).";
-"applePay.step2" = "2. Выберите карты или «Любая» и включите запуск сразу.";
-"applePay.step3" = "3. Добавьте действие CheckMoney → Record expense.";
-"applePay.step4" = "4. Сумма, валюта и мерчант - из переменных Транзакции; счет можно оставить пустым (Наличные BYN).";
+"applePay.body" = "Один раз настройте Команды: после оплаты картой трата тихо попадет в CheckMoney.";
+"applePay.walletNote" = "Работает только для карт, добавленных в Apple Wallet.";
 "applePay.duplicateNote" = "Если ту же оплату уже внесли голосом за последние 5 минут, вторая запись не создается.";
 "applePay.openShortcuts" = "Открыть Команды";
-"applePay.showSteps" = "Пошагово";
-"applePay.guideIntro" = "Готовый сценарий строится в Командах на устройстве (без платного Developer и без банковского API).";
-"applePay.guideStep1" = "1. Команды → вкладка Автоматизация → создать автоматизацию.";
-"applePay.guideStep2" = "2. Тип: Транзакция (Wallet / Apple Pay).";
-"applePay.guideStep3" = "3. Условие: нужные карты или любая карта; запуск без спроса.";
-"applePay.guideStep4" = "4. Действие приложения: Record expense (Записать трату).";
-"applePay.guideStep5" = "5. Подставьте Amount, Currency и Merchant из переменных Транзакции; Account оставьте пустым для счета Наличные BYN.";
-"applePay.guideMapping" = "Мерчант идет через тот же подбор категорий, что и голос. Сохранение тихое, без экрана подтверждения.";
+"applePay.showSteps" = "Пошаговая инструкция";
+"applePay.guideIntro" = "Короткая настройка в приложении Команды. После этого оплаты с телефона сами попадут в CheckMoney.";
+"applePay.guideStep1" = "Команды → Автоматизация → нажмите плюс.";
+"applePay.guideStep2" = "Выберите «Wallet» («Когда я подношу карту Wallet или платеж...»).";
+"applePay.guideStep3" = "Выберите карту, нажмите Далее, Добавить действие, найдите CheckMoney → Record expense.";
+"applePay.guideStep4" = "В поле Amount выберите «Транзакция» → «Сумма», в Merchant - «Транзакция» → «Продавец», валюта BYN.";
+"applePay.guideStep5" = "Выключите «Показать при запуске»; в условии «Подтверждение перед запуском» выключено; сохраните.";
+"applePay.guideStep6" = "Проверка: оплатите телефоном - трата появится в CheckMoney.";
 
 "insights.burnRate" = "Доля трат от дохода";
 "insights.burnRateDetail" = "%d%% дохода ушло в расходы";

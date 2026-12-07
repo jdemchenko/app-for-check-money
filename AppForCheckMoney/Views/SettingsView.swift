@@ -249,81 +249,53 @@ struct SettingsView: View {
             Text(L10n.string("applePay.body"))
                 .font(.footnote)
                 .themeSecondary()
+            Text(L10n.string("applePay.walletNote"))
+                .font(.caption2)
+                .themeTertiary()
+
             GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(L10n.string("applePay.step1"))
-                        .font(.subheadline)
-                    Text(L10n.string("applePay.step2"))
-                        .font(.caption)
-                        .themeTertiary()
-                    Text(L10n.string("applePay.step3"))
-                        .font(.caption)
-                        .themeTertiary()
-                    Text(L10n.string("applePay.step4"))
-                        .font(.caption)
-                        .themeTertiary()
-                    Text(L10n.string("applePay.duplicateNote"))
-                        .font(.caption2)
-                        .themeTertiary()
-
-                    HStack(spacing: 10) {
-                        Button {
-                            openShortcutsApp()
-                        } label: {
-                            Text(L10n.string("applePay.openShortcuts"))
-                                .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: AppTheme.touchMin)
-                        }
-                        .buttonStyle(.plain)
-
-                        Button {
-                            showApplePayGuide = true
-                        } label: {
+                VStack(alignment: .leading, spacing: 12) {
+                    Button {
+                        showApplePayGuide = true
+                    } label: {
+                        HStack {
                             Text(L10n.string("applePay.showSteps"))
                                 .font(.subheadline.weight(.semibold))
-                                .frame(maxWidth: .infinity)
-                                .frame(minHeight: AppTheme.touchMin)
+                                .foregroundStyle(.primary)
+                            Spacer(minLength: 0)
+                            Image(systemName: "chevron.right")
+                                .font(.caption.weight(.semibold))
+                                .themeTertiary()
                         }
-                        .buttonStyle(.plain)
+                        .frame(minHeight: AppTheme.touchMin - 8)
+                        .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
+
+                    Divider().opacity(0.2)
+
+                    Button {
+                        openShortcutsApp()
+                    } label: {
+                        HStack {
+                            Text(L10n.string("applePay.openShortcuts"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(.primary)
+                            Spacer(minLength: 0)
+                            Image(systemName: "arrow.up.forward.app")
+                                .font(.caption.weight(.semibold))
+                                .themeTertiary()
+                        }
+                        .frame(minHeight: AppTheme.touchMin - 8)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
                 }
             }
             .sheet(isPresented: $showApplePayGuide) {
-                applePayStepsSheet
-                    .presentationDetents([.medium, .large])
+                ApplePayGuideView()
+                    .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
-            }
-        }
-    }
-
-    private var applePayStepsSheet: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 14) {
-                    Text(L10n.string("applePay.guideIntro"))
-                        .font(.body)
-                        .themeSecondary()
-                    ForEach(1...5, id: \.self) { step in
-                        Text(L10n.string("applePay.guideStep\(step)"))
-                            .font(.subheadline)
-                    }
-                    Text(L10n.string("applePay.guideMapping"))
-                        .font(.footnote)
-                        .themeTertiary()
-                    GlassActionButton(title: L10n.string("applePay.openShortcuts")) {
-                        openShortcutsApp()
-                    }
-                }
-                .padding(AppTheme.pageInset)
-            }
-            .liquidScreen()
-            .navigationTitle(L10n.string("applePay.title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.string("common.close")) { showApplePayGuide = false }
-                }
             }
         }
     }

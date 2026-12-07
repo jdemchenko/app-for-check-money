@@ -351,21 +351,18 @@
 "shortcuts.widget" = "Віджэт Home Screen: баланс месяца, сення, бюджэт, 7-дзенны sparkline (Keychain, Personal Team).";
 
 "applePay.title" = "Аутазапіс Apple Pay";
-"applePay.body" = "Адзін раз наладзьце Shortcuts: пасля аплаты картай выдатак ціха трапіць у CheckMoney.";
-"applePay.step1" = "1. Адкрыйце Каманды → Аутаматызацыя → + → Транзакцыя (Wallet).";
-"applePay.step2" = "2. Выберыце карты або «Любая» і уключыце запуск адразу.";
-"applePay.step3" = "3. Дадайце дзеянне CheckMoney → Record expense.";
-"applePay.step4" = "4. Сума, валюта і мерчант - з зменных Транзакцыі; рахунак можна пакінуць пустым (Наяуныя BYN).";
+"applePay.body" = "Адзін раз наладзьце Каманды: пасля аплаты картай выдатак ціха трапіць у CheckMoney.";
+"applePay.walletNote" = "Працуе толькі для карт, дададзеных у Apple Wallet.";
 "applePay.duplicateNote" = "Калі тую ж аплату ужо унеслі голасам за апошнія 5 хвілін, другі запіс не ствараецца.";
 "applePay.openShortcuts" = "Адкрыць Каманды";
-"applePay.showSteps" = "Крок за крокам";
-"applePay.guideIntro" = "Гатовы сцэнар будзецца у Камандах на прыладзе (без платнага Developer і без банкаускага API).";
-"applePay.guideStep1" = "1. Каманды → укладка Аутаматызацыя → стварыць аутаматызацыю.";
-"applePay.guideStep2" = "2. Тып: Транзакцыя (Wallet / Apple Pay).";
-"applePay.guideStep3" = "3. Умова: патрэбныя карты або любая карта; запуск без пытання.";
-"applePay.guideStep4" = "4. Дзеянне прыкладання: Record expense (Запісаць выдатак).";
-"applePay.guideStep5" = "5. Падстауце Amount, Currency і Merchant са зменных Транзакцыі; Account пакіньце пустым для рахунку Наяуныя BYN.";
-"applePay.guideMapping" = "Мерчант ідзе праз той жа падбор катэгорый, што і голас. Захаванне ціхае, без экрана пацверджання.";
+"applePay.showSteps" = "Пакрокавая інструкцыя";
+"applePay.guideIntro" = "Кароткая наладка у праграме Каманды. Пасля гэтага аплаты з тэлефона самі трапяць у CheckMoney.";
+"applePay.guideStep1" = "Каманды → Аутаматызацыя → націсніце плюс.";
+"applePay.guideStep2" = "Выберыце «Wallet» («Калі я падношу карту Wallet або плацеж...»).";
+"applePay.guideStep3" = "Выберыце карту, націсніце Далей, Дадаць дзеянне, знайдзіце CheckMoney → Record expense.";
+"applePay.guideStep4" = "У полі Amount выберыце «Транзакцыя» → «Сума», у Merchant - «Транзакцыя» → «Прадавец», валюта BYN.";
+"applePay.guideStep5" = "Выключыце «Паказаць пры запуску»; у умове «Пацверджанне перад запускам» выключана; захавайце.";
+"applePay.guideStep6" = "Праверка: аплаціце тэлефонам - выдатак з'явіцца у CheckMoney.";
 
 "insights.burnRate" = "Доля выдаткау ад даходу";
 "insights.burnRateDetail" = "%d%% даходу пайшло у выдаткі";
