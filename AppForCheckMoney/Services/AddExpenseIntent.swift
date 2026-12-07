@@ -2,12 +2,18 @@ import AppIntents
 import SwiftData
 import Foundation
 
-/// Siri / Shortcuts: add an expense without opening the full UI (no paid team needed).
+/// Siri / Shortcuts: add an expense without opening the full UI.
+///
+/// App Intents / App Shortcuts do **not** need the SiriKit entitlement
+/// (`com.apple.developer.siri`). That capability is unavailable on Personal Team
+/// and must stay out of the entitlements file.
 struct AddExpenseIntent: AppIntent {
     static var title: LocalizedStringResource = "Add expense"
     static var description: IntentDescription {
         IntentDescription("Log a CheckMoney expense by amount and optional note.")
     }
+
+    static var isDiscoverable: Bool { true }
 
     /// Keep Shortcuts/Siri able to run without bringing the UI forward.
     static var openAppWhenRun: Bool { false }
@@ -164,6 +170,7 @@ struct RecordExpenseIntent: AppIntent {
         )
     }
 
+    static var isDiscoverable: Bool { true }
     static var openAppWhenRun: Bool { false }
 
     /// Soft-dedupe window shared with a possible voice entry of the same payment.
@@ -328,6 +335,7 @@ struct LogExpenseFromTextIntent: AppIntent {
         IntentDescription("Parse a phrase like “coffee 5” and save or open a draft.")
     }
 
+    static var isDiscoverable: Bool { true }
     static var openAppWhenRun: Bool { true }
 
     @Parameter(title: "Text", requestValueDialog: IntentDialog("What should I log?"))
@@ -347,6 +355,30 @@ struct LogExpenseFromTextIntent: AppIntent {
     }
 }
 
+/// Opens CheckMoney into voice / dictation mode (App Shortcut + Shortcuts / Action Button).
+///
+/// Lives in the **app** target (not only the widget) so App Shortcuts metadata
+/// is extracted into the main `.app` bundle. Same quick-action store as the widget mic.
+struct OpenVoiceExpenseIntent: AppIntent {
+    static var title: LocalizedStringResource = "Voice expense"
+    static var description: IntentDescription {
+        IntentDescription("Open CheckMoney and start voice expense entry.")
+    }
+
+    static var isDiscoverable: Bool { true }
+    static var openAppWhenRun: Bool { true }
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Start voice expense entry")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        SharedWidgetQuickActionStore.save(.voice)
+        return .result()
+    }
+}
+
 @MainActor
 private func republishWidgetSnapshot(context: ModelContext) {
     let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
@@ -359,18 +391,30 @@ private func republishWidgetSnapshot(context: ModelContext) {
     )
 }
 
-/// Siri / Spotlight App Shortcuts.
+/// Siri / Spotlight App Shortcuts — must compile into the **main app** target.
 ///
-/// Phrases in Swift are development-language (en) only and **must** include
-/// `\(.applicationName)`. Russian (and any other) utterances live in
-/// `*.lproj/AppShortcuts.strings` with `${applicationName}` — mixing Cyrillic
-/// into this array does not localize Siri for ru.
-///
-/// `RecordExpenseIntent` stays an App Intent for Apple Pay / Shortcuts
-/// automations but is intentionally **not** an App Shortcut (its Siri phrases
-/// collided with “запиши трату” voice expectations and need structured params).
+/// - Phrases in Swift are development-language (en) only and **must** include
+///   `\(.applicationName)`.
+/// - Localized / extra utterances: `AppShortcuts.xcstrings` (`${applicationName}`).
+/// - No `com.apple.developer.siri` entitlement (SiriKit). App Shortcuts use App Intents.
+/// - `RecordExpenseIntent` stays discoverable for Apple Pay automations but is not
+///   an App Shortcut (structured params; phrase conflict with “запиши трату”).
 struct CheckMoneyShortcuts: AppShortcutsProvider {
+    static var shortcutTileColor: ShortcutTileColor { .teal }
+
+    @AppShortcutsBuilder
     static var appShortcuts: [AppShortcut] {
+        // First shortcut surfaces in Spotlight for the app name.
+        AppShortcut(
+            intent: OpenVoiceExpenseIntent(),
+            phrases: [
+                "Voice entry in \(.applicationName)",
+                "Dictate expense in \(.applicationName)",
+                "Start voice input in \(.applicationName)",
+            ],
+            shortTitle: "Voice expense",
+            systemImageName: "mic.fill"
+        )
         AppShortcut(
             intent: AddExpenseIntent(),
             phrases: [
@@ -380,16 +424,6 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
             ],
             shortTitle: "Add expense",
             systemImageName: "plus.circle"
-        )
-        AppShortcut(
-            intent: WidgetOpenVoiceIntent(),
-            phrases: [
-                "Voice entry in \(.applicationName)",
-                "Dictate expense in \(.applicationName)",
-                "Start voice input in \(.applicationName)",
-            ],
-            shortTitle: "Voice expense",
-            systemImageName: "mic.fill"
         )
         AppShortcut(
             intent: LogExpenseFromTextIntent(),

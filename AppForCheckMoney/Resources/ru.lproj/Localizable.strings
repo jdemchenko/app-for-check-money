@@ -369,7 +369,8 @@
 
 "shortcuts.title" = "Siri, виджет, Shortcuts";
 "shortcuts.body" = "Как быстро логировать без открытия всего приложения.";
-"shortcuts.siri" = "Siri (язык Siri = Русский): «Добавь расход в CheckMoney», «Голосовой ввод в CheckMoney» (или «Чек Мани»). Для EN-фраз поставьте Siri = English.";
+"shortcuts.siri" = "App Shortcuts (без entitlement SiriKit). Язык Siri = Русский: «Голосовой ввод в Чек Мани», «Добавь расход в CheckMoney». Полная фраза с именем приложения обязательна.";
+"shortcuts.verify" = "Проверка: приложение Shortcuts → поиск CheckMoney → должны быть Voice expense / Add expense. Затем Настройки → Apple Intelligence и Siri → CheckMoney → включить Ask Siri / Показывать приложение, если пункт есть. Если Siri говорит, что поддержки нет — фраза не совпала или шорткаты не в билде; запасной путь: Shortcuts → команда → Добавить в Siri.";
 "shortcuts.backTap" = "Back Tap: Настройки → Универсальный доступ → Касание → Касание сзади → Shortcuts → Voice expense / Add expense.";
 "shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Voice expense (или Add expense).";
 "shortcuts.applePay" = "Apple Pay: автоматизация «Транзакция» → действие Record expense.";

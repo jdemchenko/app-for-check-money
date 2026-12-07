@@ -363,7 +363,8 @@
 
 "shortcuts.title" = "Siri, віджэт, Shortcuts";
 "shortcuts.body" = "Як хутка лагіраваць без адкрыцця усяго прыкладання.";
-"shortcuts.siri" = "Siri не разумее беларускую як мову Siri. Пастаўце Siri = Руская або English і кажыце фразы ru/en («Добавь расход…» / «Add expense…»).";
+"shortcuts.siri" = "App Shortcuts без SiriKit. Мова Siri = Руская або English (беларускай мовы Siri няма). Кажыце поўную фразу з назвай праграмы.";
+"shortcuts.verify" = "Праверка: Shortcuts → пошу CheckMoney → Voice expense / Add expense. Калі Siri кажа, што падтрымкі няма — фраза не супала або шорткатаў няма ў білдзе; запасны шлях: Shortcuts → Дадаць у Siri.";
 "shortcuts.backTap" = "Back Tap: Налады → Універсальны доступ → Крананне → Крананне ззаду → Shortcuts → Voice expense / Add expense.";
 "shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Voice expense (ці Add expense).";
 "shortcuts.applePay" = "Apple Pay: аўтаматызацыя «Транзакцыя» → дзеянне Record expense.";

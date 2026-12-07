@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import UIKit
+import AppIntents
 
 struct SettingsView: View {
     @ObservedObject private var currencySettings = CurrencySettings.shared
@@ -278,6 +279,9 @@ struct SettingsView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text(L10n.string("shortcuts.siri"))
                         .font(.subheadline)
+                    Text(L10n.string("shortcuts.verify"))
+                        .font(.caption)
+                        .themeTertiary()
                     Text(L10n.string("shortcuts.backTap"))
                         .font(.caption)
                         .themeTertiary()
@@ -287,6 +291,9 @@ struct SettingsView: View {
                     Text(L10n.string("shortcuts.widget"))
                         .font(.caption)
                         .themeTertiary()
+                    // Surfaces App Shortcuts in Settings so we can confirm metadata landed.
+                    SiriTipView(intent: OpenVoiceExpenseIntent())
+                    ShortcutsLink()
                 }
             }
 
