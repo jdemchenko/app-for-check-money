@@ -5,8 +5,8 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CheckMoney — voice expenses</title>
   <meta name="description" content="CheckMoney tracks spend and budget by voice on iPhone. BYN-first. Ledger on device; optional sync via your iCloud. No subscriptions.">
-  <meta name="theme-color" content="#080d0c" media="(prefers-color-scheme: dark)">
-  <meta name="theme-color" content="#f3f7f5" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0a1211" media="(prefers-color-scheme: dark)">
+  <meta name="theme-color" content="#eef6f3" media="(prefers-color-scheme: light)">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/en/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/">
@@ -18,19 +18,36 @@
   <meta property="og:locale:alternate" content="ru_BY">
   <meta property="og:url" content="https://checkmoney.mellowapps.app/en/">
   <meta property="og:title" content="CheckMoney — voice expenses">
-  <meta property="og:description" content="Track spend and budget by voice. On iPhone, BYN-first, no subscriptions.">
+  <meta property="og:description" content="Track spend and budget by voice. On iPhone, BYN-first, no subscriptions. Guest without sign-in; optional Sign in with Apple and your iCloud.">
   <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="CheckMoney — voice expenses">
   <meta name="twitter:description" content="Track spend and budget by voice on iPhone. BYN-first, no subscriptions.">
   <meta name="twitter:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
-  <link rel="preload" as="image" href="../assets/marketing/hero-devices.jpg" fetchpriority="high">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "CheckMoney",
+    "applicationCategory": "FinanceApplication",
+    "operatingSystem": "iOS",
+    "url": "https://checkmoney.mellowapps.app/en/",
+    "description": "Track spend and budget by voice on iPhone. BYN-first, on-device ledger.",
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Mellowapps",
+      "url": "https://mellowapps.app/"
+    }
+  }
+  </script>
   <link rel="stylesheet" href="../styles.css">
   <script src="../theme.js"></script>
   <script src="../site.js" defer></script>
 </head>
 <body>
   <a class="sr-only" href="#main">Skip to content</a>
+
   <header class="site-header" id="top">
     <nav class="nav" aria-label="Primary">
       <a class="brand" href="./">
@@ -63,8 +80,8 @@
           </svg>
         </button>
       </div>
-    </nav>
-  </header>
+    </nav>  </header>
+
   <div class="mobile-menu" id="mobileMenu" hidden role="dialog" aria-modal="true" aria-label="Menu">
     <a href="#how">How it works</a>
     <a href="#demo">Demo</a>
@@ -74,38 +91,96 @@
     <a href="#faq">FAQ</a>
     <a href="support/">Support</a>
     <a href="https://mellowapps.app/" rel="noopener">Mellowapps</a>
-  </div>
+    </div>
+
+
   <main id="main">
     <section class="hero">
-      <div class="aurora" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
-      <div class="wrap hero-inner">
+      <div class="aurora" aria-hidden="true">
+        <span></span><span></span><span></span><span></span>
+      </div>
+      <div class="wrap hero-grid">
         <div class="hero-copy">
-          <div class="hero-brand" data-reveal>
-            <img src="../assets/icon-180.png" width="88" height="88" alt="CheckMoney">
+          <div class="hero-brand reveal" data-reveal>
+            <img src="../assets/icon-180.png" width="72" height="72" alt="CheckMoney">
+            <div class="hero-brand-name">Check<span>Money</span></div>
           </div>
-          <h1 data-reveal>Voice expenses</h1>
-          <p class="lead" data-reveal>Hold the mic, say an amount — and it is logged. Calm, without spreadsheets.</p>
-          <div class="btn-group" data-reveal>
+          <h1 class="reveal reveal-delay-1" data-reveal>Voice expenses</h1>
+          <p class="lead reveal reveal-delay-2" data-reveal>Hold the mic, say an amount — and it is logged. Calm, without spreadsheets.</p>
+          <div class="btn-group reveal reveal-delay-3" data-reveal>
             <a class="btn btn-primary" href="#soon" aria-disabled="true">Coming soon to the App Store</a>
             <a class="btn btn-ghost" href="#demo">Try the demo</a>
           </div>
-          <div class="store-status" data-reveal>App Store · soon</div>
+          <div class="store-status reveal reveal-delay-3" data-reveal>App Store · soon</div>
+          <div class="proof-row reveal reveal-delay-3" data-reveal>
+            <span>iPhone</span>
+            <span>BYN-first</span>
+            <span>On device</span>
+            <span>No subscriptions</span>
+          </div>
         </div>
-        <div class="hero-visual" data-reveal>
-          <img src="../assets/marketing/hero-devices.jpg" width="1200" height="1500" alt="CheckMoney on iPhone: say it, it’s logged">
+
+        <div class="hero-stage-wrap reveal" data-reveal>
+          <div class="hero-stage" data-hero-stage data-state="listen" aria-label="Animation: voice becomes an expense card">
+            <div class="voice-rings" aria-hidden="true"></div>
+            <div class="mic-pulse" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                <rect x="9" y="3" width="6" height="11" rx="3" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M5.5 11a6.5 6.5 0 0 0 13 0" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                <path d="M12 17.5V21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div class="wave" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></div>
+            <div class="hero-card">
+              <div class="label">Parsed</div>
+              <div class="row">
+                <div class="amt">12.50 BYN</div>
+                <div class="meta">BYN</div>
+              </div>
+              <div class="meta" style="margin-top:0.35rem;">Category: Groceries · “coffee 12.5”</div>
+            </div>
+          </div>
         </div>
       </div>
     </section>
+
     <section class="wrap section" id="how">
-      <div class="section-head" data-reveal><p class="eyebrow">Flow</p><h2>How it works</h2><p>Three calm steps — from a phrase to a ledger entry.</p></div>
-      <div class="steps" data-reveal>
-        <article class="step"><div class="step-num">01</div><div><h3>Hold the mic</h3><p>On Home, press and hold, then speak naturally.</p></div></article>
-        <article class="step"><div class="step-num">02</div><div><h3>Say the expense</h3><p>“coffee 5 BYN”, “taxi 12” — amount and category land in place.</p></div></article>
-        <article class="step"><div class="step-num">03</div><div><h3>Confirm</h3><p>One tap and it is logged. Edit manually when you need to.</p></div></article>
+      <div class="section-head" data-reveal>
+        <p class="eyebrow">Flow</p>
+        <h2>How it works</h2>
+        <p>Three calm steps — from a phrase to a ledger entry.</p>
+      </div>
+      <div class="steps">
+        <article class="step" data-reveal>
+          <div class="step-num">1</div>
+          <div>
+            <h3>Hold the mic</h3>
+            <p>On Home, press and hold, then speak naturally.</p>
+          </div>
+        </article>
+        <article class="step" data-reveal>
+          <div class="step-num">2</div>
+          <div>
+            <h3>Say the expense</h3>
+            <p>“coffee 5 BYN”, “taxi 12”, “groceries 12.5” — amount and category land in place.</p>
+          </div>
+        </article>
+        <article class="step" data-reveal>
+          <div class="step-num">3</div>
+          <div>
+            <h3>Confirm</h3>
+            <p>One tap and it is logged. Edit manually when you need to.</p>
+          </div>
+        </article>
       </div>
     </section>
+
     <section class="wrap section" id="demo">
-      <div class="section-head" data-reveal><p class="eyebrow">Interactive</p><h2>Say a phrase — get an expense</h2><p>Demo on the site. On device, speech stays local.</p></div>
+      <div class="section-head" data-reveal>
+        <p class="eyebrow">Interactive</p>
+        <h2>Say a phrase — get an expense</h2>
+        <p>Demo on the site. On device, speech stays local.</p>
+      </div>
       <div class="demo" data-demo data-reveal>
         <div>
           <div class="demo-chips" role="group" aria-label="Example phrases">
@@ -126,47 +201,129 @@
         </div>
       </div>
     </section>
+
     <section class="wrap section" id="features">
-      <div class="section-head" data-reveal><p class="eyebrow">Features</p><h2>What you get</h2><p>Voice, money, and honest privacy without extra noise.</p></div>
-      <div class="features" data-reveal>
-        <article class="feature"><div class="feature-icon" aria-hidden="true">mic</div><div><h3>Voice entry</h3><p>Natural phrases. On iPhone, recognition stays on-device.</p></div></article>
-        <article class="feature"><div class="feature-icon" aria-hidden="true">pay</div><div><h3>Apple Pay</h3><p>Fast card and payment-aware flows so purchases are easier to catch.</p></div></article>
-        <article class="feature"><div class="feature-icon" aria-hidden="true">acc</div><div><h3>Accounts, goals, debts</h3><p>Wallets, savings goals, and debts in one calm place.</p></div></article>
-        <article class="feature"><div class="feature-icon" aria-hidden="true">lim</div><div><h3>Limits and budget</h3><p>Monthly and category limits show where the month moves too fast.</p></div></article>
-        <article class="feature"><div class="feature-icon" aria-hidden="true">BYN</div><div><h3>FX rates</h3><p>BYN-first, plus RUB, USD, EUR, and GBP. Totals from myfin.by.</p></div></article>
-        <article class="feature"><div class="feature-icon" aria-hidden="true">loc</div><div><h3>Confidentiality</h3><p>Ledger on iPhone. Guest without sign-in. Optional Sign in with Apple via your iCloud.</p></div></article>
+      <div class="section-head" data-reveal>
+        <p class="eyebrow">Features</p>
+        <h2>What you get</h2>
+        <p>Quiet UI. Voice, money, and honest privacy.</p>
       </div>
-      <div class="stats" data-reveal aria-label="Quick facts">
-        <div class="stat"><strong data-count="1" data-suffix=" tap">0</strong><span>to confirm</span></div>
-        <div class="stat"><strong data-count="5" data-suffix="+">0</strong><span>currencies, BYN-first</span></div>
-        <div class="stat"><strong data-count="0">0</strong><span>ads or tracking</span></div>
+      <div class="features">
+        <article class="feature" data-reveal>
+          <div class="feature-icon" aria-hidden="true">mic</div>
+          <div>
+            <h3>Voice entry</h3>
+            <p>Natural phrases. On iPhone, recognition stays on-device.</p>
+          </div>
+        </article>
+        <article class="feature" data-reveal>
+          <div class="feature-icon" aria-hidden="true">pay</div>
+          <div>
+            <h3>Apple Pay</h3>
+            <p>Fast card and payment-aware flows so purchases are easier to catch.</p>
+          </div>
+        </article>
+        <article class="feature" data-reveal>
+          <div class="feature-icon" aria-hidden="true">acc</div>
+          <div>
+            <h3>Accounts, goals, debts</h3>
+            <p>Wallets, savings goals, and debts in one calm place.</p>
+          </div>
+        </article>
+        <article class="feature" data-reveal>
+          <div class="feature-icon" aria-hidden="true">lim</div>
+          <div>
+            <h3>Limits and budget</h3>
+            <p>Monthly and category limits show where the month moves too fast.</p>
+          </div>
+        </article>
+        <article class="feature" data-reveal>
+          <div class="feature-icon" aria-hidden="true">BYN</div>
+          <div>
+            <h3>FX rates</h3>
+            <p>BYN-first, plus RUB, USD, EUR, and GBP. Totals from myfin.by — saved amounts stay as entered.</p>
+          </div>
+        </article>
+        <article class="feature" data-reveal>
+          <div class="feature-icon" aria-hidden="true">loc</div>
+          <div>
+            <h3>Confidentiality</h3>
+            <p>Ledger on iPhone. Guest mode needs no account. Optional Sign in with Apple syncs via your iCloud. No ads, no tracking.</p>
+          </div>
+        </article>
       </div>
-    </section>
-    <section class="section" id="shots">
-      <div class="wrap section-head" data-reveal><p class="eyebrow">Interface</p><h2>How it looks</h2><p>Full app frames — no awkward crops.</p></div>
-      <div class="showcase" data-reveal>
-        <img src="../assets/marketing/01-confirm.jpg" width="1200" height="1500" loading="lazy" alt="Confirming an expense in CheckMoney">
+
+      <div class="stats" data-reveal aria-label="Quick facts" style="margin-top:1.5rem;">
+        <div class="stat">
+          <strong data-count="1" data-suffix=" tap">0</strong>
+          <span>to confirm</span>
+        </div>
+        <div class="stat">
+          <strong data-count="5" data-suffix="+">0</strong>
+          <span>currencies, BYN-first</span>
+        </div>
+        <div class="stat">
+          <strong data-count="0">0</strong>
+          <span>ads or tracking</span>
+        </div>
       </div>
-      <div class="wrap">
-        <div class="shots" data-reveal>
-          <figure class="shot"><img src="../assets/shots/01-home.jpg" width="720" height="1280" loading="lazy" alt="Home"><figcaption>Home</figcaption></figure>
-          <figure class="shot"><img src="../assets/shots/02-listening.jpg" width="720" height="1280" loading="lazy" alt="Listening"><figcaption>Voice</figcaption></figure>
-          <figure class="shot"><img src="../assets/shots/03-history.jpg" width="720" height="1280" loading="lazy" alt="History"><figcaption>History</figcaption></figure>
-          <figure class="shot"><img src="../assets/shots/04-stats.jpg" width="720" height="1280" loading="lazy" alt="Stats"><figcaption>Week</figcaption></figure>
-          <figure class="shot"><img src="../assets/shots/05-goals.jpg" width="720" height="1280" loading="lazy" alt="Goals"><figcaption>Goals</figcaption></figure>
-          <figure class="shot"><img src="../assets/shots/06-categories.jpg" width="720" height="1280" loading="lazy" alt="Categories"><figcaption>Categories</figcaption></figure>
+
+      <div class="float-stage" data-reveal aria-label="Screen mockups">
+        <div class="phone framed-shot back left" data-parallax="10">
+          <img src="../assets/shots/04-stats.jpg" width="720" height="1280" loading="lazy" alt="See the week clearly">
+        </div>
+        <div class="phone framed-shot back right" data-parallax="14">
+          <img src="../assets/shots/05-goals.jpg" width="720" height="1280" loading="lazy" alt="Goals that grow with you">
+        </div>
+        <div class="phone framed-shot front" data-parallax="6">
+          <img src="../assets/shots/01-home.jpg" width="720" height="1280" loading="lazy" alt="Say it. It’s logged.">
         </div>
       </div>
     </section>
+
+    <section class="wrap section" id="shots">
+      <div class="section-head" data-reveal>
+        <p class="eyebrow">Interface</p>
+        <h2>How it looks</h2>
+        <p>Home with mic, confirm, history, stats, goals, and categories.</p>
+      </div>
+      <div class="shots" data-reveal>
+        <figure class="shot">
+          <img src="../assets/shots/01-home.jpg" width="720" height="1280" loading="lazy" alt="CheckMoney home">
+          <figcaption>Home and voice</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="../assets/shots/02-listening.jpg" width="720" height="1280" loading="lazy" alt="CheckMoney listening">
+          <figcaption>Hold and speak</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="../assets/shots/03-history.jpg" width="720" height="1280" loading="lazy" alt="Transaction history">
+          <figcaption>History by day</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="../assets/shots/04-stats.jpg" width="720" height="1280" loading="lazy" alt="Weekly stats">
+          <figcaption>See the week clearly</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="../assets/shots/05-goals.jpg" width="720" height="1280" loading="lazy" alt="Savings goals">
+          <figcaption>Goals</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="../assets/shots/06-categories.jpg" width="720" height="1280" loading="lazy" alt="Categories">
+          <figcaption>Your categories</figcaption>
+        </figure>
+      </div>
+    </section>
+
     <section class="wrap section" id="privacy">
       <div class="privacy-band" data-reveal>
-        <div class="section-head" style="margin-bottom:1.25rem;">
+        <div class="section-head" style="margin:0;">
           <p class="eyebrow">Trust</p>
           <h2>Data privacy</h2>
-          <p>Your ledger lives on iPhone. Sign in with Apple syncs through your iCloud, not developer servers.</p>
+          <p>Your ledger lives on iPhone. With Sign in with Apple it syncs through your iCloud, not developer servers. Speech on-device when available.</p>
         </div>
         <ul>
-          <li>Guest mode without an account</li>
+          <li>Guest mode without an account; Sign in with Apple is optional</li>
           <li>No ads and no tracking</li>
           <li>Optional Face ID / Touch ID</li>
         </ul>
@@ -176,30 +333,51 @@
         </div>
       </div>
     </section>
+
     <section class="wrap section" id="faq">
-      <div class="section-head" data-reveal><p class="eyebrow">Answers</p><h2>FAQ</h2><p>Short answers before the App Store release.</p></div>
+      <div class="section-head" data-reveal>
+        <p class="eyebrow">Answers</p>
+        <h2>FAQ</h2>
+        <p>Short answers before the App Store release.</p>
+      </div>
       <div class="faq" data-reveal>
-        <div class="faq-item"><button type="button" aria-expanded="false">Do I need an account?</button><div class="faq-panel" hidden>No. Guest mode works without sign-in. Sign in with Apple is optional for iCloud sync.</div></div>
-        <div class="faq-item"><button type="button" aria-expanded="false">Where does voice go?</button><div class="faq-panel" hidden>On iPhone, recognition is on-device. If unavailable, use manual entry — audio is not sent.</div></div>
-        <div class="faq-item"><button type="button" aria-expanded="false">Which currencies?</button><div class="faq-panel" hidden>BYN-first, plus RUB, USD, EUR, and GBP. Totals use myfin.by rates.</div></div>
-        <div class="faq-item"><button type="button" aria-expanded="false">Any subscriptions?</button><div class="faq-panel" hidden>No in-app purchases in the first version. The app is free.</div></div>
+        <div class="faq-item">
+          <button type="button" aria-expanded="false">Do I need an account?</button>
+          <div class="faq-panel" hidden>No. Guest mode works without sign-in. Sign in with Apple is optional if you want the ledger synced through your iCloud.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" aria-expanded="false">Where does voice go?</button>
+          <div class="faq-panel" hidden>On iPhone, recognition is set to on-device. If the model is unavailable, use manual entry — audio is not sent to servers.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" aria-expanded="false">Which currencies?</button>
+          <div class="faq-panel" hidden>BYN-first, plus RUB, USD, EUR, and GBP. Display totals use myfin.by rates.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" aria-expanded="false">Any subscriptions?</button>
+          <div class="faq-panel" hidden>No in-app purchases in the first version. The app is free.</div>
+        </div>
       </div>
     </section>
+
     <section class="wrap section" id="soon">
-      <div class="soon" data-reveal>
+      <div class="glass" data-reveal>
         <p class="eyebrow">Release</p>
         <h2>Coming soon to the App Store</h2>
         <p>Preparing the release. Questions: <a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a>.</p>
-        <div class="cta-row"><span class="btn btn-primary" aria-disabled="true">Coming soon to the App Store</span></div>
-        <div class="store-status">App Store · soon</div>
+        <div class="cta-row">
+          <span class="btn btn-primary" aria-disabled="true">Coming soon to the App Store</span>
+          <span class="store-status">App Store · soon</span>
+        </div>
       </div>
     </section>
   </main>
+
   <footer class="site-footer">
     <div class="wrap site-footer-inner">
       <div>
         <a class="footer-brand" href="https://mellowapps.app/" rel="noopener">mellow<span>apps</span></a>
-        <p style="margin:0.35rem 0 0;">The studio behind CheckMoney.</p>
+        <p style="margin:0.35rem 0 0;">The studio behind CheckMoney. Calm apps without extra noise.</p>
       </div>
       <div>
         <p style="margin:0;"><a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
