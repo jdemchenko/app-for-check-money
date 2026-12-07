@@ -36,3 +36,4 @@ Carthage/Build/
 node_modules/
 .next/
 dist/
+artifacts/
