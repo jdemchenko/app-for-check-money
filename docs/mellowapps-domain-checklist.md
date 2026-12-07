@@ -1,7 +1,7 @@
 # CheckMoney - чеклист домена mellowapps.app
 
 Канонический сайт: `https://checkmoney.mellowapps.app`  
-Support email: `support@mellowapps.app`  
+Support email: `checkmoney@mellowapps.app`  
 Репозиторий Pages: `jdemchenko/app-for-check-money` (workflow публикует `site/`).
 
 ## 1. DNS в Cloudflare (зона mellowapps.app)
@@ -35,10 +35,10 @@ Support email: `support@mellowapps.app`
 
 1. Cloudflare → Email → Email Routing → Enable.
 2. Destination addresses → добавить личную почту Ивана → подтвердить письмо от Cloudflare.
-3. Routing rules → Custom address: `support@mellowapps.app` → Send to → выбранный destination.
+3. Routing rules → Custom address: `checkmoney@mellowapps.app` → Send to → выбранный destination.
 4. MX и TXT для routing Cloudflare обычно предлагает поставить автоматически (кнопка Add records) - согласитесь, если зона еще без почтовых MX.
 
-Проверка: письмо на `support@mellowapps.app` должно прийти на destination.
+Проверка: письмо на `checkmoney@mellowapps.app` должно прийти на destination.
 
 ## 4. App Store Connect
 
@@ -49,6 +49,6 @@ Support email: `support@mellowapps.app`
 | Support URL | `https://checkmoney.mellowapps.app/support/` |
 | Privacy Policy URL | `https://checkmoney.mellowapps.app/privacy/` |
 | Marketing URL (опционально) | `https://checkmoney.mellowapps.app/` |
-| Support email (если спросят) | `support@mellowapps.app` |
+| Support email (если спросят) | `checkmoney@mellowapps.app` |
 
 Тексты витрины: `docs/app-store-connect-copy.md`.

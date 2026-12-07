@@ -23,7 +23,7 @@ Primary language: **Russian** · Secondary: **English (U.S.)**
 
 | Поле | Значение |
 | --- | --- |
-| Support email | `support@mellowapps.app` |
+| Support email | `checkmoney@mellowapps.app` |
 | Site (канон) | `https://checkmoney.mellowapps.app/` |
 | CNAME в репо | `site/CNAME` → `checkmoney.mellowapps.app` |
 
