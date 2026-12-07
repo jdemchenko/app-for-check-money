@@ -436,8 +436,8 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
             ],
             shortTitle: LocalizedStringResource(
                 "intent.voice.title",
-                table: "AppShortcuts",
-                defaultValue: "Voice expense"
+                defaultValue: "Voice expense",
+                table: "AppShortcuts"
             ),
             systemImageName: "mic.fill"
         )
@@ -450,8 +450,8 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
             ],
             shortTitle: LocalizedStringResource(
                 "intent.add.title",
-                table: "AppShortcuts",
-                defaultValue: "Add expense"
+                defaultValue: "Add expense",
+                table: "AppShortcuts"
             ),
             systemImageName: "plus.circle"
         )
@@ -463,8 +463,8 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
             ],
             shortTitle: LocalizedStringResource(
                 "intent.logText.title",
-                table: "AppShortcuts",
-                defaultValue: "Log from text"
+                defaultValue: "Log from text",
+                table: "AppShortcuts"
             ),
             systemImageName: "text.badge.plus"
         )
