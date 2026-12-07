@@ -112,7 +112,6 @@
 		A70000000000000000000001 /* CheckMoneyPhoneWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C70000000000000000000001 /* CheckMoneyPhoneWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A71000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000001 /* PrivacyInfo.xcprivacy */; };
 		A71000000000000000000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000002 /* PrivacyInfo.xcprivacy */; };
-
 		A71000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000010 /* Assets.xcassets */; };
 		A71000000000000000000011 /* SharedWidgetQuickAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000011 /* SharedWidgetQuickAction.swift */; };
 		A71000000000000000000012 /* SharedWidgetQuickAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000011 /* SharedWidgetQuickAction.swift */; };
@@ -271,6 +270,9 @@
 		B90000000000000000000002 /* ReminderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderService.swift; sourceTree = "<group>"; };
 		B90000000000000000000003 /* IncomingDraftStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomingDraftStore.swift; sourceTree = "<group>"; };
 		B90000000000000000000004 /* AddExpenseIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddExpenseIntent.swift; sourceTree = "<group>"; };
+		B71000000000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		B71000000000000000000011 /* SharedWidgetQuickAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedWidgetQuickAction.swift; sourceTree = "<group>"; };
+		B71000000000000000000012 /* WidgetHomeIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetHomeIntents.swift; sourceTree = "<group>"; };
 		B70000000000000000000001 /* CheckMoneyPhoneWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckMoneyPhoneWidgets.swift; sourceTree = "<group>"; };
 		B80000000000000000000001 /* SharedWidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedWidgetSnapshot.swift; sourceTree = "<group>"; };
 		B70000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
@@ -868,13 +870,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-		
-		A71000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000010 /* Assets.xcassets */; };
-		A71000000000000000000011 /* SharedWidgetQuickAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000011 /* SharedWidgetQuickAction.swift */; };
-		A71000000000000000000012 /* SharedWidgetQuickAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000011 /* SharedWidgetQuickAction.swift */; };
-		A71000000000000000000013 /* WidgetHomeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000012 /* WidgetHomeIntents.swift */; };
-		A71000000000000000000014 /* WidgetHomeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000012 /* WidgetHomeIntents.swift */; };
-		A70000000000000000000002 /* CheckMoneyPhoneWidgets.swift in Sources */,
+				A70000000000000000000002 /* CheckMoneyPhoneWidgets.swift in Sources */,
 				A80000000000000000000002 /* SharedWidgetSnapshot.swift in Sources */,
 				A71000000000000000000012 /* SharedWidgetQuickAction.swift in Sources */,
 				A71000000000000000000014 /* WidgetHomeIntents.swift in Sources */,
