@@ -1,0 +1,368 @@
+"app.name" = "CheckMoney";
+
+"tab.home" = "Галоуная";
+"tab.add" = "Дадаць";
+"tab.categories" = "Катэгорыі";
+"tab.history" = "Гісторыя";
+"tab.stats" = "Статыстыка";
+
+"home.balance" = "Баланс";
+"home.income" = "Даходы";
+"home.expense" = "Выдаткі";
+"home.recent" = "Нядаунія";
+"home.empty" = "Пакуль няма аперацый";
+"home.emptyHint" = "Утрымлівайце мікрафон або націсніце +, каб дадаць.";
+"home.quickEntry" = "Утрымлівайце мікрафон";
+"home.quickEntryHint" = "Зацісніце, скажыце суму і катэгорыю - адпусціце, каб захаваць";
+"home.quickEntryStop" = "Адпусціце, каб захаваць";
+"home.quickEntryEmpty" = "Не расчула. Паспрабуйце яшчэ раз.";
+"home.quickEntryNoAmount" = "Не пачула суму. Паутарыце або дадайце уручную.";
+"home.monthIn" = "Гэты месяц ·";
+"home.today" = "Сення";
+"home.seeAll" = "Усе";
+"home.quietFeedback" = "Сення %@ · %@ %@%%";
+"home.budgetUnder" = "У межах бюджэту · засталося %@";
+
+"add.mode" = "Рэжым";
+"add.manual" = "Уручную";
+"add.voice" = "Голасам";
+"add.saved" = "Захавана";
+
+"settings.title" = "Налады";
+"settings.currency" = "Валюта";
+"settings.displayCurrency" = "Валюта адлюстравання";
+"settings.displayCurrencyHint" = "Вынікі пералічваюцца у гэту валюту. Ужо захаваныя аперацыі не мяняюцца.";
+"settings.entryCurrency" = "Валюта новых запісау";
+"settings.entryCurrencyHint" = "Ставіцца на новыя галасавыя/ручныя аперацыі. «руб» у мауленні = гэтая валюта (не RUB).";
+"settings.ratesHint" = "Пералік па прыблізных статычных курсах (апора BYN) толькі для агляду - не жывы FX.";
+"settings.ratesTitle" = "Курсы валют";
+"settings.ratesRefresh" = "Абнавіць курсы";
+"settings.ratesLive" = "Крыніца: myfin.by (НБРБ). Абнаулена %@ · толькі вынікі - захаваныя сумы не мяняюцца.";
+"settings.ratesStaticFallback" = "Крыніца: myfin.by недаступны - запасныя курсы. Толькі вынікі; захаваныя сумы не мяняюцца.";
+"currency.byn" = "Беларускі рубель (Br)";
+"currency.rub" = "Расійскі рубель (₽)";
+"currency.usd" = "Долар ЗША ($)";
+"currency.eur" = "Еура (€)";
+"currency.gbp" = "Фунт стэрлінгау (£)";
+"common.done" = "Гатова";
+
+"stats.period" = "Перыяд";
+"stats.week" = "Тыдзень";
+"stats.month" = "Месяц";
+"stats.all" = "Усе";
+"stats.overview" = "Агляд";
+"stats.byCategory" = "Па катэгорыях";
+"stats.top3" = "Топ выдаткау";
+"stats.avgCheck" = "Сярэдні чэк";
+"stats.vsLastWeek" = "да мінулага тыдня";
+"stats.vsLastMonth" = "да мінулага месяца";
+"stats.empty" = "Пакуль няма даных";
+"stats.emptyHint" = "Дадайце некалькі выдаткау, каб убачыць разбіуку.";
+"stats.ops" = "ап.";
+
+"field.amount" = "Сума";
+"field.type" = "Тып";
+"field.category" = "Катэгорыя";
+"field.currency" = "Валюта";
+"field.note" = "Нататка";
+"field.notePlaceholder" = "Неабавязкова";
+"field.date" = "Дата";
+
+"type.expense" = "Выдатак";
+"type.income" = "Даход";
+"type.both" = "Абодва";
+
+"category.auto" = "Аута";
+"category.unknown" = "Без катэгорыі";
+
+"voice.hint" = "Напрыклад: «Патраціу 450 на каву» або «Атрымау зарплату 80000»";
+"voice.tap" = "Націсніце і гаварыце";
+"voice.listening" = "Слухаю…";
+"voice.start" = "Пачаць запіс";
+"voice.stop" = "Спыніць";
+"voice.draft" = "Чарнавік";
+"voice.clear" = "Скінуць";
+"voice.unsupported" = "Галасавы увод недаступны на гэтым прыладзе. Выкарыстоувайце ручны увод.";
+"voice.onDeviceUnavailable" = "Распазнаванне на прыладзе недаступнае. Выкарыстоувайце ручны увод - CheckMoney не адпрауляе аўдыя на серверы Apple.";
+"voice.noCategory" = "Выберыце катэгорыю, каб захаваць рэгулярны плацеж.";
+"voice.permissionDenied" = "Няма доступу да мікрафона або распазнавання маулення. Дазвольце у Наладах або уводзьце уручную.";
+"voice.requestingPermission" = "Запыт доступу…";
+"voice.requestingPermissionHint" = "Дазвольце мікрафон і распазнаванне маулення у сістэмным акне.";
+"voice.sessionFailed" = "Не удалося запусціць мікрафон. Націсніце яшчэ раз. У Сімулятары праверце System Settings → Sound і наяунасць уваходнай прылады.";
+
+"categories.defaults" = "Базавыя";
+"categories.custom" = "Свае";
+"categories.customEmpty" = "Сваіх катэгорый пакуль няма.";
+"categories.add" = "Новая катэгорыя";
+"categories.restore" = "Аднавіць базавыя";
+"categories.delete" = "Выдаліць катэгорыю";
+"categories.deleteConfirm" = "Выдаліць «%@»?";
+"categories.deleteReassign" = "Аперацыі пяройдуць у «Іншае» (або «Іншы даход»). Базавыя катэгорыі выдаліць нельга.";
+"categories.deleteReassignCount" = "%d аперацый пяройдуць у «Іншае» (або «Іншы даход»). Базавыя катэгорыі выдаліць нельга.";
+"categories.nameRu" = "Назва (RU)";
+"categories.nameEn" = "Назва (EN)";
+"categories.keywords" = "Ключавыя словы";
+"categories.keywordsHint" = "Праз коску - для аута-катэгарызацыі";
+"categories.keywordsAuto" = "Падстауляюцца па назве - можна правіць";
+"categories.colorHex" = "Колер (hex)";
+"categories.symbol" = "Імя SF Symbol";
+"categories.symbolSuggest" = "Падказкі іконак";
+
+"history.empty" = "Нічога не знойдзена";
+"history.emptyHint" = "Змяніце фільтры або дадайце аперацыю.";
+"history.emptyLedger" = "Пакуль пуста";
+"history.emptyLedgerHint" = "Скажыце суму на галоуным экране або дадайце аперацыю уручную.";
+"history.search" = "Пошук";
+"history.searchHint" = "Сума, нататка або катэгорыя";
+"history.filters" = "Фільтры";
+"history.reset" = "Скінуць";
+"history.dateRange" = "Перыяд";
+"history.from" = "З";
+"history.to" = "Па";
+"history.useFrom" = "Фільтр з даты";
+"history.useTo" = "Фільтр па дату";
+"history.detail" = "Аперацыя";
+"history.deleteConfirm" = "Выдаліць гэтую аперацыю?";
+"history.deleteHint" = "Адмяніць будзе нельга.";
+
+"filter.all" = "Усе";
+
+"date.today" = "Сення";
+"date.yesterday" = "Учора";
+"date.dayBeforeYesterday" = "Пазаучара";
+"date.morning" = "раніцай";
+"date.evening" = "вечарам";
+
+"common.save" = "Захаваць";
+"common.cancel" = "Адмена";
+"common.confirm" = "Пацвердзіць";
+"common.delete" = "Выдаліць";
+"common.edit" = "Змяніць";
+"common.ok" = "OK";
+"common.close" = "Закрыць";
+
+"field.payment" = "Аплата";
+"payment.unspecified" = "Не указана";
+"payment.cash" = "Наяуныя";
+"payment.card" = "Карта";
+
+"budget.title" = "Бюджэт месяца";
+"budget.hint" = "Ціхі прагрэс на Home па выдатках гэтага месяца.";
+"budget.enabled" = "Сачыць за лімітам";
+"budget.amount" = "Сума ліміту";
+"budget.categories" = "Бюджэты катэгорый";
+"budget.categoriesHint" = "Неабавязковыя ліміты па катэгорыях (тая ж валюта, што у бюджэту месяца).";
+
+"lock.title" = "Блакіроука";
+"lock.hint" = "Face ID / Touch ID або код прылады пры адкрыцці CheckMoney.";
+"lock.subtitle" = "Разблакіруйце, каб бачыць балансы";
+"lock.reason" = "Разблакіраваць CheckMoney";
+"lock.failed" = "Не удалося разблакіраваць. Паспрабуйце яшчэ раз.";
+"lock.unlocking" = "Разблакіроука…";
+"lock.faceID" = "Разблакіраваць Face ID";
+"lock.touchID" = "Разблакіраваць Touch ID";
+"lock.opticID" = "Разблакіраваць Optic ID";
+"lock.passcode" = "Разблакіраваць кодам";
+
+"onboarding.headline" = "Улік голасам";
+"onboarding.voiceTitle" = "Утрымлівайце мікрафон";
+"onboarding.voiceBody" = "Скажыце суму і катэгорыю - CheckMoney падрыхтуе чарнавік.";
+"onboarding.bynTitle" = "Па змаучанні BYN";
+"onboarding.bynBody" = "«Рублеу» - валюта уводу (BYN). Долары і еура - толькі калі сказаны яуна.";
+"onboarding.continue" = "Працягнуць";
+
+"recurring.title" = "Пауторы";
+"recurring.manage" = "Кіраваць пауторамі";
+"recurring.add" = "Новы паутор";
+"recurring.empty" = "Пауторау пакуль няма";
+"recurring.emptyHint" = "Дадайце арэнду, сувязь або зарплату - CheckMoney створыць аперацыі па раскладзе.";
+"recurring.weekly" = "Штотыдзень";
+"recurring.monthly" = "Штомесяц";
+"recurring.frequency" = "Частата";
+"recurring.next" = "Наступная дата";
+
+"export.share" = "Экспорт CSV";
+"export.failed" = "Не удалося стварыць CSV. Паспрабуйце яшчэ раз.";
+"export.empty" = "Няма чаго экспартаваць па бягучых фільтрах.";
+
+"import.title" = "Імпарт CSV";
+"import.empty" = "Файл пусты.";
+"import.noRows" = "У файле не знойдзена аперацый.";
+"import.failed" = "Не удалося імпартаваць файл.";
+"import.successFormat" = "Імпартавана аперацый: %d.";
+
+"stats.daily" = "Па днях";
+"stats.dailyEmpty" = "Няма выдаткау па днях за гэты перыяд.";
+"stats.insights" = "Інсайты";
+"stats.dailyAvg" = "Сярэдняе за дзень";
+"stats.largestExpense" = "Найбуйнейшы выдатак";
+"stats.largestIncome" = "Найбуйнейшы даход";
+
+"voice.batchTitle" = "Захаваць гэтыя выдаткі?";
+"voice.batchSave" = "Захаваць усе";
+"voice.batchSummary" = "%@, %@";
+"voice.recurringTitle" = "Стварыць паутор?";
+"voice.recurringSave" = "Стварыць";
+"voice.recurringSaved" = "Паутор захаваны";
+
+"home.pasteDraft" = "Уставіць тэкст";
+"home.pasteDraftHint" = "Разабраць буфер абмену як галасавую фразу";
+"home.pasteEmpty" = "Буфер абмену пусты";
+
+"reminder.title" = "Нагадванне";
+"reminder.hint" = "Лакальнае ціхае нагадванне залагіраваць дзень. Даныя нікуды не ідуць.";
+"reminder.enabled" = "Нагадваць залагіраваць";
+"reminder.hourFormat" = "Каля %d:00";
+"reminder.notificationTitle" = "CheckMoney";
+"reminder.notificationBody" = "Залагіраваць сення? Утрымлівайце мікрафон або дадайце уручную.";
+
+"icloud.title" = "Сінхранізацыя iCloud";
+"icloud.off" = "Толькі на гэтым iPhone - сінк паміж прыладамі выключаны.";
+"icloud.prefer" = "Аддаваць перавагу iCloud, калі даступны";
+"icloud.personalTeamNote" = "CloudKit патрэбны платны Apple Developer і capability iCloud. На Personal Team даныя застаюцца на гэтым iPhone (пераключальнік рыхтуе будучы платны team; пасля уключэння перазапусціце прыкладанне).";
+"icloud.restartNote" = "Налада захоуваецца для будучай зборкі з платнай камандай. На Personal Team кніга зауседы лакальная - пусты CloudKit-склад не ствараецца.";
+"icloud.experimentalGate" = "Эксперымент - толькі перавага. Сінк выключаны, пакуль няма платнай каманды Developer і iCloud.";
+
+"home.monthCashflow" = "Кэшфлоу месяца";
+
+"ledger.title" = "Рахункі і мэты";
+"ledger.open" = "Адкрыць рахункі, мэты, даугі";
+"ledger.totalBalance" = "Усяго (з FX)";
+"ledger.fxNote" = "Курсы live/кэш; афлайн - запасны курс.";
+
+"accounts.title" = "Рахункі";
+"accounts.list" = "Вашы рахункі";
+"accounts.add" = "Новы рахунак";
+"accounts.name" = "Назва";
+"accounts.opening" = "Пачатковы баланс";
+"accounts.create" = "Стварыць рахунак";
+"accounts.countFormat" = "%d актыуных";
+"account.cashBYN" = "Наяуныя BYN";
+
+"budget.accounts" = "Бюджэты па рахунках";
+"budget.accountsHint" = "Месячны ліміт выдаткау з рахунку (у валюце агульнага бюджэту).";
+
+"goals.title" = "Мэты";
+"goals.add" = "Новая мэта";
+"goals.name" = "Назва";
+"goals.target" = "Сума мэты";
+"goals.create" = "Стварыць мэту";
+"goals.countFormat" = "%d мэт";
+"goals.markDone" = "Адзначыць выкананай";
+
+"debt.title" = "Даугі";
+"debt.add" = "Новы доуг";
+"debt.person" = "Хто";
+"debt.amount" = "Сума";
+"debt.direction" = "Напрамак";
+"debt.create" = "Дадаць";
+"debt.iOwe" = "Я вінен";
+"debt.owedToMe" = "Мне вінныя";
+"debt.settle" = "Пагасіць";
+"debt.settled" = "Пагашана";
+"debt.showSettled" = "Паказаць пагашаныя";
+"debt.openFormat" = "%d адкрытых";
+
+"space.title" = "Прасторы";
+"space.yours" = "Вашы прасторы";
+"space.private" = "Асабістае";
+"space.shared" = "Агульнае";
+"space.privateDefaultName" = "Асабістае";
+"space.familyPlaceholder" = "Сям'я (лакальна)";
+"space.invite" = "Запрасіць";
+"space.inviteBody" = "Сапрауды сямейны сінк і запрашэнні патрэбныя - платны Apple Developer + iCloud. Зараз - лакальная абалонка без выгрузкі.";
+"space.createSharedPlaceholder" = "Стварыць агульнае (лакальна)";
+"space.sharedLocalOnly" = "Лакальны чарнавік - без CloudKit на Personal Team.";
+"space.syncTitle" = "Сінхранізацыя";
+"space.syncBody" = "Даныя па змаучанні толькі на прыладзе. Агульная выгрузка - толькі калі вы яуна уключыце iCloud на платным team.";
+"space.developerNeeded" = "Патрэбны Apple Developer / iCloud для мультыпрылад і інвайтау.";
+"space.experimentalBadge" = "Лакальны чарнавік / эксперымент";
+"space.experimentalBody" = "Прасторы пакуль не фільтруюць кнігу. Агульныя нарыхтоукі застаюцца на гэтым iPhone - без ізаляцыі леджэра.";
+
+"privacy.title" = "Канфідэнцыяльнасць";
+"privacy.body" = "Шчыра: што лакальна, а што апцыянальна.";
+"privacy.local" = "Кніга выдаткау захоуваецца на гэтым iPhone (SwiftData). Распазнаванне маулення - на прыладзе, калі даступна; інакш ручны увод. Без рэкламы.";
+"privacy.optionalSync" = "iCloud / сямейны сінк - толькі па жаданні і толькі з платным Developer team.";
+"privacy.noAds" = "Няма рэкламы і трэкерау. Курсы FX цягнуцца з myfin.by толькі для адлюстравання сум.";
+
+"store.failedTitle" = "Не удалося адкрыць кнігу";
+"store.failedBody" = "CheckMoney не выкарыстоувае часовае сховішча у памяці. Выпрауце доступ да дыска і перазапусціце - даныя не згубяцца моучкі.";
+"store.failed" = "Пастаяннае сховішча недаступнае.";
+"store.saveFailed" = "Не удалося захаваць. Праверце свабоднае месца і паутарыце.";
+
+"lock.unlockToSave" = "Разблакіруйце CheckMoney, каб захаваць змяненне.";
+
+"confirm.noCategories" = "Няма катэгорый";
+"confirm.noCategoriesHint" = "Дадайце катэгорыю у наладах або пакажыце усе тыпы ніжэй.";
+"confirm.pickCategory" = "Выберыце катэгорыю, каб захаваць.";
+"confirm.showAllCategories" = "Паказаць усе катэгорыі";
+
+"reminder.denied" = "Апавяшчэнні выключаныя - штодзенныя нагадванні не спрацуюць. Уключыце іх у Наладах iOS.";
+"reminder.openSettings" = "Адкрыць Налады";
+
+"shortcuts.title" = "Siri, віджэт, Shortcuts";
+"shortcuts.body" = "Як хутка лагіраваць без адкрыцця усяго прыкладання.";
+"shortcuts.siri" = "Siri / App Intents: «Дадай выдатак у CheckMoney».";
+"shortcuts.backTap" = "Back Tap: Налады → Універсальны доступ → Крананне → Крананне ззаду → Shortcuts → Add expense.";
+"shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Add expense.";
+"shortcuts.applePay" = "Apple Pay: аўтаматызацыя «Транзакцыя» → дзеянне Record expense.";
+"shortcuts.widget" = "Віджэт Home Screen: баланс месяца, сення, бюджэт, 7-дзенны sparkline (Keychain, Personal Team).";
+
+"applePay.title" = "Аутазапіс Apple Pay";
+"applePay.body" = "Адзін раз наладзьце Shortcuts: пасля аплаты картай выдатак ціха трапіць у CheckMoney.";
+"applePay.step1" = "1. Адкрыйце Каманды → Аутаматызацыя → + → Транзакцыя (Wallet).";
+"applePay.step2" = "2. Выберыце карты або «Любая» і уключыце запуск адразу.";
+"applePay.step3" = "3. Дадайце дзеянне CheckMoney → Record expense.";
+"applePay.step4" = "4. Сума, валюта і мерчант - з зменных Транзакцыі; рахунак можна пакінуць пустым (Наяуныя BYN).";
+"applePay.duplicateNote" = "Калі тую ж аплату ужо унеслі голасам за апошнія 5 хвілін, другі запіс не ствараецца.";
+"applePay.openShortcuts" = "Адкрыць Каманды";
+"applePay.showSteps" = "Крок за крокам";
+"applePay.guideIntro" = "Гатовы сцэнар будзецца у Камандах на прыладзе (без платнага Developer і без банкаускага API).";
+"applePay.guideStep1" = "1. Каманды → укладка Аутаматызацыя → стварыць аутаматызацыю.";
+"applePay.guideStep2" = "2. Тып: Транзакцыя (Wallet / Apple Pay).";
+"applePay.guideStep3" = "3. Умова: патрэбныя карты або любая карта; запуск без пытання.";
+"applePay.guideStep4" = "4. Дзеянне прыкладання: Record expense (Запісаць выдатак).";
+"applePay.guideStep5" = "5. Падстауце Amount, Currency і Merchant са зменных Транзакцыі; Account пакіньце пустым для рахунку Наяуныя BYN.";
+"applePay.guideMapping" = "Мерчант ідзе праз той жа падбор катэгорый, што і голас. Захаванне ціхае, без экрана пацверджання.";
+
+"insights.burnRate" = "Доля выдаткау ад даходу";
+"insights.burnRateDetail" = "%d%% даходу пайшло у выдаткі";
+"insights.spendUp" = "Выдаткі выраслі";
+"insights.spendDown" = "Выдаткі зменшыліся";
+"insights.spendDeltaDetail" = "%d%% · %@";
+"insights.dailyAvg" = "Сярэдняе у дзень";
+"insights.topCategory" = "Дамінуючая катэгорыя";
+"insights.topCategoryDetail" = "%@ · %d%%";
+"insights.negativeCashflow" = "Адмоуны кэшфлоу";
+
+"reminder.recurringTitle" = "Хутка плацеж";
+"reminder.recurringBody" = "Заутра: %@ · %@";
+
+"splash.skipHint" = "Націсніце у любым месцы, каб перайсці на галоуны экран";
+"splash.card.coffee.title" = "Кава";
+"splash.card.coffee.amount" = "12,50 Br";
+"splash.card.taxi.title" = "Таксі";
+"splash.card.taxi.amount" = "890 ₽";
+"splash.card.shopping.title" = "Пакупкі";
+"splash.card.shopping.amount" = "45 €";
+"splash.card.food.title" = "Ежа";
+"splash.card.food.amount" = "28,00 Br";
+"splash.card.subscription.title" = "Падпіска";
+"splash.card.subscription.amount" = "10,99 €";
+"splash.card.housing.title" = "Жылле";
+"splash.card.housing.amount" = "4 500 ₽";
+"splash.card.groceries.title" = "Прадукты";
+"splash.card.groceries.amount" = "67,30 Br";
+"splash.card.investments.title" = "Інвестыцыі";
+"splash.card.investments.amount" = "120 €";
+
+"settings.language" = "Мова";
+"settings.languageHint" = "Мова інтэрфейсу. Галасавы разбор застаецца рускім.";
+"language.system" = "Сістэмная";
+"language.ru" = "Русский";
+"language.be" = "Беларуская";
+"language.en" = "English";
+
+"notification.expandHint" = "Паказаць поуны тэкст";
+"notification.collapseHint" = "Згарнуць";
+

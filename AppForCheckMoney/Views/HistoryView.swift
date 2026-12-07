@@ -27,6 +27,7 @@ struct HistoryView: View {
     @State private var importMessage: String?
     @State private var showImporter = false
     @State private var pendingDelete: MoneyTransaction?
+    @FocusState private var searchFocused: Bool
     @ObservedObject private var currencySettings = CurrencySettings.shared
 
     enum TypeFilter: String, CaseIterable, Identifiable {
@@ -162,7 +163,11 @@ struct HistoryView: View {
             .liquidScreen()
             .navigationTitle(L10n.string("tab.history"))
             .navigationBarTitleDisplayMode(.large)
-            .searchable(text: $query, prompt: L10n.string("history.searchHint"))
+            // Pinned top search stays above the keyboard on small phones (not .searchable under tab bar).
+            .safeAreaInset(edge: .top, spacing: 0) {
+                historySearchField
+            }
+            .scrollDismissesKeyboard(.interactively)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {
                     Button {
@@ -186,6 +191,12 @@ struct HistoryView: View {
                         Image(systemName: "line.3.horizontal.decrease.circle")
                     }
                     .accessibilityLabel(L10n.string("history.filters"))
+                }
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button(L10n.string("common.done")) {
+                        searchFocused = false
+                    }
                 }
             }
             .fileImporter(
@@ -269,6 +280,40 @@ struct HistoryView: View {
             }
             .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
         }
+    }
+
+    private var historySearchField: some View {
+        HStack(spacing: 10) {
+            Image(systemName: "magnifyingglass")
+                .font(.body.weight(.medium))
+                .themeTertiary()
+            TextField(L10n.string("history.searchHint"), text: $query)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+                .focused($searchFocused)
+                .submitLabel(.search)
+            if !query.isEmpty {
+                Button {
+                    query = ""
+                } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .font(.body)
+                        .themeTertiary()
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L10n.string("history.reset"))
+            }
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 10)
+        .background {
+            AppTheme.continuousRect(AppTheme.cornerMedium)
+                .fill(.ultraThinMaterial)
+        }
+        .padding(.horizontal, AppTheme.pageInset)
+        .padding(.bottom, 8)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(L10n.string("history.search"))
     }
 
     private func confirmPendingDelete() {

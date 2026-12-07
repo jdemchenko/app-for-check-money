@@ -18,6 +18,7 @@ final class AppSettingsStore: ObservableObject {
         static let iCloudPrefer = "settings.icloud.prefer"
         static let reminderEnabled = "settings.reminder.enabled"
         static let reminderHour = "settings.reminder.hour"
+        static let language = "settings.language"
     }
 
     @Published var budgetEnabled: Bool {
@@ -93,6 +94,11 @@ final class AppSettingsStore: ObservableObject {
     @Published var reminderDeniedBanner: Bool = false
     private var suppressReminderSideEffects = false
 
+    /// Interface language (voice parsing stays RU-first).
+    @Published var preferredLanguage: AppLanguage {
+        didSet { defaults.set(preferredLanguage.rawValue, forKey: Key.language) }
+    }
+
     private init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
 
@@ -105,6 +111,7 @@ final class AppSettingsStore: ObservableObject {
         let reminderOn = defaults.bool(forKey: Key.reminderEnabled)
         let hourStored = defaults.object(forKey: Key.reminderHour) as? Int
         let hour = hourStored ?? 21
+        let language = AppLanguage.parse(defaults.string(forKey: Key.language))
 
         let cats: [String: Double]
         if let data = defaults.data(forKey: Key.categoryBudgets),
@@ -144,6 +151,7 @@ final class AppSettingsStore: ObservableObject {
         preferiCloudSync = preferCloud
         reminderEnabled = reminderOn
         reminderHour = max(0, min(23, hour))
+        preferredLanguage = language
         onboardingDone = done
     }
 

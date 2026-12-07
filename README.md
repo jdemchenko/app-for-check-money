@@ -12,7 +12,7 @@ Native **SwiftUI** personal money tracker for iPhone, iPad, and **Apple Watch** 
 - **Voice entry** — `SFSpeechRecognizer` + microphone; Home **quick entry** autosaves on a confident parse (amount + category). Low-confidence cases get a one-tap confirm with manual category override. Full Add → Voice flow remains for manual editing.
 - **Multi-expense voice** — «кофе 5 и такси 12» → QuietConfirmPanel batch save
 - **Voice → recurring** — «Netflix 10 every month» / «аренда 200 каждый месяц» → confirm → `RecurringRule`
-- **App Intents / Siri** — «Add expense» + «Log expense from text» (Shortcuts; no paid team)
+- **App Intents / Siri** — «Add expense», **Record expense** (Apple Pay / Wallet Transaction), «Log expense from text» (Shortcuts; no paid team)
 - **Share / paste** — URL scheme `checkmoney://draft?text=…`, open CSV/text documents, Home **Paste text draft**
 - **Categories** — seeded defaults; keyword auto-assign (RU/EN); custom categories; built-ins locked delete
 - **Screens** — Home (FX ledger total + month cashflow + budget bars + glass mic), Stats (cashflow insights), History (search / account filter / CSV), Categories, Ledger hub (accounts / goals / debts / spaces)
@@ -30,7 +30,7 @@ Native **SwiftUI** personal money tracker for iPhone, iPad, and **Apple Watch** 
 - **Currency** — per-transaction; display + entry default; voice «руб» → entry default (BYN)
 - **Stats** — week / month / all + daily bars + category % + quiet insights (vs last, daily avg, largest)
 - **Apple Watch** — dictate companion + today complication (**Available Apps install work is paused**)
-- **Localization** — English + Russian
+- **Localization** — English, Russian, Belarusian (Profile language switch; voice parsing stays RU-first)
 
 ## Requirements
 
@@ -112,6 +112,10 @@ Promo/                              # Threads 1080×1920 export frames (Vite + P
 - Receipt OCR / Vision
 - Pro / IAP, shared spaces, paid Developer, seed-rename lock
 - Watch Available Apps packaging push
+
+## What’s New (App Store)
+
+Short RU release-note template and draft copy: [`docs/whats-new.md`](docs/whats-new.md).
 
 ## License
 

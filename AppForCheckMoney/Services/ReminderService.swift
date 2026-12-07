@@ -5,6 +5,10 @@ import UserNotifications
 enum ReminderService {
     static let dailyLogId = "checkmoney.daily.log"
     static let recurringPrefix = "checkmoney.recurring."
+    static let limitPrefix = "checkmoney.limit."
+
+    /// userInfo key holding the unabridged body for expandable Lock Screen / banner text.
+    static let fullTextUserInfoKey = "checkmoney.fullText"
 
     /// Backward-compatible alias used by older call sites / docs.
     static let notificationId = dailyLogId
@@ -24,10 +28,9 @@ enum ReminderService {
         date.hour = max(0, min(23, hour))
         date.minute = max(0, min(59, minute))
 
-        let content = UNMutableNotificationContent()
-        content.title = L10n.string("reminder.notificationTitle")
-        content.body = L10n.string("reminder.notificationBody")
-        content.sound = .default
+        let title = L10n.string("reminder.notificationTitle")
+        let body = L10n.string("reminder.notificationBody")
+        let content = makeExpandableContent(title: title, fullText: body, kind: "daily")
 
         let trigger = UNCalendarNotificationTrigger(dateMatching: date, repeats: true)
         let request = UNNotificationRequest(
@@ -66,16 +69,18 @@ enum ReminderService {
             comps.hour = 10
             comps.minute = 0
 
-            let content = UNMutableNotificationContent()
-            content.title = L10n.string("reminder.recurringTitle")
             let amount = MoneyFormat.currency(rule.amount, code: rule.currency)
             let note = rule.note?.isEmpty == false ? rule.note! : L10n.string("recurring.title")
-            content.body = String(
+            let fullText = String(
                 format: L10n.string("reminder.recurringBody"),
                 amount,
                 note
             )
-            content.sound = .default
+            let content = makeExpandableContent(
+                title: L10n.string("reminder.recurringTitle"),
+                fullText: fullText,
+                kind: "recurring"
+            )
 
             let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
             let request = UNNotificationRequest(
@@ -85,6 +90,53 @@ enum ReminderService {
             )
             try? await center.add(request)
         }
+    }
+
+    /// Future account / category limit notices: short title, full expandable body.
+    @MainActor
+    static func scheduleLimitNotice(
+        id: String,
+        title: String,
+        fullText: String,
+        fireAt: Date
+    ) async {
+        let granted = await requestAuthorization()
+        guard granted else { return }
+
+        let center = UNUserNotificationCenter.current()
+        let identifier = limitPrefix + id
+        center.removePendingNotificationRequests(withIdentifiers: [identifier])
+
+        let content = makeExpandableContent(title: title, fullText: fullText, kind: "limit")
+        let comps = Calendar.current.dateComponents(
+            [.year, .month, .day, .hour, .minute],
+            from: fireAt
+        )
+        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
+        let request = UNNotificationRequest(
+            identifier: identifier,
+            content: content,
+            trigger: trigger
+        )
+        try? await center.add(request)
+    }
+
+    /// Builds notification content whose body is the full text (expandable on Lock Screen / long-press).
+    static func makeExpandableContent(
+        title: String,
+        fullText: String,
+        kind: String
+    ) -> UNMutableNotificationContent {
+        let content = UNMutableNotificationContent()
+        content.title = title
+        // Keep the unabridged string in body so the system can expand to the full text.
+        content.body = fullText
+        content.sound = .default
+        content.userInfo = [
+            fullTextUserInfoKey: fullText,
+            "checkmoney.kind": kind,
+        ]
+        return content
     }
 
     static func requestAuthorization() async -> Bool {

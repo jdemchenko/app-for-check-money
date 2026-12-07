@@ -17,10 +17,7 @@ struct QuietConfirmPanel: View {
             Text(title)
                 .font(.headline.weight(.semibold))
             if let message, !message.isEmpty {
-                Text(message)
-                    .font(.footnote)
-                    .themeSecondary()
-                    .fixedLineLimit()
+                ExpandableText(text: message, collapsedLines: 4)
             }
             HStack(spacing: 10) {
                 Button(action: onCancel) {
@@ -55,14 +52,6 @@ struct QuietConfirmPanel: View {
         .padding(.horizontal, AppTheme.pageInset + 6)
         .transition(.scale(scale: 0.97).combined(with: .opacity))
         .animation(AppTheme.springFluid, value: title)
-    }
-}
-
-private extension View {
-    /// Multi-line confirm body without truncating batch lists.
-    func fixedLineLimit() -> some View {
-        self.lineLimit(12)
-            .multilineTextAlignment(.leading)
     }
 }
 
