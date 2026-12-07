@@ -221,7 +221,7 @@ html { scroll-behavior: smooth; }
   .aurora span,
   .wave span,
   .voice-ribbon,
-  .phone-shell { animation: none !important; }
+  .hero-creative { animation: none !important; }
   html.js [data-reveal],
   html.js [data-reveal]:not(.is-in) {
     opacity: 1 !important;
@@ -646,110 +646,126 @@ body.menu-open .site-header {
   }
 }
 
-/* Clean CSS phones — UI screens only, no poster plate / fade / crop */
-.hero-phones {
+/* Full ASC creatives — native 9:16, entire frame, no crop / fade / device shell */
+.hero-creatives {
   position: relative;
   width: 100%;
-  min-height: 320px;
+  max-width: 34rem;
+  /* padding keeps ±4° rotation inside the stage */
+  padding: 1.75rem 1.5rem 2rem;
   display: grid;
   place-items: center;
   justify-self: center;
+  overflow: visible;
+  box-sizing: border-box;
 }
 @media (min-width: 980px) {
-  .hero-phones {
-    min-height: 540px;
+  .hero-creatives {
     justify-self: end;
+    max-width: 100%;
+    /* room for back+front without viewport clip */
+    padding: 1.5rem 1.75rem 2.25rem 2.5rem;
   }
 }
 
-.hero-phone {
+.hero-creative {
   margin: 0;
-  position: absolute;
-  width: min(52%, 240px);
-}
-@media (min-width: 980px) {
-  .hero-phone { width: min(48%, 286px); }
-}
-
-.phone-shell {
+  padding: 0;
   position: relative;
-  border-radius: 36px;
-  overflow: hidden;
-  background: var(--phone-bezel);
-  padding: 10px;
-  box-shadow:
-    var(--shadow-device),
-    0 0 0 1px rgba(255,255,255,0.12);
-  transform: var(--phone-pose, none);
-  transform-origin: center center;
-  transition: transform var(--dur-ui) var(--ease-out), box-shadow var(--dur-ui) var(--ease-out);
+  z-index: 1;
+  line-height: 0;
 }
-.phone-shell img {
+.hero-creative img {
   display: block;
   width: 100%;
   height: auto;
-  aspect-ratio: 9 / 19.5;
-  object-fit: cover;
-  object-position: top center;
-  border-radius: 26px;
-  pointer-events: none;
-  /* never fade or mask UI screens */
+  /* natural 720×1280 → keep 9:16, never cover-crop */
+  object-fit: unset;
+  border-radius: clamp(16px, 2vw, 24px);
+  box-shadow: var(--shadow-device);
+  background: transparent;
   -webkit-mask-image: none;
   mask-image: none;
 }
 
-.hero-phone-back {
-  left: 2%;
+/* Back: smaller, peeking left, mild tilt — full frame still on stage */
+.hero-creative-back {
+  position: absolute;
+  width: 42%;
+  max-width: 220px;
+  left: 6%;
   top: 12%;
   z-index: 1;
-  --phone-pose: rotate(-8deg) scale(0.9);
+  transform: rotate(-3.5deg);
+  transform-origin: center center;
 }
-.hero-phone-front {
-  right: 0;
-  top: 0;
-  left: auto;
+.hero-creative-back img {
+  box-shadow:
+    0 24px 56px rgba(8, 24, 22, 0.16),
+    0 0 0 1px rgba(255,255,255,0.06);
+}
+
+/* Front: primary ASC, mild opposite tilt */
+.hero-creative-front {
+  position: relative;
   z-index: 2;
-  --phone-pose: rotate(5deg);
+  width: 58%;
+  max-width: 280px;
+  margin-left: auto;
+  margin-right: 2%;
+  transform: rotate(3.5deg);
+  transform-origin: center center;
+}
+
+@media (min-width: 980px) {
+  .hero-creative-back {
+    width: min(46%, 240px);
+    max-width: 240px;
+    left: 2%;
+    top: 10%;
+  }
+  .hero-creative-front {
+    width: min(56%, 300px);
+    max-width: 300px;
+    margin-right: 4%;
+  }
 }
 
 @media (max-width: 979px) {
   .hero {
     min-height: 0;
-    padding-bottom: clamp(2.5rem, 8vw, 4rem);
+    padding: clamp(1.5rem, 4vw, 2.5rem) 0 clamp(1.5rem, 4vw, 2.5rem);
   }
-  .hero-phones {
-    min-height: 0;
-    margin-top: var(--space-5);
-    padding-bottom: var(--space-2);
+  .hero-creatives {
+    margin-top: var(--space-4);
+    padding: 0;
+    max-width: none;
   }
-  .hero-phone-back { display: none; }
-  .hero-phone-front {
+  .hero-brand { margin-bottom: var(--space-4); }
+  .hero h1 { margin-bottom: var(--space-3); }
+  .hero .lead { margin-bottom: var(--space-5); }
+  /* Mobile: one full creative under CTA (entire 9:16 in first viewport) */
+  .hero-creative-back { display: none; }
+  .hero-creative-front {
     position: relative;
-    width: min(56%, 210px);
-    left: auto; right: auto; top: auto;
-    --phone-pose: none;
-  }
-  .phone-shell {
-    box-shadow:
-      0 28px 56px rgba(8, 24, 22, 0.18),
-      0 0 0 1px rgba(255,255,255,0.12);
+    width: min(52vw, 190px);
+    max-width: 190px;
+    margin: 0 auto;
+    transform: none;
   }
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .hero-phone-back:hover .phone-shell {
-    transform: rotate(-6deg) scale(0.93) translate3d(0, -6px, 0);
+  .hero-creative-front {
+    transition: transform var(--dur-ui) var(--ease-out);
   }
-  .hero-phone-front:hover .phone-shell {
-    transform: rotate(3.5deg) scale(1.02) translate3d(0, -8px, 0);
+  .hero-creative-front:hover {
+    transform: rotate(2.5deg) translate3d(0, -5px, 0);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  .phone-shell { transition: none !important; }
-  .hero-phone-back:hover .phone-shell,
-  .hero-phone-front:hover .phone-shell {
-    transform: var(--phone-pose, none) !important;
-  }
+  .hero-creative-front { transition: none !important; }
+  .hero-creative-front:hover { transform: rotate(3.5deg) !important; }
 }
 
 /* ---------- Sections ---------- */
