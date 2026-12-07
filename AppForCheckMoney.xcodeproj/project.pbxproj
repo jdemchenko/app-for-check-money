@@ -7,6 +7,15 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+
+		A85000000000000000000001 /* CheckMoneyBYN.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B85000000000000000000001 /* CheckMoneyBYN.ttf */; };
+		A85000000000000000000002 /* CheckMoneyBYN.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B85000000000000000000001 /* CheckMoneyBYN.ttf */; };
+		A85000000000000000000003 /* CheckMoneyBYN.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B85000000000000000000001 /* CheckMoneyBYN.ttf */; };
+		A85000000000000000000004 /* CheckMoneyBYN.ttf in Resources */ = {isa = PBXBuildFile; fileRef = B85000000000000000000001 /* CheckMoneyBYN.ttf */; };
+		A85000000000000000000011 /* BynCurrencySymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B85000000000000000000002 /* BynCurrencySymbol.swift */; };
+		A85000000000000000000012 /* BynCurrencySymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B85000000000000000000002 /* BynCurrencySymbol.swift */; };
+		A85000000000000000000013 /* BynCurrencySymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B85000000000000000000002 /* BynCurrencySymbol.swift */; };
+		A85000000000000000000014 /* BynCurrencySymbol.swift in Sources */ = {isa = PBXBuildFile; fileRef = B85000000000000000000002 /* BynCurrencySymbol.swift */; };
 		A10000000000000000000001 /* AppForCheckMoneyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* AppForCheckMoneyApp.swift */; };
 		A10000000000000000000002 /* MoneyCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* MoneyCategory.swift */; };
 		A10000000000000000000003 /* MoneyTransaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* MoneyTransaction.swift */; };
@@ -62,10 +71,14 @@
 		A10000000000000000000022 /* SharedVoiceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000003 /* SharedVoiceParser.swift */; };
 		A91000000000000000000001 /* SharedVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000006 /* SharedVoiceSettings.swift */; };
 		A91000000000000000000002 /* BareRublePromptSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000007 /* BareRublePromptSheet.swift */; };
+		AC00000000000000000001 /* AccountStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC00000000000000000001 /* AccountStore.swift */; };
+		AC00000000000000000002 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC00000000000000000002 /* AccountView.swift */; };
+		AC00000000000000000003 /* GuestModeBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC00000000000000000003 /* GuestModeBanner.swift */; };
 		A2000000000000000000000A /* TextNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000001 /* TextNormalizer.swift */; };
 		A2000000000000000000000B /* SharedCategoryMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000002 /* SharedCategoryMatcher.swift */; };
 		A2000000000000000000000C /* SharedVoiceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000003 /* SharedVoiceParser.swift */; };
 		A91000000000000000000003 /* SharedVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000006 /* SharedVoiceSettings.swift */; };
+		A91000000000000000000004 /* SharedVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000006 /* SharedVoiceSettings.swift */; };
 		A2000000000000000000000D /* AmountWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001D /* AmountWords.swift */; };
 		A2000000000000000000000E /* WatchDictateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000004 /* WatchDictateView.swift */; };
 		A2000000000000000000000F /* WatchSpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000005 /* WatchSpeechRecognizer.swift */; };
@@ -151,6 +164,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+
+		B85000000000000000000001 /* CheckMoneyBYN.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = CheckMoneyBYN.ttf; sourceTree = "<group>"; };
+		B85000000000000000000002 /* BynCurrencySymbol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BynCurrencySymbol.swift; sourceTree = "<group>"; };
 		B10000000000000000000001 /* AppForCheckMoneyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppForCheckMoneyApp.swift; sourceTree = "<group>"; };
 		B10000000000000000000002 /* MoneyCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyCategory.swift; sourceTree = "<group>"; };
 		B10000000000000000000003 /* MoneyTransaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyTransaction.swift; sourceTree = "<group>"; };
@@ -212,6 +228,9 @@
 		B40000000000000000000003 /* SharedVoiceParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedVoiceParser.swift; sourceTree = "<group>"; };
 		B40000000000000000000006 /* SharedVoiceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedVoiceSettings.swift; sourceTree = "<group>"; };
 		B40000000000000000000007 /* BareRublePromptSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BareRublePromptSheet.swift; sourceTree = "<group>"; };
+		BC00000000000000000001 /* AccountStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountStore.swift; sourceTree = "<group>"; };
+		BC00000000000000000002 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
+		BC00000000000000000003 /* GuestModeBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestModeBanner.swift; sourceTree = "<group>"; };
 		B40000000000000000000004 /* WatchDictateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDictateView.swift; sourceTree = "<group>"; };
 		B40000000000000000000005 /* WatchSpeechRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSpeechRecognizer.swift; sourceTree = "<group>"; };
 		B60000000000000000000001 /* AppSettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsStore.swift; sourceTree = "<group>"; };
@@ -354,6 +373,7 @@
 				B10000000000000000000008 /* L10n.swift */,
 				B1000000000000000000001F /* PhoneWatchSync.swift */,
 				B60000000000000000000001 /* AppSettingsStore.swift */,
+				BC00000000000000000001 /* AccountStore.swift */,
 				B60000000000000000000003 /* RecurringEngine.swift */,
 				B60000000000000000000004 /* CSVExport.swift */,
 				B90000000000000000000001 /* CSVImport.swift */,
@@ -374,6 +394,8 @@
 			children = (
 				B10000000000000000000009 /* RootTabView.swift */,
 				B1000000000000000000000A /* HomeView.swift */,
+				BC00000000000000000002 /* AccountView.swift */,
+				BC00000000000000000003 /* GuestModeBanner.swift */,
 				B1000000000000000000001B /* StatsView.swift */,
 				B1000000000000000000000B /* AddTransactionView.swift */,
 				B1000000000000000000000C /* CategoriesView.swift */,
@@ -419,6 +441,15 @@
 			path = Components;
 			sourceTree = "<group>";
 		};
+
+		E85000000000000000000001 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				B85000000000000000000001 /* CheckMoneyBYN.ttf */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
 		E10000000000000000000009 /* Shared */ = {
 			isa = PBXGroup;
 			children = (
@@ -430,6 +461,8 @@
 				B40000000000000000000003 /* SharedVoiceParser.swift */,
 				B40000000000000000000006 /* SharedVoiceSettings.swift */,
 				B80000000000000000000001 /* SharedWidgetSnapshot.swift */,
+				B85000000000000000000002 /* BynCurrencySymbol.swift */,
+				E85000000000000000000001 /* Fonts */,
 			);
 			path = Shared;
 			sourceTree = "<group>";
@@ -619,6 +652,7 @@
 				A10000000000000000000010 /* Assets.xcassets in Resources */,
 				A10000000000000000000011 /* Localizable.strings in Resources */,
 				A71000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
+				A85000000000000000000001 /* CheckMoneyBYN.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -627,6 +661,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A20000000000000000000007 /* Assets.xcassets in Resources */,
+				A85000000000000000000002 /* CheckMoneyBYN.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -635,6 +670,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A30000000000000000000004 /* Assets.xcassets in Resources */,
+				A85000000000000000000003 /* CheckMoneyBYN.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -643,6 +679,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A71000000000000000000002 /* PrivacyInfo.xcprivacy in Resources */,
+				A85000000000000000000004 /* CheckMoneyBYN.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -741,6 +778,10 @@
 				A10000000000000000000022 /* SharedVoiceParser.swift in Sources */,
 				A91000000000000000000001 /* SharedVoiceSettings.swift in Sources */,
 				A91000000000000000000002 /* BareRublePromptSheet.swift in Sources */,
+				A85000000000000000000011 /* BynCurrencySymbol.swift in Sources */,
+				AC00000000000000000001 /* AccountStore.swift in Sources */,
+				AC00000000000000000002 /* AccountView.swift in Sources */,
+				AC00000000000000000003 /* GuestModeBanner.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -763,6 +804,7 @@
 				A2000000000000000000000D /* AmountWords.swift in Sources */,
 				A2000000000000000000000E /* WatchDictateView.swift in Sources */,
 				A2000000000000000000000F /* WatchSpeechRecognizer.swift in Sources */,
+				A85000000000000000000012 /* BynCurrencySymbol.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -773,6 +815,8 @@
 				A30000000000000000000001 /* CheckMoneyWatchWidgets.swift in Sources */,
 				A30000000000000000000002 /* SyncModels.swift in Sources */,
 				A30000000000000000000003 /* LocalSyncStore.swift in Sources */,
+				A85000000000000000000013 /* BynCurrencySymbol.swift in Sources */,
+				A91000000000000000000004 /* SharedVoiceSettings.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -782,6 +826,7 @@
 			files = (
 				A70000000000000000000002 /* CheckMoneyPhoneWidgets.swift in Sources */,
 				A80000000000000000000002 /* SharedWidgetSnapshot.swift in Sources */,
+				A85000000000000000000014 /* BynCurrencySymbol.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -41,7 +41,7 @@
 "settings.ratesLiveFawaz" = "Крыніца: currency-api (запасная). Абнаулена %@ · толькі вынікі - захаваныя сумы не мяняюцца.";
 "settings.ratesLiveErApi" = "Крыніца: ExchangeRate-API.com (запасная). Абнаулена %@ · толькі вынікі - захаваныя сумы не мяняюцца. Rates by ExchangeRate-API.com";
 "settings.ratesStaticFallback" = "Сетка недаступная - запасныя курсы. Толькі вынікі; захаваныя сумы не мяняюцца.";
-"currency.byn" = "Беларускі рубель (Br)";
+"currency.byn" = "Беларускі рубель ()";
 "currency.rub" = "Расійскі рубель (₽)";
 "currency.usd" = "Долар ЗША ($)";
 "currency.eur" = "Еура (€)";
@@ -382,19 +382,19 @@
 
 "splash.skipHint" = "Націсніце у любым месцы, каб перайсці на галоуны экран";
 "splash.card.coffee.title" = "Кава";
-"splash.card.coffee.amount" = "12,50 Br";
+"splash.card.coffee.amount" = "12,50 ";
 "splash.card.taxi.title" = "Таксі";
 "splash.card.taxi.amount" = "890 ₽";
 "splash.card.shopping.title" = "Пакупкі";
 "splash.card.shopping.amount" = "45 €";
 "splash.card.food.title" = "Ежа";
-"splash.card.food.amount" = "28,00 Br";
+"splash.card.food.amount" = "28,00 ";
 "splash.card.subscription.title" = "Падпіска";
 "splash.card.subscription.amount" = "10,99 €";
 "splash.card.housing.title" = "Жылле";
 "splash.card.housing.amount" = "4 500 ₽";
 "splash.card.groceries.title" = "Прадукты";
-"splash.card.groceries.amount" = "67,30 Br";
+"splash.card.groceries.amount" = "67,30 ";
 "splash.card.investments.title" = "Інвестыцыі";
 "splash.card.investments.amount" = "120 €";
 
@@ -412,3 +412,21 @@
 "settings.bareRubleHint" = "Голыя руб / р / рублеў ідуць у абраную валюту. Яўныя «беларускіх» / «расійскіх» заўседы важнейшыя. ₽ і RUB - расійскі рубель.";
 "settings.bareRubleByn" = "Беларускі рубель (BYN)";
 "settings.bareRubleRub" = "Расійскі рубель (RUB)";
+
+"account.title" = "Акаўнт";
+"account.guest.bannerTitle" = "Гасцявы рэжым";
+"account.guest.bannerBody" = "Дадзеныя пакуль захоўваюцца на гэтай прыладзе. Каб захаваць іх, увайдзіце або зарэгіструйцеся.";
+"account.guest.bannerHint" = "Адкрыць экран акаўнта";
+"account.signIn.section" = "Уваход";
+"account.signIn.hint" = "Акаўнт дазволіць захаваць дадзеныя і карыстацца праграмай на некалькіх прыладах.";
+"account.signIn.apple" = "Увайсці з Apple";
+"account.signIn.comingSoon" = "Уваход з'явіцца пазней";
+"account.sync.section" = "Сінхранізацыя з iCloud";
+"account.sync.hint" = "Налады на будучыню: рэальная сінхранізацыя яшчэ не падключана.";
+"account.sync.toggle" = "Сінхранізацыя з iCloud";
+"account.sync.frequency" = "Частата";
+"account.sync.frequency.daily" = "Штодня";
+"account.sync.frequency.weekly" = "Раз на тыдзень";
+"account.sync.frequency.monthly" = "Раз на месяц";
+"account.sync.frequency.off" = "Выкл";
+"account.sync.wipeWarning" = "Без сінхранізацыі пры выхадзе з акаўнта дадзеныя будуць сцёртыя. Уключыце сінхранізацыю.";

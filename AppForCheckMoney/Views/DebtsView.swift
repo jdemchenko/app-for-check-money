@@ -151,13 +151,13 @@ struct DebtsView: View {
                     Text(L10n.string("debt.iOwe"))
                     Spacer()
                     Text(MoneyFormat.currency(summaryIOwe, code: currencySettings.displayCurrency))
-                        .font(.subheadline.monospacedDigit())
+                        .font(BynCurrencySymbol.font(.subheadline).monospacedDigit())
                 }
                 HStack {
                     Text(L10n.string("debt.owedToMe"))
                     Spacer()
                     Text(MoneyFormat.currency(summaryOwedToMe, code: currencySettings.displayCurrency))
-                        .font(.subheadline.monospacedDigit())
+                        .font(BynCurrencySymbol.font(.subheadline).monospacedDigit())
                 }
             }
         }
@@ -179,7 +179,7 @@ struct DebtsView: View {
                     }
                     Spacer()
                     Text(MoneyFormat.currency(prog.remaining, code: debt.currency))
-                        .font(.subheadline.weight(.semibold).monospacedDigit())
+                        .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
                 }
                 ProgressView(value: prog.ratio)
                     .tint(.primary)
@@ -191,7 +191,7 @@ struct DebtsView: View {
                     Text("\(Int((prog.ratio * 100).rounded()))%")
                         .themeTertiary()
                 }
-                .font(.caption.monospacedDigit())
+                .font(BynCurrencySymbol.font(.caption).monospacedDigit())
                 .foregroundStyle(.secondary)
 
                 if let source {
@@ -247,7 +247,7 @@ struct DebtsView: View {
                         MoneyFormat.currency(prog.remaining, code: debt.currency)
                     )
                 )
-                .font(.footnote)
+                .font(BynCurrencySymbol.font(.footnote).monospacedDigit())
                 .themeSecondary()
                 TextField(L10n.string("debt.settleAmount"), text: $settleText)
                     .keyboardType(.decimalPad)

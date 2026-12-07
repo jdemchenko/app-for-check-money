@@ -77,7 +77,7 @@ struct RecurringListView: View {
             }
             Spacer(minLength: 0)
             Text(MoneyFormat.signed(rule.amount, type: rule.type, code: rule.currency))
-                .font(.subheadline.weight(.semibold).monospacedDigit())
+                .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
             Toggle("", isOn: Binding(
                 get: { rule.isActive },
                 set: {

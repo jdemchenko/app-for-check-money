@@ -48,7 +48,7 @@ private extension SharedWidgetSnapshot {
             todayExpense: 42,
             monthBalance: 320,
             monthExpense: 180,
-            currencySymbol: "Br",
+            currencySymbol: BynCurrencySymbol.character,
             budgetEnabled: true,
             budgetAmount: 1000,
             budgetSpent: 420,
@@ -87,7 +87,7 @@ struct CheckMoneyWidgetView: View {
                 .foregroundStyle(accent.opacity(0.9))
 
             Text(entry.snapshot.currencySymbol + " " + format(entry.snapshot.monthBalance))
-                .font(.title2.weight(.semibold).monospacedDigit())
+                .font(BynCurrencySymbol.font(.title2, weight: .semibold).monospacedDigit())
                 .minimumScaleFactor(0.7)
                 .lineLimit(1)
                 .privacySensitive()
@@ -98,7 +98,7 @@ struct CheckMoneyWidgetView: View {
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                 Text("−\(entry.snapshot.currencySymbol) \(format(entry.snapshot.todayExpense))")
-                    .font(.caption.weight(.medium).monospacedDigit())
+                    .font(BynCurrencySymbol.font(.caption, weight: .medium).monospacedDigit())
                     .foregroundStyle(.secondary)
                     .privacySensitive()
             }
@@ -120,7 +120,7 @@ struct CheckMoneyWidgetView: View {
                     .foregroundStyle(accent.opacity(0.9))
 
                 Text(entry.snapshot.currencySymbol + " " + format(entry.snapshot.monthBalance))
-                    .font(.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
+                    .font(BynCurrencySymbol.system(size: 34, weight: .semibold, design: .rounded).monospacedDigit())
                     .minimumScaleFactor(0.65)
                     .lineLimit(1)
                     .privacySensitive()
@@ -158,7 +158,7 @@ struct CheckMoneyWidgetView: View {
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
             Text("−\(entry.snapshot.currencySymbol) \(format(value))")
-                .font(.caption.weight(.medium).monospacedDigit())
+                .font(BynCurrencySymbol.font(.caption, weight: .medium).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .privacySensitive()
                 .lineLimit(1)
@@ -189,7 +189,7 @@ struct CheckMoneyWidgetView: View {
             }
             .frame(height: 76, alignment: .bottom)
             Text("−\(entry.snapshot.currencySymbol) \(format(weekTotal))")
-                .font(.caption.weight(.semibold).monospacedDigit())
+                .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
                 .foregroundStyle(.secondary)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
@@ -230,6 +230,10 @@ struct CheckMoneyPhoneWidgets: Widget {
 
 @main
 struct CheckMoneyPhoneWidgetsBundle: WidgetBundle {
+    init() {
+        BynCurrencySymbol.registerFontIfNeeded()
+    }
+
     var body: some Widget {
         CheckMoneyPhoneWidgets()
     }

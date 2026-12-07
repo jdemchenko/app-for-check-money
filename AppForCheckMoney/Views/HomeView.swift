@@ -28,7 +28,9 @@ struct HomeView: View {
     @State private var showManualAdd = false
     @State private var showSettings = false
     @State private var showLedger = false
+    @State private var showAccount = false
     @State private var isHoldingMic = false
+    @ObservedObject private var accountStore = AccountStore.shared
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
     @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
     /// Soft day-total / category % after save (DeepSeek-style, no toast).
@@ -104,6 +106,10 @@ struct HomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: AppTheme.spaceSection) {
+                    if accountStore.showsGuestBanner {
+                        GuestModeBanner { showAccount = true }
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
                     // First viewport: brand + balance + one CTA (hold-to-talk). No dashboard dump.
                     firstViewport
                     if let quietFeedback {
@@ -115,6 +121,7 @@ struct HomeView: View {
                     recentBlock
                 }
                 .animation(AppTheme.springFluid, value: quietFeedback)
+                .animation(AppTheme.springFluid, value: accountStore.showsGuestBanner)
                 .padding(.horizontal, AppTheme.pageInset)
                 .padding(.top, 8)
                 .padding(.bottom, 48)
@@ -206,6 +213,12 @@ struct HomeView: View {
             }
             .sheet(isPresented: $showSettings) {
                 SettingsView()
+                    .presentationDetents([.large, .medium])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(AppTheme.radiusPanel)
+            }
+            .sheet(isPresented: $showAccount) {
+                AccountView()
                     .presentationDetents([.large, .medium])
                     .presentationDragIndicator(.visible)
                     .presentationCornerRadius(AppTheme.radiusPanel)
@@ -378,7 +391,7 @@ struct HomeView: View {
                 HStack(spacing: 20) {
                     Label {
                         Text(MoneyFormat.currency(income, code: displayCurrency))
-                            .font(.subheadline.weight(.medium).monospacedDigit())
+                            .font(BynCurrencySymbol.font(.subheadline, weight: .medium).monospacedDigit())
                     } icon: {
                         Image(systemName: "arrow.down.left")
                     }
@@ -386,7 +399,7 @@ struct HomeView: View {
 
                     Label {
                         Text(MoneyFormat.currency(expense, code: displayCurrency))
-                            .font(.subheadline.weight(.medium).monospacedDigit())
+                            .font(BynCurrencySymbol.font(.subheadline, weight: .medium).monospacedDigit())
                     } icon: {
                         Image(systemName: "arrow.up.right")
                     }
@@ -403,7 +416,7 @@ struct HomeView: View {
                             .themeSecondary()
                         Spacer(minLength: 8)
                         Text("−" + MoneyFormat.currency(todayExpense, code: displayCurrency))
-                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
                             .foregroundStyle(AppTheme.expense)
                     }
                     .accessibilityElement(children: .combine)
@@ -424,7 +437,7 @@ struct HomeView: View {
                                     + " / "
                                     + MoneyFormat.currency(limit, code: settings.budgetCurrency)
                             )
-                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
                             .foregroundStyle(
                                 progress >= 1 ? AppTheme.expense : AppTheme.labelSecondary(colorScheme)
                             )
@@ -462,7 +475,7 @@ struct HomeView: View {
                                         + " / "
                                         + MoneyFormat.currency(row.limit, code: settings.budgetCurrency)
                                 )
-                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
                                 .foregroundStyle(
                                     row.progress >= 1 ? AppTheme.expense : AppTheme.labelSecondary(colorScheme)
                                 )

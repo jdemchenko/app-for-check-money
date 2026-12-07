@@ -4,6 +4,10 @@ import SwiftUI
 struct CheckMoneyWatchApp: App {
     @ObservedObject private var store = WatchStore.shared
 
+    init() {
+        BynCurrencySymbol.registerFontIfNeeded()
+    }
+
     var body: some Scene {
         WindowGroup {
             WatchRootView()

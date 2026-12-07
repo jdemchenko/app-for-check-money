@@ -37,7 +37,9 @@ struct AccountLimitFields: View {
                                     code: currency
                                 )
                             )
-                        ).tag(true)
+                        )
+                        .font(BynCurrencySymbol.font(.caption).monospacedDigit())
+                        .tag(true)
                         Text(L10n.string("limit.thresholdCustom")).tag(false)
                     }
                     .pickerStyle(.segmented)

@@ -21,6 +21,10 @@
 	<!-- Must match app: TeamID.com.jdemchenko.AppForCheckMoney -->
 	<key>CheckMoneyKeychainAccessGroup</key>
 	<string>$(AppIdentifierPrefix)com.jdemchenko.AppForCheckMoney</string>
+	<key>UIAppFonts</key>
+	<array>
+		<string>CheckMoneyBYN.ttf</string>
+	</array>
 	<key>NSExtension</key>
 	<dict>
 		<key>NSExtensionPointIdentifier</key>
