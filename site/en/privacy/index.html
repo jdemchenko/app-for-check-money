@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Privacy - CheckMoney</title>
-  <meta name="description" content="CheckMoney privacy policy: on-device ledger, on-device speech, myfin.by FX, no tracking.">
+  <meta name="description" content="CheckMoney privacy policy: on-device ledger, optional iCloud sync, on-device speech, myfin.by FX, no tracking.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/en/privacy/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/privacy/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/privacy/">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://checkmoney.mellowapps.app/en/privacy/">
   <meta property="og:title" content="Privacy - CheckMoney">
-  <meta property="og:description" content="On-device ledger, on-device speech, myfin.by FX, no tracking.">
+  <meta property="og:description" content="On-device ledger, optional iCloud sync, on-device speech, myfin.by FX, no tracking.">
   <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="../../styles.css">
@@ -66,14 +66,14 @@
 
   <main class="wrap page-main prose">
     <h1>Privacy</h1>
-    <p class="lead">What CheckMoney stores on device and which network calls it makes. Updated: 7 December 2026.</p>
+    <p class="lead">Where CheckMoney keeps your ledger and which network calls it makes. Updated: 7 December 2026.</p>
 
     <div class="panel">
       <h2>Summary</h2>
       <ul>
-        <li>Your ledger stays on the iPhone (SwiftData). Cloud sync is not enabled in this version.</li>
-        <li>No registration, no developer account, no ads, no tracking.</li>
-        <li>The developer does not collect personal data from the device for analytics or marketing.</li>
+        <li>Your ledger is stored on iPhone (SwiftData). Guest mode works without sign-in.</li>
+        <li>Sign in with Apple is optional. After you sign in, data syncs through your iCloud - not developer servers.</li>
+        <li>No ads and no tracking. The developer does not collect personal data for analytics or marketing.</li>
       </ul>
     </div>
 
@@ -91,13 +91,14 @@
 
     <div class="panel">
       <h2>Network</h2>
-      <p>The only routine network call is fetching FX rates from <code>api.myfin.by</code> (NBRB board) for display totals. That request does not include your transactions, name, or an account id (there is no account).</p>
+      <p>The routine network call to developer-facing services is fetching FX rates from <code>api.myfin.by</code> (NBRB board) for display totals. That request does not include your transactions or ledger contents.</p>
       <p>If the network is unavailable, the app uses an on-device cache or built-in fallback rates. Saved transaction amounts are never rewritten when rates refresh.</p>
+      <p>Separately, only after Sign in with Apple: ledger sync goes through Apple iCloud (your Apple ID). That is not CheckMoney / mellowapps servers.</p>
     </div>
 
     <div class="panel">
       <h2>Notifications</h2>
-      <p>Optional local reminders (daily log and day-before recurring) are scheduled on device. There is no push server.</p>
+      <p>Optional local reminders (daily log and day-before recurring) are scheduled on device. There is no developer push server.</p>
     </div>
 
     <div class="panel">
@@ -106,8 +107,10 @@
     </div>
 
     <div class="panel">
-      <h2>iCloud and Spaces</h2>
-      <p>This build does not open a CloudKit store. The “prefer iCloud” toggle is preparation for a future release; family sync is not active and is not promised in v1.</p>
+      <h2>Sign-in and iCloud</h2>
+      <p>Guest mode: no account required; the ledger stays on device only.</p>
+      <p>Sign in with Apple is optional. After you sign in, the ledger can sync across your devices through Apple iCloud. The developer does not see sync contents and does not run a cloud account that holds your ledger.</p>
+      <p>Family sharing of the ledger and invite-based Spaces are not promised in this version.</p>
     </div>
 
     <div class="panel">

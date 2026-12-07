@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Конфиденциальность - CheckMoney</title>
-  <meta name="description" content="Политика конфиденциальности CheckMoney: локальные данные, on-device речь, курсы myfin.by, без трекинга.">
+  <meta name="description" content="Политика конфиденциальности CheckMoney: данные на устройстве, опциональный iCloud, on-device речь, курсы myfin.by, без трекинга.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/privacy/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/privacy/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/privacy/">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://checkmoney.mellowapps.app/privacy/">
   <meta property="og:title" content="Конфиденциальность - CheckMoney">
-  <meta property="og:description" content="Локальные данные, on-device речь, курсы myfin.by, без трекинга.">
+  <meta property="og:description" content="Данные на устройстве, опциональный iCloud, on-device речь, курсы myfin.by, без трекинга.">
   <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="../styles.css">
@@ -66,14 +66,14 @@
 
   <main class="wrap page-main prose">
     <h1>Конфиденциальность</h1>
-    <p class="lead">Честное описание того, что делает CheckMoney на устройстве и какие сетевые запросы есть. Обновлено: 7 декабря 2026.</p>
+    <p class="lead">Честное описание того, где живет книга CheckMoney и какие сетевые запросы есть. Обновлено: 7 декабря 2026.</p>
 
     <div class="panel">
       <h2>Кратко</h2>
       <ul>
-        <li>Книга расходов хранится локально на iPhone (SwiftData). Облачный синк в текущей версии не включен.</li>
-        <li>Нет регистрации, нет аккаунта разработчика, нет рекламы и трекинга.</li>
-        <li>Разработчик не собирает персональные данные с устройства для аналитики или маркетинга.</li>
+        <li>Книга хранится на iPhone (SwiftData). Гостевой режим работает без входа.</li>
+        <li>Sign in with Apple - по желанию. После входа данные синхронизируются через ваш iCloud, не через серверы разработчика.</li>
+        <li>Нет рекламы и трекинга. Разработчик не собирает персональные данные для аналитики или маркетинга.</li>
       </ul>
     </div>
 
@@ -91,13 +91,14 @@
 
     <div class="panel">
       <h2>Сеть</h2>
-      <p>Единственный штатный сетевой запрос приложения - получение курсов валют с <code>api.myfin.by</code> (доска НБРБ) для отображения итогов. В запрос не включаются ваши операции, имя или идентификатор аккаунта (аккаунта нет).</p>
+      <p>Штатный сетевой запрос приложения к сервисам разработчика - получение курсов валют с <code>api.myfin.by</code> (доска НБРБ) для отображения итогов. В запрос не включаются ваши операции и содержимое книги.</p>
       <p>Если сеть недоступна, используются кэш на устройстве или встроенные запасные курсы. Сохраненные суммы операций при обновлении курсов не меняются.</p>
+      <p>Отдельно, только после Sign in with Apple: синхронизация книги идет через iCloud Apple (ваш Apple ID). Это не серверы разработчика CheckMoney / mellowapps.</p>
     </div>
 
     <div class="panel">
       <h2>Уведомления</h2>
-      <p>Опциональные локальные напоминания (ежедневный лог и день до регулярного платежа) планируются на устройстве. Push-сервера нет.</p>
+      <p>Опциональные локальные напоминания (ежедневный лог и день до регулярного платежа) планируются на устройстве. Push-сервера разработчика нет.</p>
     </div>
 
     <div class="panel">
@@ -106,8 +107,10 @@
     </div>
 
     <div class="panel">
-      <h2>iCloud и Spaces</h2>
-      <p>В текущей сборке хранилище CloudKit не открывается. Переключатель «предпочитать iCloud» - подготовка к будущей версии; семейный синк в v1 не обещается и не активен.</p>
+      <h2>Вход и iCloud</h2>
+      <p>Гостевой режим: аккаунт не нужен, книга только на устройстве.</p>
+      <p>Sign in with Apple - опционально. После входа книга может синхронизироваться между вашими устройствами через iCloud Apple. Разработчик не видит содержимое синхронизации и не ведет свой облачный кабинет с вашей книгой.</p>
+      <p>Семейный шаринг книги и общий Space через приглашения в этой версии не обещаются.</p>
     </div>
 
     <div class="panel">
