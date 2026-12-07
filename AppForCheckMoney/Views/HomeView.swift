@@ -251,11 +251,15 @@ struct HomeView: View {
             }
             .onAppear {
                 consumeIncomingDraft()
+                consumeWidgetQuickAction()
                 if !heroAppeared, launchHomePulseToken == 0 {
                     displayedBalance = balance
                     balanceBlur = 0
                     balanceReveal = 1
                 }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                consumeWidgetQuickAction()
             }
             .onChange(of: launchHomePulseToken) { _, token in
                 guard token > 0 else { return }
@@ -755,6 +759,22 @@ struct HomeView: View {
         guard AppLockService.allowsDataWrites else { return }
         guard let text = incoming.consume() else { return }
         handleUtterance(text)
+    }
+
+    /// Home Screen widget buttons stash a one-shot action (voice / text) then open the app.
+    private func consumeWidgetQuickAction() {
+        guard AppLockService.allowsDataWrites else { return }
+        guard let action = SharedWidgetQuickActionStore.consume() else { return }
+        selectedTab = .home
+        switch action {
+        case .voice:
+            showManualAdd = false
+            if !micGestureDisabled {
+                speech.start()
+            }
+        case .text:
+            showManualAdd = true
+        }
     }
 
     private func pasteClipboardDraft() {

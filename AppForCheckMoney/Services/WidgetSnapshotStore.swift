@@ -79,9 +79,16 @@ enum WidgetSnapshotStore {
                 budgetEnabled: settings.budgetEnabled,
                 budgetAmount: settings.budgetAmount,
                 budgetSpent: budgetSpent,
-                recentDailyExpenses: recentDaily
+                recentDailyExpenses: recentDaily,
+                appearanceRaw: settings.appearance.rawValue,
+                languageCode: resolvedLanguageCode(settings.preferredLanguage)
             )
         )
+    }
+
+    private static func resolvedLanguageCode(_ language: AppLanguage) -> String {
+        if let code = language.localizationCode { return code }
+        return Locale.autoupdatingCurrent.language.languageCode?.identifier ?? "ru"
     }
 
     /// Expense totals per calendar day for the last `dayCount` days (oldest → newest).

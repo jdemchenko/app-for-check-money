@@ -112,6 +112,12 @@
 		A70000000000000000000001 /* CheckMoneyPhoneWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C70000000000000000000001 /* CheckMoneyPhoneWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A71000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000001 /* PrivacyInfo.xcprivacy */; };
 		A71000000000000000000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000002 /* PrivacyInfo.xcprivacy */; };
+
+		A71000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000010 /* Assets.xcassets */; };
+		A71000000000000000000011 /* SharedWidgetQuickAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000011 /* SharedWidgetQuickAction.swift */; };
+		A71000000000000000000012 /* SharedWidgetQuickAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000011 /* SharedWidgetQuickAction.swift */; };
+		A71000000000000000000013 /* WidgetHomeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000012 /* WidgetHomeIntents.swift */; };
+		A71000000000000000000014 /* WidgetHomeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000012 /* WidgetHomeIntents.swift */; };
 		A70000000000000000000002 /* CheckMoneyPhoneWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B70000000000000000000001 /* CheckMoneyPhoneWidgets.swift */; };
 		A80000000000000000000001 /* SharedWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B80000000000000000000001 /* SharedWidgetSnapshot.swift */; };
 		A80000000000000000000002 /* SharedWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B80000000000000000000001 /* SharedWidgetSnapshot.swift */; };
@@ -485,6 +491,8 @@
 				B40000000000000000000003 /* SharedVoiceParser.swift */,
 				B40000000000000000000006 /* SharedVoiceSettings.swift */,
 				B80000000000000000000001 /* SharedWidgetSnapshot.swift */,
+				B71000000000000000000011 /* SharedWidgetQuickAction.swift */,
+				B71000000000000000000012 /* WidgetHomeIntents.swift */,
 				B85000000000000000000002 /* BynCurrencySymbol.swift */,
 				E85000000000000000000001 /* Fonts */,
 			);
@@ -524,6 +532,7 @@
 		E70000000000000000000001 /* CheckMoneyPhoneWidgets */ = {
 			isa = PBXGroup;
 			children = (
+				B71000000000000000000010 /* Assets.xcassets */,
 				B70000000000000000000001 /* CheckMoneyPhoneWidgets.swift */,
 				B70000000000000000000002 /* Info.plist */,
 				B71000000000000000000002 /* PrivacyInfo.xcprivacy */,
@@ -704,6 +713,7 @@
 			files = (
 				A71000000000000000000002 /* PrivacyInfo.xcprivacy in Resources */,
 				A85000000000000000000004 /* CheckMoneyBYN.ttf in Resources */,
+				A71000000000000000000010 /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -770,6 +780,8 @@
 				A1000000000000000000001D /* SyncModels.swift in Sources */,
 				A1000000000000000000001E /* LocalSyncStore.swift in Sources */,
 				A80000000000000000000001 /* SharedWidgetSnapshot.swift in Sources */,
+				A71000000000000000000011 /* SharedWidgetQuickAction.swift in Sources */,
+				A71000000000000000000013 /* WidgetHomeIntents.swift in Sources */,
 				A10000000000000000000009 /* RootTabView.swift in Sources */,
 				A1000000000000000000000A /* HomeView.swift in Sources */,
 				A10000000000000000000018 /* StatsView.swift in Sources */,
@@ -856,8 +868,16 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A70000000000000000000002 /* CheckMoneyPhoneWidgets.swift in Sources */,
+		
+		A71000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000010 /* Assets.xcassets */; };
+		A71000000000000000000011 /* SharedWidgetQuickAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000011 /* SharedWidgetQuickAction.swift */; };
+		A71000000000000000000012 /* SharedWidgetQuickAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000011 /* SharedWidgetQuickAction.swift */; };
+		A71000000000000000000013 /* WidgetHomeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000012 /* WidgetHomeIntents.swift */; };
+		A71000000000000000000014 /* WidgetHomeIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000012 /* WidgetHomeIntents.swift */; };
+		A70000000000000000000002 /* CheckMoneyPhoneWidgets.swift in Sources */,
 				A80000000000000000000002 /* SharedWidgetSnapshot.swift in Sources */,
+				A71000000000000000000012 /* SharedWidgetQuickAction.swift in Sources */,
+				A71000000000000000000014 /* WidgetHomeIntents.swift in Sources */,
 				A85000000000000000000014 /* BynCurrencySymbol.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

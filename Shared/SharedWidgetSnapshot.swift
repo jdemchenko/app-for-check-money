@@ -13,6 +13,10 @@ struct SharedWidgetSnapshot: Codable, Hashable {
     var budgetSpent: Double
     /// Last N calendar days of expense totals (display currency), oldest → newest. Empty on legacy snapshots.
     var recentDailyExpenses: [Double]
+    /// App appearance raw value: `system` / `light` / `dark` (widget applies colors manually).
+    var appearanceRaw: String
+    /// App language raw value: `ru` / `en` / `be`.
+    var languageCode: String
 
     static var empty: SharedWidgetSnapshot {
         .init(
@@ -24,7 +28,9 @@ struct SharedWidgetSnapshot: Codable, Hashable {
             budgetEnabled: false,
             budgetAmount: 0,
             budgetSpent: 0,
-            recentDailyExpenses: Array(repeating: 0, count: 7)
+            recentDailyExpenses: Array(repeating: 0, count: 7),
+            appearanceRaw: "system",
+            languageCode: "ru"
         )
     }
 
@@ -37,7 +43,9 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         budgetEnabled: Bool,
         budgetAmount: Double,
         budgetSpent: Double,
-        recentDailyExpenses: [Double] = []
+        recentDailyExpenses: [Double] = [],
+        appearanceRaw: String = "system",
+        languageCode: String = "ru"
     ) {
         self.updatedAt = updatedAt
         self.todayExpense = todayExpense
@@ -48,12 +56,14 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         self.budgetAmount = budgetAmount
         self.budgetSpent = budgetSpent
         self.recentDailyExpenses = recentDailyExpenses
+        self.appearanceRaw = appearanceRaw
+        self.languageCode = languageCode
     }
 
     enum CodingKeys: String, CodingKey {
         case updatedAt, todayExpense, monthBalance, monthExpense
         case currencySymbol, budgetEnabled, budgetAmount, budgetSpent
-        case recentDailyExpenses
+        case recentDailyExpenses, appearanceRaw, languageCode
     }
 
     init(from decoder: Decoder) throws {
@@ -67,6 +77,8 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         budgetAmount = try c.decode(Double.self, forKey: .budgetAmount)
         budgetSpent = try c.decode(Double.self, forKey: .budgetSpent)
         recentDailyExpenses = try c.decodeIfPresent([Double].self, forKey: .recentDailyExpenses) ?? []
+        appearanceRaw = try c.decodeIfPresent(String.self, forKey: .appearanceRaw) ?? "system"
+        languageCode = try c.decodeIfPresent(String.self, forKey: .languageCode) ?? "ru"
     }
 
     func encode(to encoder: Encoder) throws {
@@ -80,6 +92,8 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         try c.encode(budgetAmount, forKey: .budgetAmount)
         try c.encode(budgetSpent, forKey: .budgetSpent)
         try c.encode(recentDailyExpenses, forKey: .recentDailyExpenses)
+        try c.encode(appearanceRaw, forKey: .appearanceRaw)
+        try c.encode(languageCode, forKey: .languageCode)
     }
 }
 

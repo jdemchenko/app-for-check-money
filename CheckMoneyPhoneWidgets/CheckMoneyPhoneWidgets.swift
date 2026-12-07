@@ -1,12 +1,11 @@
 import WidgetKit
 import SwiftUI
+import AppIntents
 
 struct CheckMoneyProvider: TimelineProvider {
     func placeholder(in context: Context) -> CheckMoneyEntry {
         CheckMoneyEntry(date: .now, snapshot: .placeholder)
     }
-
-    // MARK: Completion-handler API (required TimelineProvider protocol)
 
     func getSnapshot(in context: Context, completion: @escaping (CheckMoneyEntry) -> Void) {
         completion(CheckMoneyEntry(date: .now, snapshot: loadSnapshot()))
@@ -17,8 +16,6 @@ struct CheckMoneyProvider: TimelineProvider {
         let next = Calendar.current.date(byAdding: .minute, value: 15, to: .now) ?? .now
         completion(Timeline(entries: [entry], policy: .after(next)))
     }
-
-    // MARK: Async convenience (iOS 17+ / Xcode 26) — same payloads
 
     func snapshot(in context: Context) async -> CheckMoneyEntry {
         CheckMoneyEntry(date: .now, snapshot: loadSnapshot())
@@ -41,7 +38,6 @@ struct CheckMoneyEntry: TimelineEntry {
 }
 
 private extension SharedWidgetSnapshot {
-    /// Sample series for Widget Gallery / placeholders.
     static var placeholder: SharedWidgetSnapshot {
         .init(
             updatedAt: .now,
@@ -52,93 +48,187 @@ private extension SharedWidgetSnapshot {
             budgetEnabled: true,
             budgetAmount: 1000,
             budgetSpent: 420,
-            recentDailyExpenses: [12, 28, 8, 45, 22, 35, 42]
+            recentDailyExpenses: [12, 28, 8, 45, 22, 35, 42],
+            appearanceRaw: "system",
+            languageCode: "ru"
         )
     }
 }
 
+// MARK: - Theme (manual - widgets do not inherit app window override)
+
+private struct WidgetPalette {
+    let canvas: Color
+    let primary: Color
+    let secondary: Color
+    let tertiary: Color
+    let accent: Color
+    let buttonFill: Color
+    let buttonStroke: Color
+
+    static func resolve(appearanceRaw: String, systemScheme: ColorScheme) -> WidgetPalette {
+        let dark: Bool = {
+            switch appearanceRaw {
+            case "light": return false
+            case "dark": return true
+            default: return systemScheme == .dark
+            }
+        }()
+        let accent = Color(red: 58 / 255, green: 107 / 255, blue: 110 / 255)
+        if dark {
+            return WidgetPalette(
+                canvas: Color(red: 0.11, green: 0.13, blue: 0.14),
+                primary: Color(red: 0.93, green: 0.95, blue: 0.94),
+                secondary: Color(red: 0.72, green: 0.78, blue: 0.76),
+                tertiary: Color(red: 0.52, green: 0.58, blue: 0.56),
+                accent: accent,
+                buttonFill: Color.white.opacity(0.10),
+                buttonStroke: Color.white.opacity(0.14)
+            )
+        }
+        return WidgetPalette(
+            canvas: Color(red: 0.96, green: 0.97, blue: 0.96),
+            primary: Color(red: 0.14, green: 0.18, blue: 0.17),
+            secondary: Color(red: 0.35, green: 0.42, blue: 0.40),
+            tertiary: Color(red: 0.52, green: 0.58, blue: 0.56),
+            accent: accent,
+            buttonFill: Color.white.opacity(0.55),
+            buttonStroke: Color.black.opacity(0.06)
+        )
+    }
+}
+
+private enum WidgetCopy {
+    static func thisMonth(_ lang: String) -> String {
+        switch lang {
+        case "en": return "This month"
+        case "be": return "У гэтым месяцы"
+        default: return "В этом месяце"
+        }
+    }
+
+    static func voice(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Voice"
+        case "be": return "Голас"
+        default: return "Голос"
+        }
+    }
+
+    static func text(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Text"
+        case "be": return "Тэкст"
+        default: return "Текст"
+        }
+    }
+}
+
+// MARK: - Views
+
 struct CheckMoneyWidgetView: View {
     @Environment(\.widgetFamily) private var family
+    @Environment(\.colorScheme) private var systemScheme
     var entry: CheckMoneyEntry
+
+    private var palette: WidgetPalette {
+        WidgetPalette.resolve(appearanceRaw: entry.snapshot.appearanceRaw, systemScheme: systemScheme)
+    }
+
+    private var lang: String { entry.snapshot.languageCode }
 
     var body: some View {
         Group {
             switch family {
             case .systemLarge:
                 largeLayout
+            case .systemMedium:
+                homeMediumLayout
             default:
-                compactLayout
+                homeSmallLayout
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .containerBackground(for: .widget) {
-            Color.clear
+            palette.canvas
         }
     }
 
-    /// Small + medium — unchanged glance (no sparkline).
-    /// Quiet slate-teal — matches app accent without importing AppTheme.
-    private var accent: Color { Color(red: 58 / 255, green: 107 / 255, blue: 110 / 255) }
+    // MARK: Small - month spend + logo + two action buttons
 
-    private var compactLayout: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text("CheckMoney")
-                .font(.caption.weight(.semibold))
-                .foregroundStyle(accent.opacity(0.9))
-
-            BynText(entry.snapshot.currencySymbol + " " + format(entry.snapshot.monthBalance), style: .title2, weight: .semibold, monospacedDigit: true)
-                .minimumScaleFactor(0.7)
-                .lineLimit(1)
-                .privacySensitive()
-                .accessibilityLabel("Balance")
-
-            HStack(spacing: 4) {
-                Text("Today")
-                    .font(.caption2)
-                    .foregroundStyle(.tertiary)
-                BynText("−\(entry.snapshot.currencySymbol) \(format(entry.snapshot.todayExpense))", style: .caption, weight: .medium, monospacedDigit: true)
-                    .foregroundStyle(.secondary)
-                    .privacySensitive()
+    private var homeSmallLayout: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(WidgetCopy.thisMonth(lang))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(palette.tertiary)
+                        .textCase(.uppercase)
+                        .tracking(0.4)
+                    monthAmount(size: 26)
+                }
+                Spacer(minLength: 4)
+                logo(size: 28)
             }
-
-            if entry.snapshot.budgetEnabled, entry.snapshot.budgetAmount > 0 {
-                let progress = min(1, max(0, entry.snapshot.budgetSpent / entry.snapshot.budgetAmount))
-                ProgressView(value: progress)
-                    .tint(accent.opacity(0.7))
-            }
+            Spacer(minLength: 0)
+            actionRow(compact: true)
         }
+        .padding(.vertical, 2)
     }
 
-    /// Large — left glance + right 7-day spend bars.
+    // MARK: Medium - reference layout
+
+    private var homeMediumLayout: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(WidgetCopy.thisMonth(lang))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.tertiary)
+                        .textCase(.uppercase)
+                        .tracking(0.6)
+                    monthAmount(size: 34)
+                }
+                Spacer(minLength: 8)
+                logo(size: 36)
+            }
+            Spacer(minLength: 0)
+            actionRow(compact: false)
+        }
+        .padding(.vertical, 2)
+    }
+
+    // MARK: Large - keep glance + sparkline
+
     private var largeLayout: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("CheckMoney")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(accent.opacity(0.9))
+                HStack {
+                    Text("CheckMoney")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.accent.opacity(0.9))
+                    Spacer()
+                    logo(size: 24)
+                }
 
-                BynText(entry.snapshot.currencySymbol + " " + format(entry.snapshot.monthBalance), size: 34, weight: .semibold, design: .rounded, monospacedDigit: true)
-                    .minimumScaleFactor(0.65)
-                    .lineLimit(1)
-                    .privacySensitive()
-                    .accessibilityLabel("Balance")
+                BynText(
+                    entry.snapshot.currencySymbol + " " + format(entry.snapshot.monthBalance),
+                    size: 34,
+                    weight: .semibold,
+                    design: .rounded,
+                    monospacedDigit: true
+                )
+                .foregroundStyle(palette.primary)
+                .minimumScaleFactor(0.65)
+                .lineLimit(1)
+                .privacySensitive()
 
                 VStack(alignment: .leading, spacing: 4) {
+                    labeledAmount(title: WidgetCopy.thisMonth(lang), value: entry.snapshot.monthExpense)
                     labeledAmount(title: "Today", value: entry.snapshot.todayExpense)
-                    labeledAmount(title: "Month", value: entry.snapshot.monthExpense)
                 }
 
-                if entry.snapshot.budgetEnabled, entry.snapshot.budgetAmount > 0 {
-                    let progress = min(1, max(0, entry.snapshot.budgetSpent / entry.snapshot.budgetAmount))
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text("Budget")
-                            .font(.caption2)
-                            .foregroundStyle(.tertiary)
-                        ProgressView(value: progress)
-                            .tint(accent.opacity(0.7))
-                    }
-                }
-
+                actionRow(compact: true)
                 Spacer(minLength: 0)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -149,16 +239,94 @@ struct CheckMoneyWidgetView: View {
         .padding(.vertical, 2)
     }
 
+    private func monthAmount(size: CGFloat) -> some View {
+        BynText(
+            "−" + entry.snapshot.currencySymbol + " " + format(entry.snapshot.monthExpense),
+            size: size,
+            weight: .semibold,
+            design: .rounded,
+            monospacedDigit: true
+        )
+        .foregroundStyle(palette.primary)
+        .minimumScaleFactor(0.65)
+        .lineLimit(1)
+        .privacySensitive()
+        .accessibilityLabel(WidgetCopy.thisMonth(lang))
+    }
+
+    private func logo(size: CGFloat) -> some View {
+        Image("CheckMoneyLogo")
+            .resizable()
+            .scaledToFit()
+            .frame(width: size, height: size)
+            .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
+            .accessibilityHidden(true)
+    }
+
+    private func actionRow(compact: Bool) -> some View {
+        HStack(spacing: compact ? 8 : 10) {
+            actionButton(
+                intent: WidgetOpenVoiceIntent(),
+                systemImage: "mic.fill",
+                title: WidgetCopy.voice(lang),
+                compact: compact
+            )
+            actionButton(
+                intent: WidgetOpenTextIntent(),
+                systemImage: "keyboard",
+                title: WidgetCopy.text(lang),
+                compact: compact
+            )
+            Spacer(minLength: 0)
+        }
+    }
+
+    private func actionButton<I: AppIntent>(
+        intent: I,
+        systemImage: String,
+        title: String,
+        compact: Bool
+    ) -> some View {
+        Button(intent: intent) {
+            HStack(spacing: 6) {
+                Image(systemName: systemImage)
+                    .font(.system(size: compact ? 12 : 14, weight: .semibold))
+                if !compact {
+                    Text(title)
+                        .font(.caption.weight(.semibold))
+                }
+            }
+            .foregroundStyle(palette.primary)
+            .padding(.horizontal, compact ? 10 : 12)
+            .padding(.vertical, compact ? 8 : 10)
+            .background {
+                Capsule(style: .continuous)
+                    .fill(palette.buttonFill)
+                    .overlay {
+                        Capsule(style: .continuous)
+                            .strokeBorder(palette.buttonStroke, lineWidth: 1)
+                    }
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(title)
+    }
+
     private func labeledAmount(title: String, value: Double) -> some View {
         HStack(spacing: 6) {
             Text(title)
                 .font(.caption2)
-                .foregroundStyle(.tertiary)
-            BynText("−\(entry.snapshot.currencySymbol) \(format(value))", style: .caption, weight: .medium, monospacedDigit: true)
-                .foregroundStyle(.secondary)
-                .privacySensitive()
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
+                .foregroundStyle(palette.tertiary)
+            BynText(
+                "−\(entry.snapshot.currencySymbol) \(format(value))",
+                style: .caption,
+                weight: .medium,
+                monospacedDigit: true
+            )
+            .foregroundStyle(palette.secondary)
+            .privacySensitive()
+            .lineLimit(1)
+            .minimumScaleFactor(0.8)
         }
     }
 
@@ -170,28 +338,28 @@ struct CheckMoneyWidgetView: View {
         return VStack(alignment: .trailing, spacing: 8) {
             Text("7 days")
                 .font(.caption2.weight(.semibold))
-                .foregroundStyle(.secondary)
+                .foregroundStyle(palette.secondary)
             HStack(alignment: .bottom, spacing: 5) {
                 ForEach(Array(days.enumerated()), id: \.offset) { index, value in
                     RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .fill(accent.opacity(index == days.count - 1 ? 0.72 : 0.28))
+                        .fill(palette.accent.opacity(index == days.count - 1 ? 0.72 : 0.28))
                         .frame(
                             width: 10,
                             height: max(4, CGFloat(value / maxValue) * 72)
                         )
-                        .accessibilityLabel("Day \(index + 1)")
-                        .accessibilityValue(format(value))
                 }
             }
             .frame(height: 76, alignment: .bottom)
-            BynText("−\(entry.snapshot.currencySymbol) \(format(weekTotal))", style: .caption, weight: .semibold, monospacedDigit: true)
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.75)
+            BynText(
+                "−\(entry.snapshot.currencySymbol) \(format(weekTotal))",
+                style: .caption,
+                weight: .semibold,
+                monospacedDigit: true
+            )
+            .foregroundStyle(palette.secondary)
+            .lineLimit(1)
+            .minimumScaleFactor(0.75)
         }
-        .accessibilityElement(children: .combine)
-        .accessibilityLabel("Seven day spend")
-        .accessibilityValue(format(weekTotal))
     }
 
     private func paddedDays(_ values: [Double], count: Int) -> [Double] {
@@ -218,8 +386,9 @@ struct CheckMoneyPhoneWidgets: Widget {
             CheckMoneyWidgetView(entry: entry)
         }
         .configurationDisplayName("CheckMoney")
-        .description("Today spend, month balance, and 7-day chart")
+        .description("This month spend with quick voice and text actions")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
+        .contentMarginsDisabled()
     }
 }
 

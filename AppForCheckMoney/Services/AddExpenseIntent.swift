@@ -97,6 +97,7 @@ struct AddExpenseIntent: AppIntent {
         if type == .expense {
             await AccountLimitService.evaluateAccountId(accountId, in: context)
         }
+        republishWidgetSnapshot(context: context)
 
         // Donate so Siri Suggestions / Shortcuts can resurface the action (no paid entitlement).
         let activity = NSUserActivity(activityType: "com.checkmoney.addExpense")
@@ -250,6 +251,7 @@ struct RecordExpenseIntent: AppIntent {
         try context.save()
 
         await AccountLimitService.evaluateAccountId(accountId, in: context)
+        republishWidgetSnapshot(context: context)
 
         let activity = NSUserActivity(activityType: "com.checkmoney.recordExpense")
         activity.title = "Record expense"
@@ -343,6 +345,18 @@ struct LogExpenseFromTextIntent: AppIntent {
     }
 }
 
+@MainActor
+private func republishWidgetSnapshot(context: ModelContext) {
+    let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
+    let txs = (try? context.fetch(FetchDescriptor<MoneyTransaction>())) ?? []
+    WidgetSnapshotStore.publish(
+        transactions: txs,
+        displayCurrency: CurrencySettings.shared.displayCurrency,
+        settings: AppSettingsStore.shared,
+        accounts: accounts
+    )
+}
+
 struct CheckMoneyShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -351,6 +365,7 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
                 "Add expense in \(.applicationName)",
                 "Log expense in \(.applicationName)",
                 "Добавь расход в \(.applicationName)",
+                "What did I spend in \(.applicationName)",
             ],
             shortTitle: "Add expense",
             systemImageName: "plus.circle"

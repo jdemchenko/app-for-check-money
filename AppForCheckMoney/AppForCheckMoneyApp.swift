@@ -226,6 +226,12 @@ private struct AppRootHost: View {
         .onChange(of: settings.onboardingDone) { _, done in
             if done { considerBareRublePrompt() }
         }
+        .onChange(of: settings.appearance) { _, _ in
+            publishWidget()
+        }
+        .onChange(of: settings.preferredLanguage) { _, _ in
+            publishWidget()
+        }
         .onChange(of: launchWow.phase) { _, _ in
             considerBareRublePrompt()
         }
