@@ -6,6 +6,9 @@
   <title>CheckMoney - voice expenses</title>
   <meta name="description" content="CheckMoney tracks spend and budget by voice on iPhone. BYN-first. On-device ledger. No subscriptions.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/en/">
+  <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/">
+  <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/">
+  <link rel="alternate" hreflang="x-default" href="https://checkmoney.mellowapps.app/">
   <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-32.png">
   <link rel="apple-touch-icon" href="../assets/icon-180.png">
   <meta property="og:type" content="website">
@@ -33,9 +36,37 @@
         <a href="#features">Features</a>
         <a href="#privacy">Privacy</a>
         <a href="#faq">FAQ</a>
-        <a class="chip" href="../">RU</a>
-        <button class="chip" type="button" id="theme-toggle" data-en="1" aria-pressed="false">Dark</button>
       </nav>
+      <div class="header-settings" data-settings>
+        <button class="settings-toggle" type="button" data-settings-toggle aria-expanded="false" aria-controls="settings-panel" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.07 7.07 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.68.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.25.12.54.02.68-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg>
+          <span class="visually-hidden">Settings</span>
+        </button>
+        <div class="settings-popover" id="settings-panel" data-settings-panel role="dialog" aria-label="Site settings" hidden>
+          <nav class="settings-nav" aria-label="Sections">
+          <a href="#how">How it works</a>
+          <a href="#demo">Demo</a>
+          <a href="#features">Features</a>
+          <a href="#privacy">Privacy</a>
+          <a href="#faq">FAQ</a>
+          </nav>
+          <fieldset class="settings-group">
+            <legend>Language</legend>
+            <div class="settings-row" data-cols="2">
+              <button type="button" class="settings-choice" data-lang-choice="ru" aria-pressed="false">RU</button>
+              <button type="button" class="settings-choice" data-lang-choice="en" aria-pressed="false">EN</button>
+            </div>
+          </fieldset>
+          <fieldset class="settings-group">
+            <legend>Theme</legend>
+            <div class="settings-row">
+              <button type="button" class="settings-choice" data-theme-choice="auto" aria-pressed="false">Auto</button>
+              <button type="button" class="settings-choice" data-theme-choice="light" aria-pressed="false">Light</button>
+              <button type="button" class="settings-choice" data-theme-choice="dark" aria-pressed="false">Dark</button>
+            </div>
+          </fieldset>
+        </div>
+      </div>
     </div>
   </header>
 
@@ -79,7 +110,7 @@
           <div class="hero-card">
             <div class="label">Parsed</div>
             <div class="row">
-              <div class="amt">12.50 Br</div>
+              <div class="amt">12.50 BYN</div>
               <div class="meta">BYN</div>
             </div>
             <div class="meta" style="margin-top:0.35rem;">Category: Groceries · “coffee 12.5”</div>
@@ -105,7 +136,7 @@
           <div class="step-num">2</div>
           <div>
             <h3>Say the expense</h3>
-            <p>“100 rub groceries”, “taxi 12”, “coffee 5” - amount and category land in place.</p>
+            <p>“coffee 5 BYN”, “taxi 12”, “groceries 12.5” - amount and category land in place.</p>
           </div>
         </article>
         <article class="step" data-reveal>
@@ -126,7 +157,7 @@
       <div class="demo" data-demo data-reveal>
         <div>
           <div class="demo-chips" role="group" aria-label="Example phrases">
-            <button type="button" class="chip" data-demo-phrase data-amount="100" data-category="Groceries" data-currency="RUB" aria-pressed="false">100 rub groceries</button>
+            <button type="button" class="chip" data-demo-phrase data-amount="12.5" data-category="Groceries" data-currency="BYN" aria-pressed="false">groceries 12.5 BYN</button>
             <button type="button" class="chip" data-demo-phrase data-amount="12" data-category="Taxi" data-currency="BYN" aria-pressed="false">taxi 12</button>
             <button type="button" class="chip" data-demo-phrase data-amount="5" data-category="Cafe" data-currency="BYN" aria-pressed="false">coffee 5</button>
             <button type="button" class="chip" data-demo-phrase data-amount="45" data-category="Health" data-currency="USD" aria-pressed="false">pharmacy 45 dollars</button>
@@ -256,7 +287,7 @@
         <p style="margin:0 0 1rem;color:var(--muted);">Preparing the release. Questions: <a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a>.</p>
         <div class="cta-row">
           <span class="btn btn-primary" aria-disabled="true">Coming soon to the App Store</span>
-          <a class="btn btn-ghost" href="../">Русский</a>
+          <a class="btn btn-ghost" href="../" data-set-lang="ru">Русский</a>
         </div>
       </div>
     </section>
@@ -270,7 +301,7 @@
       </div>
       <div>
         <p style="margin:0;"><a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
-        <p style="margin:0.35rem 0 0;"><a href="support/">Support</a> · <a href="privacy/">Privacy</a> · <a href="../">Русский</a></p>
+        <p style="margin:0.35rem 0 0;"><a href="support/">Support</a> · <a href="privacy/">Privacy</a> · <a href="../" data-set-lang="ru">Русский</a></p>
       </div>
     </div>
   </footer>
