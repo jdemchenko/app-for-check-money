@@ -2,6 +2,7 @@ import SwiftUI
 import UIKit
 
 /// Step-by-step Shortcuts setup for silent Apple Pay logging.
+/// Expects to live inside a `NavigationStack` (sheet host or onboarding push).
 struct ApplePayGuideView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
@@ -17,47 +18,45 @@ struct ApplePayGuideView: View {
     ]
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                LazyVStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
-                    Text(L10n.string("applePay.guideIntro"))
-                        .font(.body)
-                        .themeSecondary()
-                        .fixedSize(horizontal: false, vertical: true)
+        ScrollView {
+            LazyVStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
+                Text(L10n.string("applePay.guideIntro"))
+                    .font(.body)
+                    .themeSecondary()
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    Text(L10n.string("applePay.walletNote"))
-                        .font(.footnote)
-                        .themeTertiary()
-                        .fixedSize(horizontal: false, vertical: true)
+                Text(L10n.string("applePay.walletNote"))
+                    .font(.footnote)
+                    .themeTertiary()
+                    .fixedSize(horizontal: false, vertical: true)
 
-                    ForEach(steps, id: \.number) { step in
-                        guideStep(number: step.number, assetName: step.assetName)
-                    }
-
-                    Text(L10n.string("applePay.duplicateNote"))
-                        .font(.caption2)
-                        .themeTertiary()
-                        .fixedSize(horizontal: false, vertical: true)
-
-                    GlassActionButton(
-                        title: L10n.string("applePay.openShortcuts"),
-                        systemImage: "arrow.up.forward.app"
-                    ) {
-                        openShortcutsApp()
-                    }
-                    .padding(.top, 4)
+                ForEach(steps, id: \.number) { step in
+                    guideStep(number: step.number, assetName: step.assetName)
                 }
-                .padding(.horizontal, AppTheme.pageInset)
-                .padding(.vertical, AppTheme.spaceGroup)
-                .frame(maxWidth: .infinity, alignment: .leading)
+
+                Text(L10n.string("applePay.duplicateNote"))
+                    .font(.caption2)
+                    .themeTertiary()
+                    .fixedSize(horizontal: false, vertical: true)
+
+                GlassActionButton(
+                    title: L10n.string("applePay.openShortcuts"),
+                    systemImage: "arrow.up.forward.app"
+                ) {
+                    openShortcutsApp()
+                }
+                .padding(.top, 4)
             }
-            .liquidScreen()
-            .navigationTitle(L10n.string("applePay.title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.string("common.close")) { dismiss() }
-                }
+            .padding(.horizontal, AppTheme.pageInset)
+            .padding(.vertical, AppTheme.spaceGroup)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .liquidScreen()
+        .navigationTitle(L10n.string("applePay.title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button(L10n.string("common.close")) { dismiss() }
             }
         }
     }
@@ -108,5 +107,7 @@ struct ApplePayGuideView: View {
 }
 
 #Preview {
-    ApplePayGuideView()
+    NavigationStack {
+        ApplePayGuideView()
+    }
 }
