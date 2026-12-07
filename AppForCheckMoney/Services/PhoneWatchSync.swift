@@ -176,7 +176,10 @@ final class PhoneWatchSync: NSObject, ObservableObject {
             monthExpense: expense,
             todayExpense: todayExpense,
             categories: categoryDTOs.isEmpty ? SharedSeed.defaultExpenseCategories : categoryDTOs,
-            recent: recent
+            recent: recent,
+            bareRubleCurrencyRaw: CurrencySettings.shared.bareRubleCurrency == .rub
+                ? SharedBareRubleCurrency.rub.rawValue
+                : SharedBareRubleCurrency.byn.rawValue
         )
     }
 }

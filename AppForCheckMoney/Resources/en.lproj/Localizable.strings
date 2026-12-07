@@ -33,7 +33,11 @@
 "settings.displayCurrency" = "Display currency";
 "settings.displayCurrencyHint" = "Totals convert into this currency. Existing transactions keep their own currency.";
 "settings.entryCurrency" = "Default for new entries";
-"settings.entryCurrencyHint" = "Stamped onto new voice/manual ops. “руб” in speech uses this (not RUB).";
+"settings.entryCurrencyHint" = "Stamped onto new voice/manual ops when no currency word is spoken.";
+"settings.bareRubleTitle" = "How to read \"рубль\" and \"р\"";
+"settings.bareRubleHint" = "Bare руб / р / рублей follow this choice. Explicit BYN or RUB words always win. ₽ and RUB mean Russian ruble.";
+"settings.bareRubleByn" = "Belarusian ruble (BYN)";
+"settings.bareRubleRub" = "Russian ruble (RUB)";
 "settings.ratesHint" = "Conversion uses approximate static rates (BYN pivot) for overview only — not live FX.";
 "settings.ratesTitle" = "Exchange rates";
 "settings.ratesRefresh" = "Refresh rates";
@@ -170,7 +174,7 @@
 "onboarding.voiceTitle" = "Hold the mic";
 "onboarding.voiceBody" = "Say an amount and category — CheckMoney drafts the expense for you.";
 "onboarding.bynTitle" = "BYN by default";
-"onboarding.bynBody" = "«Рублей» means your entry currency (BYN). Dollars and euros only when said explicitly.";
+"onboarding.bynBody" = "Pick how bare «руб» / «р» map. Dollars and euros only when said explicitly.";
 "onboarding.continue" = "Continue";
 
 "recurring.title" = "Recurring";

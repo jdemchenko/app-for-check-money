@@ -97,6 +97,8 @@ struct WatchSnapshot: Codable, Hashable {
     var todayExpense: Double
     var categories: [SharedCategoryDTO]
     var recent: [SharedTransactionDTO]
+    /// How Watch voice maps bare «руб»/«р» (synced from phone Settings).
+    var bareRubleCurrencyRaw: String
 
     var displayCurrency: SharedCurrencyCode {
         SharedCurrencyCode(rawValue: displayCurrencyRaw) ?? .byn
@@ -112,8 +114,47 @@ struct WatchSnapshot: Codable, Hashable {
             monthExpense: 0,
             todayExpense: 0,
             categories: SharedSeed.defaultExpenseCategories,
-            recent: []
+            recent: [],
+            bareRubleCurrencyRaw: SharedBareRubleCurrency.byn.rawValue
         )
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case updatedAt, displayCurrencyRaw, monthIncome, monthExpense, todayExpense
+        case categories, recent, bareRubleCurrencyRaw
+    }
+
+    init(
+        updatedAt: Date,
+        displayCurrencyRaw: String,
+        monthIncome: Double,
+        monthExpense: Double,
+        todayExpense: Double,
+        categories: [SharedCategoryDTO],
+        recent: [SharedTransactionDTO],
+        bareRubleCurrencyRaw: String = SharedBareRubleCurrency.byn.rawValue
+    ) {
+        self.updatedAt = updatedAt
+        self.displayCurrencyRaw = displayCurrencyRaw
+        self.monthIncome = monthIncome
+        self.monthExpense = monthExpense
+        self.todayExpense = todayExpense
+        self.categories = categories
+        self.recent = recent
+        self.bareRubleCurrencyRaw = bareRubleCurrencyRaw
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        displayCurrencyRaw = try c.decode(String.self, forKey: .displayCurrencyRaw)
+        monthIncome = try c.decode(Double.self, forKey: .monthIncome)
+        monthExpense = try c.decode(Double.self, forKey: .monthExpense)
+        todayExpense = try c.decode(Double.self, forKey: .todayExpense)
+        categories = try c.decode([SharedCategoryDTO].self, forKey: .categories)
+        recent = try c.decode([SharedTransactionDTO].self, forKey: .recent)
+        bareRubleCurrencyRaw = try c.decodeIfPresent(String.self, forKey: .bareRubleCurrencyRaw)
+            ?? SharedBareRubleCurrency.byn.rawValue
     }
 }
 
@@ -168,10 +209,11 @@ enum SharedSeed {
               keywords: [
                 "еда", "еды", "еду", "food", "кофе", "coffee", "кофейн", "кофейню",
                 "обед", "lunch", "ужин", "dinner", "завтрак", "breakfast",
-                "ресторан", "restaurant", "кафе", "cafe", "продукт", "продукты", "grocery",
+                "ресторан", "restaurant", "кафе", "cafe", "продукт", "продукты", "продуктов", "grocery",
                 "пицца", "pizza", "бургер", "burger", "картошк", "огурц", "гарнир",
                 "доставка еды", "доставку еды", "доставка", "доставку", "доставк",
                 "delivery", "food delivery", "food order", "заказ еды",
+                "магазин", "покупк", "покупки",
               ]),
         .init(id: "transport", nameRu: "Транспорт", nameEn: "Transport", kindRaw: "expense", symbolName: "car.fill", colorHex: "8E8E93", sortOrder: 1,
               keywords: ["транспорт", "transport", "азс", "azs", "заправка", "бензин", "топливо", "gas", "fuel", "taxi", "такси", "метро", "metro", "автобус", "bus", "парковка", "parking", "проезд", "uber", "каршеринг", "carshare", "carsharing"]),
@@ -182,7 +224,7 @@ enum SharedSeed {
         .init(id: "entertainment", nameRu: "Развлечения", nameEn: "Entertainment", kindRaw: "expense", symbolName: "film.fill", colorHex: "8E8E93", sortOrder: 4,
               keywords: ["развлечения", "entertainment", "кино", "cinema", "кинотеатр"]),
         .init(id: "telecom", nameRu: "Связь", nameEn: "Tech", kindRaw: "expense", symbolName: "iphone", colorHex: "8E8E93", sortOrder: 5,
-              keywords: ["связь", "телефон", "phone", "mobile", "интернет", "sim"]),
+              keywords: ["связь", "телефон", "phone", "mobile", "интернет", "sim", "техник", "техника", "электроник"]),
         .init(id: "gifts", nameRu: "Подарки", nameEn: "Gifts", kindRaw: "both", symbolName: "gift.fill", colorHex: "8E8E93", sortOrder: 6,
               keywords: ["подарок", "подарки", "gift", "gifts"]),
         .init(id: "other-expense", nameRu: "Другое", nameEn: "Other", kindRaw: "expense", symbolName: "circle.fill", colorHex: "8E8E93", sortOrder: 7,

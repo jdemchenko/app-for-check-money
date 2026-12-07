@@ -98,6 +98,20 @@ final class CurrencySettings: ObservableObject {
         didSet { UserDefaults.standard.set(entryCurrency.rawValue, forKey: Self.entryKey) }
     }
 
+    /// How voice maps bare «руб» / «р» / «рублей» (BYN or RUB). Explicit qualifiers always win.
+    @Published var bareRubleCurrency: AppCurrency {
+        didSet {
+            let normalized: AppCurrency = bareRubleCurrency == .rub ? .rub : .byn
+            if bareRubleCurrency != normalized {
+                bareRubleCurrency = normalized
+                return
+            }
+            SharedBareRubleCurrency.set(normalized == .rub ? .rub : .byn)
+            guard publishesWatchUpdates else { return }
+            PhoneWatchSync.shared.pushSnapshot()
+        }
+    }
+
     private init() {
         let defaults = UserDefaults.standard
         if let display = defaults.string(forKey: Self.displayKey).flatMap(AppCurrency.init(rawValue:)) {
@@ -115,6 +129,11 @@ final class CurrencySettings: ObservableObject {
         } else {
             entryCurrency = .byn
         }
+
+        switch SharedBareRubleCurrency.current {
+        case .rub: bareRubleCurrency = .rub
+        case .byn: bareRubleCurrency = .byn
+        }
         publishesWatchUpdates = true
     }
 
@@ -122,5 +141,27 @@ final class CurrencySettings: ObservableObject {
     var currency: AppCurrency {
         get { displayCurrency }
         set { displayCurrency = newValue }
+    }
+
+    /// Whether the quiet first-run «руб/р» sheet should appear.
+    var shouldAskBareRubleMeaning: Bool {
+        !SharedBareRubleCurrency.promptDone
+            && (displayCurrency == .byn || displayCurrency == .rub)
+    }
+
+    /// Non-BYN/RUB display: default bare «руб» to BYN and skip the prompt.
+    func applyBareRubleDefaultIfNeeded() {
+        guard !SharedBareRubleCurrency.promptDone else { return }
+        if displayCurrency == .byn || displayCurrency == .rub {
+            bareRubleCurrency = displayCurrency
+            return
+        }
+        bareRubleCurrency = .byn
+        SharedBareRubleCurrency.promptDone = true
+    }
+
+    func completeBareRublePrompt(selection: AppCurrency) {
+        bareRubleCurrency = selection == .rub ? .rub : .byn
+        SharedBareRubleCurrency.promptDone = true
     }
 }
