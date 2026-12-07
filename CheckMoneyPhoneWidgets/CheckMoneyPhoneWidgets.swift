@@ -230,6 +230,10 @@ struct CheckMoneyPhoneWidgets: Widget {
 
 @main
 struct CheckMoneyPhoneWidgetsBundle: WidgetBundle {
+    init() {
+        BynCurrencySymbol.registerFontIfNeeded()
+    }
+
     var body: some Widget {
         CheckMoneyPhoneWidgets()
     }

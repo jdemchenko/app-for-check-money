@@ -7,6 +7,7 @@ struct AppForCheckMoneyApp: App {
     private let containerError: String?
 
     init() {
+        BynCurrencySymbol.registerFontIfNeeded()
         do {
             let built = try DataStore.makeContainer()
             container = built

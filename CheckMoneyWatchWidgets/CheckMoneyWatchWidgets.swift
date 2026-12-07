@@ -91,6 +91,10 @@ struct TodaySpendWidgetView: View {
 
 @main
 struct CheckMoneyWatchWidgets: WidgetBundle {
+    init() {
+        BynCurrencySymbol.registerFontIfNeeded()
+    }
+
     var body: some Widget {
         TodaySpendWidget()
     }

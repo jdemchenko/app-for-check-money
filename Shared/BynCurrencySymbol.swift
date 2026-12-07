@@ -1,3 +1,4 @@
+import CoreText
 import Foundation
 import SwiftUI
 #if canImport(UIKit)
@@ -17,18 +18,43 @@ enum BynCurrencySymbol {
     static let fontName = "CheckMoneyBYN"
     static let fontResource = "CheckMoneyBYN.ttf"
 
+    private static var didRegisterFont = false
+
+    /// Belt-and-suspenders with UIAppFonts — safe to call from app / widget / watch entry.
+    static func registerFontIfNeeded() {
+        guard !didRegisterFont else { return }
+        didRegisterFont = true
+        let names = [fontResource, (fontResource as NSString).deletingPathExtension]
+        for name in names {
+            if let url = Bundle.main.url(forResource: name, withExtension: "ttf")
+                ?? Bundle.main.url(forResource: name, withExtension: nil)
+            {
+                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+                return
+            }
+        }
+        // Also search nested Fonts/ copies.
+        if let urls = Bundle.main.urls(forResourcesWithExtension: "ttf", subdirectory: "Fonts") {
+            for url in urls where url.lastPathComponent == fontResource {
+                CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+                return
+            }
+        }
+    }
+
     #if canImport(UIKit)
     /// System (or any) font with CheckMoneyBYN in the cascade so U+E000 draws; digits stay SF.
     static func embedding(_ base: UIFont) -> UIFont {
-        guard UIFont(name: fontName, size: base.pointSize) != nil else { return base }
+        registerFontIfNeeded()
+        let size = base.pointSize > 0 ? base.pointSize : UIFont.preferredFont(forTextStyle: .body).pointSize
         let bynDesc = UIFontDescriptor(fontAttributes: [
             .name: fontName,
-            .size: base.pointSize,
+            .size: size,
         ])
         let cascaded = base.fontDescriptor.addingAttributes([
             .cascadeList: [bynDesc],
         ])
-        return UIFont(descriptor: cascaded, size: base.pointSize)
+        return UIFont(descriptor: cascaded, size: size)
     }
 
     static func uiFont(
@@ -36,17 +62,20 @@ enum BynCurrencySymbol {
         weight: UIFont.Weight? = nil,
         design: UIFontDescriptor.SystemDesign = .default
     ) -> UIFont {
+        registerFontIfNeeded()
         let preferred = UIFont.preferredFont(forTextStyle: style)
+        let size = preferred.pointSize
         var descriptor = preferred.fontDescriptor
         if design != .default, let designed = descriptor.withDesign(design) {
             descriptor = designed
         }
         if let weight {
-            descriptor = descriptor.addingAttributes([
-                .traits: [UIFontDescriptor.TraitKey.weight: weight],
-            ])
+            var traits = (descriptor.object(forKey: .traits) as? [UIFontDescriptor.TraitKey: Any]) ?? [:]
+            traits[.weight] = weight
+            descriptor = descriptor.addingAttributes([.traits: traits])
         }
-        let base = UIFont(descriptor: descriptor, size: descriptor.pointSize)
+        // Prefer `preferred.pointSize` — modified descriptors often report 0.
+        let base = UIFont(descriptor: descriptor, size: size)
         return embedding(base)
     }
 
@@ -69,6 +98,7 @@ enum BynCurrencySymbol {
         weight: UIFont.Weight = .regular,
         design: UIFontDescriptor.SystemDesign = .default
     ) -> Font {
+        registerFontIfNeeded()
         var descriptor = UIFont.systemFont(ofSize: size, weight: weight).fontDescriptor
         if design != .default, let designed = descriptor.withDesign(design) {
             descriptor = designed

@@ -247,7 +247,7 @@ struct VoiceBatchConfirmView: View {
                 totalText
             )
         )
-        .font(.subheadline.weight(.semibold))
+        .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
         .foregroundStyle(.primary)
         .padding(.top, 2)
     }

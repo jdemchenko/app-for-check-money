@@ -82,7 +82,7 @@ struct StatsView: View {
 
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     Text(MoneyFormat.currency(snapshot.balance, code: snapshot.displayCurrency))
-                        .font(.system(size: 36, weight: .semibold, design: .rounded))
+                        .font(BynCurrencySymbol.system(size: 36, weight: .semibold, design: .rounded).monospacedDigit())
                         .foregroundStyle(.primary)
                         .minimumScaleFactor(0.6)
                         .lineLimit(1)
@@ -116,7 +116,7 @@ struct StatsView: View {
                         : L10n.string("stats.vsLastMonth")
                     let sign = delta > 0 ? "+" : ""
                     Text("\(priorLabel) \(sign)\(MoneyFormat.currency(delta, code: snapshot.displayCurrency))")
-                        .font(.caption)
+                        .font(BynCurrencySymbol.font(.caption).monospacedDigit())
                         .foregroundStyle(delta > 0 ? AppTheme.expense : AppTheme.income)
                 }
             }

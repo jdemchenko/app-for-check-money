@@ -40,7 +40,7 @@ struct WatchDictateView: View {
                     .multilineTextAlignment(.center)
             } else if let last = store.snapshot.recent.first {
                 Text(lastLine(for: last))
-                    .font(.caption2)
+                    .font(BynCurrencySymbol.font(.caption2).monospacedDigit())
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
             }

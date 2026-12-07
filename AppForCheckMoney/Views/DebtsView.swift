@@ -247,7 +247,7 @@ struct DebtsView: View {
                         MoneyFormat.currency(prog.remaining, code: debt.currency)
                     )
                 )
-                .font(.footnote)
+                .font(BynCurrencySymbol.font(.footnote).monospacedDigit())
                 .themeSecondary()
                 TextField(L10n.string("debt.settleAmount"), text: $settleText)
                     .keyboardType(.decimalPad)
