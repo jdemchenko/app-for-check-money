@@ -153,7 +153,7 @@ struct OnboardingView: View {
                 Text(L10n.string("onboarding.v2.capture.siriTip"))
                     .font(.subheadline.weight(.semibold))
                     .frame(maxWidth: .infinity, alignment: .leading)
-                SiriTipView(intent: OpenVoiceExpenseIntent())
+                SiriTipView(intent: LogSpokenExpenseIntent())
                 ShortcutsLink()
             }
             .padding(.top, 8)

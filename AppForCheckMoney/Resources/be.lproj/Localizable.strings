@@ -378,9 +378,20 @@
 "intent.add.title" = "Дадаць выдатак";
 "intent.add.description" = "Запісаць выдатак CheckMoney па суме і неабавязковай нататцы.";
 "intent.logText.title" = "Запіс з тэксту";
-"intent.logText.description" = "Разабраць фразу накшталт «кава 5» і захаваць або адкрыць чарнавік.";
+"intent.logText.description" = "Разабраць фразу накшталт «кава 5» і захаваць у фоне.";
 "intent.record.title" = "Запіс выдатку";
 "intent.record.description" = "Ціха запісаць выдатак Apple Pay / Wallet.";
+"intent.spoken.title" = "Запісаць фразу";
+"intent.spoken.description" = "Разабраць фразу накшталт «кава 5» і захаваць без адкрыцця праграмы.";
+"intent.spoken.phrase" = "Фраза";
+"intent.spoken.ask" = "Што запісаць?";
+"intent.spoken.addedPrefix" = "Дададзена:";
+"intent.spoken.addedTitle" = "Дададзена";
+"intent.error.invalidAmount" = "Сума павінна быць больш за нуль";
+"intent.error.noCategory" = "Няма катэгорыі выдатку";
+"intent.error.locked" = "Разблакуйце CheckMoney, каб дадаць выдатак";
+"intent.error.emptyPhrase" = "Скажыце, што запісаць, напрыклад кава 5";
+"intent.error.parseFailed" = "Не ўдалося знайсці суму ў фразе";
 
 "applePay.title" = "Аутазапіс Apple Pay";
 "applePay.body" = "Адзін раз наладзьце Каманды: пасля аплаты картай выдатак ціха трапіць у CheckMoney.";

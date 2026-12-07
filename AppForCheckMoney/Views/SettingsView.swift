@@ -282,7 +282,7 @@ struct SettingsView: View {
                     Text(L10n.string("shortcuts.ownPhrase.body"))
                         .font(.caption)
                         .themeSecondary()
-                    SiriTipView(intent: OpenVoiceExpenseIntent())
+                    SiriTipView(intent: LogSpokenExpenseIntent())
                     ShortcutsLink()
 
                     Divider().opacity(0.35)

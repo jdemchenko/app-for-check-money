@@ -1,6 +1,7 @@
 import AppIntents
 import SwiftData
 import Foundation
+import UserNotifications
 
 /// Siri / Shortcuts: add an expense without opening the full UI.
 ///
@@ -328,17 +329,193 @@ enum AddExpenseIntentError: Error, CustomLocalizedStringResourceConvertible {
     case invalidAmount
     case noCategory
     case locked
+    case emptyPhrase
+    case parseFailed
 
     var localizedStringResource: LocalizedStringResource {
         switch self {
-        case .invalidAmount: return "Amount must be greater than zero"
-        case .noCategory: return "No expense category available"
-        case .locked: return "Unlock CheckMoney to add an expense"
+        case .invalidAmount:
+            return LocalizedStringResource(
+                "intent.error.invalidAmount",
+                defaultValue: "Amount must be greater than zero"
+            )
+        case .noCategory:
+            return LocalizedStringResource(
+                "intent.error.noCategory",
+                defaultValue: "No expense category available"
+            )
+        case .locked:
+            return LocalizedStringResource(
+                "intent.error.locked",
+                defaultValue: "Unlock CheckMoney to add an expense"
+            )
+        case .emptyPhrase:
+            return LocalizedStringResource(
+                "intent.error.emptyPhrase",
+                defaultValue: "Say what to log, for example coffee 5"
+            )
+        case .parseFailed:
+            return LocalizedStringResource(
+                "intent.error.parseFailed",
+                defaultValue: "Could not find an amount in that phrase"
+            )
         }
     }
 }
 
-/// Log from free-form text (Shortcuts Share Sheet → this intent).
+/// Shared SwiftData writer for free-form Siri / Shortcuts phrases (no App Groups needed).
+@MainActor
+enum SpokenExpenseWriter {
+    struct SavedLine: Sendable {
+        let summary: String
+    }
+
+    /// Parses `phrase` with the voice NLP stack and inserts rows into the on-device ledger.
+    static func save(phrase: String) async throws -> [SavedLine] {
+        let trimmed = phrase.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw AddExpenseIntentError.emptyPhrase }
+        guard await AppLockService.authorizeWriteIfNeeded() else {
+            throw AddExpenseIntentError.locked
+        }
+
+        let container = try DataStore.makeContainer()
+        let context = ModelContext(container)
+        SeedData.ensureDefaults(in: context)
+        SeedData.ensureLedgerDefaults(in: context)
+
+        let categories = (try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? []
+        let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
+        let goals = (try? context.fetch(FetchDescriptor<MoneyGoal>())) ?? []
+        let entryCurrency = CurrencySettings.shared.entryCurrency
+        let locale = AppSettingsStore.shared.preferredLanguage.locale
+
+        let drafts = VoiceParser.parseMany(
+            rawText: trimmed,
+            categories: categories,
+            accounts: accounts,
+            goals: goals
+        )
+        guard !drafts.isEmpty else { throw AddExpenseIntentError.parseFailed }
+
+        var lines: [SavedLine] = []
+        for draft in drafts {
+            if draft.blocksAutosave { continue }
+            // Recurring speech needs the in-app confirm UI — skip quietly in background.
+            if draft.frequency != nil { continue }
+            guard let amount = draft.amount, amount > 0 else { continue }
+
+            var categoryId = draft.categoryId
+            if categoryId == nil {
+                categoryId = CategoryMatcher.autoAssign(
+                    text: draft.note.isEmpty ? trimmed : draft.note,
+                    categories: categories,
+                    preferredType: draft.type ?? .expense
+                )?.id
+            }
+            if categoryId == nil {
+                categoryId = CategoryMatcher.categories(for: draft.type ?? .expense, in: categories).first?.id
+                    ?? categories.first?.id
+            }
+            guard let categoryId else { throw AddExpenseIntentError.noCategory }
+
+            let currency = draft.currency ?? entryCurrency
+            let accountId = draft.accountId ?? AccountCatalog.primaryId(in: accounts)
+            let type = draft.type ?? .expense
+            let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+
+            let tx = MoneyTransaction(
+                amount: (amount * 100).rounded() / 100,
+                type: type,
+                categoryId: categoryId,
+                note: note.isEmpty ? nil : note,
+                date: draft.resolvedDate(),
+                source: .voice,
+                currency: currency,
+                accountId: accountId
+            )
+            context.insert(tx)
+
+            let categoryName = categories.first(where: { $0.id == categoryId })?
+                .displayName(locale: locale) ?? note
+            let money = MoneyFormat.plainCurrency(tx.amount, code: currency)
+            let prefix = L10n.string("intent.spoken.addedPrefix")
+            lines.append(SavedLine(summary: "\(prefix) \(categoryName) \(money)"))
+
+            if type == .expense {
+                await AccountLimitService.evaluateAccountId(accountId, in: context)
+            }
+        }
+
+        guard !lines.isEmpty else { throw AddExpenseIntentError.parseFailed }
+        try context.save()
+        republishWidgetSnapshot(context: context)
+
+        let activity = NSUserActivity(activityType: "com.checkmoney.logSpokenExpense")
+        activity.title = L10n.string("intent.spoken.title")
+        activity.isEligibleForSearch = true
+        activity.isEligibleForPrediction = true
+        activity.suggestedInvocationPhrase = "Log coffee 5 in CheckMoney"
+        activity.becomeCurrent()
+
+        return lines
+    }
+
+    static func notifyAdded(summaries: [String]) async {
+        guard !summaries.isEmpty else { return }
+        _ = await ReminderService.requestAuthorization()
+        guard await ReminderService.authorizationGranted() else { return }
+
+        let body = summaries.joined(separator: "\n")
+        let content = ReminderService.makeExpandableContent(
+            title: L10n.string("intent.spoken.addedTitle"),
+            fullText: body,
+            kind: "siri.added"
+        )
+        let id = "checkmoney.siri.added.\(UUID().uuidString)"
+        let trigger = UNTimeIntervalNotificationTrigger(timeInterval: 1, repeats: false)
+        let request = UNNotificationRequest(identifier: id, content: content, trigger: trigger)
+        try? await UNUserNotificationCenter.current().add(request)
+    }
+}
+
+/// Primary Siri path: parse a spoken phrase and save **without** launching the UI.
+struct LogSpokenExpenseIntent: AppIntent {
+    static var title: LocalizedStringResource = .init(
+        "intent.spoken.title",
+        defaultValue: "Log spoken expense"
+    )
+    static var description: IntentDescription {
+        IntentDescription(.init(
+            "intent.spoken.description",
+            defaultValue: "Parse a phrase like “coffee 5” and save it in the background."
+        ))
+    }
+
+    static var isDiscoverable: Bool { true }
+    static var openAppWhenRun: Bool { false }
+
+    @Parameter(
+        title: LocalizedStringResource("intent.spoken.phrase", defaultValue: "Phrase"),
+        requestValueDialog: IntentDialog(
+            LocalizedStringResource("intent.spoken.ask", defaultValue: "What should I log?")
+        )
+    )
+    var phrase: String
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Log \(\.$phrase)")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let lines = try await SpokenExpenseWriter.save(phrase: phrase)
+        await SpokenExpenseWriter.notifyAdded(summaries: lines.map(\.summary))
+        let dialog = lines.map(\.summary).joined(separator: "; ")
+        return .result(dialog: IntentDialog(stringLiteral: dialog))
+    }
+}
+
+/// Free-form text from Shortcuts / Share Sheet — same background writer as Siri.
 struct LogExpenseFromTextIntent: AppIntent {
     static var title: LocalizedStringResource = .init(
         "intent.logText.title",
@@ -347,14 +524,19 @@ struct LogExpenseFromTextIntent: AppIntent {
     static var description: IntentDescription {
         IntentDescription(.init(
             "intent.logText.description",
-            defaultValue: "Parse a phrase like “coffee 5” and save or open a draft."
+            defaultValue: "Parse a phrase like “coffee 5” and save it in the background."
         ))
     }
 
     static var isDiscoverable: Bool { true }
-    static var openAppWhenRun: Bool { true }
+    static var openAppWhenRun: Bool { false }
 
-    @Parameter(title: "Text", requestValueDialog: IntentDialog("What should I log?"))
+    @Parameter(
+        title: LocalizedStringResource("intent.spoken.phrase", defaultValue: "Phrase"),
+        requestValueDialog: IntentDialog(
+            LocalizedStringResource("intent.spoken.ask", defaultValue: "What should I log?")
+        )
+    )
     var text: String
 
     static var parameterSummary: some ParameterSummary {
@@ -362,19 +544,15 @@ struct LogExpenseFromTextIntent: AppIntent {
     }
 
     @MainActor
-    func perform() async throws -> some IntentResult {
-        guard await AppLockService.authorizeWriteIfNeeded() else {
-            throw AddExpenseIntentError.locked
-        }
-        IncomingDraftStore.shared.offer(text)
-        return .result()
+    func perform() async throws -> some IntentResult & ProvidesDialog {
+        let lines = try await SpokenExpenseWriter.save(phrase: text)
+        await SpokenExpenseWriter.notifyAdded(summaries: lines.map(\.summary))
+        let dialog = lines.map(\.summary).joined(separator: "; ")
+        return .result(dialog: IntentDialog(stringLiteral: dialog))
     }
 }
 
-/// Opens CheckMoney into voice / dictation mode (App Shortcut + Shortcuts / Action Button).
-///
-/// Lives in the **app** target (not only the widget) so App Shortcuts metadata
-/// is extracted into the main `.app` bundle. Same quick-action store as the widget mic.
+/// Opens CheckMoney into voice / dictation mode (widget / Action Button / secondary Siri).
 struct OpenVoiceExpenseIntent: AppIntent {
     static var title: LocalizedStringResource = .init(
         "intent.voice.title",
@@ -415,24 +593,34 @@ private func republishWidgetSnapshot(context: ModelContext) {
 
 /// Siri / Spotlight App Shortcuts — must compile into the **main app** target.
 ///
-/// - Phrases in Swift are development-language (en) only and **must** include
-///   `\(.applicationName)`.
-/// - Localized / extra utterances: `AppShortcuts.xcstrings` (`${applicationName}`).
-/// - No `com.apple.developer.siri` entitlement (SiriKit). App Shortcuts use App Intents.
-/// - `RecordExpenseIntent` stays discoverable for Apple Pay automations but is not
-///   an App Shortcut (structured params; phrase conflict with “запиши трату”).
+/// Primary shortcut captures `\($phrase)` so Siri can hear “кофе 5” in-utterance
+/// and save in the background (`openAppWhenRun = false`). Opening the mic UI is secondary.
 struct CheckMoneyShortcuts: AppShortcutsProvider {
     static var shortcutTileColor: ShortcutTileColor { .teal }
 
     @AppShortcutsBuilder
     static var appShortcuts: [AppShortcut] {
-        // First shortcut surfaces in Spotlight for the app name.
+        AppShortcut(
+            intent: LogSpokenExpenseIntent(),
+            phrases: [
+                "Log \(\.$phrase) in \(.applicationName)",
+                "Add \(\.$phrase) in \(.applicationName)",
+                "Record \(\.$phrase) in \(.applicationName)",
+                "Log an expense in \(.applicationName)",
+            ],
+            shortTitle: LocalizedStringResource(
+                "intent.spoken.title",
+                defaultValue: "Log spoken expense",
+                table: "AppShortcuts"
+            ),
+            systemImageName: "text.badge.plus"
+        )
         AppShortcut(
             intent: OpenVoiceExpenseIntent(),
             phrases: [
                 "Voice entry in \(.applicationName)",
                 "Dictate expense in \(.applicationName)",
-                "Start voice input in \(.applicationName)",
+                "Open voice entry in \(.applicationName)",
             ],
             shortTitle: LocalizedStringResource(
                 "intent.voice.title",
@@ -444,9 +632,8 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
         AppShortcut(
             intent: AddExpenseIntent(),
             phrases: [
-                "Add expense in \(.applicationName)",
-                "Log expense in \(.applicationName)",
-                "Record a spend in \(.applicationName)",
+                "Add amount expense in \(.applicationName)",
+                "Enter expense amount in \(.applicationName)",
             ],
             shortTitle: LocalizedStringResource(
                 "intent.add.title",
@@ -454,19 +641,6 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
                 table: "AppShortcuts"
             ),
             systemImageName: "plus.circle"
-        )
-        AppShortcut(
-            intent: LogExpenseFromTextIntent(),
-            phrases: [
-                "Log spending in \(.applicationName)",
-                "Log expense from text in \(.applicationName)",
-            ],
-            shortTitle: LocalizedStringResource(
-                "intent.logText.title",
-                defaultValue: "Log from text",
-                table: "AppShortcuts"
-            ),
-            systemImageName: "text.badge.plus"
         )
     }
 }
