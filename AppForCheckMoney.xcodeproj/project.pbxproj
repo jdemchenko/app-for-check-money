@@ -75,6 +75,7 @@
 		A2000000000000000000000B /* SharedCategoryMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000002 /* SharedCategoryMatcher.swift */; };
 		A2000000000000000000000C /* SharedVoiceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000003 /* SharedVoiceParser.swift */; };
 		A91000000000000000000003 /* SharedVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000006 /* SharedVoiceSettings.swift */; };
+		A91000000000000000000004 /* SharedVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000006 /* SharedVoiceSettings.swift */; };
 		A2000000000000000000000D /* AmountWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001D /* AmountWords.swift */; };
 		A2000000000000000000000E /* WatchDictateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000004 /* WatchDictateView.swift */; };
 		A2000000000000000000000F /* WatchSpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000005 /* WatchSpeechRecognizer.swift */; };
@@ -803,6 +804,7 @@
 				A30000000000000000000002 /* SyncModels.swift in Sources */,
 				A30000000000000000000003 /* LocalSyncStore.swift in Sources */,
 				A85000000000000000000013 /* BynCurrencySymbol.swift in Sources */,
+				A91000000000000000000004 /* SharedVoiceSettings.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
