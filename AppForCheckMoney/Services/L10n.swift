@@ -1,14 +1,94 @@
 import Foundation
 
-/// Thin wrapper over String Catalog / Localizable.strings.
-enum L10n {
-    static func string(_ key: String) -> String {
-        String(localized: String.LocalizationValue(key))
+/// App UI language. Voice parsing stays RU-first regardless of this setting.
+enum AppLanguage: String, CaseIterable, Identifiable {
+    case system
+    case ru
+    case be
+    case en
+
+    var id: String { rawValue }
+
+    var titleKey: String {
+        switch self {
+        case .system: return "language.system"
+        case .ru: return "language.ru"
+        case .be: return "language.be"
+        case .en: return "language.en"
+        }
     }
 
+    /// Bundle / Locale code used for UI strings (`nil` = follow system).
+    var localizationCode: String? {
+        switch self {
+        case .system: return nil
+        case .ru: return "ru"
+        case .be: return "be"
+        case .en: return "en"
+        }
+    }
+
+    var locale: Locale {
+        if let code = localizationCode {
+            return Locale(identifier: code)
+        }
+        return .autoupdatingCurrent
+    }
+
+    static func parse(_ raw: String?) -> AppLanguage {
+        guard let raw, let value = AppLanguage(rawValue: raw) else { return .system }
+        return value
+    }
+}
+
+/// Thin wrapper over Localizable.strings (en / ru / be). Respects Profile language switch.
+enum L10n {
+    private static let languageDefaultsKey = "settings.language"
+
+    static var preferredLanguage: AppLanguage {
+        AppLanguage.parse(UserDefaults.standard.string(forKey: languageDefaultsKey))
+    }
+
+    static func string(_ key: String) -> String {
+        let bundle = localizationBundle()
+        let value = bundle.localizedString(forKey: key, value: nil, table: nil)
+        // If the key is missing in the chosen bundle, `localizedString` returns the key.
+        if value != key { return value }
+        if let enPath = Bundle.main.path(forResource: "en", ofType: "lproj"),
+           let enBundle = Bundle(path: enPath) {
+            return enBundle.localizedString(forKey: key, value: key, table: nil)
+        }
+        return key
+    }
+
+    private static func localizationBundle() -> Bundle {
+        let code: String
+        if let explicit = preferredLanguage.localizationCode {
+            code = explicit
+        } else {
+            code = Locale.autoupdatingCurrent.language.languageCode?.identifier ?? "en"
+        }
+        let short = String(code.prefix(2)).lowercased()
+        if let path = Bundle.main.path(forResource: short, ofType: "lproj"),
+           let bundle = Bundle(path: path) {
+            return bundle
+        }
+        if let path = Bundle.main.path(forResource: "en", ofType: "lproj"),
+           let bundle = Bundle(path: path) {
+            return bundle
+        }
+        return .main
+    }
+
+    /// Russian / Belarusian UI → Slavic plural forms. Voice NLP stays RU-first separately.
     static var isRussian: Bool {
-        let code = Locale.current.language.languageCode?.identifier ?? "en"
-        return code.hasPrefix("ru")
+        let code: String
+        if let explicit = preferredLanguage.localizationCode {
+            code = explicit
+        } else {
+            code = Locale.autoupdatingCurrent.language.languageCode?.identifier ?? "en"
+        }
+        return code.hasPrefix("ru") || code.hasPrefix("be")
     }
 
     /// Russian one / few / many picker (1 / 2–4 / 5+ with teens).

@@ -359,3 +359,10 @@
 "splash.card.investments.title" = "Investments";
 "splash.card.investments.amount" = "120 €";
 
+"settings.language" = "Language";
+"settings.languageHint" = "Interface language. Voice parsing stays Russian-first.";
+"language.system" = "System";
+"language.ru" = "Russian";
+"language.be" = "Belarusian";
+"language.en" = "English";
+

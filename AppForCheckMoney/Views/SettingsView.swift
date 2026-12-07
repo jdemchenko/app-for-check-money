@@ -19,6 +19,8 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.spaceSection) {
+                    languageBlock
+
                     currencyBlock(
                         title: L10n.string("settings.displayCurrency"),
                         subtitle: L10n.string("settings.displayCurrencyHint"),
@@ -79,6 +81,45 @@ struct SettingsView: View {
                 LedgerHubView()
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
+            }
+        }
+    }
+
+    private var languageBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            QuietSectionLabel(text: L10n.string("settings.language"))
+            Text(L10n.string("settings.languageHint"))
+                .font(.footnote)
+                .themeTertiary()
+
+            GlassPanel(padding: 8, corner: AppTheme.cornerMedium) {
+                VStack(spacing: 0) {
+                    ForEach(AppLanguage.allCases) { language in
+                        Button {
+                            settings.preferredLanguage = language
+                        } label: {
+                            HStack(spacing: 12) {
+                                Text(L10n.string(language.titleKey))
+                                    .font(.body)
+                                    .foregroundStyle(.primary)
+                                Spacer(minLength: 0)
+                                if settings.preferredLanguage == language {
+                                    Image(systemName: "checkmark")
+                                        .font(.body.weight(.semibold))
+                                        .foregroundStyle(.primary)
+                                }
+                            }
+                            .padding(.horizontal, 12)
+                            .padding(.vertical, 14)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+
+                        if language != AppLanguage.allCases.last {
+                            Divider().opacity(0.2).padding(.leading, 12)
+                        }
+                    }
+                }
             }
         }
     }

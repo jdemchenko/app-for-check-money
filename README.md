@@ -30,7 +30,7 @@ Native **SwiftUI** personal money tracker for iPhone, iPad, and **Apple Watch** 
 - **Currency** — per-transaction; display + entry default; voice «руб» → entry default (BYN)
 - **Stats** — week / month / all + daily bars + category % + quiet insights (vs last, daily avg, largest)
 - **Apple Watch** — dictate companion + today complication (**Available Apps install work is paused**)
-- **Localization** — English + Russian
+- **Localization** — English, Russian, Belarusian (Profile language switch; voice parsing stays RU-first)
 
 ## Requirements
 
