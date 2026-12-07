@@ -9,8 +9,18 @@
             "state" : "translated",
             "values" : [
               "Log an expense in ${applicationName}",
+              "Log expense in ${applicationName}",
+              "Add an expense in ${applicationName}",
+              "Add expense in ${applicationName}",
               "Add a spend in ${applicationName}",
-              "Record a spend in ${applicationName}"
+              "Record a spend in ${applicationName}",
+              "Record expense in ${applicationName}",
+              "New spend in ${applicationName}",
+              "Save a spend in ${applicationName}",
+              "Note an expense in ${applicationName}",
+              "Enter a spend in ${applicationName}",
+              "Log spending in ${applicationName}",
+              "Track a spend in ${applicationName}"
             ]
           }
         },
@@ -20,8 +30,19 @@
             "values" : [
               "Запиши расход в ${applicationName}",
               "Добавь трату в ${applicationName}",
+              "Добавь расход в ${applicationName}",
               "Запиши трату в ${applicationName}",
-              "Добавь расход в ${applicationName}"
+              "Записать расход в ${applicationName}",
+              "Записать трату в ${applicationName}",
+              "Внеси расход в ${applicationName}",
+              "Внеси трату в ${applicationName}",
+              "Новая трата в ${applicationName}",
+              "Новый расход в ${applicationName}",
+              "Потратил в ${applicationName}",
+              "Сохрани трату в ${applicationName}",
+              "Учти расход в ${applicationName}",
+              "Добавь покупку в ${applicationName}",
+              "Залогируй расход в ${applicationName}"
             ]
           }
         }
@@ -49,6 +70,83 @@
         }
       }
     },
+    "Log expense in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Log expense in ${applicationName}" }
+        },
+        "ru" : {
+          "stringUnit" : { "state" : "translated", "value" : "Запиши расход в ${applicationName}" }
+        }
+      }
+    },
+    "Add expense in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Add expense in ${applicationName}" }
+        },
+        "ru" : {
+          "stringUnit" : { "state" : "translated", "value" : "Добавь расход в ${applicationName}" }
+        }
+      }
+    },
+    "Record expense in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Record expense in ${applicationName}" }
+        },
+        "ru" : {
+          "stringUnit" : { "state" : "translated", "value" : "Запиши трату в ${applicationName}" }
+        }
+      }
+    },
+    "New spend in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "New spend in ${applicationName}" }
+        },
+        "ru" : {
+          "stringUnit" : { "state" : "translated", "value" : "Новая трата в ${applicationName}" }
+        }
+      }
+    },
+    "Save a spend in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Save a spend in ${applicationName}" }
+        },
+        "ru" : {
+          "stringUnit" : { "state" : "translated", "value" : "Сохрани трату в ${applicationName}" }
+        }
+      }
+    },
+    "Note an expense in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Note an expense in ${applicationName}" }
+        },
+        "ru" : {
+          "stringUnit" : { "state" : "translated", "value" : "Учти расход в ${applicationName}" }
+        }
+      }
+    },
+    "Enter a spend in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : { "state" : "translated", "value" : "Enter a spend in ${applicationName}" }
+        },
+        "ru" : {
+          "stringUnit" : { "state" : "translated", "value" : "Внеси трату в ${applicationName}" }
+        }
+      }
+    },
     "Voice entry in ${applicationName}" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -57,8 +155,7 @@
             "state" : "translated",
             "values" : [
               "Voice entry in ${applicationName}",
-              "Dictate expense in ${applicationName}",
-              "Open voice entry in ${applicationName}"
+              "Dictate expense in ${applicationName}"
             ]
           }
         },
@@ -67,8 +164,7 @@
             "state" : "translated",
             "values" : [
               "Голосовой ввод в ${applicationName}",
-              "Диктуй расход в ${applicationName}",
-              "Открой голосовой ввод в ${applicationName}"
+              "Диктуй расход в ${applicationName}"
             ]
           }
         }
@@ -82,17 +178,6 @@
         },
         "ru" : {
           "stringUnit" : { "state" : "translated", "value" : "Диктуй расход в ${applicationName}" }
-        }
-      }
-    },
-    "Open voice entry in ${applicationName}" : {
-      "extractionState" : "manual",
-      "localizations" : {
-        "en" : {
-          "stringUnit" : { "state" : "translated", "value" : "Open voice entry in ${applicationName}" }
-        },
-        "ru" : {
-          "stringUnit" : { "state" : "translated", "value" : "Открой голосовой ввод в ${applicationName}" }
         }
       }
     },

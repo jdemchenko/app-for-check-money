@@ -601,12 +601,20 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
 
     @AppShortcutsBuilder
     static var appShortcuts: [AppShortcut] {
+        // Up to ~10 development-language phrases; more RU/EN variants live in AppShortcuts.xcstrings.
         AppShortcut(
             intent: LogSpokenExpenseIntent(),
             phrases: [
                 "Log an expense in \(.applicationName)",
                 "Add a spend in \(.applicationName)",
                 "Record a spend in \(.applicationName)",
+                "Log expense in \(.applicationName)",
+                "Add expense in \(.applicationName)",
+                "Record expense in \(.applicationName)",
+                "New spend in \(.applicationName)",
+                "Save a spend in \(.applicationName)",
+                "Note an expense in \(.applicationName)",
+                "Enter a spend in \(.applicationName)",
             ],
             shortTitle: LocalizedStringResource(
                 "intent.spoken.title",
@@ -620,7 +628,6 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
             phrases: [
                 "Voice entry in \(.applicationName)",
                 "Dictate expense in \(.applicationName)",
-                "Open voice entry in \(.applicationName)",
             ],
             shortTitle: LocalizedStringResource(
                 "intent.voice.title",

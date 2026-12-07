@@ -20,15 +20,39 @@
 		</dict>
 		<dict>
 			<key>INAlternativeAppName</key>
+			<string>Checkmoney</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>check money</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
 			<string>Чек Мани</string>
 			<key>INAlternativeAppNamePronunciationHint</key>
 			<string>чек мани</string>
 		</dict>
 		<dict>
 			<key>INAlternativeAppName</key>
-			<string>Checkmoney</string>
+			<string>Чекмани</string>
 			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>check money</string>
+			<string>чек мани</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Чек Мэни</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>чек мэни</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Чек Монэй</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>чек монэй</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Чек Мони</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>чек мони</string>
 		</dict>
 	</array>
 	<key>CFBundleExecutable</key>
