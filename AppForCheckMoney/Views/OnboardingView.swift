@@ -5,6 +5,7 @@ struct OnboardingView: View {
     var onFinish: () -> Void
 
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @EnvironmentObject private var settings: AppSettingsStore
     @ObservedObject private var currencySettings = CurrencySettings.shared
 
@@ -12,6 +13,10 @@ struct OnboardingView: View {
     @State private var showApplePayGuide = false
 
     private let lastPageIndex = 4
+    /// Room for custom page dots between content and the action button.
+    private var dotsReserve: CGFloat {
+        dynamicTypeSize.isAccessibilitySize ? 36 : 28
+    }
 
     var body: some View {
         ZStack {
@@ -29,6 +34,7 @@ struct OnboardingView: View {
                     .foregroundStyle(.secondary)
                     .padding(.trailing, AppTheme.pageInset)
                     .padding(.top, 12)
+                    .accessibilityHint(L10n.string("onboarding.skip"))
                 }
 
                 TabView(selection: $page) {
@@ -38,14 +44,21 @@ struct OnboardingView: View {
                     privacyPage.tag(3)
                     startPage.tag(4)
                 }
-                .tabViewStyle(.page(indexDisplayMode: .always))
+                // System dots sit inside the TabView and collide with glass cards —
+                // we draw dots below the pages instead.
+                .tabViewStyle(.page(indexDisplayMode: .never))
                 .animation(AppTheme.springFluid, value: page)
+
+                pageDots
+                    .frame(height: dotsReserve)
+                    .padding(.top, 4)
 
                 bottomBar
                     .padding(.horizontal, AppTheme.pageInset)
-                    .padding(.bottom, 28)
-                    .padding(.top, 8)
+                    .padding(.top, 10)
+                    .padding(.bottom, 20)
             }
+            .safeAreaPadding(.bottom, 4)
         }
         .preferredColorScheme(settings.appearance.preferredColorScheme)
         .sheet(isPresented: $showApplePayGuide) {
@@ -54,6 +67,22 @@ struct OnboardingView: View {
                 .presentationDragIndicator(.visible)
                 .preferredColorScheme(settings.appearance.preferredColorScheme)
         }
+    }
+
+    private var pageDots: some View {
+        HStack(spacing: 8) {
+            ForEach(0...lastPageIndex, id: \.self) { index in
+                Circle()
+                    .fill(index == page ? AppTheme.accent : Color.secondary.opacity(0.35))
+                    .frame(width: index == page ? 8 : 6, height: index == page ? 8 : 6)
+                    .accessibilityHidden(true)
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            String(format: L10n.string("onboarding.pageFormat"), page + 1, lastPageIndex + 1)
+        )
     }
 
     private var bottomBar: some View {
@@ -75,106 +104,171 @@ struct OnboardingView: View {
     // MARK: - Pages
 
     private var introPage: some View {
-        onboardingCard(
-            symbol: "mic.fill",
-            title: L10n.string("onboarding.v2.intro.title"),
-            body: L10n.string("onboarding.v2.intro.body")
-        )
+        onboardingScrollCard {
+            iconBadge("mic.fill")
+            titleBlock(
+                title: L10n.string("onboarding.v2.intro.title"),
+                body: L10n.string("onboarding.v2.intro.body")
+            )
+        }
     }
 
+    /// Numbered how-to steps (voice / widget / Siri) — scrollable, no Shortcuts/paste line.
     private var capturePage: some View {
-        onboardingCard(
-            symbol: "square.grid.2x2.fill",
-            title: L10n.string("onboarding.v2.capture.title"),
-            body: L10n.string("onboarding.v2.capture.body")
-        )
+        onboardingScrollCard {
+            iconBadge("list.number")
+            Text(L10n.string("onboarding.v2.capture.title"))
+                .font(AppTheme.TypeScale.title2)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity)
+
+            Text(L10n.string("onboarding.v2.capture.lead"))
+                .font(AppTheme.TypeScale.callout)
+                .multilineTextAlignment(.center)
+                .themeSecondary()
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity)
+                .padding(.bottom, 4)
+
+            VStack(alignment: .leading, spacing: 14) {
+                numberedStep(1, L10n.string("onboarding.v2.capture.step1"))
+                numberedStep(2, L10n.string("onboarding.v2.capture.step2"))
+                numberedStep(3, L10n.string("onboarding.v2.capture.step3"))
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
     }
 
     private var applePayPage: some View {
-        VStack(spacing: 18) {
-            onboardingCard(
-                symbol: "wallet.pass.fill",
+        onboardingScrollCard {
+            iconBadge("wallet.pass.fill")
+            titleBlock(
                 title: L10n.string("onboarding.v2.applePay.title"),
                 body: L10n.string("onboarding.v2.applePay.body")
             )
+
             Button {
                 showApplePayGuide = true
             } label: {
                 HStack(spacing: 8) {
                     Text(L10n.string("applePay.showSteps"))
-                        .font(.subheadline.weight(.semibold))
+                        .font(.body.weight(.semibold))
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
                 }
                 .foregroundStyle(.primary)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 14)
                 .padding(.horizontal, 16)
-                .padding(.vertical, 12)
                 .background {
                     AppTheme.continuousRect(AppTheme.radiusControl)
-                        .fill(.ultraThinMaterial)
+                        .fill(Color.primary.opacity(colorScheme == .dark ? 0.14 : 0.06))
+                        .overlay {
+                            AppTheme.continuousRect(AppTheme.radiusControl)
+                                .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
+                        }
                 }
             }
             .buttonStyle(.plain)
-            .padding(.horizontal, AppTheme.pageInset)
+            .padding(.top, 4)
         }
     }
 
     private var privacyPage: some View {
-        onboardingCard(
-            symbol: "lock.shield.fill",
-            title: L10n.string("onboarding.v2.privacy.title"),
-            body: L10n.string("onboarding.v2.privacy.body")
-        )
+        onboardingScrollCard {
+            iconBadge("lock.shield.fill")
+            titleBlock(
+                title: L10n.string("onboarding.v2.privacy.title"),
+                body: L10n.string("onboarding.v2.privacy.body")
+            )
+        }
     }
 
     private var startPage: some View {
-        onboardingCard(
-            symbol: "checkmark.circle.fill",
-            title: L10n.string("onboarding.v2.start.title"),
-            body: L10n.string("onboarding.v2.start.body")
-        )
+        onboardingScrollCard {
+            iconBadge("checkmark.circle.fill")
+            titleBlock(
+                title: L10n.string("onboarding.v2.start.title"),
+                body: L10n.string("onboarding.v2.start.body")
+            )
+        }
     }
 
-    private func onboardingCard(symbol: String, title: String, body: String) -> some View {
-        VStack(spacing: 20) {
-            Spacer(minLength: 12)
-            Image(systemName: symbol)
-                .font(.system(size: 36, weight: .semibold))
-                .foregroundStyle(AppTheme.accent)
-                .frame(width: 72, height: 72)
-                .background {
-                    Circle().fill(.ultraThinMaterial)
-                }
+    // MARK: - Building blocks
 
-            VStack(spacing: 10) {
-                Text(title)
-                    .font(AppTheme.TypeScale.title2)
-                    .multilineTextAlignment(.center)
-                    .foregroundStyle(.primary)
-                Text(body)
-                    .font(AppTheme.TypeScale.body)
-                    .multilineTextAlignment(.center)
-                    .themeSecondary()
-                    .fixedSize(horizontal: false, vertical: true)
+    private func onboardingScrollCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        ScrollView {
+            VStack(spacing: 16) {
+                content()
             }
-            .padding(.horizontal, 8)
+            .padding(.horizontal, 22)
+            .padding(.vertical, 22)
+            .frame(maxWidth: 420)
+            .frame(maxWidth: .infinity)
+            .background {
+                AppTheme.continuousRect(AppTheme.radiusPanel)
+                    .fill(.ultraThinMaterial)
+                    .overlay {
+                        AppTheme.continuousRect(AppTheme.radiusPanel)
+                            .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
+                    }
+            }
+            .padding(.horizontal, AppTheme.pageInset)
+            .padding(.top, 8)
+            // Keep card clear of the reserved dots strip under the TabView.
+            .padding(.bottom, 12)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+    }
 
-            Spacer(minLength: 12)
+    private func iconBadge(_ symbol: String) -> some View {
+        Image(systemName: symbol)
+            .font(.system(size: 34, weight: .semibold))
+            .foregroundStyle(AppTheme.accent)
+            .frame(width: 68, height: 68)
+            .background {
+                Circle().fill(.ultraThinMaterial)
+            }
+            .accessibilityHidden(true)
+    }
+
+    private func titleBlock(title: String, body: String) -> some View {
+        VStack(spacing: 10) {
+            Text(title)
+                .font(AppTheme.TypeScale.title2)
+                .multilineTextAlignment(.center)
+                .foregroundStyle(.primary)
+            Text(body)
+                .font(AppTheme.TypeScale.body)
+                .multilineTextAlignment(.center)
+                .themeSecondary()
+                .fixedSize(horizontal: false, vertical: true)
         }
-        .padding(24)
-        .frame(maxWidth: 420)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(.horizontal, AppTheme.pageInset)
-        .background {
-            AppTheme.continuousRect(AppTheme.radiusPanel)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    AppTheme.continuousRect(AppTheme.radiusPanel)
-                        .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
+        .frame(maxWidth: .infinity)
+    }
+
+    private func numberedStep(_ number: Int, _ text: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Text("\(number)")
+                .font(.subheadline.weight(.bold).monospacedDigit())
+                .foregroundStyle(.primary)
+                .frame(width: 28, height: 28)
+                .background {
+                    Circle()
+                        .fill(AppTheme.accent.opacity(colorScheme == .dark ? 0.28 : 0.16))
                 }
-                .padding(.horizontal, AppTheme.pageInset)
-                .padding(.vertical, 24)
+                .accessibilityHidden(true)
+
+            Text(text)
+                .font(AppTheme.TypeScale.body)
+                .foregroundStyle(.primary)
+                .multilineTextAlignment(.leading)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel("\(number). \(text)")
     }
 
     private func finish() {
