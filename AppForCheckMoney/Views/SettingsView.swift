@@ -1,7 +1,6 @@
 import SwiftUI
 import SwiftData
 import UIKit
-import AppIntents
 
 struct SettingsView: View {
     @ObservedObject private var currencySettings = CurrencySettings.shared
@@ -73,7 +72,7 @@ struct SettingsView: View {
                     ledgerLinkBlock
                     reminderBlock
                     securityBlock
-                    shortcutsBlock
+                    applePayBlock
                     recurringBlock
                     ratesBlock
                 }
@@ -269,42 +268,8 @@ struct SettingsView: View {
         }
     }
 
-    private var shortcutsBlock: some View {
+    private var applePayBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
-            QuietSectionLabel(text: L10n.string("shortcuts.title"))
-            Text(L10n.string("shortcuts.body"))
-                .font(.footnote)
-                .themeSecondary()
-            GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(L10n.string("shortcuts.ownPhrase.title"))
-                        .font(.subheadline.weight(.semibold))
-                    Text(L10n.string("shortcuts.ownPhrase.body"))
-                        .font(.caption)
-                        .themeSecondary()
-                    SiriTipView(intent: LogSpokenExpenseIntent())
-                    ShortcutsLink()
-
-                    Divider().opacity(0.35)
-
-                    Text(L10n.string("shortcuts.siri"))
-                        .font(.caption)
-                        .themeTertiary()
-                    Text(L10n.string("shortcuts.verify"))
-                        .font(.caption)
-                        .themeTertiary()
-                    Text(L10n.string("shortcuts.backTap"))
-                        .font(.caption)
-                        .themeTertiary()
-                    Text(L10n.string("shortcuts.actionButton"))
-                        .font(.caption)
-                        .themeTertiary()
-                    Text(L10n.string("shortcuts.widget"))
-                        .font(.caption)
-                        .themeTertiary()
-                }
-            }
-
             QuietSectionLabel(text: L10n.string("applePay.title"))
             Text(L10n.string("applePay.body"))
                 .font(.footnote)

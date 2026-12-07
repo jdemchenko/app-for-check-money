@@ -361,17 +361,6 @@
 "reminder.denied" = "Апавяшчэнні выключаныя - штодзенныя нагадванні не спрацуюць. Уключыце іх у Наладах iOS.";
 "reminder.openSettings" = "Адкрыць Налады";
 
-"shortcuts.title" = "Siri, віджэт, Shortcuts";
-"shortcuts.body" = "Як хутка лагіраваць без адкрыцця усяго прыкладання.";
-"shortcuts.siri" = "Убудаваныя App Shortcuts патрабуюць назву праграмы ў фразе. Siri дрэнна чуе CheckMoney — лепш свая фраза ніжэй або «Чек Мани».";
-"shortcuts.verify" = "Каманды → CheckMoney: пліткі галасавога ўводу / дадавання выдатку. Калі Siri не чуе назву — «Дадаць сваю фразу ў Siri».";
-"shortcuts.ownPhrase.title" = "Дадаць сваю фразу ў Siri";
-"shortcuts.ownPhrase.body" = "Каманды → Галасавы ўвод → Дадаць у Siri → кароткая фраза без назвы праграмы, напрыклад «Запісаць трату».";
-"shortcuts.ownPhrase.button" = "Адкрыць Каманды";
-"shortcuts.backTap" = "Back Tap: Налады → Універсальны доступ → Крананне → Крананне ззаду → Shortcuts → Галасавы ўвод.";
-"shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Галасавы ўвод.";
-"shortcuts.applePay" = "Apple Pay: аўтаматызацыя «Транзакцыя» → дзеянне Record expense.";
-"shortcuts.widget" = "Запас без Siri: віджэты Home / Lock Screen і Control Center mic.";
 
 "intent.voice.title" = "Галасавы ўвод";
 "intent.voice.description" = "Адкрыць CheckMoney і пачаць галасавы ўвод выдатку.";
@@ -620,5 +609,4 @@
 "onboarding.v2.capture.lead" = "Тры кароткія крокі.";
 "onboarding.v2.capture.step1" = "Утрымлівайце мікрафон на галоуным экране і скажыце суму і катэгорыю.";
 "onboarding.v2.capture.step2" = "Дадайце віджэт CheckMoney на Home Screen, каб бачыць баланс і хутка адкрыць праграму.";
-"onboarding.v2.capture.step3" = "Каманды → Галасавы ўвод → Дадаць у Siri → свая кароткая фраза (напрыклад «Запісаць трату») — надзейней, чым казаць CheckMoney.";
-"onboarding.v2.capture.siriTip" = "Дадаць сваю фразу ў Siri";
+"onboarding.v2.capture.step3" = "Siri: «Запішы расход у Check Money» → «Што запісаць?» → «кава 5».";

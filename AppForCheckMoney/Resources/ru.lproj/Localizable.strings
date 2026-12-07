@@ -367,17 +367,6 @@
 "reminder.denied" = "Уведомления выключены - ежедневные напоминания не сработают. Включите их в Настройках iOS.";
 "reminder.openSettings" = "Открыть Настройки";
 
-"shortcuts.title" = "Siri, виджет, Shortcuts";
-"shortcuts.body" = "Как быстро логировать без открытия всего приложения.";
-"shortcuts.siri" = "Фоновая запись: «Запиши расход в Check Money» → Siri спросит «Что записать?» → ответьте «кофе 5». Приложение не открывается — ответ Siri и уведомление «Добавлено: …».";
-"shortcuts.verify" = "Команды → CheckMoney: первая плитка «Записать фразу». Проверка: Shortcuts → Записать фразу → «кофе 5» → расход в истории без запуска UI.";
-"shortcuts.ownPhrase.title" = "Добавить свою фразу в Siri";
-"shortcuts.ownPhrase.body" = "Команды → Записать фразу → Добавить в Siri → фраза без имени приложения, например «Записать трату». Siri спросит «Что записать?» или подставьте текст в команду.";
-"shortcuts.ownPhrase.button" = "Открыть Команды";
-"shortcuts.backTap" = "Back Tap: Настройки → Универсальный доступ → Касание → Касание сзади → Shortcuts → Голосовой ввод.";
-"shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Голосовой ввод.";
-"shortcuts.applePay" = "Apple Pay: автоматизация «Транзакция» → действие Record expense.";
-"shortcuts.widget" = "Запас без Siri: виджеты Home / Lock Screen и Control Center mic.";
 
 "intent.voice.title" = "Голосовой ввод";
 "intent.voice.description" = "Открыть CheckMoney и начать голосовой ввод расхода.";
@@ -622,5 +611,4 @@
 "onboarding.v2.capture.lead" = "Три коротких шага - без лишнего.";
 "onboarding.v2.capture.step1" = "Удерживайте микрофон на главном экране и скажите сумму и категорию.";
 "onboarding.v2.capture.step2" = "Добавьте виджет CheckMoney на Home Screen, чтобы видеть баланс и быстро открыть приложение.";
-"onboarding.v2.capture.step3" = "Siri: «Запиши расход в Check Money» → «Что записать?» → «кофе 5». Или Команды → Записать фразу → Добавить в Siri.";
-"onboarding.v2.capture.siriTip" = "Записать фразу через Siri";
+"onboarding.v2.capture.step3" = "Siri: «Запиши расход в Check Money» → «Что записать?» → «кофе 5».";

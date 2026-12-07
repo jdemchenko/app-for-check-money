@@ -368,17 +368,6 @@
 "space.experimentalBadge" = "Local draft / experimental";
 "space.experimentalBody" = "Spaces don’t filter the ledger yet. Shared placeholders stay on this iPhone — no multi-ledger isolation.";
 
-"shortcuts.title" = "Siri, widget, Shortcuts";
-"shortcuts.body" = "Fast logging without opening the full app.";
-"shortcuts.siri" = "Background log: “Log an expense in Check Money” → Siri asks “What should I log?” → answer “coffee 5”. The app stays closed — Siri dialog + “Added: …” notification.";
-"shortcuts.verify" = "Shortcuts → CheckMoney: first tile “Log spoken expense”. Test: run it, enter “coffee 5” — expense appears without opening the UI.";
-"shortcuts.ownPhrase.title" = "Add your own Siri phrase";
-"shortcuts.ownPhrase.body" = "Shortcuts → Log spoken expense → Add to Siri → short phrase without the app name, e.g. “Log a spend”. Siri will ask what to log, or put the text in the shortcut.";
-"shortcuts.ownPhrase.button" = "Open Shortcuts";
-"shortcuts.backTap" = "Back Tap: Settings → Accessibility → Touch → Back Tap → Shortcuts → Voice expense.";
-"shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Voice expense.";
-"shortcuts.applePay" = "Apple Pay: Shortcuts Transaction automation → Record expense action.";
-"shortcuts.widget" = "Home / Lock Screen widgets + Control Center mic as a no-Siri fallback.";
 
 "intent.voice.title" = "Voice expense";
 "intent.voice.description" = "Open CheckMoney and start voice expense entry.";
@@ -623,5 +612,4 @@
 "onboarding.v2.capture.lead" = "Three short steps.";
 "onboarding.v2.capture.step1" = "Hold the mic on Home and say an amount and category.";
 "onboarding.v2.capture.step2" = "Add the CheckMoney widget to Home Screen to see balance and open the app quickly.";
-"onboarding.v2.capture.step3" = "Siri: “Log an expense in Check Money” → “What should I log?” → “coffee 5”. Or Shortcuts → Log spoken expense → Add to Siri.";
-"onboarding.v2.capture.siriTip" = "Log a spoken expense with Siri";
+"onboarding.v2.capture.step3" = "Siri: “Log an expense in Check Money” → “What should I log?” → “coffee 5”.";
