@@ -55,7 +55,7 @@ private extension SharedWidgetSnapshot {
     }
 }
 
-// MARK: - Theme (manual - widgets do not inherit app window override)
+// MARK: - Home theme (manual Light/Dark from snapshot; System follows environment)
 
 private struct WidgetPalette {
     let canvas: Color
@@ -124,7 +124,21 @@ private enum WidgetCopy {
     }
 }
 
-// MARK: - Views
+private enum WidgetFormat {
+    static func amount(_ value: Double) -> String {
+        let f = NumberFormatter()
+        f.numberStyle = .decimal
+        f.maximumFractionDigits = 2
+        f.minimumFractionDigits = value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
+        return f.string(from: NSNumber(value: value)) ?? "\(value)"
+    }
+
+    static func spendLabel(symbol: String, value: Double) -> String {
+        "−\(symbol) \(amount(value))"
+    }
+}
+
+// MARK: - Home Screen views
 
 struct CheckMoneyWidgetView: View {
     @Environment(\.widgetFamily) private var family
@@ -144,71 +158,75 @@ struct CheckMoneyWidgetView: View {
                 largeLayout
             case .systemMedium:
                 homeMediumLayout
+            case .accessoryCircular:
+                accessoryCircular
+            case .accessoryRectangular:
+                accessoryRectangular
+            case .accessoryInline:
+                accessoryInline
             default:
                 homeSmallLayout
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .containerBackground(for: .widget) {
-            palette.canvas
+            switch family {
+            case .accessoryCircular, .accessoryRectangular, .accessoryInline:
+                Color.clear
+            default:
+                palette.canvas
+            }
         }
     }
 
-    // MARK: Small (~158×158) — logo+title top, amount center, buttons bottom
+    // MARK: Small — title / amount / buttons (no logo)
 
     private var homeSmallLayout: some View {
-        VStack(spacing: 4) {
-            headerRow(titleSize: 10, logoSize: 22)
-            Spacer(minLength: 2)
-            monthAmount(size: 22)
-                .frame(maxWidth: .infinity)
-            Spacer(minLength: 2)
-            actionRow(showLabels: false)
-        }
-    }
-
-    // MARK: Medium (~338×158)
-
-    private var homeMediumLayout: some View {
-        VStack(spacing: 6) {
-            headerRow(titleSize: 11, logoSize: 26)
-            Spacer(minLength: 4)
-            monthAmount(size: 30)
-                .frame(maxWidth: .infinity)
-            Spacer(minLength: 4)
-            actionRow(showLabels: true)
-        }
-    }
-
-    private func headerRow(titleSize: CGFloat, logoSize: CGFloat) -> some View {
-        HStack(alignment: .center, spacing: 8) {
-            logo(size: logoSize)
+        VStack(alignment: .leading, spacing: 4) {
             Text(WidgetCopy.thisMonth(lang))
-                .font(.system(size: titleSize, weight: .semibold))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(palette.tertiary)
                 .textCase(.uppercase)
                 .tracking(0.3)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
-            Spacer(minLength: 0)
+            Spacer(minLength: 2)
+            monthAmount(size: 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 2)
+            actionRow(showLabels: false)
         }
     }
 
-    // MARK: Large - keep glance + sparkline
+    // MARK: Medium
+
+    private var homeMediumLayout: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(WidgetCopy.thisMonth(lang))
+                .font(.system(size: 12, weight: .semibold))
+                .foregroundStyle(palette.tertiary)
+                .textCase(.uppercase)
+                .tracking(0.4)
+                .lineLimit(1)
+            Spacer(minLength: 4)
+            monthAmount(size: 32)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 4)
+            actionRow(showLabels: true)
+        }
+    }
+
+    // MARK: Large
 
     private var largeLayout: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Text("CheckMoney")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(palette.accent.opacity(0.9))
-                    Spacer()
-                    logo(size: 24)
-                }
+                Text("CheckMoney")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(palette.accent.opacity(0.9))
 
                 BynText(
-                    entry.snapshot.currencySymbol + " " + format(entry.snapshot.monthBalance),
+                    entry.snapshot.currencySymbol + " " + WidgetFormat.amount(entry.snapshot.monthBalance),
                     size: 34,
                     weight: .semibold,
                     design: .rounded,
@@ -234,17 +252,72 @@ struct CheckMoneyWidgetView: View {
         }
     }
 
+    // MARK: Lock Screen accessories (system rendering / accent)
+
+    private var accessoryCircular: some View {
+        Button(intent: WidgetOpenVoiceIntent()) {
+            ZStack {
+                AccessoryWidgetBackground()
+                Image(systemName: "mic.fill")
+                    .font(.system(size: 18, weight: .semibold))
+                    .widgetAccentable()
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(WidgetCopy.voice(lang))
+    }
+
+    private var accessoryRectangular: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(WidgetCopy.thisMonth(lang))
+                .font(.caption2.weight(.semibold))
+                .widgetAccentable()
+            BynText(
+                WidgetFormat.spendLabel(
+                    symbol: entry.snapshot.currencySymbol,
+                    value: entry.snapshot.monthExpense
+                ),
+                style: .headline,
+                weight: .semibold,
+                monospacedDigit: true
+            )
+            .privacySensitive()
+            .minimumScaleFactor(0.7)
+            .lineLimit(1)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+    }
+
+    private var accessoryInline: some View {
+        BynText(
+            WidgetFormat.spendLabel(
+                symbol: entry.snapshot.currencySymbol,
+                value: entry.snapshot.monthExpense
+            ),
+            style: .caption,
+            weight: .semibold,
+            monospacedDigit: true
+        )
+        .privacySensitive()
+    }
+
     private func monthAmount(size: CGFloat) -> some View {
         ViewThatFits(in: .horizontal) {
             BynText(
-                "−" + entry.snapshot.currencySymbol + " " + format(entry.snapshot.monthExpense),
+                WidgetFormat.spendLabel(
+                    symbol: entry.snapshot.currencySymbol,
+                    value: entry.snapshot.monthExpense
+                ),
                 size: size,
                 weight: .semibold,
                 design: .rounded,
                 monospacedDigit: true
             )
             BynText(
-                "−" + entry.snapshot.currencySymbol + " " + format(entry.snapshot.monthExpense),
+                WidgetFormat.spendLabel(
+                    symbol: entry.snapshot.currencySymbol,
+                    value: entry.snapshot.monthExpense
+                ),
                 size: max(16, size - 6),
                 weight: .semibold,
                 design: .rounded,
@@ -256,15 +329,6 @@ struct CheckMoneyWidgetView: View {
         .lineLimit(1)
         .privacySensitive()
         .accessibilityLabel(WidgetCopy.thisMonth(lang))
-    }
-
-    private func logo(size: CGFloat) -> some View {
-        Image("CheckMoneyLogo")
-            .resizable()
-            .scaledToFit()
-            .frame(width: size, height: size)
-            .clipShape(RoundedRectangle(cornerRadius: size * 0.22, style: .continuous))
-            .accessibilityHidden(true)
     }
 
     private func actionRow(showLabels: Bool) -> some View {
@@ -324,7 +388,7 @@ struct CheckMoneyWidgetView: View {
                 .font(.caption2)
                 .foregroundStyle(palette.tertiary)
             BynText(
-                "−\(entry.snapshot.currencySymbol) \(format(value))",
+                WidgetFormat.spendLabel(symbol: entry.snapshot.currencySymbol, value: value),
                 style: .caption,
                 weight: .medium,
                 monospacedDigit: true
@@ -357,7 +421,7 @@ struct CheckMoneyWidgetView: View {
             }
             .frame(height: 76, alignment: .bottom)
             BynText(
-                "−\(entry.snapshot.currencySymbol) \(format(weekTotal))",
+                WidgetFormat.spendLabel(symbol: entry.snapshot.currencySymbol, value: weekTotal),
                 style: .caption,
                 weight: .semibold,
                 monospacedDigit: true
@@ -374,15 +438,9 @@ struct CheckMoneyWidgetView: View {
         }
         return Array(repeating: 0, count: count - values.count) + values
     }
-
-    private func format(_ value: Double) -> String {
-        let f = NumberFormatter()
-        f.numberStyle = .decimal
-        f.maximumFractionDigits = 2
-        f.minimumFractionDigits = value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
-        return f.string(from: NSNumber(value: value)) ?? "\(value)"
-    }
 }
+
+// MARK: - Widgets
 
 struct CheckMoneyPhoneWidgets: Widget {
     let kind = "CheckMoneyPhoneWidgets"
@@ -397,6 +455,52 @@ struct CheckMoneyPhoneWidgets: Widget {
     }
 }
 
+/// Lock Screen / StandBy circular mic — opens app into voice mode after unlock.
+struct CheckMoneyLockMicWidget: Widget {
+    let kind = "CheckMoneyLockMicWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: CheckMoneyProvider()) { entry in
+            CheckMoneyWidgetView(entry: entry)
+                .widgetAccentable()
+        }
+        .configurationDisplayName("CheckMoney Voice")
+        .description("Mic on Lock Screen - unlocks then opens voice entry")
+        .supportedFamilies([.accessoryCircular])
+    }
+}
+
+/// Lock Screen rectangular / inline month spend (privacySensitive).
+struct CheckMoneyLockSpendWidget: Widget {
+    let kind = "CheckMoneyLockSpendWidget"
+
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: kind, provider: CheckMoneyProvider()) { entry in
+            CheckMoneyWidgetView(entry: entry)
+                .widgetAccentable()
+        }
+        .configurationDisplayName("CheckMoney This Month")
+        .description("Month spend on Lock Screen")
+        .supportedFamilies([.accessoryRectangular, .accessoryInline])
+    }
+}
+
+// MARK: - Control Center (iOS 18+; project deployment is 18.0)
+
+struct CheckMoneyVoiceControl: ControlWidget {
+    static let kind = "com.jdemchenko.AppForCheckMoney.voiceControl"
+
+    var body: some ControlWidgetConfiguration {
+        StaticControlConfiguration(kind: Self.kind) {
+            ControlWidgetButton(action: WidgetOpenVoiceIntent()) {
+                Label("CheckMoney Voice", systemImage: "mic.fill")
+            }
+        }
+        .displayName("CheckMoney Voice")
+        .description("Open CheckMoney and start voice expense entry")
+    }
+}
+
 @main
 struct CheckMoneyPhoneWidgetsBundle: WidgetBundle {
     init() {
@@ -405,5 +509,8 @@ struct CheckMoneyPhoneWidgetsBundle: WidgetBundle {
 
     var body: some Widget {
         CheckMoneyPhoneWidgets()
+        CheckMoneyLockMicWidget()
+        CheckMoneyLockSpendWidget()
+        CheckMoneyVoiceControl()
     }
 }

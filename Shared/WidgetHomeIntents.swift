@@ -3,9 +3,10 @@ import Foundation
 
 /// Opens CheckMoney on Home and starts voice capture.
 ///
-/// Honest limit: Home Screen widgets cannot access the microphone and cannot
-/// show `requestValue` / Siri Ask dialogs from `Button(intent:)`. Free-form
-/// voice entry therefore requires bringing the app forward (`openAppWhenRun`).
+/// Honest limits:
+/// - Home Screen / Lock Screen / Control widgets cannot listen to the mic in-place.
+/// - On the Lock Screen, the system unlocks first (Face ID / passcode), then the app opens.
+/// - Free-form voice therefore uses `openAppWhenRun = true` and a one-shot Home quick action.
 struct WidgetOpenVoiceIntent: AppIntent {
     static var title: LocalizedStringResource = "Voice expense from widget"
     static var description: IntentDescription {

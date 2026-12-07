@@ -12,6 +12,8 @@ enum WidgetSnapshotStore {
         SharedWidgetSnapshotStore.save(snapshot)
         WidgetCenter.shared.reloadAllTimelines()
         WidgetCenter.shared.reloadTimelines(ofKind: "CheckMoneyPhoneWidgets")
+        WidgetCenter.shared.reloadTimelines(ofKind: "CheckMoneyLockMicWidget")
+        WidgetCenter.shared.reloadTimelines(ofKind: "CheckMoneyLockSpendWidget")
     }
 
     static func load() -> Snapshot? {
