@@ -32,12 +32,18 @@
   function initReveal() {
     var nodes = qsa("[data-reveal]");
     if (!nodes.length) return;
-    if (reduce || !("IntersectionObserver" in window)) {
+
+    function showAll() {
       nodes.forEach(function (n) {
         n.classList.add("is-in");
       });
+    }
+
+    if (reduce || !("IntersectionObserver" in window)) {
+      showAll();
       return;
     }
+
     var io = new IntersectionObserver(
       function (entries) {
         entries.forEach(function (e) {
@@ -47,11 +53,18 @@
           }
         });
       },
-      { threshold: 0.14, rootMargin: "0px 0px -6% 0px" }
+      { threshold: 0.08, rootMargin: "0px 0px -4% 0px" }
     );
     nodes.forEach(function (n) {
       io.observe(n);
     });
+
+    // Safety: never leave the page looking empty if IO misses.
+    window.setTimeout(function () {
+      nodes.forEach(function (n) {
+        if (!n.classList.contains("is-in")) n.classList.add("is-in");
+      });
+    }, 1400);
   }
 
   // Animated counters

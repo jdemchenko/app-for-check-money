@@ -450,13 +450,17 @@ a:hover { color: var(--accent); }
   color: var(--muted);
 }
 
-[data-reveal] {
+/* Hide only when JS is available. Without JS content stays fully visible. */
+html.js [data-reveal]:not(.is-in) {
   opacity: 0;
   transform: translateY(18px);
+}
+
+html.js [data-reveal] {
   transition: opacity 620ms var(--ease), transform 720ms var(--ease);
 }
 
-[data-reveal].is-in {
+html.js [data-reveal].is-in {
   opacity: 1;
   transform: none;
 }
@@ -827,8 +831,9 @@ a:hover { color: var(--accent); }
     animation: none !important;
     transition: none !important;
   }
-  [data-reveal] {
-    opacity: 1;
-    transform: none;
+  html.js [data-reveal],
+  html.js [data-reveal]:not(.is-in) {
+    opacity: 1 !important;
+    transform: none !important;
   }
 }
