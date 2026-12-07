@@ -22,6 +22,8 @@ struct SharedVoiceDraft: Equatable {
     var subscriptionBrandRaw: String?
     /// Named account from speech («со счета Квартира»). `nil` → use primary at save.
     var accountId: String?
+    /// Goal top-up from speech («на цель Отпуск»). `nil` → normal expense.
+    var goalId: String?
 
     /// Set when speech contains negation / refund-confirm blockers — never autosave.
     var blocksAutosave: Bool = false
@@ -41,6 +43,13 @@ struct SharedVoiceDraft: Equatable {
 struct SharedAccountDTO: Equatable {
     let id: String
     let name: String
+}
+
+/// Lightweight goal name DTO for «на цель …» top-up matching.
+struct SharedGoalDTO: Equatable {
+    let id: String
+    let name: String
+    let accountId: String
 }
 
 enum SharedVoiceParser {
@@ -1525,6 +1534,93 @@ enum SharedVoiceParser {
     ) {
         for index in drafts.indices {
             applyAccountMention(&drafts[index], accounts: accounts)
+        }
+    }
+
+    // MARK: - Goal top-up mention (isolated)
+
+    private static let goalCue = try! NSRegularExpression(
+        pattern: #"(?i)"#
+            + wb
+            + #"(?:на\s+цель|на\s+копилк[уие]|to\s+(?:the\s+)?goal|for\s+(?:the\s+)?goal)"#
+            + #"\s+"#
+            + #"([0-9A-Za-zА-Яа-яЁё][0-9A-Za-zА-Яа-яЁё\-\s]{0,40}?)"#
+            + #"(?=$|[,\.\!\?;:])"#,
+        options: []
+    )
+
+    private static let goalCueStrip = try! NSRegularExpression(
+        pattern: #"(?i)"#
+            + wb
+            + #"(?:на\s+цель|на\s+копилк[уие]|to\s+(?:the\s+)?goal|for\s+(?:the\s+)?goal)"#
+            + #"\s+"#
+            + #"[0-9A-Za-zА-Яа-яЁё][0-9A-Za-zА-Яа-яЁё\-\s]{0,40}?"#
+            + #"(?=$|[,\.\!\?;:])"#,
+        options: []
+    )
+
+    /// «100 р на цель Отпуск» → stamp goalId + source accountId; strip cue from note.
+    static func applyGoalTopUpMention(
+        _ draft: inout SharedVoiceDraft,
+        goals: [SharedGoalDTO]
+    ) {
+        guard !goals.isEmpty else { return }
+        let haystack = draft.rawText.isEmpty ? draft.note : draft.rawText
+        let range = NSRange(haystack.startIndex..., in: haystack)
+        guard let match = goalCue.firstMatch(in: haystack, options: [], range: range),
+              match.numberOfRanges > 1,
+              let nameRange = Range(match.range(at: 1), in: haystack)
+        else { return }
+
+        let spoken = String(haystack[nameRange]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let spokenNorm = TextNormalizer.normalize(spoken)
+        guard !spokenNorm.isEmpty else { return }
+
+        let ranked = goals
+            .map { goal -> (SharedGoalDTO, Int) in
+                let nameNorm = TextNormalizer.normalize(goal.name)
+                if nameNorm == spokenNorm { return (goal, 100) }
+                if nameNorm.hasPrefix(spokenNorm) || spokenNorm.hasPrefix(nameNorm) {
+                    return (goal, 80)
+                }
+                if nameNorm.contains(spokenNorm) || spokenNorm.contains(nameNorm) {
+                    return (goal, 60)
+                }
+                return (goal, 0)
+            }
+            .filter { $0.1 > 0 }
+            .sorted { $0.1 > $1.1 }
+
+        guard let best = ranked.first, best.1 >= 60 else { return }
+        draft.goalId = best.0.id
+        draft.accountId = best.0.accountId
+        draft.typeRaw = "expense"
+        draft.categoryId = "savings"
+        draft.categoryMatchedByKeyword = true
+
+        if !draft.note.isEmpty {
+            let noteRange = NSRange(draft.note.startIndex..., in: draft.note)
+            draft.note = goalCueStrip.stringByReplacingMatches(
+                in: draft.note,
+                options: [],
+                range: noteRange,
+                withTemplate: " "
+            )
+            draft.note = draft.note
+                .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        if draft.note.isEmpty {
+            draft.note = best.0.name
+        }
+    }
+
+    static func applyGoalTopUpMention(
+        to drafts: inout [SharedVoiceDraft],
+        goals: [SharedGoalDTO]
+    ) {
+        for index in drafts.indices {
+            applyGoalTopUpMention(&drafts[index], goals: goals)
         }
     }
 }

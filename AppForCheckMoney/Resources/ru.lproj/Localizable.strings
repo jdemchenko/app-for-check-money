@@ -278,6 +278,12 @@
 "goals.create" = "Создать цель";
 "goals.countFormat" = "%d целей";
 "goals.markDone" = "Отметить выполненной";
+"goals.empty" = "Пока нет целей. Создайте копилку - прогресс с 0.";
+"goals.sourceAccount" = "Счет списания";
+"goals.sourceFormat" = "Со счета: %@";
+"goals.topUp" = "Пополнить";
+"goals.topUpAmount" = "Сумма пополнения";
+"goals.topUpHint" = "Деньги спишутся со счета «%@» и появятся в Истории.";
 
 "debt.title" = "Долги";
 "debt.add" = "Новый долг";

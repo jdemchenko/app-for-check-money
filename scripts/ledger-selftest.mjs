@@ -47,13 +47,13 @@ function totals(accounts, txs, display, includeInHomeOnly = false) {
 }
 
 function goalProgress(goal, accounts, txs) {
-  const account = accounts.find((a) => a.id === goal.accountId);
-  if (!account) return { current: 0, ratio: 0 };
-  let current = balance(account, txs);
-  if (account.currency !== goal.currency) {
-    current = convert(current, account.currency, goal.currency);
-  }
-  current = round2(current);
+  // Piggy: progress from linked History transfers, not account balance.
+  const linked = txs.filter((tx) => tx.linkKind === "goal" && tx.linkId === goal.id);
+  let current = linked.reduce((s, tx) => {
+    const amt = convert(Math.abs(tx.signed), tx.currency, goal.currency);
+    return s + (tx.signed < 0 ? amt : -amt);
+  }, 0);
+  current = Math.max(0, round2(current));
   const ratio = goal.target > 0 ? Math.min(1, Math.max(0, current / goal.target)) : 0;
   return { current, ratio };
 }
@@ -127,9 +127,14 @@ check(
   `got ${allTot.total}`
 );
 
-const goal = { accountId: "account-cash-byn", currency: "byn", target: 230 };
-const prog = goalProgress(goal, [cash, usdCard], txs);
-check("goal progress 0.5", Math.abs(prog.ratio - 0.5) < 0.001, `got ${prog.ratio}`);
+const goal = { id: "goal-vacation", accountId: "account-cash-byn", currency: "byn", target: 230 };
+const goalTxs = [
+  { accountId: "account-cash-byn", currency: "byn", signed: -115, linkKind: "goal", linkId: "goal-vacation" },
+];
+const prog = goalProgress(goal, [cash, usdCard], goalTxs);
+check("goal piggy progress 0.5", Math.abs(prog.ratio - 0.5) < 0.001, `got ${prog.ratio}`);
+const emptyProg = goalProgress(goal, [cash, usdCard], []);
+check("goal piggy starts at 0", emptyProg.current === 0 && emptyProg.ratio === 0);
 
 // Debt settle (model-level)
 function settle(debt, at = Date.now()) {

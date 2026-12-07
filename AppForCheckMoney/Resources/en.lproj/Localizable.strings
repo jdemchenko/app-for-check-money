@@ -278,6 +278,12 @@
 "goals.create" = "Create goal";
 "goals.countFormat" = "%d goals";
 "goals.markDone" = "Mark done";
+"goals.empty" = "No goals yet. Create a piggy bank - progress starts at 0.";
+"goals.sourceAccount" = "Source account";
+"goals.sourceFormat" = "From account: %@";
+"goals.topUp" = "Top up";
+"goals.topUpAmount" = "Top-up amount";
+"goals.topUpHint" = "Money leaves «%@» and appears in History.";
 
 "debt.title" = "Debts";
 "debt.add" = "New debt";

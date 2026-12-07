@@ -22,6 +22,8 @@ struct VoiceDraft: Equatable {
     var subscriptionBrand: String?
     /// Named account from speech; `nil` → book onto primary at save.
     var accountId: String?
+    /// Goal top-up from speech; when set, save as linked piggy transfer.
+    var goalId: String?
     /// Negation / refund / collapsed-multi — never autosave.
     var blocksAutosave: Bool
 
@@ -48,6 +50,7 @@ struct VoiceDraft: Equatable {
         dayPart: String? = nil,
         subscriptionBrand: String? = nil,
         accountId: String? = nil,
+        goalId: String? = nil,
         blocksAutosave: Bool = false
     ) {
         self.amount = amount
@@ -62,6 +65,7 @@ struct VoiceDraft: Equatable {
         self.dayPart = dayPart
         self.subscriptionBrand = subscriptionBrand
         self.accountId = accountId
+        self.goalId = goalId
         self.blocksAutosave = blocksAutosave
     }
 
@@ -78,6 +82,7 @@ struct VoiceDraft: Equatable {
         dayPart = shared.dayPart
         subscriptionBrand = shared.subscriptionBrandRaw
         accountId = shared.accountId
+        goalId = shared.goalId
         blocksAutosave = shared.blocksAutosave
     }
 
@@ -149,11 +154,13 @@ enum VoiceParser {
     static func parse(
         rawText: String,
         categories: [MoneyCategory],
-        accounts: [MoneyAccount] = []
+        accounts: [MoneyAccount] = [],
+        goals: [MoneyGoal] = []
     ) -> VoiceDraft {
         let sharedCats = categories.map { $0.asSharedDTO }
         var draft = SharedVoiceParser.parse(rawText: rawText, categories: sharedCats)
         SharedVoiceParser.applyAccountMention(&draft, accounts: accounts.map(\.asSharedDTO))
+        SharedVoiceParser.applyGoalTopUpMention(&draft, goals: goals.map(\.asSharedDTO))
         return VoiceDraft(from: draft)
     }
 
@@ -161,11 +168,13 @@ enum VoiceParser {
     static func parseMany(
         rawText: String,
         categories: [MoneyCategory],
-        accounts: [MoneyAccount] = []
+        accounts: [MoneyAccount] = [],
+        goals: [MoneyGoal] = []
     ) -> [VoiceDraft] {
         let sharedCats = categories.map { $0.asSharedDTO }
         var drafts = SharedVoiceParser.parseMany(rawText: rawText, categories: sharedCats)
         SharedVoiceParser.applyAccountMention(to: &drafts, accounts: accounts.map(\.asSharedDTO))
+        SharedVoiceParser.applyGoalTopUpMention(to: &drafts, goals: goals.map(\.asSharedDTO))
         return drafts.map(VoiceDraft.init(from:))
     }
 }
@@ -188,6 +197,12 @@ extension MoneyCategory {
 extension MoneyAccount {
     var asSharedDTO: SharedAccountDTO {
         SharedAccountDTO(id: id, name: name)
+    }
+}
+
+extension MoneyGoal {
+    var asSharedDTO: SharedGoalDTO {
+        SharedGoalDTO(id: id, name: name, accountId: accountId)
     }
 }
 

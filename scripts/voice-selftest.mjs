@@ -1933,6 +1933,53 @@ function applyAccountMention(draft, accounts) {
   }
 }
 
+function applyGoalTopUpMention(draft, goals) {
+  const haystack = draft.rawText || draft.note || "";
+  const cue = new RegExp(
+    "(?<![0-9A-Za-zА-Яа-яЁё])(?:на\\s+цель|на\\s+копилк[уие]|to\\s+(?:the\\s+)?goal|for\\s+(?:the\\s+)?goal)\\s+" +
+      "([0-9A-Za-zА-Яа-яЁё][0-9A-Za-zА-Яа-яЁё\\-\\s]{0,40}?)" +
+      "(?=$|[,.!;:])",
+    "iu"
+  );
+  const m = haystack.match(cue);
+  if (!m) return draft;
+  const spoken = normalize(m[1] || "");
+  if (!spoken) return draft;
+  let best = null;
+  let bestScore = 0;
+  for (const goal of goals) {
+    const nameNorm = normalize(goal.name);
+    let score = 0;
+    if (nameNorm === spoken) score = 100;
+    else if (nameNorm.startsWith(spoken) || spoken.startsWith(nameNorm)) score = 80;
+    else if (nameNorm.includes(spoken) || spoken.includes(nameNorm)) score = 60;
+    if (score > bestScore) {
+      bestScore = score;
+      best = goal;
+    }
+  }
+  if (!best || bestScore < 60) return draft;
+  return {
+    ...draft,
+    goalId: best.id,
+    accountId: best.accountId,
+    type: "expense",
+    categoryId: "savings",
+  };
+}
+
+{
+  const goals = [{ id: "goal-1", name: "Отпуск", accountId: "account-cash-byn" }];
+  const hit = applyGoalTopUpMention(
+    { rawText: "100р на цель Отпуск", note: "Отпуск", amount: 100 },
+    goals
+  );
+  const ok = hit.goalId === "goal-1" && hit.accountId === "account-cash-byn";
+  if (!ok) failed += 1;
+  results.push({ name: "goal top-up на цель", ok, draft: hit, bugs: ok ? [] : ["goal mention"] });
+  console.log(`${ok ? "PASS" : "FAIL"}  goal top-up на цель`);
+}
+
 console.log("\n---");
 console.log(
   `Total: ${results.length}, passed: ${results.length - failed}, failed: ${failed} (incl. ${multiChecked} multi)`

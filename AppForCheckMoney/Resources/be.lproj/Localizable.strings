@@ -276,6 +276,12 @@
 "goals.create" = "Стварыць мэту";
 "goals.countFormat" = "%d мэт";
 "goals.markDone" = "Адзначыць выкананай";
+"goals.empty" = "Пакуль няма мэт. Стварыце капілку - прагрэс з 0.";
+"goals.sourceAccount" = "Рахунак спісання";
+"goals.sourceFormat" = "З рахунку: %@";
+"goals.topUp" = "Папоўніць";
+"goals.topUpAmount" = "Сума папаўнення";
+"goals.topUpHint" = "Грошы спішуцца з рахунку «%@» і з'явяцца ў Гісторыі.";
 
 "debt.title" = "Даугі";
 "debt.add" = "Новы доуг";

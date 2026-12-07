@@ -58,19 +58,45 @@ enum AccountLedger {
         return Totals(lines: lines, displayCurrency: displayCurrency)
     }
 
+    /// Piggy progress from History rows linked to this goal (expenses = top-ups).
     static func goalProgress(
         goal: MoneyGoal,
-        accounts: [MoneyAccount],
+        accounts: [MoneyAccount] = [],
         transactions: [MoneyTransaction]
     ) -> (current: Double, ratio: Double) {
-        guard let account = accounts.first(where: { $0.id == goal.accountId }) else {
-            return (0, 0)
+        let linked = transactions.filter {
+            $0.linkKind == .goal && $0.linkId == goal.id
         }
-        var current = balance(account: account, transactions: transactions)
-        if account.currency != goal.currency {
-            current = CurrencyConverter.convert(current, from: account.currency, to: goal.currency)
+        var current = linked.reduce(0.0) { partial, tx in
+            let converted = CurrencyConverter.convert(tx.amount, from: tx.currency, to: goal.currency)
+            // Expense from source account → money into piggy; income linked → withdrawal.
+            return partial + (tx.type == .expense ? converted : -converted)
         }
-        current = (current * 100).rounded() / 100
+        current = max(0, (current * 100).rounded() / 100)
+        _ = accounts // reserved for FX helpers / callers that still pass accounts
         return (current, goal.progress(currentBalance: current))
+    }
+
+    /// Create a top-up expense on the source account and link it to the goal.
+    static func makeGoalTopUpTransaction(
+        goal: MoneyGoal,
+        amount: Double,
+        source: EntrySource = .manual,
+        date: Date = .now,
+        note: String? = nil
+    ) -> MoneyTransaction {
+        let rounded = (amount * 100).rounded() / 100
+        return MoneyTransaction(
+            amount: rounded,
+            type: .expense,
+            categoryId: "savings",
+            note: note ?? goal.name,
+            date: date,
+            source: source,
+            currency: goal.currency,
+            accountId: goal.accountId,
+            linkKind: .goal,
+            linkId: goal.id
+        )
     }
 }

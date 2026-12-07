@@ -30,6 +30,7 @@ struct HomeView: View {
     @State private var showLedger = false
     @State private var isHoldingMic = false
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
+    @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
     /// Soft day-total / category % after save (DeepSeek-style, no toast).
     @State private var quietFeedback: String?
     @State private var quietFeedbackTask: Task<Void, Never>?
@@ -701,7 +702,8 @@ struct HomeView: View {
         let drafts = VoiceParser.parseMany(
             rawText: trimmed,
             categories: categories,
-            accounts: accounts
+            accounts: accounts,
+            goals: goals
         )
         guard let first = drafts.first else {
             flash(L10n.string("home.quickEntryNoAmount"))
@@ -771,15 +773,19 @@ struct HomeView: View {
         let resolvedAccount = resolvedAccountId(
             draft.accountId ?? accountId
         )
+        let linkKind: TransactionLinkKind = draft.goalId == nil ? .none : .goal
+        let linkId = draft.goalId ?? ""
         let tx = MoneyTransaction(
             amount: amount,
             type: draft.type ?? .expense,
-            categoryId: categoryId,
+            categoryId: draft.goalId == nil ? categoryId : "savings",
             note: draft.note.isEmpty ? nil : draft.note,
             date: draft.resolvedDate(),
             source: .voice,
             currency: draft.currency ?? currencySettings.entryCurrency,
-            accountId: resolvedAccount
+            accountId: resolvedAccount,
+            linkKind: linkKind,
+            linkId: linkId
         )
         modelContext.insert(tx)
         guard persistOrFlash() else {
@@ -838,15 +844,19 @@ struct HomeView: View {
             guard let categoryId = draft.categoryId, !categoryId.isEmpty else { continue }
             let currency = draft.currency ?? currencySettings.entryCurrency
             let accountId = resolvedAccountId(draft.accountId ?? primary)
+            let linkKind: TransactionLinkKind = draft.goalId == nil ? .none : .goal
+            let linkId = draft.goalId ?? ""
             let tx = MoneyTransaction(
                 amount: amount,
                 type: draft.type ?? .expense,
-                categoryId: categoryId,
+                categoryId: draft.goalId == nil ? categoryId : "savings",
                 note: draft.note.isEmpty ? nil : draft.note,
                 date: draft.resolvedDate(),
                 source: .voice,
                 currency: currency,
-                accountId: accountId
+                accountId: accountId,
+                linkKind: linkKind,
+                linkId: linkId
             )
             modelContext.insert(tx)
             inserted.append(tx)
