@@ -17,7 +17,6 @@
     return Array.prototype.slice.call((root || document).querySelectorAll(sel));
   }
 
-  // Sticky header shadow on scroll
   function initHeader() {
     var header = qs(".site-header");
     if (!header) return;
@@ -28,7 +27,6 @@
     window.addEventListener("scroll", onScroll, { passive: true });
   }
 
-  // Scroll reveal via IntersectionObserver
   function initReveal() {
     var nodes = qsa("[data-reveal]");
     if (!nodes.length) return;
@@ -59,7 +57,6 @@
       io.observe(n);
     });
 
-    // Safety: never leave the page looking empty if IO misses.
     window.setTimeout(function () {
       nodes.forEach(function (n) {
         if (!n.classList.contains("is-in")) n.classList.add("is-in");
@@ -67,7 +64,6 @@
     }, 1400);
   }
 
-  // Animated counters
   function initCounters() {
     var nodes = qsa("[data-count]");
     if (!nodes.length) return;
@@ -114,7 +110,6 @@
     });
   }
 
-  // FAQ accordion
   function initFaq() {
     qsa(".faq-item").forEach(function (item) {
       var btn = qs("button", item);
@@ -138,7 +133,6 @@
     });
   }
 
-  // Voice demo chips → expense card
   function initDemo() {
     var root = qs("[data-demo]");
     if (!root) return;
@@ -163,7 +157,6 @@
       if (category) category.textContent = cat;
       if (currency) currency.textContent = cur;
       out.classList.remove("is-pop");
-      // force reflow for restart
       void out.offsetWidth;
       out.classList.add("is-pop", "is-visible");
     }
@@ -176,7 +169,6 @@
     play(chips[0]);
   }
 
-  // Hero mic → card loop
   function initHeroLoop() {
     var stage = qs("[data-hero-stage]");
     if (!stage || reduce) {
@@ -193,7 +185,6 @@
     setInterval(tick, 2200);
   }
 
-  // Soft parallax for floating phones
   function initParallax() {
     if (reduce) return;
     var layers = qsa("[data-parallax]");
@@ -210,76 +201,89 @@
     window.addEventListener("pointermove", onMove, { passive: true });
   }
 
-  // Settings popover: language + theme
-  function initSettings() {
+  function initThemeToggle() {
     var prefs = window.CheckMoneyPrefs;
-    var root = qs("[data-settings]");
-    if (!root || !prefs) return;
-    var toggle = qs("[data-settings-toggle]", root);
-    var panel = qs("[data-settings-panel]", root);
-    if (!toggle || !panel) return;
-    var lastFocus = null;
+    var btn = qs("#themeToggle");
+    if (!prefs || !btn) return;
 
-    function syncLang() {
-      var current = prefs.pageLang(location.pathname);
-      qsa("[data-lang-choice]", root).forEach(function (btn) {
-        var on = btn.getAttribute("data-lang-choice") === current;
-        btn.setAttribute("aria-pressed", on ? "true" : "false");
+    function nextTheme(current) {
+      if (current === "light") return "dark";
+      if (current === "dark") return "auto";
+      return "light";
+    }
+
+    function labelFor(mode, lang) {
+      if (lang === "en") {
+        if (mode === "light") return "Theme: light (click for dark)";
+        if (mode === "dark") return "Theme: dark (click for auto)";
+        return "Theme: auto (click for light)";
+      }
+      if (mode === "light") return "Тема: светлая (нажмите для тёмной)";
+      if (mode === "dark") return "Тема: тёмная (нажмите для авто)";
+      return "Тема: авто (нажмите для светлой)";
+    }
+
+    function sync() {
+      var mode = prefs.getTheme();
+      var lang = prefs.pageLang(location.pathname);
+      btn.setAttribute("aria-label", labelFor(mode, lang));
+      prefs.applyTheme(mode);
+    }
+
+    btn.addEventListener("click", function () {
+      prefs.setTheme(nextTheme(prefs.getTheme()));
+      sync();
+    });
+    sync();
+  }
+
+  function initLangToggle() {
+    var prefs = window.CheckMoneyPrefs;
+    if (!prefs) return;
+    var current = prefs.pageLang(location.pathname);
+    qsa("[data-lang]").forEach(function (btn) {
+      var lang = btn.getAttribute("data-lang");
+      btn.setAttribute("aria-pressed", lang === current ? "true" : "false");
+      btn.addEventListener("click", function () {
+        prefs.setLang(lang);
       });
-    }
+    });
+  }
 
-    function syncTheme() {
-      prefs.applyTheme(prefs.getTheme());
-    }
+  function initMobileMenu() {
+    var btn = qs("#menuBtn");
+    var menu = qs("#mobileMenu");
+    if (!btn || !menu) return;
 
     function setOpen(open) {
-      root.classList.toggle("is-open", open);
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      panel.hidden = !open;
-      if (open) {
-        lastFocus = document.activeElement;
-        var first = qs("button, a", panel);
-        if (first) first.focus();
-      } else if (lastFocus && typeof lastFocus.focus === "function") {
-        lastFocus.focus();
-      }
+      btn.setAttribute("aria-expanded", open ? "true" : "false");
+      menu.classList.toggle("is-open", open);
+      menu.hidden = !open;
+      document.body.classList.toggle("menu-open", open);
     }
 
-    toggle.addEventListener("click", function (e) {
-      e.stopPropagation();
-      setOpen(panel.hidden);
+    btn.addEventListener("click", function () {
+      setOpen(btn.getAttribute("aria-expanded") !== "true");
     });
 
-    qsa("[data-theme-choice]", root).forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        prefs.setTheme(btn.getAttribute("data-theme-choice"));
-        syncTheme();
+    qsa("a", menu).forEach(function (a) {
+      a.addEventListener("click", function () {
+        setOpen(false);
       });
-    });
-
-    qsa("[data-lang-choice]", root).forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        prefs.setLang(btn.getAttribute("data-lang-choice"));
-      });
-    });
-
-    document.addEventListener("click", function (e) {
-      if (!root.classList.contains("is-open")) return;
-      if (!root.contains(e.target)) setOpen(false);
     });
 
     document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && root.classList.contains("is-open")) {
-        e.preventDefault();
+      if (e.key === "Escape" && btn.getAttribute("aria-expanded") === "true") {
         setOpen(false);
+        btn.focus();
       }
     });
 
-    syncLang();
-    syncTheme();
+    window.addEventListener("resize", function () {
+      if (window.matchMedia("(min-width: 900px)").matches) setOpen(false);
+    });
   }
 
-  // Footer / in-page language links remember preference
   function initLangLinks() {
     var prefs = window.CheckMoneyPrefs;
     if (!prefs) return;
@@ -297,7 +301,9 @@
 
   ready(function () {
     initHeader();
-    initSettings();
+    initThemeToggle();
+    initLangToggle();
+    initMobileMenu();
     initLangLinks();
     initReveal();
     initCounters();
