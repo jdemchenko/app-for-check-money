@@ -1,6 +1,8 @@
 (function () {
   var KEY = "cm-theme";
   var root = document.documentElement;
+  // Progressive enhancement marker: CSS only hides [data-reveal] when JS is on.
+  root.classList.add("js");
 
   function apply(theme) {
     if (theme === "light" || theme === "dark") {
