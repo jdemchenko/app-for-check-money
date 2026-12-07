@@ -9,7 +9,7 @@
 	<!-- Helps VoiceOver / Siri pronounce the camelCase display name. -->
 	<key>CFBundleSpokenName</key>
 	<string>Check Money</string>
-	<!-- Synonyms for App Shortcut phrases that use \(.applicationName). Do not repeat CFBundleDisplayName. -->
+	<!-- Synonyms for App Shortcut \(.applicationName). Do not repeat CFBundleDisplayName. -->
 	<key>INAlternativeAppNames</key>
 	<array>
 		<dict>
@@ -26,9 +26,9 @@
 		</dict>
 		<dict>
 			<key>INAlternativeAppName</key>
-			<string>ЧекМани</string>
+			<string>Checkmoney</string>
 			<key>INAlternativeAppNamePronunciationHint</key>
-			<string>чек мани</string>
+			<string>check money</string>
 		</dict>
 	</array>
 	<key>CFBundleExecutable</key>

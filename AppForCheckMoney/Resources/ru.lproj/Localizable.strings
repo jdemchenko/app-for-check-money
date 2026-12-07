@@ -369,12 +369,24 @@
 
 "shortcuts.title" = "Siri, виджет, Shortcuts";
 "shortcuts.body" = "Как быстро логировать без открытия всего приложения.";
-"shortcuts.siri" = "App Shortcuts (без entitlement SiriKit). Язык Siri = Русский: «Голосовой ввод в Чек Мани», «Добавь расход в CheckMoney». Полная фраза с именем приложения обязательна.";
-"shortcuts.verify" = "Проверка: приложение Shortcuts → поиск CheckMoney → должны быть Voice expense / Add expense. Затем Настройки → Apple Intelligence и Siri → CheckMoney → включить Ask Siri / Показывать приложение, если пункт есть. Если Siri говорит, что поддержки нет — фраза не совпала или шорткаты не в билде; запасной путь: Shortcuts → команда → Добавить в Siri.";
-"shortcuts.backTap" = "Back Tap: Настройки → Универсальный доступ → Касание → Касание сзади → Shortcuts → Voice expense / Add expense.";
-"shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Voice expense (или Add expense).";
+"shortcuts.siri" = "Встроенные App Shortcuts по правилу Apple обязаны содержать имя приложения. Siri часто плохо слышит слитное CheckMoney — надежнее своя фраза ниже или «Чек Мани» / «Check Money».";
+"shortcuts.verify" = "Команды → CheckMoney: плитки «Голосовой ввод», «Добавить расход», «Запись из текста». Если Siri не слышит имя — «Добавить свою фразу в Siri».";
+"shortcuts.ownPhrase.title" = "Добавить свою фразу в Siri";
+"shortcuts.ownPhrase.body" = "Команды → Голосовой ввод → Поделиться / Добавить в Siri → задайте короткую фразу без имени приложения, например «Записать трату». Дальше говорите Siri только эту фразу.";
+"shortcuts.ownPhrase.button" = "Открыть Команды";
+"shortcuts.backTap" = "Back Tap: Настройки → Универсальный доступ → Касание → Касание сзади → Shortcuts → Голосовой ввод.";
+"shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Голосовой ввод.";
 "shortcuts.applePay" = "Apple Pay: автоматизация «Транзакция» → действие Record expense.";
-"shortcuts.widget" = "Виджеты Home / Lock Screen + Control Center mic: сумма за месяц и голосовой ввод (на lock screen сначала разблокировка).";
+"shortcuts.widget" = "Запас без Siri: виджеты Home / Lock Screen и Control Center mic.";
+
+"intent.voice.title" = "Голосовой ввод";
+"intent.voice.description" = "Открыть CheckMoney и начать голосовой ввод расхода.";
+"intent.add.title" = "Добавить расход";
+"intent.add.description" = "Записать расход CheckMoney по сумме и необязательной заметке.";
+"intent.logText.title" = "Запись из текста";
+"intent.logText.description" = "Разобрать фразу вроде «кофе 5» и сохранить или открыть черновик.";
+"intent.record.title" = "Запись расхода";
+"intent.record.description" = "Тихо записать расход Apple Pay / Wallet (сумма, валюта, магазин, счет).";
 
 "applePay.title" = "Автозапись Apple Pay";
 "applePay.body" = "Один раз настройте Команды: после оплаты картой трата тихо попадет в CheckMoney.";
@@ -599,4 +611,5 @@
 "onboarding.v2.capture.lead" = "Три коротких шага - без лишнего.";
 "onboarding.v2.capture.step1" = "Удерживайте микрофон на главном экране и скажите сумму и категорию.";
 "onboarding.v2.capture.step2" = "Добавьте виджет CheckMoney на Home Screen, чтобы видеть баланс и быстро открыть приложение.";
-"onboarding.v2.capture.step3" = "Попросите Siri добавить расход в CheckMoney.";
+"onboarding.v2.capture.step3" = "Команды → Голосовой ввод → Добавить в Siri → своя короткая фраза (например «Записать трату») — надежнее, чем говорить CheckMoney.";
+"onboarding.v2.capture.siriTip" = "Добавить свою фразу в Siri";

@@ -1,0 +1,3 @@
+/* Russian system locale: speakable app name for Siri App Shortcuts. */
+"CFBundleDisplayName" = "Чек Мани";
+"CFBundleSpokenName" = "Чек Мани";

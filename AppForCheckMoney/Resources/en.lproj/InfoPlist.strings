@@ -1,0 +1,3 @@
+/* Home Screen / Siri applicationName (development language). */
+"CFBundleDisplayName" = "CheckMoney";
+"CFBundleSpokenName" = "Check Money";

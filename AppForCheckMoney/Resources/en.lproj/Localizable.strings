@@ -370,12 +370,24 @@
 
 "shortcuts.title" = "Siri, widget, Shortcuts";
 "shortcuts.body" = "Fast logging without opening the full app.";
-"shortcuts.siri" = "App Shortcuts (no SiriKit entitlement). Siri language = English or Russian. Say the full phrase with the app name, e.g. “Voice entry in Check Money” / “Add expense in CheckMoney”.";
-"shortcuts.verify" = "Check: Shortcuts app → search CheckMoney → Voice expense / Add expense must appear. Then Settings → Apple Intelligence & Siri → CheckMoney → enable Ask Siri / Show App if listed. If Siri says the app has no Siri support, the phrase did not match or shortcuts are missing — use Shortcuts → Add to Siri as a fallback.";
-"shortcuts.backTap" = "Back Tap: Settings → Accessibility → Touch → Back Tap → Shortcuts → Voice expense / Add expense.";
-"shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Voice expense (or Add expense).";
+"shortcuts.siri" = "Built-in App Shortcuts need the app name in the phrase (Apple rule). Siri often mishears “CheckMoney” — prefer your own Siri phrase below, or say “Check Money” / “Чек Мани”.";
+"shortcuts.verify" = "Shortcuts app → CheckMoney should list Voice expense / Add expense / Log from text. If Siri still fails on the app name, use “Add your own Siri phrase”.";
+"shortcuts.ownPhrase.title" = "Add your own Siri phrase";
+"shortcuts.ownPhrase.body" = "Open Shortcuts → pick Voice expense → Share / Add to Siri → set a short phrase without the app name, e.g. “Log a spend”. Then say that phrase to Siri.";
+"shortcuts.ownPhrase.button" = "Open Shortcuts";
+"shortcuts.backTap" = "Back Tap: Settings → Accessibility → Touch → Back Tap → Shortcuts → Voice expense.";
+"shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Voice expense.";
 "shortcuts.applePay" = "Apple Pay: Shortcuts Transaction automation → Record expense action.";
-"shortcuts.widget" = "Home / Lock Screen widgets + Control Center mic: month spend and voice entry (unlock required on Lock Screen).";
+"shortcuts.widget" = "Home / Lock Screen widgets + Control Center mic as a no-Siri fallback.";
+
+"intent.voice.title" = "Voice expense";
+"intent.voice.description" = "Open CheckMoney and start voice expense entry.";
+"intent.add.title" = "Add expense";
+"intent.add.description" = "Log a CheckMoney expense by amount and optional note.";
+"intent.logText.title" = "Log from text";
+"intent.logText.description" = "Parse a phrase like “coffee 5” and save or open a draft.";
+"intent.record.title" = "Record expense";
+"intent.record.description" = "Silently log an Apple Pay / Wallet expense (amount, currency, merchant, account).";
 
 "applePay.title" = "Apple Pay auto-log";
 "applePay.body" = "Set up Shortcuts once: after a card payment, the expense is saved quietly in CheckMoney.";
@@ -600,4 +612,5 @@
 "onboarding.v2.capture.lead" = "Three short steps.";
 "onboarding.v2.capture.step1" = "Hold the mic on Home and say an amount and category.";
 "onboarding.v2.capture.step2" = "Add the CheckMoney widget to Home Screen to see balance and open the app quickly.";
-"onboarding.v2.capture.step3" = "Ask Siri to add an expense in CheckMoney.";
+"onboarding.v2.capture.step3" = "Open Shortcuts → Voice expense → Add to Siri and set your own short phrase (e.g. “Log a spend”) — more reliable than saying CheckMoney.";
+"onboarding.v2.capture.siriTip" = "Add your own Siri phrase";

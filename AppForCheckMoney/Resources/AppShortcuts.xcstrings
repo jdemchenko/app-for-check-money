@@ -160,6 +160,27 @@
           }
         }
       }
+    },
+    "intent.voice.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Voice expense" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Голосовой ввод" } }
+      }
+    },
+    "intent.add.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Add expense" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Добавить расход" } }
+      }
+    },
+    "intent.logText.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : { "stringUnit" : { "state" : "translated", "value" : "Log from text" } },
+        "ru" : { "stringUnit" : { "state" : "translated", "value" : "Запись из текста" } }
+      }
     }
   },
   "version" : "1.0"

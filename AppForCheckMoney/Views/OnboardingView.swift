@@ -1,4 +1,5 @@
 import SwiftUI
+import AppIntents
 
 /// First-launch quiet Liquid Glass onboarding (also re-openable from Settings).
 struct OnboardingView: View {
@@ -147,6 +148,15 @@ struct OnboardingView: View {
                 numberedStep(3, L10n.string("onboarding.v2.capture.step3"))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L10n.string("onboarding.v2.capture.siriTip"))
+                    .font(.subheadline.weight(.semibold))
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                SiriTipView(intent: OpenVoiceExpenseIntent())
+                ShortcutsLink()
+            }
+            .padding(.top, 8)
         }
     }
 

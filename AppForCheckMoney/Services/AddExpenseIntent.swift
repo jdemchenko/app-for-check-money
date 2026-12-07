@@ -8,9 +8,15 @@ import Foundation
 /// (`com.apple.developer.siri`). That capability is unavailable on Personal Team
 /// and must stay out of the entitlements file.
 struct AddExpenseIntent: AppIntent {
-    static var title: LocalizedStringResource = "Add expense"
+    static var title: LocalizedStringResource = .init(
+        "intent.add.title",
+        defaultValue: "Add expense"
+    )
     static var description: IntentDescription {
-        IntentDescription("Log a CheckMoney expense by amount and optional note.")
+        IntentDescription(.init(
+            "intent.add.description",
+            defaultValue: "Log a CheckMoney expense by amount and optional note."
+        ))
     }
 
     static var isDiscoverable: Bool { true }
@@ -163,11 +169,15 @@ enum IntentAppCurrency: String, AppEnum {
 /// (voice or Apple Pay) within the last 5 minutes, skip a second insert and return success.
 /// Keeps the first row; no confirm UI.
 struct RecordExpenseIntent: AppIntent {
-    static var title: LocalizedStringResource = "Record expense"
+    static var title: LocalizedStringResource = .init(
+        "intent.record.title",
+        defaultValue: "Record expense"
+    )
     static var description: IntentDescription {
-        IntentDescription(
-            "Silently log an Apple Pay / Wallet expense (amount, currency, merchant, account)."
-        )
+        IntentDescription(.init(
+            "intent.record.description",
+            defaultValue: "Silently log an Apple Pay / Wallet expense (amount, currency, merchant, account)."
+        ))
     }
 
     static var isDiscoverable: Bool { true }
@@ -330,9 +340,15 @@ enum AddExpenseIntentError: Error, CustomLocalizedStringResourceConvertible {
 
 /// Log from free-form text (Shortcuts Share Sheet → this intent).
 struct LogExpenseFromTextIntent: AppIntent {
-    static var title: LocalizedStringResource = "Log expense from text"
+    static var title: LocalizedStringResource = .init(
+        "intent.logText.title",
+        defaultValue: "Log from text"
+    )
     static var description: IntentDescription {
-        IntentDescription("Parse a phrase like “coffee 5” and save or open a draft.")
+        IntentDescription(.init(
+            "intent.logText.description",
+            defaultValue: "Parse a phrase like “coffee 5” and save or open a draft."
+        ))
     }
 
     static var isDiscoverable: Bool { true }
@@ -360,9 +376,15 @@ struct LogExpenseFromTextIntent: AppIntent {
 /// Lives in the **app** target (not only the widget) so App Shortcuts metadata
 /// is extracted into the main `.app` bundle. Same quick-action store as the widget mic.
 struct OpenVoiceExpenseIntent: AppIntent {
-    static var title: LocalizedStringResource = "Voice expense"
+    static var title: LocalizedStringResource = .init(
+        "intent.voice.title",
+        defaultValue: "Voice expense"
+    )
     static var description: IntentDescription {
-        IntentDescription("Open CheckMoney and start voice expense entry.")
+        IntentDescription(.init(
+            "intent.voice.description",
+            defaultValue: "Open CheckMoney and start voice expense entry."
+        ))
     }
 
     static var isDiscoverable: Bool { true }
@@ -412,7 +434,11 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
                 "Dictate expense in \(.applicationName)",
                 "Start voice input in \(.applicationName)",
             ],
-            shortTitle: "Voice expense",
+            shortTitle: LocalizedStringResource(
+                "intent.voice.title",
+                table: "AppShortcuts",
+                defaultValue: "Voice expense"
+            ),
             systemImageName: "mic.fill"
         )
         AppShortcut(
@@ -422,7 +448,11 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
                 "Log expense in \(.applicationName)",
                 "Record a spend in \(.applicationName)",
             ],
-            shortTitle: "Add expense",
+            shortTitle: LocalizedStringResource(
+                "intent.add.title",
+                table: "AppShortcuts",
+                defaultValue: "Add expense"
+            ),
             systemImageName: "plus.circle"
         )
         AppShortcut(
@@ -431,7 +461,11 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
                 "Log spending in \(.applicationName)",
                 "Log expense from text in \(.applicationName)",
             ],
-            shortTitle: "Log from text",
+            shortTitle: LocalizedStringResource(
+                "intent.logText.title",
+                table: "AppShortcuts",
+                defaultValue: "Log from text"
+            ),
             systemImageName: "text.badge.plus"
         )
     }

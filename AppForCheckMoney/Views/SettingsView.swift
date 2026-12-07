@@ -276,9 +276,20 @@ struct SettingsView: View {
                 .font(.footnote)
                 .themeSecondary()
             GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(L10n.string("shortcuts.ownPhrase.title"))
+                        .font(.subheadline.weight(.semibold))
+                    Text(L10n.string("shortcuts.ownPhrase.body"))
+                        .font(.caption)
+                        .themeSecondary()
+                    SiriTipView(intent: OpenVoiceExpenseIntent())
+                    ShortcutsLink()
+
+                    Divider().opacity(0.35)
+
                     Text(L10n.string("shortcuts.siri"))
-                        .font(.subheadline)
+                        .font(.caption)
+                        .themeTertiary()
                     Text(L10n.string("shortcuts.verify"))
                         .font(.caption)
                         .themeTertiary()
@@ -291,9 +302,6 @@ struct SettingsView: View {
                     Text(L10n.string("shortcuts.widget"))
                         .font(.caption)
                         .themeTertiary()
-                    // Surfaces App Shortcuts in Settings so we can confirm metadata landed.
-                    SiriTipView(intent: OpenVoiceExpenseIntent())
-                    ShortcutsLink()
                 }
             }
 
