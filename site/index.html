@@ -4,52 +4,168 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>CheckMoney - расходы голосом</title>
-  <meta name="description" content="CheckMoney - учет трат и бюджета голосом на iPhone. Данные остаются на устройстве. Без аккаунтов и рекламы.">
+  <meta name="description" content="CheckMoney - учет трат и бюджета голосом на iPhone. BYN в приоритете. Данные остаются на устройстве. Без подписок.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/">
+  <link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="assets/icon-180.png">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="ru_BY">
+  <meta property="og:url" content="https://checkmoney.mellowapps.app/">
+  <meta property="og:title" content="CheckMoney - расходы голосом">
+  <meta property="og:description" content="Учет трат и бюджета голосом. Локально на iPhone, BYN-first, без подписок.">
+  <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="stylesheet" href="styles.css">
+  <script src="theme.js"></script>
 </head>
 <body>
-  <div class="wrap">
-    <header class="site">
-      <a class="brand" href="./">CheckMoney</a>
-      <nav aria-label="Разделы">
-        <a href="./" aria-current="page">О приложении</a>
-        <a href="./support/">Поддержка</a>
-        <a href="./privacy/">Конфиденциальность</a>
-        <span class="langs"><a href="./en/">EN</a></span>
+  <header class="site-header">
+    <div class="wrap site-header-inner">
+      <a class="brand" href="./">
+        <img src="assets/icon-180.png" width="32" height="32" alt="">
+        <span>CheckMoney</span>
+      </a>
+      <nav class="nav" aria-label="Разделы">
+        <a href="#features">Возможности</a>
+        <a href="#shots">Экраны</a>
+        <a href="support/">Поддержка</a>
+        <a href="privacy/">Конфиденциальность</a>
+        <a class="chip" href="en/">EN</a>
+        <button class="chip" type="button" id="theme-toggle" aria-pressed="false">Темная</button>
       </nav>
-    </header>
+    </div>
+  </header>
 
-    <main>
-      <h1>CheckMoney</h1>
-      <p class="lead">Учет трат и бюджета. Зажмите микрофон, скажите сумму - подтвердите одним тапом. Без форм и таблиц.</p>
-
-      <ul class="meta">
-        <li>App Store: CheckMoney - расходы голосом</li>
-        <li>iPhone</li>
-        <li>BYN-first</li>
-        <li>Локально на устройстве</li>
-        <li>Бесплатно, без покупок</li>
-      </ul>
-
-      <div class="panel">
-        <p>CheckMoney хранит книгу расходов на iPhone (SwiftData). Распознавание речи на iPhone работает только на устройстве; если оно недоступно - ручной ввод, без отправки аудио на серверы.</p>
-        <ul class="clean">
-          <li>Валюты: BYN, RUB, USD, EUR, GBP</li>
-          <li>Курсы для итогов - с myfin.by (НБРБ); сохраненные суммы не переписываются</li>
-          <li>Без регистрации и облачного аккаунта</li>
-          <li>Без рекламы и трекинга</li>
-          <li>Опционально Face ID / Touch ID для блокировки</li>
-        </ul>
+  <main>
+    <section class="wrap hero">
+      <div class="hero-copy">
+        <div class="badge-row" aria-label="Кратко">
+          <span class="badge">iPhone</span>
+          <span class="badge">BYN-first</span>
+          <span class="badge">На устройстве</span>
+          <span class="badge">Без подписок</span>
+        </div>
+        <h1>CheckMoney - расходы голосом</h1>
+        <p class="lede">Учет трат и бюджета голосом. Зажми микрофон, скажи сумму - и она в учете. Спокойно, без таблиц и лишнего шума.</p>
+        <div class="cta-row">
+          <a class="btn btn-primary" href="#soon" aria-disabled="true" id="soon">Скоро в App Store</a>
+          <a class="btn btn-ghost" href="support/">Написать в поддержку</a>
+        </div>
       </div>
+      <div class="hero-visual" aria-hidden="false">
+        <div class="phone">
+          <img src="assets/shots/01-home.jpg" width="540" height="960" alt="Экран CheckMoney: баланс в BYN и кнопка микрофона">
+        </div>
+      </div>
+    </section>
 
-      <p class="note">App Store Connect: Support URL - <a href="https://checkmoney.mellowapps.app/support/">https://checkmoney.mellowapps.app/support/</a>, Privacy Policy URL - <a href="https://checkmoney.mellowapps.app/privacy/">https://checkmoney.mellowapps.app/privacy/</a>, Marketing URL - <a href="https://checkmoney.mellowapps.app/">https://checkmoney.mellowapps.app/</a>.</p>
-    </main>
+    <section class="wrap section" id="features">
+      <div class="section-head">
+        <h2>Все важное - под рукой</h2>
+        <p>Тихий Liquid Glass интерфейс. Голос, деньги и приватность без лишних обещаний.</p>
+      </div>
+      <div class="features">
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true">mic</div>
+          <div>
+            <h3>Голосовой ввод</h3>
+            <p>Зажми микрофон и скажи трату естественной фразой. Распознавание на iPhone работает на устройстве.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true">pay</div>
+          <div>
+            <h3>Apple Pay</h3>
+            <p>Быстрые сценарии вокруг карт и оплат на iPhone - чтобы траты не терялись после покупок.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true">acc</div>
+          <div>
+            <h3>Счета, цели и долги</h3>
+            <p>Несколько кошельков, цели накоплений и долги в одном спокойном месте.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true">lim</div>
+          <div>
+            <h3>Лимиты и бюджет</h3>
+            <p>Месячный и категорийный лимит помогают видеть, где месяц идет слишком быстро.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true">BYN</div>
+          <div>
+            <h3>Курсы валют</h3>
+            <p>BYN в приоритете, плюс RUB, USD, EUR и GBP. Итоги с курсов myfin.by - сохраненные суммы не переписываются.</p>
+          </div>
+        </article>
+        <article class="feature">
+          <div class="feature-icon" aria-hidden="true">loc</div>
+          <div>
+            <h3>Приватность</h3>
+            <p>Книга расходов живет на устройстве. Без аккаунта, без рекламы и без трекинга. Подробнее - в политике.</p>
+          </div>
+        </article>
+      </div>
+    </section>
 
-    <footer class="site">
-      <p>CheckMoney · Ivan Demchenko</p>
-      <p>Bundle ID: com.jdemchenko.AppForCheckMoney</p>
-    </footer>
-  </div>
+    <section class="wrap section" id="shots">
+      <div class="section-head">
+        <h2>Как это выглядит</h2>
+        <p>Главная с микрофоном, подтверждение, история, статистика, цели и категории.</p>
+      </div>
+      <div class="shots">
+        <figure class="shot">
+          <img src="assets/shots/01-home.jpg" width="540" height="960" loading="lazy" alt="Главная CheckMoney">
+          <figcaption>Главная и голос</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/shots/02-listening.jpg" width="540" height="960" loading="lazy" alt="CheckMoney слушает фразу">
+          <figcaption>Зажми и скажи</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/shots/03-history.jpg" width="540" height="960" loading="lazy" alt="История операций">
+          <figcaption>История по дням</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/shots/04-stats.jpg" width="540" height="960" loading="lazy" alt="Статистика недели">
+          <figcaption>Неделя яснее</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/shots/05-goals.jpg" width="540" height="960" loading="lazy" alt="Цели накоплений">
+          <figcaption>Цели</figcaption>
+        </figure>
+        <figure class="shot">
+          <img src="assets/shots/06-categories.jpg" width="540" height="960" loading="lazy" alt="Категории">
+          <figcaption>Свои категории</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="wrap section">
+      <div class="glass">
+        <h2 style="margin:0 0 0.4rem;letter-spacing:-0.03em;">Скоро в App Store</h2>
+        <p style="margin:0 0 1rem;color:var(--muted);">Пока готовим релиз. Вопросы и идеи - на <a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a>.</p>
+        <div class="cta-row">
+          <span class="btn btn-primary" aria-disabled="true">Скоро в App Store</span>
+          <a class="btn btn-ghost" href="privacy/">Политика конфиденциальности</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer-inner">
+      <div>
+        <div class="footer-brand">mellowapps</div>
+        <p style="margin:0.35rem 0 0;">Студия за CheckMoney. Спокойные приложения без лишнего шума.</p>
+      </div>
+      <div>
+        <p style="margin:0;"><a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
+        <p style="margin:0.35rem 0 0;"><a href="support/">Поддержка</a> · <a href="privacy/">Конфиденциальность</a> · <a href="en/">English</a></p>
+      </div>
+    </div>
+  </footer>
 </body>
 </html>

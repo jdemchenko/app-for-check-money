@@ -4,60 +4,80 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Support - CheckMoney</title>
-  <meta name="description" content="CheckMoney support: contact, voice entry, Face ID, and local data notes.">
+  <meta name="description" content="CheckMoney support: contact checkmoney@mellowapps.app, voice, Face ID, and local data notes.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/en/support/">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="../../assets/icon-180.png">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://checkmoney.mellowapps.app/en/support/">
+  <meta property="og:title" content="Support - CheckMoney">
+  <meta property="og:description" content="CheckMoney support for voice, Face ID, and local data.">
+  <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <link rel="stylesheet" href="../../styles.css">
+  <script src="../../theme.js"></script>
 </head>
 <body>
-  <div class="wrap">
-    <header class="site">
-      <a class="brand" href="../">CheckMoney</a>
-      <nav aria-label="Sections">
+  <header class="site-header">
+    <div class="wrap site-header-inner">
+      <a class="brand" href="../">
+        <img src="../../assets/icon-180.png" width="32" height="32" alt="">
+        <span>CheckMoney</span>
+      </a>
+      <nav class="nav" aria-label="Sections">
         <a href="../">About</a>
         <a href="./" aria-current="page">Support</a>
         <a href="../privacy/">Privacy</a>
-        <span class="langs"><a href="../../support/">RU</a></span>
+        <a class="chip" href="../../support/">RU</a>
+        <button class="chip" type="button" id="theme-toggle" data-en="1" aria-pressed="false">Dark</button>
       </nav>
-    </header>
+    </div>
+  </header>
 
-    <main>
-      <h1>Support</h1>
-      <p class="lead">Questions about CheckMoney - email the address below. Replies usually take a few days.</p>
+  <main class="wrap page-main prose">
+    <h1>Support</h1>
+    <p class="lead">Questions about CheckMoney - email the address below. Replies usually take a few days.</p>
 
-      <div class="panel">
-        <h2>Contact</h2>
-        <p>Email: <a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
+    <div class="panel">
+      <h2>Contact</h2>
+      <p>Email: <a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
+    </div>
+
+    <div class="panel">
+      <h2>How to try voice</h2>
+      <ul>
+        <li>Open Home and hold the microphone button.</li>
+        <li>Allow Microphone and Speech Recognition if prompted.</li>
+        <li>Say something like “coffee 5” or “taxi 12”, then release.</li>
+        <li>If on-device recognition is unavailable, CheckMoney falls back to manual entry and does not send audio to Apple servers.</li>
+        <li>Simulator speech is often unreliable - prefer a physical device.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Face ID and reminders</h2>
+      <ul>
+        <li>Face ID / Touch ID lock is optional in Settings. While the lock cover is up, URL / CSV / Siri writes are blocked.</li>
+        <li>Daily log and recurring day-before alerts are local notifications only - no push server.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Sign-in</h2>
+      <p>There is no login. No registration. The ledger stays on device. CSV export is optional from History.</p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer-inner">
+      <div>
+        <div class="footer-brand">mellowapps</div>
+        <p style="margin:0.35rem 0 0;">The studio behind CheckMoney.</p>
       </div>
-
-      <div class="panel">
-        <h2>How to try voice</h2>
-        <ul class="clean">
-          <li>Open Home and hold the microphone button.</li>
-          <li>Allow Microphone and Speech Recognition if prompted.</li>
-          <li>Say something like “coffee 5” or “taxi 12”, then release.</li>
-          <li>If on-device recognition is unavailable, CheckMoney falls back to manual entry and does not send audio to Apple servers.</li>
-          <li>Simulator speech is often unreliable - prefer a physical device.</li>
-        </ul>
+      <div>
+        <p style="margin:0;"><a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
+        <p style="margin:0.35rem 0 0;"><a href="../privacy/">Privacy</a> · <a href="../../support/">Русский</a></p>
       </div>
-
-      <div class="panel">
-        <h2>Face ID and reminders</h2>
-        <ul class="clean">
-          <li>Face ID / Touch ID lock is optional in Settings. While the lock cover is up, URL / CSV / Siri writes are blocked.</li>
-          <li>Daily log and recurring day-before alerts are local notifications only - no push server.</li>
-        </ul>
-      </div>
-
-      <div class="panel">
-        <h2>Sign-in</h2>
-        <p>There is no login. No registration. The ledger stays on device. CSV export is optional from History.</p>
-      </div>
-    </main>
-
-    <footer class="site">
-      <p>CheckMoney · Support</p>
-      <p><a href="../privacy/">Privacy Policy</a></p>
-    </footer>
-  </div>
+    </div>
+  </footer>
 </body>
 </html>
