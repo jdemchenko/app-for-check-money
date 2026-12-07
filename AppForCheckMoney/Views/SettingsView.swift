@@ -5,14 +5,13 @@ import UIKit
 struct SettingsView: View {
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @ObservedObject private var rates = ExchangeRateStore.shared
-    @ObservedObject private var profile = ProfileStore.shared
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
 
-    @AppStorage("settings.section.profile.expanded") private var profileExpanded = true
-    @AppStorage("settings.section.displayCurrency.expanded") private var displayCurrencyExpanded = true
-    @AppStorage("settings.section.entryCurrency.expanded") private var entryCurrencyExpanded = true
+    // Currency lists are heavy; default collapsed so first Settings paint stays light.
+    @AppStorage("settings.section.displayCurrency.expanded") private var displayCurrencyExpanded = false
+    @AppStorage("settings.section.entryCurrency.expanded") private var entryCurrencyExpanded = false
     @AppStorage("settings.section.budgets.expanded") private var budgetsExpanded = false
     @AppStorage("settings.section.documents.expanded") private var documentsExpanded = false
 
@@ -28,7 +27,8 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.spaceSection) {
-                    profileBlock
+                    // Isolated so ProfileStore publishes do not rebuild currency/rates trees.
+                    ProfileSettingsBlock(showProfileEdit: $showProfileEdit)
 
                     languageBlock
 
@@ -118,43 +118,6 @@ struct SettingsView: View {
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             }
-        }
-    }
-
-    // MARK: - Profile
-
-    private var profileBlock: some View {
-        SettingsDisclosureSection(
-            title: L10n.string("profile.section"),
-            subtitle: L10n.string("profile.sectionHint"),
-            isExpanded: $profileExpanded,
-            leading: AnyView(ProfileAvatarView(size: 40)),
-            collapsedSummary: profile.resolvedDisplayName
-        ) {
-            Button {
-                showProfileEdit = true
-            } label: {
-                HStack(spacing: 14) {
-                    ProfileAvatarView(size: 52)
-                    VStack(alignment: .leading, spacing: 4) {
-                        Text(profile.resolvedDisplayName)
-                            .font(.body.weight(.semibold))
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
-                        Text(L10n.string("profile.edit.row"))
-                            .font(.caption)
-                            .themeTertiary()
-                    }
-                    Spacer(minLength: 0)
-                    Image(systemName: "chevron.right")
-                        .font(.caption.weight(.semibold))
-                        .themeTertiary()
-                }
-                .padding(14)
-                .background { SettingsRowSurface() }
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel(L10n.string("profile.edit.title"))
         }
     }
 
@@ -610,6 +573,48 @@ struct SettingsView: View {
                     }
                 }
             }
+        }
+    }
+}
+
+/// Owns `ProfileStore` observation so avatar load/save does not rebuild all of Settings.
+private struct ProfileSettingsBlock: View {
+    @Binding var showProfileEdit: Bool
+    @ObservedObject private var profile = ProfileStore.shared
+    @AppStorage("settings.section.profile.expanded") private var profileExpanded = true
+
+    var body: some View {
+        SettingsDisclosureSection(
+            title: L10n.string("profile.section"),
+            subtitle: L10n.string("profile.sectionHint"),
+            isExpanded: $profileExpanded,
+            collapsedSummary: profile.resolvedDisplayName,
+            leading: { ProfileAvatarView(size: 40) }
+        ) {
+            Button {
+                showProfileEdit = true
+            } label: {
+                HStack(spacing: 14) {
+                    ProfileAvatarView(size: 52)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(profile.resolvedDisplayName)
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+                            .lineLimit(1)
+                        Text(L10n.string("profile.edit.row"))
+                            .font(.caption)
+                            .themeTertiary()
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .themeTertiary()
+                }
+                .padding(14)
+                .background { SettingsRowSurface() }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.string("profile.edit.title"))
         }
     }
 }

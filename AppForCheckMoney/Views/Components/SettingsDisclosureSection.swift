@@ -1,27 +1,42 @@
 import SwiftUI
 
 /// Quiet collapsible settings block with remembered expand state.
-struct SettingsDisclosureSection<Content: View>: View {
+struct SettingsDisclosureSection<Leading: View, Content: View>: View {
     let title: String
     var subtitle: String? = nil
     @Binding var isExpanded: Bool
-    /// Optional leading accessory in the header (e.g. profile avatar).
-    var leading: AnyView? = nil
-    /// Optional trailing summary when collapsed.
     var collapsedSummary: String? = nil
+    @ViewBuilder var leading: () -> Leading
     @ViewBuilder var content: () -> Content
+
+    init(
+        title: String,
+        subtitle: String? = nil,
+        isExpanded: Binding<Bool>,
+        collapsedSummary: String? = nil,
+        @ViewBuilder leading: @escaping () -> Leading = { EmptyView() },
+        @ViewBuilder content: @escaping () -> Content
+    ) {
+        self.title = title
+        self.subtitle = subtitle
+        self._isExpanded = isExpanded
+        self.collapsedSummary = collapsedSummary
+        self.leading = leading
+        self.content = content
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button {
-                withAnimation(AppTheme.springFluid) {
+                // Avoid animating the entire Settings ScrollView hierarchy.
+                var transaction = Transaction(animation: AppTheme.springFluid)
+                transaction.disablesAnimations = false
+                withTransaction(transaction) {
                     isExpanded.toggle()
                 }
             } label: {
                 HStack(alignment: .center, spacing: 12) {
-                    if let leading {
-                        leading
-                    }
+                    leading()
                     VStack(alignment: .leading, spacing: 2) {
                         QuietSectionLabel(text: title)
                         if let subtitle, isExpanded {
@@ -56,9 +71,8 @@ struct SettingsDisclosureSection<Content: View>: View {
 
             if isExpanded {
                 content()
-                    .transition(.opacity.combined(with: .move(edge: .top)))
+                    .transition(.opacity)
             }
         }
-        .animation(AppTheme.springFluid, value: isExpanded)
     }
 }

@@ -10,6 +10,7 @@ struct ProfileEditView: View {
     @State private var pickerItem: PhotosPickerItem?
     @State private var pendingCropImage: UIImage?
     @State private var showCrop = false
+    @State private var isPreparingCrop = false
 
     var body: some View {
         NavigationStack {
@@ -41,22 +42,24 @@ struct ProfileEditView: View {
             }
             .onChange(of: pickerItem) { _, item in
                 guard let item else { return }
+                isPreparingCrop = true
                 Task {
-                    if let data = try? await item.loadTransferable(type: Data.self),
-                       let image = UIImage(data: data) {
-                        await MainActor.run {
-                            pendingCropImage = image
+                    let working = await Self.loadWorkingImage(from: item)
+                    await MainActor.run {
+                        pickerItem = nil
+                        isPreparingCrop = false
+                        if let working {
+                            pendingCropImage = working
                             showCrop = true
                         }
                     }
-                    await MainActor.run { pickerItem = nil }
                 }
             }
             .fullScreenCover(isPresented: $showCrop) {
                 Group {
                     if let pendingCropImage {
                         ProfileAvatarCropView(
-                            source: pendingCropImage,
+                            workingImage: pendingCropImage,
                             onCancel: {
                                 showCrop = false
                                 self.pendingCropImage = nil
@@ -71,6 +74,17 @@ struct ProfileEditView: View {
                         Color.black.ignoresSafeArea()
                             .onAppear { showCrop = false }
                     }
+                }
+            }
+            .overlay {
+                if isPreparingCrop || profile.isSavingAvatar {
+                    ZStack {
+                        Color.black.opacity(0.18).ignoresSafeArea()
+                        ProgressView()
+                            .padding(18)
+                            .background(.ultraThinMaterial, in: Capsule())
+                    }
+                    .allowsHitTesting(true)
                 }
             }
         }
@@ -99,8 +113,9 @@ struct ProfileEditView: View {
                                 .frame(minHeight: AppTheme.touchMin - 8)
                         }
                         .buttonStyle(.plain)
+                        .disabled(isPreparingCrop || profile.isSavingAvatar)
 
-                        if profile.avatarImage != nil {
+                        if profile.avatarThumbnail != nil {
                             Button(role: .destructive) {
                                 profile.clearAvatar()
                             } label: {
@@ -108,6 +123,7 @@ struct ProfileEditView: View {
                                     .font(.subheadline)
                             }
                             .buttonStyle(.plain)
+                            .disabled(profile.isSavingAvatar)
                         }
                     }
                 }
@@ -130,6 +146,24 @@ struct ProfileEditView: View {
             }
         }
     }
+
+    /// Load picker bytes off the main actor and downsample before showing the crop UI.
+    private static func loadWorkingImage(from item: PhotosPickerItem) async -> UIImage? {
+        guard let data = try? await item.loadTransferable(type: Data.self) else { return nil }
+        return await Task.detached(priority: .userInitiated) {
+            if let down = ProfileImageProcessing.downsample(
+                data: data,
+                maxPixelSize: ProfileImageProcessing.cropWorkingMaxPixel
+            ) {
+                return ProfileImageProcessing.normalizedOrientation(down)
+            }
+            guard let raw = UIImage(data: data) else { return nil }
+            return ProfileImageProcessing.downsample(
+                image: raw,
+                maxPixelSize: ProfileImageProcessing.cropWorkingMaxPixel
+            )
+        }.value
+    }
 }
 
 /// Compact circular avatar used in Settings profile row.
@@ -140,9 +174,10 @@ struct ProfileAvatarView: View {
 
     var body: some View {
         Group {
-            if let image = profile.avatarImage {
+            if let image = profile.avatarThumbnail {
                 Image(uiImage: image)
                     .resizable()
+                    .interpolation(.medium)
                     .scaledToFill()
             } else {
                 ZStack {
