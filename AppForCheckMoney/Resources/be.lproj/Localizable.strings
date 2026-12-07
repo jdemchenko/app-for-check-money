@@ -362,3 +362,7 @@
 "language.ru" = "Русский";
 "language.be" = "Беларуская";
 "language.en" = "English";
+
+"notification.expandHint" = "Паказаць поуны тэкст";
+"notification.collapseHint" = "Згарнуць";
+

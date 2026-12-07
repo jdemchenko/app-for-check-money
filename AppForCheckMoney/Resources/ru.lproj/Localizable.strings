@@ -365,3 +365,6 @@
 "language.be" = "Беларуская";
 "language.en" = "English";
 
+"notification.expandHint" = "Показать полный текст";
+"notification.collapseHint" = "Свернуть";
+

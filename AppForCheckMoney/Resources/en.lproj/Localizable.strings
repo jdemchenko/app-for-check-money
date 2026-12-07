@@ -366,3 +366,6 @@
 "language.be" = "Belarusian";
 "language.en" = "English";
 
+"notification.expandHint" = "Show full text";
+"notification.collapseHint" = "Collapse";
+

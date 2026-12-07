@@ -104,13 +104,9 @@ struct HomeView: View {
                     // First viewport: brand + balance + one CTA (hold-to-talk). No dashboard dump.
                     firstViewport
                     if let quietFeedback {
-                        Text(quietFeedback)
-                            .font(.footnote)
-                            .themeSecondary()
-                            .frame(maxWidth: .infinity, alignment: .leading)
+                        ExpandableText(text: quietFeedback, collapsedLines: 2)
                             .padding(.horizontal, 4)
                             .transition(.opacity.combined(with: .move(edge: .top)))
-                            .accessibilityLabel(quietFeedback)
                     }
                     secondaryGlance
                     recentBlock
@@ -203,8 +199,10 @@ struct HomeView: View {
                     .presentationDragIndicator(.visible)
                     .presentationCornerRadius(AppTheme.radiusPanel)
             }
-            .alert(statusMessage ?? "", isPresented: $showStatus) {
+            .alert(L10n.string("app.name"), isPresented: $showStatus) {
                 Button(L10n.string("common.ok"), role: .cancel) {}
+            } message: {
+                Text(statusMessage ?? "")
             }
             .overlay {
                 if let batch = pendingBatch {
