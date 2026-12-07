@@ -37,16 +37,23 @@ struct OnboardingView: View {
                     .accessibilityHint(L10n.string("onboarding.skip"))
                 }
 
-                TabView(selection: $page) {
-                    introPage.tag(0)
-                    capturePage.tag(1)
-                    applePayPage.tag(2)
-                    privacyPage.tag(3)
-                    startPage.tag(4)
+                // Measure the TabView slot from outside: page-style TabView sizes each
+                // page to its content, so a GeometryReader *inside* a page often sees
+                // ~content height and vertical centering has no room to work.
+                GeometryReader { geo in
+                    let pageMinHeight = max(geo.size.height, 1)
+                    TabView(selection: $page) {
+                        introPage(minHeight: pageMinHeight).tag(0)
+                        capturePage(minHeight: pageMinHeight).tag(1)
+                        applePayPage(minHeight: pageMinHeight).tag(2)
+                        privacyPage(minHeight: pageMinHeight).tag(3)
+                        startPage(minHeight: pageMinHeight).tag(4)
+                    }
+                    // System dots sit inside the TabView and collide with glass cards -
+                    // we draw dots below the pages instead.
+                    .tabViewStyle(.page(indexDisplayMode: .never))
                 }
-                // System dots sit inside the TabView and collide with glass cards —
-                // we draw dots below the pages instead.
-                .tabViewStyle(.page(indexDisplayMode: .never))
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .animation(AppTheme.springFluid, value: page)
 
                 pageDots
@@ -103,8 +110,8 @@ struct OnboardingView: View {
 
     // MARK: - Pages
 
-    private var introPage: some View {
-        onboardingScrollCard {
+    private func introPage(minHeight: CGFloat) -> some View {
+        onboardingScrollCard(minHeight: minHeight) {
             iconBadge("mic.fill")
             titleBlock(
                 title: L10n.string("onboarding.v2.intro.title"),
@@ -113,9 +120,9 @@ struct OnboardingView: View {
         }
     }
 
-    /// Numbered how-to steps (voice / widget / Siri) — scrollable, no Shortcuts/paste line.
-    private var capturePage: some View {
-        onboardingScrollCard {
+    /// Numbered how-to steps (voice / widget / Siri) - scrollable, no Shortcuts/paste line.
+    private func capturePage(minHeight: CGFloat) -> some View {
+        onboardingScrollCard(minHeight: minHeight) {
             iconBadge("list.number")
             Text(L10n.string("onboarding.v2.capture.title"))
                 .font(AppTheme.TypeScale.title2)
@@ -140,8 +147,8 @@ struct OnboardingView: View {
         }
     }
 
-    private var applePayPage: some View {
-        onboardingScrollCard {
+    private func applePayPage(minHeight: CGFloat) -> some View {
+        onboardingScrollCard(minHeight: minHeight) {
             iconBadge("wallet.pass.fill")
             titleBlock(
                 title: L10n.string("onboarding.v2.applePay.title"),
@@ -175,8 +182,8 @@ struct OnboardingView: View {
         }
     }
 
-    private var privacyPage: some View {
-        onboardingScrollCard {
+    private func privacyPage(minHeight: CGFloat) -> some View {
+        onboardingScrollCard(minHeight: minHeight) {
             iconBadge("lock.shield.fill")
             titleBlock(
                 title: L10n.string("onboarding.v2.privacy.title"),
@@ -185,8 +192,8 @@ struct OnboardingView: View {
         }
     }
 
-    private var startPage: some View {
-        onboardingScrollCard {
+    private func startPage(minHeight: CGFloat) -> some View {
+        onboardingScrollCard(minHeight: minHeight) {
             iconBadge("checkmark.circle.fill")
             titleBlock(
                 title: L10n.string("onboarding.v2.start.title"),
@@ -197,36 +204,37 @@ struct OnboardingView: View {
 
     // MARK: - Building blocks
 
-    /// Centers the glass card when it fits the page; scrolls when Dynamic Type / small height overflows.
-    private func onboardingScrollCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
-        GeometryReader { geo in
-            ScrollView {
-                VStack(spacing: 16) {
-                    content()
-                }
-                .padding(.horizontal, 22)
-                .padding(.vertical, 22)
-                .frame(maxWidth: 420)
-                .background {
-                    AppTheme.continuousRect(AppTheme.radiusPanel)
-                        .fill(.ultraThinMaterial)
-                        .overlay {
-                            AppTheme.continuousRect(AppTheme.radiusPanel)
-                                .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
-                        }
-                }
-                .padding(.horizontal, AppTheme.pageInset)
-                .padding(.vertical, 12)
-                // Fill the TabView page height so short cards sit vertically centered;
-                // taller content (steps + accessibility sizes) still scrolls.
-                .frame(
-                    maxWidth: .infinity,
-                    minHeight: geo.size.height,
-                    alignment: .center
-                )
-            }
-            .scrollBounceBehavior(.basedOnSize)
+    /// Centers the glass card in the measured TabView slot; scrolls when content is taller.
+    private func onboardingScrollCard<Content: View>(
+        minHeight: CGFloat,
+        @ViewBuilder content: () -> Content
+    ) -> some View {
+        ScrollView {
+            glassCard(content: content)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: minHeight, alignment: .center)
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+    }
+
+    private func glassCard<Content: View>(@ViewBuilder content: () -> Content) -> some View {
+        VStack(spacing: 16) {
+            content()
+        }
+        .padding(.horizontal, 22)
+        .padding(.vertical, 22)
+        .frame(maxWidth: 420)
+        .background {
+            AppTheme.continuousRect(AppTheme.radiusPanel)
+                .fill(.ultraThinMaterial)
+                .overlay {
+                    AppTheme.continuousRect(AppTheme.radiusPanel)
+                        .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
+                }
+        }
+        .padding(.horizontal, AppTheme.pageInset)
+        .padding(.vertical, 12)
     }
 
     private func iconBadge(_ symbol: String) -> some View {
