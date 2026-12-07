@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Privacy - CheckMoney</title>
+  <meta name="description" content="CheckMoney privacy policy: on-device ledger, on-device speech, myfin.by FX, no tracking.">
+  <link rel="stylesheet" href="../../styles.css">
+</head>
+<body>
+  <div class="wrap">
+    <header class="site">
+      <a class="brand" href="../">CheckMoney</a>
+      <nav aria-label="Sections">
+        <a href="../">About</a>
+        <a href="../support/">Support</a>
+        <a href="./" aria-current="page">Privacy</a>
+        <span class="langs"><a href="../../privacy/">RU</a></span>
+      </nav>
+    </header>
+
+    <main>
+      <h1>Privacy</h1>
+      <p class="lead">What CheckMoney stores on device and which network calls it makes. Updated: 7 December 2026.</p>
+
+      <div class="panel">
+        <h2>Summary</h2>
+        <ul class="clean">
+          <li>Your ledger stays on the iPhone (SwiftData). Cloud sync is not enabled in this version.</li>
+          <li>No registration, no developer account, no ads, no tracking.</li>
+          <li>The developer does not collect personal data from the device for analytics or marketing.</li>
+        </ul>
+      </div>
+
+      <div class="panel">
+        <h2>On-device data</h2>
+        <p>Transactions, categories, budgets, goals, debts, in-app wallets (ledger accounts), settings, and a widget snapshot shared via Keychain Sharing between the app and the widget.</p>
+        <p>Optional: app lock with Face ID / Touch ID / device passcode. Biometrics are handled by iOS; face or fingerprint data is never sent to the developer.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Voice and microphone</h2>
+        <p>On iPhone, CheckMoney uses the microphone and the Speech framework only to draft an expense. Recognition requests require on-device processing (<code>requiresOnDeviceRecognition</code>). If the on-device model is unavailable, recognition does not start - use manual entry; audio is not sent to Apple servers.</p>
+        <p>Drafts enter the ledger only after confirmation or a confident in-app parse. Audio is not uploaded to the developer.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Network</h2>
+        <p>The only routine network call is fetching FX rates from <code>api.myfin.by</code> (NBRB board) for display totals. That request does not include your transactions, name, or an account id (there is no account).</p>
+        <p>If the network is unavailable, the app uses an on-device cache or built-in fallback rates. Saved transaction amounts are never rewritten when rates refresh.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Notifications</h2>
+        <p>Optional local reminders (daily log and day-before recurring) are scheduled on device. There is no push server.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Export and import</h2>
+        <p>CSV export and import run only when you ask. Files go wherever you send them via the system Share Sheet. The developer never receives those files.</p>
+      </div>
+
+      <div class="panel">
+        <h2>iCloud and Spaces</h2>
+        <p>This build does not open a CloudKit store. The “prefer iCloud” toggle is preparation for a future release; family sync is not active and is not promised in v1.</p>
+      </div>
+
+      <div class="panel">
+        <h2>Children</h2>
+        <p>CheckMoney is not directed at children and does not collect data for advertising. App Store age rating follows the questionnaire (expected 4+).</p>
+      </div>
+
+      <div class="panel">
+        <h2>Contact</h2>
+        <p>Privacy questions: <span class="placeholder">{{SUPPORT_EMAIL}}</span> (see also the <a href="../support/">support page</a>).</p>
+      </div>
+    </main>
+
+    <footer class="site">
+      <p>CheckMoney · Privacy</p>
+      <p>Bundle ID: com.jdemchenko.AppForCheckMoney</p>
+    </footer>
+  </div>
+</body>
+</html>
