@@ -224,7 +224,9 @@ struct AddTransactionView: View {
                         .foregroundStyle(.secondary)
                     Picker(L10n.string("field.currency"), selection: $entryCurrency) {
                         ForEach(AppCurrency.allCases) { code in
-                            Text("\(code.displaySymbol) · \(code.code)").tag(code)
+                            Text("\(code.displaySymbol) · \(code.code)")
+                                .font(BynCurrencySymbol.font(.body, weight: .semibold))
+                                .tag(code)
                         }
                     }
                     .pickerStyle(.segmented)

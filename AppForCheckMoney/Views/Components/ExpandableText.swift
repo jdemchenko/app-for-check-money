@@ -5,7 +5,8 @@ import SwiftUI
 struct ExpandableText: View {
     let text: String
     var collapsedLines: Int = 2
-    var font: Font = .footnote
+    /// Defaults to BYN-capable cascade — quiet feedback / limit copy often embeds amounts.
+    var font: Font = BynCurrencySymbol.font(.footnote)
 
     @State private var expanded = false
 

@@ -20,7 +20,7 @@ struct SharedWidgetSnapshot: Codable, Hashable {
             todayExpense: 0,
             monthBalance: 0,
             monthExpense: 0,
-            currencySymbol: "Br",
+            currencySymbol: BynCurrencySymbol.character,
             budgetEnabled: false,
             budgetAmount: 0,
             budgetSpent: 0,

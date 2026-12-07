@@ -134,17 +134,17 @@ struct AccountsView: View {
                             .themeTertiary()
                         if let limitLine = limitLine(account) {
                             Text(limitLine)
-                                .font(.caption2)
+                                .font(BynCurrencySymbol.font(.caption2).monospacedDigit())
                                 .themeSecondary()
                         }
                     }
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(MoneyFormat.currency(native, code: account.currency))
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
                         if account.currency != currencySettings.displayCurrency {
                             Text(MoneyFormat.currency(display, code: currencySettings.displayCurrency))
-                                .font(.caption2)
+                                .font(BynCurrencySymbol.font(.caption2).monospacedDigit())
                                 .themeTertiary()
                         }
                     }

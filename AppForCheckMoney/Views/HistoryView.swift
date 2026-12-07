@@ -79,6 +79,7 @@ struct HistoryView: View {
                     amountFixed,
                     tx.currency.code,
                     tx.currency.displaySymbol,
+                    tx.currency.plainSymbol,
                     tx.paymentMethod.title,
                     tx.type.rawValue,
                     accounts.first { $0.id == (tx.accountId.isEmpty ? AccountIDs.cashBYN : tx.accountId) }?.name ?? "",
@@ -452,7 +453,7 @@ struct HistoryView: View {
             Spacer(minLength: 8)
             if daySpend > 0 {
                 Text("−" + MoneyFormat.currency(daySpend, code: currencySettings.displayCurrency))
-                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
             }
         }
         .font(.subheadline.weight(.semibold))

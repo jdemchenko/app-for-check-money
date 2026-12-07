@@ -22,14 +22,22 @@ enum AppCurrency: String, CaseIterable, Identifiable, Codable {
         }
     }
 
-    /// Compact symbol (`Br` for Belarusian ruble).
+    /// Compact UI symbol (BYN uses the graphic sign at U+E000 — see `BynCurrencySymbol`).
     var displaySymbol: String {
         switch self {
-        case .byn: return "Br"
+        case .byn: return BynCurrencySymbol.character
         case .rub: return "₽"
         case .usd: return "$"
         case .eur: return "€"
         case .gbp: return "£"
+        }
+    }
+
+    /// Plain-text symbol for CSV, notifications, Siri, search (never PUA).
+    var plainSymbol: String {
+        switch self {
+        case .byn: return BynCurrencySymbol.plainText
+        default: return displaySymbol
         }
     }
 

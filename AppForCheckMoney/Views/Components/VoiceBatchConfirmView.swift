@@ -247,7 +247,7 @@ struct VoiceBatchConfirmView: View {
                 totalText
             )
         )
-        .font(.subheadline.weight(.semibold))
+        .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
         .foregroundStyle(.primary)
         .padding(.top, 2)
     }
@@ -266,7 +266,7 @@ struct VoiceBatchConfirmView: View {
                     type: group.totalDisplay >= 0 ? .income : .expense,
                     code: displayCurrency
                 ))
-                .font(.footnote.monospacedDigit())
+                .font(BynCurrencySymbol.font(.footnote).monospacedDigit())
                 .themeTertiary()
             }
 
@@ -347,11 +347,11 @@ struct VoiceBatchConfirmView: View {
 
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(MoneyFormat.signed(displayAmount, type: type, code: displayCurrency))
-                            .font(.body.weight(.semibold).monospacedDigit())
+                            .font(BynCurrencySymbol.font(.body, weight: .semibold).monospacedDigit())
                             .foregroundStyle(type == .income ? AppTheme.income : Color.primary)
                         if nativeCode != displayCurrency {
                             Text(MoneyFormat.signed(native, type: type, code: nativeCode))
-                                .font(.caption2.monospacedDigit())
+                                .font(BynCurrencySymbol.font(.caption2).monospacedDigit())
                                 .themeTertiary()
                         }
                     }

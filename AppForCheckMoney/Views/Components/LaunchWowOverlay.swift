@@ -197,7 +197,7 @@ struct LaunchWowOverlay: View {
 
             VStack(alignment: .leading, spacing: 1) {
                 Text(L10n.string(item.amountKey))
-                    .font(.system(size: 11, weight: .semibold))
+                    .font(BynCurrencySymbol.system(size: 11, weight: .semibold))
                     .tracking(-0.22)
                     .foregroundStyle(Palette.text)
                     .lineLimit(1)
@@ -686,6 +686,7 @@ struct AnimatedCurrencyLabel: View, Animatable {
 
     var body: some View {
         Text(MoneyFormat.currency(amount, code: code))
+            .font(BynCurrencySymbol.font(.title2, weight: .semibold).monospacedDigit())
     }
 }
 

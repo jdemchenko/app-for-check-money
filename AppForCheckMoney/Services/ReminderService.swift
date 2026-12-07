@@ -69,7 +69,7 @@ enum ReminderService {
             comps.hour = 10
             comps.minute = 0
 
-            let amount = MoneyFormat.currency(rule.amount, code: rule.currency)
+            let amount = MoneyFormat.plainCurrency(rule.amount, code: rule.currency)
             let note = rule.note?.isEmpty == false ? rule.note! : L10n.string("recurring.title")
             let fullText = String(
                 format: L10n.string("reminder.recurringBody"),

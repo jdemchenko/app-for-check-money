@@ -545,7 +545,7 @@ struct SettingsView: View {
                             Text(rateLine(code: .gbp))
                             Text(rateLine(code: .rub))
                         }
-                        .font(.footnote.monospacedDigit())
+                        .font(BynCurrencySymbol.font(.footnote).monospacedDigit())
                         .foregroundStyle(.secondary)
 
                         Spacer(minLength: 8)
@@ -586,11 +586,11 @@ struct SettingsView: View {
                     } label: {
                         HStack(spacing: 12) {
                             Text(code.displaySymbol)
-                                .font(.body.weight(.semibold).monospaced())
+                                .font(BynCurrencySymbol.font(.body, weight: .semibold, design: .monospaced))
                                 .frame(width: 36, alignment: .leading)
                                 .foregroundStyle(.secondary)
                             Text(code.localizedTitle)
-                                .font(.body)
+                                .font(BynCurrencySymbol.font(.body))
                                 .foregroundStyle(.primary)
                             Spacer(minLength: 0)
                             if selection.wrappedValue == code {

@@ -45,7 +45,7 @@
 "settings.ratesLiveFawaz" = "Источник: currency-api (запасной). Обновлено %@ · только итоги - сохраненные суммы не меняются.";
 "settings.ratesLiveErApi" = "Источник: ExchangeRate-API.com (запасной). Обновлено %@ · только итоги - сохраненные суммы не меняются. Rates by ExchangeRate-API.com";
 "settings.ratesStaticFallback" = "Сеть недоступна - запасные курсы. Только итоги; сохраненные суммы не меняются.";
-"currency.byn" = "Белорусский рубль (Br)";
+"currency.byn" = "Белорусский рубль ()";
 "currency.rub" = "Российский рубль (₽)";
 "currency.usd" = "Доллар США ($)";
 "currency.eur" = "Евро (€)";
@@ -388,19 +388,19 @@
 
 "splash.skipHint" = "Нажмите в любом месте, чтобы перейти на главный экран";
 "splash.card.coffee.title" = "Кофе";
-"splash.card.coffee.amount" = "12,50 Br";
+"splash.card.coffee.amount" = "12,50 ";
 "splash.card.taxi.title" = "Такси";
 "splash.card.taxi.amount" = "890 ₽";
 "splash.card.shopping.title" = "Покупки";
 "splash.card.shopping.amount" = "45 €";
 "splash.card.food.title" = "Еда";
-"splash.card.food.amount" = "28,00 Br";
+"splash.card.food.amount" = "28,00 ";
 "splash.card.subscription.title" = "Подписка";
 "splash.card.subscription.amount" = "10,99 €";
 "splash.card.housing.title" = "Жилье";
 "splash.card.housing.amount" = "4 500 ₽";
 "splash.card.groceries.title" = "Продукты";
-"splash.card.groceries.amount" = "67,30 Br";
+"splash.card.groceries.amount" = "67,30 ";
 "splash.card.investments.title" = "Инвестиции";
 "splash.card.investments.amount" = "120 €";
 

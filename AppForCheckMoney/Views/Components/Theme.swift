@@ -45,20 +45,21 @@ enum AppTheme {
     // MARK: Type — SF hierarchy Large Title → Caption
 
     enum TypeScale {
-        static let largeTitle = Font.largeTitle.weight(.bold)
-        static let title = Font.title.weight(.bold)
-        static let title2 = Font.title2.weight(.semibold)
-        static let title3 = Font.title3.weight(.semibold)
-        static let headline = Font.headline.weight(.semibold)
-        static let body = Font.body
-        static let callout = Font.callout
-        static let subheadline = Font.subheadline
-        static let footnote = Font.footnote
-        static let caption = Font.caption
-        static let caption2 = Font.caption2
-        /// Money display — rounded SF for numerals only.
-        static let moneyHero = Font.system(size: 48, weight: .semibold, design: .rounded)
-        static let moneyTitle = Font.system(.title, design: .rounded).weight(.semibold)
+        // Cascade includes CheckMoneyBYN so BYN U+E000 amounts render; other glyphs stay SF.
+        static let largeTitle = BynCurrencySymbol.font(.largeTitle, weight: .bold)
+        static let title = BynCurrencySymbol.font(.title, weight: .bold)
+        static let title2 = BynCurrencySymbol.font(.title2, weight: .semibold)
+        static let title3 = BynCurrencySymbol.font(.title3, weight: .semibold)
+        static let headline = BynCurrencySymbol.font(.headline, weight: .semibold)
+        static let body = BynCurrencySymbol.font(.body)
+        static let callout = BynCurrencySymbol.font(.callout)
+        static let subheadline = BynCurrencySymbol.font(.subheadline)
+        static let footnote = BynCurrencySymbol.font(.footnote)
+        static let caption = BynCurrencySymbol.font(.caption)
+        static let caption2 = BynCurrencySymbol.font(.caption2)
+        /// Money display — rounded SF for numerals; BYN PUA via CheckMoneyBYN cascade.
+        static let moneyHero = BynCurrencySymbol.system(size: 48, weight: .semibold, design: .rounded)
+        static let moneyTitle = BynCurrencySymbol.font(.title, weight: .semibold, design: .rounded)
     }
 
     // MARK: Motion — critically damped springs + press

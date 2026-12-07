@@ -30,7 +30,7 @@ struct WatchDictateView: View {
 
             if flashSaved, let summary = store.lastSavedSummary {
                 Text(summary)
-                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.green)
                     .transition(.opacity)
             } else if !statusLine.isEmpty {
@@ -40,7 +40,7 @@ struct WatchDictateView: View {
                     .multilineTextAlignment(.center)
             } else if let last = store.snapshot.recent.first {
                 Text(lastLine(for: last))
-                    .font(.caption2)
+                    .font(BynCurrencySymbol.font(.caption2).monospacedDigit())
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
             }
