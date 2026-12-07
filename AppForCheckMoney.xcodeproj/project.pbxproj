@@ -49,6 +49,7 @@
 		A10000000000000000000032 /* LimitNoticeBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002C /* LimitNoticeBanner.swift */; };
 		A10000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* Assets.xcassets */; };
 		A10000000000000000000011 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000011 /* Localizable.strings */; };
+		A10000000000000000000040 /* AppShortcuts.strings in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000040 /* AppShortcuts.strings */; };
 		A1000000000000000000001C /* PhoneWatchSync.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001F /* PhoneWatchSync.swift */; };
 		A1000000000000000000001D /* SyncModels.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000020 /* SyncModels.swift */; };
 		A1000000000000000000001E /* LocalSyncStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000021 /* LocalSyncStore.swift */; };
@@ -215,6 +216,8 @@
 		B10000000000000000000012 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		B10000000000000000000013 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
 		B10000000000000000000026 /* be */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = be; path = be.lproj/Localizable.strings; sourceTree = "<group>"; };
+		B10000000000000000000041 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
+		B10000000000000000000042 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/AppShortcuts.strings; sourceTree = "<group>"; };
 		B10000000000000000000014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B71000000000000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		B1000000000000000000001F /* PhoneWatchSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWatchSync.swift; sourceTree = "<group>"; };
@@ -449,6 +452,7 @@
 				B10000000000000000000014 /* Info.plist */,
 				B71000000000000000000001 /* PrivacyInfo.xcprivacy */,
 				B10000000000000000000011 /* Localizable.strings */,
+				B10000000000000000000040 /* AppShortcuts.strings */,
 			);
 			path = Resources;
 			sourceTree = "<group>";
@@ -686,6 +690,7 @@
 			files = (
 				A10000000000000000000010 /* Assets.xcassets in Resources */,
 				A10000000000000000000011 /* Localizable.strings in Resources */,
+				A10000000000000000000040 /* AppShortcuts.strings in Resources */,
 				A71000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
 				A85000000000000000000001 /* CheckMoneyBYN.ttf in Resources */,
 			);
@@ -902,6 +907,15 @@
 				B10000000000000000000026 /* be */,
 			);
 			name = Localizable.strings;
+			sourceTree = "<group>";
+		};
+		B10000000000000000000040 /* AppShortcuts.strings */ = {
+			isa = PBXVariantGroup;
+			children = (
+				B10000000000000000000041 /* en */,
+				B10000000000000000000042 /* ru */,
+			);
+			name = AppShortcuts.strings;
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */

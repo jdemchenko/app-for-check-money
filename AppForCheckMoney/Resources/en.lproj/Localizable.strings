@@ -370,11 +370,11 @@
 
 "shortcuts.title" = "Siri, widget, Shortcuts";
 "shortcuts.body" = "Fast logging without opening the full app.";
-"shortcuts.siri" = "Siri / App Intents: “Add expense in CheckMoney”.";
-"shortcuts.backTap" = "Back Tap: Settings → Accessibility → Touch → Back Tap → Shortcuts → Add expense.";
-"shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Add expense.";
+"shortcuts.siri" = "Siri (language = English or Russian): “Add expense in CheckMoney”, “Voice entry in CheckMoney”. Set Siri language to match; Russian phrases need Siri = Russian.";
+"shortcuts.backTap" = "Back Tap: Settings → Accessibility → Touch → Back Tap → Shortcuts → Voice expense / Add expense.";
+"shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Voice expense (or Add expense).";
 "shortcuts.applePay" = "Apple Pay: Shortcuts Transaction automation → Record expense action.";
-"shortcuts.widget" = "Home Screen widget: month balance, today, budget, 7-day sparkline (Keychain, Personal Team).";
+"shortcuts.widget" = "Home / Lock Screen widgets + Control Center mic: month spend and voice entry (unlock required on Lock Screen).";
 
 "applePay.title" = "Apple Pay auto-log";
 "applePay.body" = "Set up Shortcuts once: after a card payment, the expense is saved quietly in CheckMoney.";

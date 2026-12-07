@@ -6,6 +6,31 @@
 	<string>$(DEVELOPMENT_LANGUAGE)</string>
 	<key>CFBundleDisplayName</key>
 	<string>CheckMoney</string>
+	<!-- Helps VoiceOver / Siri pronounce the camelCase display name. -->
+	<key>CFBundleSpokenName</key>
+	<string>Check Money</string>
+	<!-- Synonyms for App Shortcut phrases that use \(.applicationName). Do not repeat CFBundleDisplayName. -->
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Check Money</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>check money</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Чек Мани</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>чек мани</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>ЧекМани</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>чек мани</string>
+		</dict>
+	</array>
 	<key>CFBundleExecutable</key>
 	<string>$(EXECUTABLE_NAME)</string>
 	<key>CFBundleIdentifier</key>

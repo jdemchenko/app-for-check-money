@@ -1,0 +1,15 @@
+/* Русские фразы Siri. Язык Siri должен быть Русский. Токен ${applicationName} обязателен. */
+
+/* Add expense */
+"Add expense in ${applicationName}" = "Добавь расход в ${applicationName}";
+"Log expense in ${applicationName}" = "Запиши трату в ${applicationName}";
+"Record a spend in ${applicationName}" = "Добавь трату в ${applicationName}";
+
+/* Voice entry */
+"Voice entry in ${applicationName}" = "Голосовой ввод в ${applicationName}";
+"Dictate expense in ${applicationName}" = "Диктуй расход в ${applicationName}";
+"Start voice input in ${applicationName}" = "Запусти голосовой ввод в ${applicationName}";
+
+/* Log from text */
+"Log spending in ${applicationName}" = "Запиши трату из текста в ${applicationName}";
+"Log expense from text in ${applicationName}" = "Логируй текст в ${applicationName}";

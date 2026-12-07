@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import AppIntents
 
 @main
 struct AppForCheckMoneyApp: App {
@@ -169,6 +170,8 @@ private struct AppRootHost: View {
                 )
             }
             publishWidget()
+            // Refresh Siri / Spotlight phrase bindings after install or locale changes.
+            CheckMoneyShortcuts.updateAppShortcutParameters()
         }
         .onChange(of: unlocked) { _, isOn in
             syncLockState()
@@ -232,6 +235,7 @@ private struct AppRootHost: View {
         }
         .onChange(of: settings.preferredLanguage) { _, _ in
             publishWidget()
+            CheckMoneyShortcuts.updateAppShortcutParameters()
         }
         .onChange(of: launchWow.phase) { _, _ in
             considerBareRublePrompt()

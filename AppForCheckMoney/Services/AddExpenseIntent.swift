@@ -12,7 +12,8 @@ struct AddExpenseIntent: AppIntent {
     /// Keep Shortcuts/Siri able to run without bringing the UI forward.
     static var openAppWhenRun: Bool { false }
 
-    @Parameter(title: "Amount")
+    /// Required — Siri must prompt when the phrase has no amount.
+    @Parameter(title: "Amount", requestValueDialog: IntentDialog("What amount?"))
     var amount: Double
 
     @Parameter(title: "Note", default: "")
@@ -168,7 +169,8 @@ struct RecordExpenseIntent: AppIntent {
     /// Soft-dedupe window shared with a possible voice entry of the same payment.
     static let duplicateWindowSeconds: TimeInterval = 5 * 60
 
-    @Parameter(title: "Amount")
+    /// Required for Shortcuts automations; Siri prompts when invoked without amount.
+    @Parameter(title: "Amount", requestValueDialog: IntentDialog("What amount?"))
     var amount: Double
 
     @Parameter(title: "Currency", default: .byn)
@@ -328,7 +330,7 @@ struct LogExpenseFromTextIntent: AppIntent {
 
     static var openAppWhenRun: Bool { true }
 
-    @Parameter(title: "Text")
+    @Parameter(title: "Text", requestValueDialog: IntentDialog("What should I log?"))
     var text: String
 
     static var parameterSummary: some ParameterSummary {
@@ -357,6 +359,16 @@ private func republishWidgetSnapshot(context: ModelContext) {
     )
 }
 
+/// Siri / Spotlight App Shortcuts.
+///
+/// Phrases in Swift are development-language (en) only and **must** include
+/// `\(.applicationName)`. Russian (and any other) utterances live in
+/// `*.lproj/AppShortcuts.strings` with `${applicationName}` — mixing Cyrillic
+/// into this array does not localize Siri for ru.
+///
+/// `RecordExpenseIntent` stays an App Intent for Apple Pay / Shortcuts
+/// automations but is intentionally **not** an App Shortcut (its Siri phrases
+/// collided with “запиши трату” voice expectations and need structured params).
 struct CheckMoneyShortcuts: AppShortcutsProvider {
     static var appShortcuts: [AppShortcut] {
         AppShortcut(
@@ -364,27 +376,26 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
             phrases: [
                 "Add expense in \(.applicationName)",
                 "Log expense in \(.applicationName)",
-                "Добавь расход в \(.applicationName)",
-                "What did I spend in \(.applicationName)",
+                "Record a spend in \(.applicationName)",
             ],
             shortTitle: "Add expense",
             systemImageName: "plus.circle"
         )
         AppShortcut(
-            intent: RecordExpenseIntent(),
+            intent: WidgetOpenVoiceIntent(),
             phrases: [
-                "Record expense in \(.applicationName)",
-                "Запиши трату в \(.applicationName)",
-                "Записать трату в \(.applicationName)",
+                "Voice entry in \(.applicationName)",
+                "Dictate expense in \(.applicationName)",
+                "Start voice input in \(.applicationName)",
             ],
-            shortTitle: "Record expense",
-            systemImageName: "creditcard"
+            shortTitle: "Voice expense",
+            systemImageName: "mic.fill"
         )
         AppShortcut(
             intent: LogExpenseFromTextIntent(),
             phrases: [
                 "Log spending in \(.applicationName)",
-                "Запиши трату из текста в \(.applicationName)",
+                "Log expense from text in \(.applicationName)",
             ],
             shortTitle: "Log from text",
             systemImageName: "text.badge.plus"

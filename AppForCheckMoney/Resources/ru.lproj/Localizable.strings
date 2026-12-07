@@ -369,11 +369,11 @@
 
 "shortcuts.title" = "Siri, виджет, Shortcuts";
 "shortcuts.body" = "Как быстро логировать без открытия всего приложения.";
-"shortcuts.siri" = "Siri / App Intents: «Добавь расход в CheckMoney».";
-"shortcuts.backTap" = "Back Tap: Настройки → Универсальный доступ → Касание → Касание сзади → Shortcuts → Add expense.";
-"shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Add expense.";
+"shortcuts.siri" = "Siri (язык Siri = Русский): «Добавь расход в CheckMoney», «Голосовой ввод в CheckMoney» (или «Чек Мани»). Для EN-фраз поставьте Siri = English.";
+"shortcuts.backTap" = "Back Tap: Настройки → Универсальный доступ → Касание → Касание сзади → Shortcuts → Voice expense / Add expense.";
+"shortcuts.actionButton" = "Action Button (iPhone 15 Pro+): Shortcuts → Voice expense (или Add expense).";
 "shortcuts.applePay" = "Apple Pay: автоматизация «Транзакция» → действие Record expense.";
-"shortcuts.widget" = "Виджет Home Screen: баланс месяца, сегодня, бюджет, 7-дневный sparkline (Keychain, Personal Team).";
+"shortcuts.widget" = "Виджеты Home / Lock Screen + Control Center mic: сумма за месяц и голосовой ввод (на lock screen сначала разблокировка).";
 
 "applePay.title" = "Автозапись Apple Pay";
 "applePay.body" = "Один раз настройте Команды: после оплаты картой трата тихо попадет в CheckMoney.";

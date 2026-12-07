@@ -8,13 +8,14 @@ import Foundation
 /// - On the Lock Screen, the system unlocks first (Face ID / passcode), then the app opens.
 /// - Free-form voice therefore uses `openAppWhenRun = true` and a one-shot Home quick action.
 struct WidgetOpenVoiceIntent: AppIntent {
-    static var title: LocalizedStringResource = "Voice expense from widget"
+    static var title: LocalizedStringResource = "Voice expense"
     static var description: IntentDescription {
         IntentDescription("Open CheckMoney and start voice expense entry.")
     }
 
     static var openAppWhenRun: Bool { true }
-    static var isDiscoverable: Bool { false }
+    /// Discoverable so Siri / Shortcuts / App Shortcuts can surface voice entry.
+    static var isDiscoverable: Bool { true }
 
     @MainActor
     func perform() async throws -> some IntentResult {
@@ -28,13 +29,13 @@ struct WidgetOpenVoiceIntent: AppIntent {
 /// Honest limit: widgets have no text fields; parameter prompts from widget
 /// buttons are not presented by iOS. Text entry opens the app.
 struct WidgetOpenTextIntent: AppIntent {
-    static var title: LocalizedStringResource = "Text expense from widget"
+    static var title: LocalizedStringResource = "Text expense"
     static var description: IntentDescription {
         IntentDescription("Open CheckMoney and add an expense with the keyboard.")
     }
 
     static var openAppWhenRun: Bool { true }
-    static var isDiscoverable: Bool { false }
+    static var isDiscoverable: Bool { true }
 
     @MainActor
     func perform() async throws -> some IntentResult {

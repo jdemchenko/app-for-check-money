@@ -1,0 +1,15 @@
+/* App Shortcut phrases (development language). Keys match Swift; token must be ${applicationName}. */
+
+/* Add expense */
+"Add expense in ${applicationName}" = "Add expense in ${applicationName}";
+"Log expense in ${applicationName}" = "Log expense in ${applicationName}";
+"Record a spend in ${applicationName}" = "Record a spend in ${applicationName}";
+
+/* Voice entry (opens app into dictation) */
+"Voice entry in ${applicationName}" = "Voice entry in ${applicationName}";
+"Dictate expense in ${applicationName}" = "Dictate expense in ${applicationName}";
+"Start voice input in ${applicationName}" = "Start voice input in ${applicationName}";
+
+/* Log from text */
+"Log spending in ${applicationName}" = "Log spending in ${applicationName}";
+"Log expense from text in ${applicationName}" = "Log expense from text in ${applicationName}";
