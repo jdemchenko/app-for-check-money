@@ -29,7 +29,7 @@ struct ExpandableText: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(text)
+        .accessibilityLabel(CurrencyAmountFormat.plainifying(text))
         .accessibilityHint(
             expanded
                 ? L10n.string("notification.collapseHint")

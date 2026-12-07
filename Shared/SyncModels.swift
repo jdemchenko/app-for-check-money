@@ -6,23 +6,10 @@ enum SharedCurrencyCode: String, Codable, CaseIterable, Identifiable {
     var id: String { rawValue }
 
     /// Compact UI symbol (BYN uses the graphic sign at U+E000 — see `BynCurrencySymbol`).
-    var displaySymbol: String {
-        switch self {
-        case .byn: return BynCurrencySymbol.character
-        case .rub: return "₽"
-        case .usd: return "$"
-        case .eur: return "€"
-        case .gbp: return "£"
-        }
-    }
+    var displaySymbol: String { CurrencyAmountFormat.uiSymbol(code: code) }
 
     /// Plain-text symbol for export / notifications (never PUA).
-    var plainSymbol: String {
-        switch self {
-        case .byn: return BynCurrencySymbol.plainText
-        default: return displaySymbol
-        }
-    }
+    var plainSymbol: String { CurrencyAmountFormat.plainSymbol(code: code) }
 
     var code: String { rawValue.uppercased() }
 }
@@ -244,35 +231,13 @@ enum SharedSeed {
 }
 
 enum SharedMoneyFormat {
-    /// UI amount string (BYN uses U+E000 graphic sign).
+    /// UI amount string (BYN uses U+E000 graphic sign) — render with `BynText`.
     static func currency(_ value: Double, code: SharedCurrencyCode) -> String {
-        let number = formattedNumber(value)
-        switch code {
-        case .byn: return "\(number) \(BynCurrencySymbol.character)"
-        case .rub: return "\(number) ₽"
-        case .usd: return "$\(number)"
-        case .eur: return "\(number) €"
-        case .gbp: return "£\(number)"
-        }
+        CurrencyAmountFormat.format(value, code: code.code)
     }
 
     /// Notifications / plain surfaces — BYN stays `"Br"`.
     static func plainCurrency(_ value: Double, code: SharedCurrencyCode) -> String {
-        let number = formattedNumber(value)
-        switch code {
-        case .byn: return "\(number) \(BynCurrencySymbol.plainText)"
-        case .rub: return "\(number) ₽"
-        case .usd: return "$\(number)"
-        case .eur: return "\(number) €"
-        case .gbp: return "£\(number)"
-        }
-    }
-
-    private static func formattedNumber(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.minimumFractionDigits = value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
-        formatter.maximumFractionDigits = 2
-        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+        CurrencyAmountFormat.plainFormat(value, code: code.code)
     }
 }

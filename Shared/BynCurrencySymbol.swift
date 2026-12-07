@@ -8,7 +8,9 @@ import UIKit
 /// Official Belarusian ruble graphic sign (Б + crossbar). Unicode has no code point yet,
 /// so UI amounts use U+E000 from the bundled `CheckMoneyBYN.ttf`.
 ///
-/// CSV / notifications / Siri / voice stay on plain `"Br"` — never emit the PUA there.
+/// Format amounts via `CurrencyAmountFormat` / `MoneyFormat` / `SharedMoneyFormat` so BYN
+/// never regresses to a raw PUA on CSV / notifications / Siri / Lock Screen accessories.
+/// Those surfaces use plain `"Br"` — never emit the PUA there.
 ///
 /// **Rendering:** do not rely on `UIFontDescriptor.cascadeList` through SwiftUI `Font(uiFont)` —
 /// on device (esp. with `.monospacedDigit()` / rounded / semibold) the cascade is dropped and

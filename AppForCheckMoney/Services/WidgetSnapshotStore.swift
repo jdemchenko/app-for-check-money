@@ -41,19 +41,18 @@ enum WidgetSnapshotStore {
         let monthExpense = transactions
             .filter { $0.type == .expense && $0.date >= monthStart }
             .reduce(0.0) { $0 + $1.amountIn(displayCurrency) }
+        let monthCashflow = monthIncome - monthExpense
 
-        // Home / widget = sum of accounts flagged include-in-Home; else month cashflow.
-        let monthBalance: Double = {
-            if accounts.contains(where: { !$0.isArchived && $0.includeInHome }) {
-                return AccountLedger.totals(
-                    accounts: accounts,
-                    transactions: transactions,
-                    displayCurrency: displayCurrency,
-                    includeInHomeOnly: true
-                ).totalDisplay
-            }
-            return monthIncome - monthExpense
-        }()
+        // Total balance across accounts in display currency (BYN-first FX via AccountLedger).
+        // Prefer include-in-Home set (same as Home hero); if none flagged, sum all non-archived
+        // (one account → that balance; zero accounts → 0).
+        let preferHome = accounts.contains { !$0.isArchived && $0.includeInHome }
+        let totalBalance = AccountLedger.totals(
+            accounts: accounts,
+            transactions: transactions,
+            displayCurrency: displayCurrency,
+            includeInHomeOnly: preferHome
+        ).totalDisplay
 
         let budgetSpent: Double = {
             guard settings.budgetEnabled else { return 0 }
@@ -75,9 +74,11 @@ enum WidgetSnapshotStore {
             Snapshot(
                 updatedAt: now,
                 todayExpense: todayExpense,
-                monthBalance: monthBalance,
+                totalBalance: totalBalance,
+                monthBalance: monthCashflow,
                 monthExpense: monthExpense,
                 currencySymbol: displayCurrency.displaySymbol,
+                currencyCode: displayCurrency.code,
                 budgetEnabled: settings.budgetEnabled,
                 budgetAmount: settings.budgetAmount,
                 budgetSpent: budgetSpent,

@@ -152,7 +152,7 @@ struct StatsView: View {
                         .clipShape(AppTheme.continuousRect(AppTheme.radiusControl))
                         .accessibilityLabel(only.day.formatted(date: .abbreviated, time: .omitted))
                         .accessibilityValue(
-                            MoneyFormat.currency(only.expense, code: snapshot.displayCurrency)
+                            MoneyFormat.plainCurrency(only.expense, code: snapshot.displayCurrency)
                         )
                     }
                 } else {
@@ -167,7 +167,7 @@ struct StatsView: View {
                                     )
                                     .accessibilityLabel(day.day.formatted(date: .abbreviated, time: .omitted))
                                     .accessibilityValue(
-                                        MoneyFormat.currency(day.expense, code: snapshot.displayCurrency)
+                                        MoneyFormat.plainCurrency(day.expense, code: snapshot.displayCurrency)
                                     )
                                 BynText(day.day.formatted(.dateTime.day()), size: 9, monospacedDigit: true)
                                     .themeTertiary()

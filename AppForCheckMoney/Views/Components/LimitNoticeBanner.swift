@@ -64,10 +64,11 @@ struct LimitNoticeBannerOverlay: View {
                     Text(item.title)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
-                    Text(item.body)
-                        .font(.footnote)
+                    // Body may include amounts — keep glyph-safe even if a caller slips PUA in.
+                    BynText(item.body, style: .footnote)
                         .foregroundStyle(.secondary)
                         .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityLabel(CurrencyAmountFormat.plainifying(item.body))
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)

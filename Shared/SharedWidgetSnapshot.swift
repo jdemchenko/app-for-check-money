@@ -5,9 +5,15 @@ import Security
 struct SharedWidgetSnapshot: Codable, Hashable {
     var updatedAt: Date
     var todayExpense: Double
+    /// Sum of account balances in display currency (Home include-in-Home set, else all non-archived).
+    var totalBalance: Double
+    /// Month cashflow (income − expense) kept for large-widget secondary context / legacy decode.
     var monthBalance: Double
     var monthExpense: Double
+    /// UI symbol (BYN may be U+E000). Home Screen widgets render via `BynText`.
     var currencySymbol: String
+    /// ISO currency code for system-safe formatting (`BYN`, `USD`, …).
+    var currencyCode: String
     var budgetEnabled: Bool
     var budgetAmount: Double
     var budgetSpent: Double
@@ -22,9 +28,11 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         .init(
             updatedAt: .now,
             todayExpense: 0,
+            totalBalance: 0,
             monthBalance: 0,
             monthExpense: 0,
             currencySymbol: BynCurrencySymbol.character,
+            currencyCode: "BYN",
             budgetEnabled: false,
             budgetAmount: 0,
             budgetSpent: 0,
@@ -37,9 +45,11 @@ struct SharedWidgetSnapshot: Codable, Hashable {
     init(
         updatedAt: Date,
         todayExpense: Double,
+        totalBalance: Double,
         monthBalance: Double,
         monthExpense: Double,
         currencySymbol: String,
+        currencyCode: String = "BYN",
         budgetEnabled: Bool,
         budgetAmount: Double,
         budgetSpent: Double,
@@ -49,9 +59,11 @@ struct SharedWidgetSnapshot: Codable, Hashable {
     ) {
         self.updatedAt = updatedAt
         self.todayExpense = todayExpense
+        self.totalBalance = totalBalance
         self.monthBalance = monthBalance
         self.monthExpense = monthExpense
         self.currencySymbol = currencySymbol
+        self.currencyCode = currencyCode
         self.budgetEnabled = budgetEnabled
         self.budgetAmount = budgetAmount
         self.budgetSpent = budgetSpent
@@ -61,8 +73,8 @@ struct SharedWidgetSnapshot: Codable, Hashable {
     }
 
     enum CodingKeys: String, CodingKey {
-        case updatedAt, todayExpense, monthBalance, monthExpense
-        case currencySymbol, budgetEnabled, budgetAmount, budgetSpent
+        case updatedAt, todayExpense, totalBalance, monthBalance, monthExpense
+        case currencySymbol, currencyCode, budgetEnabled, budgetAmount, budgetSpent
         case recentDailyExpenses, appearanceRaw, languageCode
     }
 
@@ -71,8 +83,12 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         updatedAt = try c.decode(Date.self, forKey: .updatedAt)
         todayExpense = try c.decode(Double.self, forKey: .todayExpense)
         monthBalance = try c.decode(Double.self, forKey: .monthBalance)
+        // Legacy snapshots stored ledger total (or cashflow fallback) in `monthBalance`.
+        totalBalance = try c.decodeIfPresent(Double.self, forKey: .totalBalance) ?? monthBalance
         monthExpense = try c.decode(Double.self, forKey: .monthExpense)
         currencySymbol = try c.decode(String.self, forKey: .currencySymbol)
+        currencyCode = try c.decodeIfPresent(String.self, forKey: .currencyCode)
+            ?? (currencySymbol == BynCurrencySymbol.character ? "BYN" : "BYN")
         budgetEnabled = try c.decode(Bool.self, forKey: .budgetEnabled)
         budgetAmount = try c.decode(Double.self, forKey: .budgetAmount)
         budgetSpent = try c.decode(Double.self, forKey: .budgetSpent)
@@ -85,9 +101,11 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         var c = encoder.container(keyedBy: CodingKeys.self)
         try c.encode(updatedAt, forKey: .updatedAt)
         try c.encode(todayExpense, forKey: .todayExpense)
+        try c.encode(totalBalance, forKey: .totalBalance)
         try c.encode(monthBalance, forKey: .monthBalance)
         try c.encode(monthExpense, forKey: .monthExpense)
         try c.encode(currencySymbol, forKey: .currencySymbol)
+        try c.encode(currencyCode, forKey: .currencyCode)
         try c.encode(budgetEnabled, forKey: .budgetEnabled)
         try c.encode(budgetAmount, forKey: .budgetAmount)
         try c.encode(budgetSpent, forKey: .budgetSpent)

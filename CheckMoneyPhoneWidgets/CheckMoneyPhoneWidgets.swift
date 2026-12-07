@@ -42,9 +42,11 @@ private extension SharedWidgetSnapshot {
         .init(
             updatedAt: .now,
             todayExpense: 42,
-            monthBalance: 320,
+            totalBalance: 1_250.50,
+            monthBalance: 140,
             monthExpense: 180,
             currencySymbol: BynCurrencySymbol.character,
+            currencyCode: "BYN",
             budgetEnabled: true,
             budgetAmount: 1000,
             budgetSpent: 420,
@@ -99,6 +101,14 @@ private struct WidgetPalette {
 }
 
 private enum WidgetCopy {
+    static func balance(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Balance"
+        case "be": return "Баланс"
+        default: return "Баланс"
+        }
+    }
+
     static func thisMonth(_ lang: String) -> String {
         switch lang {
         case "en": return "This month"
@@ -125,16 +135,22 @@ private enum WidgetCopy {
 }
 
 private enum WidgetFormat {
-    static func amount(_ value: Double) -> String {
-        let f = NumberFormatter()
-        f.numberStyle = .decimal
-        f.maximumFractionDigits = 2
-        f.minimumFractionDigits = value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
-        return f.string(from: NSNumber(value: value)) ?? "\(value)"
+    static func balanceLabel(symbol: String, value: Double, systemSafe: Bool = false) -> String {
+        CurrencyAmountFormat.widgetLabel(
+            symbol: symbol,
+            value: value,
+            spendMinus: false,
+            systemSafe: systemSafe
+        )
     }
 
-    static func spendLabel(symbol: String, value: Double) -> String {
-        "−\(symbol) \(amount(value))"
+    static func spendLabel(symbol: String, value: Double, systemSafe: Bool = false) -> String {
+        CurrencyAmountFormat.widgetLabel(
+            symbol: symbol,
+            value: value,
+            spendMinus: true,
+            systemSafe: systemSafe
+        )
     }
 }
 
@@ -183,7 +199,7 @@ struct CheckMoneyWidgetView: View {
 
     private var homeSmallLayout: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(WidgetCopy.thisMonth(lang))
+            Text(WidgetCopy.balance(lang))
                 .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(palette.tertiary)
                 .textCase(.uppercase)
@@ -191,7 +207,7 @@ struct CheckMoneyWidgetView: View {
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
             Spacer(minLength: 2)
-            monthAmount(size: 24)
+            balanceAmount(size: 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 2)
             actionRow(showLabels: false)
@@ -202,14 +218,14 @@ struct CheckMoneyWidgetView: View {
 
     private var homeMediumLayout: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(WidgetCopy.thisMonth(lang))
+            Text(WidgetCopy.balance(lang))
                 .font(.system(size: 12, weight: .semibold))
                 .foregroundStyle(palette.tertiary)
                 .textCase(.uppercase)
                 .tracking(0.4)
                 .lineLimit(1)
             Spacer(minLength: 4)
-            monthAmount(size: 32)
+            balanceAmount(size: 32)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 4)
             actionRow(showLabels: true)
@@ -225,8 +241,16 @@ struct CheckMoneyWidgetView: View {
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(palette.accent.opacity(0.9))
 
+                Text(WidgetCopy.balance(lang))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(palette.tertiary)
+                    .textCase(.uppercase)
+
                 BynText(
-                    entry.snapshot.currencySymbol + " " + WidgetFormat.amount(entry.snapshot.monthBalance),
+                    WidgetFormat.balanceLabel(
+                        symbol: entry.snapshot.currencySymbol,
+                        value: entry.snapshot.totalBalance
+                    ),
                     size: 34,
                     weight: .semibold,
                     design: .rounded,
@@ -238,8 +262,8 @@ struct CheckMoneyWidgetView: View {
                 .privacySensitive()
 
                 VStack(alignment: .leading, spacing: 4) {
-                    labeledAmount(title: WidgetCopy.thisMonth(lang), value: entry.snapshot.monthExpense)
-                    labeledAmount(title: "Today", value: entry.snapshot.todayExpense)
+                    labeledSpend(title: WidgetCopy.thisMonth(lang), value: entry.snapshot.monthExpense)
+                    labeledSpend(title: "Today", value: entry.snapshot.todayExpense)
                 }
 
                 actionRow(showLabels: false)
@@ -269,44 +293,57 @@ struct CheckMoneyWidgetView: View {
 
     private var accessoryRectangular: some View {
         VStack(alignment: .leading, spacing: 2) {
-            Text(WidgetCopy.thisMonth(lang))
+            Text(WidgetCopy.balance(lang))
                 .font(.caption2.weight(.semibold))
                 .widgetAccentable()
-            BynText(
-                WidgetFormat.spendLabel(
+            // Lock Screen may not load CheckMoneyBYN — use system-safe "Br" for BYN.
+            Text(
+                WidgetFormat.balanceLabel(
                     symbol: entry.snapshot.currencySymbol,
-                    value: entry.snapshot.monthExpense
-                ),
-                style: .headline,
-                weight: .semibold,
-                monospacedDigit: true
+                    value: entry.snapshot.totalBalance,
+                    systemSafe: true
+                )
             )
+            .font(.headline.weight(.semibold).monospacedDigit())
             .privacySensitive()
             .minimumScaleFactor(0.7)
             .lineLimit(1)
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .accessibilityLabel(WidgetCopy.balance(lang))
+        .accessibilityValue(
+            CurrencyAmountFormat.plainFormat(
+                entry.snapshot.totalBalance,
+                code: entry.snapshot.currencyCode
+            )
+        )
     }
 
     private var accessoryInline: some View {
-        BynText(
-            WidgetFormat.spendLabel(
+        Text(
+            WidgetFormat.balanceLabel(
                 symbol: entry.snapshot.currencySymbol,
-                value: entry.snapshot.monthExpense
-            ),
-            style: .caption,
-            weight: .semibold,
-            monospacedDigit: true
+                value: entry.snapshot.totalBalance,
+                systemSafe: true
+            )
         )
+        .font(.caption.weight(.semibold).monospacedDigit())
         .privacySensitive()
+        .accessibilityLabel(WidgetCopy.balance(lang))
+        .accessibilityValue(
+            CurrencyAmountFormat.plainFormat(
+                entry.snapshot.totalBalance,
+                code: entry.snapshot.currencyCode
+            )
+        )
     }
 
-    private func monthAmount(size: CGFloat) -> some View {
+    private func balanceAmount(size: CGFloat) -> some View {
         ViewThatFits(in: .horizontal) {
             BynText(
-                WidgetFormat.spendLabel(
+                WidgetFormat.balanceLabel(
                     symbol: entry.snapshot.currencySymbol,
-                    value: entry.snapshot.monthExpense
+                    value: entry.snapshot.totalBalance
                 ),
                 size: size,
                 weight: .semibold,
@@ -314,9 +351,9 @@ struct CheckMoneyWidgetView: View {
                 monospacedDigit: true
             )
             BynText(
-                WidgetFormat.spendLabel(
+                WidgetFormat.balanceLabel(
                     symbol: entry.snapshot.currencySymbol,
-                    value: entry.snapshot.monthExpense
+                    value: entry.snapshot.totalBalance
                 ),
                 size: max(16, size - 6),
                 weight: .semibold,
@@ -328,7 +365,13 @@ struct CheckMoneyWidgetView: View {
         .minimumScaleFactor(0.55)
         .lineLimit(1)
         .privacySensitive()
-        .accessibilityLabel(WidgetCopy.thisMonth(lang))
+        .accessibilityLabel(WidgetCopy.balance(lang))
+        .accessibilityValue(
+            CurrencyAmountFormat.plainFormat(
+                entry.snapshot.totalBalance,
+                code: entry.snapshot.currencyCode
+            )
+        )
     }
 
     private func actionRow(showLabels: Bool) -> some View {
@@ -382,7 +425,7 @@ struct CheckMoneyWidgetView: View {
         .accessibilityLabel(title)
     }
 
-    private func labeledAmount(title: String, value: Double) -> some View {
+    private func labeledSpend(title: String, value: Double) -> some View {
         HStack(spacing: 6) {
             Text(title)
                 .font(.caption2)
@@ -450,7 +493,7 @@ struct CheckMoneyPhoneWidgets: Widget {
             CheckMoneyWidgetView(entry: entry)
         }
         .configurationDisplayName("CheckMoney")
-        .description("This month spend with quick voice and text actions")
+        .description("Total balance with quick voice and text actions")
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
@@ -470,7 +513,7 @@ struct CheckMoneyLockMicWidget: Widget {
     }
 }
 
-/// Lock Screen rectangular / inline month spend (privacySensitive).
+/// Lock Screen rectangular / inline total balance (privacySensitive).
 struct CheckMoneyLockSpendWidget: Widget {
     let kind = "CheckMoneyLockSpendWidget"
 
@@ -479,8 +522,8 @@ struct CheckMoneyLockSpendWidget: Widget {
             CheckMoneyWidgetView(entry: entry)
                 .widgetAccentable()
         }
-        .configurationDisplayName("CheckMoney This Month")
-        .description("Month spend on Lock Screen")
+        .configurationDisplayName("CheckMoney Balance")
+        .description("Total balance on Lock Screen")
         .supportedFamilies([.accessoryRectangular, .accessoryInline])
     }
 }

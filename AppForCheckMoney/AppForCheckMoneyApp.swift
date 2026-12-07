@@ -221,10 +221,20 @@ private struct AppRootHost: View {
         .onChange(of: transactions.count) { _, _ in
             publishWidget()
         }
+        .onChange(of: transactions.map {
+            "\($0.id):\($0.amount):\($0.type.rawValue):\($0.accountId):\($0.currency.rawValue):\($0.date.timeIntervalSince1970)"
+        }) { _, _ in
+            publishWidget()
+        }
         .onChange(of: accounts.count) { _, _ in
             publishWidget()
         }
-        .onChange(of: accounts.map { "\($0.id):\($0.includeInHome):\($0.isArchived):\($0.openingBalance)" }) { _, _ in
+        .onChange(of: accounts.map {
+            "\($0.id):\($0.includeInHome):\($0.isArchived):\($0.openingBalance):\($0.currency.rawValue)"
+        }) { _, _ in
+            publishWidget()
+        }
+        .onChange(of: currencySettings.displayCurrency) { _, _ in
             publishWidget()
         }
         .onChange(of: settings.onboardingDone) { _, done in
