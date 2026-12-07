@@ -11,7 +11,7 @@ final class MoneyTransaction {
     var note: String?
     var date: Date
     var createdAt: Date
-    /// "manual" | "voice"
+    /// "manual" | "voice" | "applePay"
     var sourceRaw: String
     /// ISO-ish code stored per transaction: byn | rub | usd | eur.
     /// Missing/empty on legacy rows → treated as BYN (never rewritten in bulk).
@@ -88,4 +88,6 @@ final class MoneyTransaction {
 enum EntrySource: String, Codable {
     case manual
     case voice
+    /// Wallet / Shortcuts Transaction automation (silent Apple Pay log).
+    case applePay
 }

@@ -11,6 +11,7 @@ struct SettingsView: View {
 
     @State private var showRecurring = false
     @State private var showLedger = false
+    @State private var showApplePayGuide = false
     @State private var budgetText: String = ""
     @State private var categoryBudgetTexts: [String: String] = [:]
 
@@ -140,15 +141,100 @@ struct SettingsView: View {
                     Text(L10n.string("shortcuts.actionButton"))
                         .font(.caption)
                         .themeTertiary()
-                    Text(L10n.string("shortcuts.applePay"))
-                        .font(.caption)
-                        .themeTertiary()
                     Text(L10n.string("shortcuts.widget"))
                         .font(.caption)
                         .themeTertiary()
                 }
             }
+
+            QuietSectionLabel(text: L10n.string("applePay.title"))
+            Text(L10n.string("applePay.body"))
+                .font(.footnote)
+                .themeSecondary()
+            GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(L10n.string("applePay.step1"))
+                        .font(.subheadline)
+                    Text(L10n.string("applePay.step2"))
+                        .font(.caption)
+                        .themeTertiary()
+                    Text(L10n.string("applePay.step3"))
+                        .font(.caption)
+                        .themeTertiary()
+                    Text(L10n.string("applePay.step4"))
+                        .font(.caption)
+                        .themeTertiary()
+                    Text(L10n.string("applePay.duplicateNote"))
+                        .font(.caption2)
+                        .themeTertiary()
+
+                    HStack(spacing: 10) {
+                        Button {
+                            openShortcutsApp()
+                        } label: {
+                            Text(L10n.string("applePay.openShortcuts"))
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: AppTheme.touchMin)
+                        }
+                        .buttonStyle(.plain)
+
+                        Button {
+                            showApplePayGuide = true
+                        } label: {
+                            Text(L10n.string("applePay.showSteps"))
+                                .font(.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: AppTheme.touchMin)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
+            .sheet(isPresented: $showApplePayGuide) {
+                applePayStepsSheet
+                    .presentationDetents([.medium, .large])
+                    .presentationDragIndicator(.visible)
+            }
         }
+    }
+
+    private var applePayStepsSheet: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    Text(L10n.string("applePay.guideIntro"))
+                        .font(.body)
+                        .themeSecondary()
+                    ForEach(1...5, id: \.self) { step in
+                        Text(L10n.string("applePay.guideStep\(step)"))
+                            .font(.subheadline)
+                    }
+                    Text(L10n.string("applePay.guideMapping"))
+                        .font(.footnote)
+                        .themeTertiary()
+                    GlassActionButton(title: L10n.string("applePay.openShortcuts")) {
+                        openShortcutsApp()
+                    }
+                }
+                .padding(AppTheme.pageInset)
+            }
+            .liquidScreen()
+            .navigationTitle(L10n.string("applePay.title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.close")) { showApplePayGuide = false }
+                }
+            }
+        }
+    }
+
+    private func openShortcutsApp() {
+        // Ready-made automation lives in Shortcuts; open the app so the user can
+        // add Automation → Transaction → Record expense (Personal Team, no iCloud link host).
+        guard let url = URL(string: "shortcuts://") else { return }
+        UIApplication.shared.open(url)
     }
 
     private var budgetBlock: some View {
