@@ -249,8 +249,12 @@ final class AppSettingsStore: ObservableObject {
         var next = accountLimits
         if let prefs, prefs.amount > 0 {
             next[id] = prefs
+            // Re-arm on every save so already-over remaining can notify after a re-edit
+            // (sticky fired flags from toast-only builds otherwise muted the month).
+            AccountLimitService.clearFireState(for: id)
         } else {
             next.removeValue(forKey: id)
+            AccountLimitService.clearFireState(for: id)
         }
         accountLimits = next
         // Keep legacy map roughly in sync for older readers.

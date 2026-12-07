@@ -91,6 +91,37 @@ enum SeedData {
             tx.accountId = primaryId
             if tx.spaceId.isEmpty { tx.spaceId = SpaceIDs.privateDefault }
         }
+
+        migrateLegacyGoalProgressToPiggy(in: context, accounts: accounts)
+    }
+
+    /// One-shot: old goals treated progress as the full linked-account balance.
+    /// Seed a History top-up + opening bump so progress and Home totals do not jump.
+    private static func migrateLegacyGoalProgressToPiggy(
+        in context: ModelContext,
+        accounts: [MoneyAccount]
+    ) {
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: AccountLedger.goalPiggyMigrationFlagKey) else { return }
+        defer { defaults.set(true, forKey: AccountLedger.goalPiggyMigrationFlagKey) }
+
+        let goals = (try? context.fetch(FetchDescriptor<MoneyGoal>())) ?? []
+        guard !goals.isEmpty else { return }
+        let txs = (try? context.fetch(FetchDescriptor<MoneyTransaction>())) ?? []
+        let seeds = AccountLedger.planGoalPiggyMigration(
+            goals: goals,
+            accounts: accounts,
+            transactions: txs
+        )
+        guard !seeds.isEmpty else { return }
+        _ = AccountLedger.applyGoalPiggyMigration(
+            seeds: seeds,
+            goals: goals,
+            accounts: accounts
+        ) { tx in
+            context.insert(tx)
+        }
+        try? context.save()
     }
 
     /// Updates keywords / names / symbols for seeded defaults without wiping custom categories.

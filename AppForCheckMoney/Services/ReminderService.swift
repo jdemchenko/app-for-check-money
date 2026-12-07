@@ -1,7 +1,8 @@
 import Foundation
 import UserNotifications
+import UIKit
 
-/// Local reminders — Personal Team safe (no push server).
+/// Local reminders - Personal Team safe (no push server).
 enum ReminderService {
     static let dailyLogId = "checkmoney.daily.log"
     static let recurringPrefix = "checkmoney.recurring."
@@ -42,7 +43,7 @@ enum ReminderService {
         return true
     }
 
-    /// Schedule “day before” local alerts for active recurring rules.
+    /// Schedule "day before" local alerts for active recurring rules.
     @MainActor
     static func scheduleRecurringDayBefore(rules: [RecurringRule]) async {
         let center = UNUserNotificationCenter.current()
@@ -92,33 +93,47 @@ enum ReminderService {
         }
     }
 
-    /// Future account / category limit notices: short title, full expandable body.
+    /// Account limit notice: fire via time-interval trigger (≥1s; calendar "now" often misses).
     @MainActor
     static func scheduleLimitNotice(
-        id: String,
+        accountId: String,
+        kind: String,
         title: String,
         fullText: String,
-        fireAt: Date
+        delay: TimeInterval = 1.0
     ) async {
+        let settings = await UNUserNotificationCenter.current().notificationSettings()
+        let status = settings.authorizationStatus
         let granted = await requestAuthorization()
-        guard granted else { return }
+        guard granted else {
+            #if DEBUG
+            print("limit notice skipped: auth=\(status.rawValue) account=\(accountId) kind=\(kind)")
+            #endif
+            return
+        }
 
         let center = UNUserNotificationCenter.current()
-        let identifier = limitPrefix + id
+        let identifier = limitPrefix + kind + "." + accountId
         center.removePendingNotificationRequests(withIdentifiers: [identifier])
+        center.removeDeliveredNotifications(withIdentifiers: [identifier])
 
-        let content = makeExpandableContent(title: title, fullText: fullText, kind: "limit")
-        let comps = Calendar.current.dateComponents(
-            [.year, .month, .day, .hour, .minute],
-            from: fireAt
+        let content = makeExpandableContent(title: title, fullText: fullText, kind: "limit.\(kind)")
+        let trigger = UNTimeIntervalNotificationTrigger(
+            timeInterval: max(1.0, delay),
+            repeats: false
         )
-        let trigger = UNCalendarNotificationTrigger(dateMatching: comps, repeats: false)
         let request = UNNotificationRequest(
             identifier: identifier,
             content: content,
             trigger: trigger
         )
-        try? await center.add(request)
+        do {
+            try await center.add(request)
+        } catch {
+            #if DEBUG
+            print("limit notice schedule failed: \(error.localizedDescription)")
+            #endif
+        }
     }
 
     /// Builds notification content whose body is the full text (expandable on Lock Screen / long-press).
@@ -139,12 +154,73 @@ enum ReminderService {
         return content
     }
 
+    /// Prompt if needed; returns whether alerts can be delivered.
+    @discardableResult
     static func requestAuthorization() async -> Bool {
         let center = UNUserNotificationCenter.current()
-        do {
-            return try await center.requestAuthorization(options: [.alert, .sound, .badge])
-        } catch {
+        let settings = await center.notificationSettings()
+        switch settings.authorizationStatus {
+        case .authorized, .provisional, .ephemeral:
+            return true
+        case .denied:
             return false
+        case .notDetermined:
+            do {
+                return try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            } catch {
+                return false
+            }
+        @unknown default:
+            do {
+                return try await center.requestAuthorization(options: [.alert, .sound, .badge])
+            } catch {
+                return false
+            }
         }
+    }
+
+    /// Current authorization without prompting.
+    static func authorizationGranted() async -> Bool {
+        let status = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        switch status {
+        case .authorized, .provisional, .ephemeral: return true
+        default: return false
+        }
+    }
+
+    @MainActor
+    static func openSystemSettings() {
+        guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
+        UIApplication.shared.open(url)
+    }
+
+    /// Install once at launch so banners show while the app is foregrounded.
+    @MainActor
+    static func installNotificationDelegate() {
+        UNUserNotificationCenter.current().delegate = CheckMoneyNotificationDelegate.shared
+    }
+}
+
+/// Foreground presentation for local notices (limit remaining / exceeded, reminders).
+final class CheckMoneyNotificationDelegate: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = CheckMoneyNotificationDelegate()
+
+    func userNotificationCenter(
+        _ center: UNUserNotificationCenter,
+        willPresent notification: UNNotification
+    ) async -> UNNotificationPresentationOptions {
+        let kind = notification.request.content.userInfo["checkmoney.kind"] as? String ?? ""
+        // Limit notices: toast already shown from evaluate when active — keep NC entry,
+        // suppress system banner to avoid double chrome. List stays for diagnostics.
+        if kind.hasPrefix("limit.") {
+            let title = notification.request.content.title
+            let body = notification.request.content.body
+            await MainActor.run {
+                // If evaluate already toasted, this is a no-op queue append; still fine.
+                LimitNoticePresenter.shared.present(title: title, body: body)
+            }
+            return [.list, .sound]
+        }
+        return [.banner, .list, .sound]
     }
 }

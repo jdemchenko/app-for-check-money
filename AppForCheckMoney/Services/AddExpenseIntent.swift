@@ -40,22 +40,30 @@ struct AddExpenseIntent: AppIntent {
         let container = try DataStore.makeContainer()
         let context = ModelContext(container)
         SeedData.ensureDefaults(in: context)
+        SeedData.ensureLedgerDefaults(in: context)
 
         let categories = (try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? []
+        let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
         let entryCurrency = CurrencySettings.shared.entryCurrency
 
         var categoryId: String?
         var resolvedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
         var currency = entryCurrency
         var type: TransactionType = .expense
+        var accountId = AccountCatalog.primaryId(in: accounts)
 
         let speech = spokenText.trimmingCharacters(in: .whitespacesAndNewlines)
         if !speech.isEmpty {
-            let draft = VoiceParser.parse(rawText: speech, categories: categories)
+            let draft = VoiceParser.parse(
+                rawText: speech,
+                categories: categories,
+                accounts: accounts
+            )
             categoryId = draft.categoryId
             if resolvedNote.isEmpty { resolvedNote = draft.note }
             if let c = draft.currency { currency = c }
             type = draft.type ?? .expense
+            if let named = draft.accountId { accountId = named }
         } else if !resolvedNote.isEmpty {
             let matched = CategoryMatcher.autoAssign(
                 text: resolvedNote,
@@ -80,10 +88,15 @@ struct AddExpenseIntent: AppIntent {
             note: resolvedNote.isEmpty ? nil : resolvedNote,
             date: .now,
             source: speech.isEmpty ? .manual : .voice,
-            currency: currency
+            currency: currency,
+            accountId: accountId
         )
         context.insert(tx)
         try context.save()
+
+        if type == .expense {
+            await AccountLimitService.evaluateAccountId(accountId, in: context)
+        }
 
         // Donate so Siri Suggestions / Shortcuts can resurface the action (no paid entitlement).
         let activity = NSUserActivity(activityType: "com.checkmoney.addExpense")
@@ -235,6 +248,8 @@ struct RecordExpenseIntent: AppIntent {
         )
         context.insert(tx)
         try context.save()
+
+        await AccountLimitService.evaluateAccountId(accountId, in: context)
 
         let activity = NSUserActivity(activityType: "com.checkmoney.recordExpense")
         activity.title = "Record expense"
