@@ -18,6 +18,7 @@ struct SettingsView: View {
     @State private var showRecurring = false
     @State private var showLedger = false
     @State private var showApplePayGuide = false
+    @State private var showOnboardingReplay = false
     @State private var showProfileEdit = false
     @State private var openDocument: AppDocument?
     @State private var budgetText: String = ""
@@ -199,8 +200,9 @@ struct SettingsView: View {
 
             // Temporary: Ivan will remove after launch polish.
             Button {
-                settings.onboardingDone = false
-                dismiss()
+                // Full-screen cover on Settings (not only root overlay after dismiss)
+                // so the multi-page v2 onboarding is always what she sees.
+                showOnboardingReplay = true
             } label: {
                 HStack {
                     Text(L10n.string("settings.showOnboarding"))
@@ -214,6 +216,13 @@ struct SettingsView: View {
                 .background { SettingsRowSurface() }
             }
             .buttonStyle(.plain)
+            .fullScreenCover(isPresented: $showOnboardingReplay) {
+                OnboardingView {
+                    settings.onboardingDone = true
+                    showOnboardingReplay = false
+                }
+                .environmentObject(settings)
+            }
         }
     }
 

@@ -101,14 +101,15 @@ private struct AppRootHost: View {
                     .zIndex(2)
             }
 
+            // Above LaunchWow so first-launch / Settings replay is never hidden under splash.
             if !settings.onboardingDone {
                 OnboardingView { settings.onboardingDone = true }
                     .transition(.opacity)
-                    .zIndex(3)
+                    .zIndex(8)
             }
 
-            // Cold mic+cards splash — never covers Face ID (lock sits before this).
-            if isUnlocked, launchWow.phase == .cold {
+            // Cold mic+cards splash — never covers Face ID or onboarding.
+            if isUnlocked, settings.onboardingDone, launchWow.phase == .cold {
                 LaunchWowOverlay(mode: .cold) {
                     launchWow.finishOverlay()
                 }
