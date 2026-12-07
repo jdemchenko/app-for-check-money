@@ -144,7 +144,7 @@ struct OnboardingView: View {
             VStack(alignment: .leading, spacing: 14) {
                 numberedStep(1, L10n.string("onboarding.v2.capture.step1"))
                 numberedStep(2, L10n.string("onboarding.v2.capture.step2"))
-                numberedStep(3, L10n.string("onboarding.v2.capture.step3"))
+                numberedStep(3, L10n.string("siri.hint.body"))
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }

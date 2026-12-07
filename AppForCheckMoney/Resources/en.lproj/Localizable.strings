@@ -389,6 +389,9 @@
 "intent.error.emptyPhrase" = "Say what to log, for example coffee 5";
 "intent.error.parseFailed" = "Could not find an amount in that phrase";
 
+"siri.hint.title" = "Siri";
+"siri.hint.body" = "Say to Siri: \"Log an expense in Check Money\" or \"Add a spend in Check Money\", then answer \"What should I log?\" with, for example, \"coffee 5\".";
+
 "applePay.title" = "Apple Pay auto-log";
 "applePay.body" = "Set up Shortcuts once: after a card payment, the expense is saved quietly in CheckMoney.";
 "applePay.walletNote" = "Works only for cards added to Apple Wallet.";

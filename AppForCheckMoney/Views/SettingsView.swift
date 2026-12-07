@@ -72,6 +72,7 @@ struct SettingsView: View {
                     ledgerLinkBlock
                     reminderBlock
                     securityBlock
+                    siriHintBlock
                     applePayBlock
                     recurringBlock
                     ratesBlock
@@ -265,6 +266,18 @@ struct SettingsView: View {
                 .background { SettingsRowSurface() }
             }
             .buttonStyle(.plain)
+        }
+    }
+
+    private var siriHintBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            QuietSectionLabel(text: L10n.string("siri.hint.title"))
+            GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
+                Text(L10n.string("siri.hint.body"))
+                    .font(.subheadline)
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 

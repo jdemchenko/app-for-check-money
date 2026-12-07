@@ -388,6 +388,9 @@
 "intent.error.emptyPhrase" = "Скажите, что записать, например кофе 5";
 "intent.error.parseFailed" = "Не удалось найти сумму во фразе";
 
+"siri.hint.title" = "Siri";
+"siri.hint.body" = "Скажите Siri: \"Запиши расход в Check Money\" или \"Добавь трату в Check Money\", затем на вопрос \"Что записать?\" ответьте, например, \"кофе 5\".";
+
 "applePay.title" = "Автозапись Apple Pay";
 "applePay.body" = "Один раз настройте Команды: после оплаты картой трата тихо попадет в CheckMoney.";
 "applePay.walletNote" = "Работает только для карт, добавленных в Apple Wallet.";

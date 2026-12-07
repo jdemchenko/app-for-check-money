@@ -382,6 +382,9 @@
 "intent.error.emptyPhrase" = "Скажыце, што запісаць, напрыклад кава 5";
 "intent.error.parseFailed" = "Не ўдалося знайсці суму ў фразе";
 
+"siri.hint.title" = "Siri";
+"siri.hint.body" = "Скажыце Siri: \"Запішы расход у Check Money\" або \"Дадай трату у Check Money\", затым на пытанне \"Што запісаць?\" адкажыце, напрыклад, \"кава 5\".";
+
 "applePay.title" = "Аутазапіс Apple Pay";
 "applePay.body" = "Адзін раз наладзьце Каманды: пасля аплаты картай выдатак ціха трапіць у CheckMoney.";
 "applePay.walletNote" = "Працуе толькі для карт, дададзеных у Apple Wallet.";
