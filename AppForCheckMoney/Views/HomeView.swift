@@ -378,7 +378,7 @@ struct HomeView: View {
                 HStack(spacing: 20) {
                     Label {
                         Text(MoneyFormat.currency(income, code: displayCurrency))
-                            .font(.subheadline.weight(.medium).monospacedDigit())
+                            .font(BynCurrencySymbol.font(.subheadline, weight: .medium).monospacedDigit())
                     } icon: {
                         Image(systemName: "arrow.down.left")
                     }
@@ -386,7 +386,7 @@ struct HomeView: View {
 
                     Label {
                         Text(MoneyFormat.currency(expense, code: displayCurrency))
-                            .font(.subheadline.weight(.medium).monospacedDigit())
+                            .font(BynCurrencySymbol.font(.subheadline, weight: .medium).monospacedDigit())
                     } icon: {
                         Image(systemName: "arrow.up.right")
                     }
@@ -403,7 +403,7 @@ struct HomeView: View {
                             .themeSecondary()
                         Spacer(minLength: 8)
                         Text("−" + MoneyFormat.currency(todayExpense, code: displayCurrency))
-                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
                             .foregroundStyle(AppTheme.expense)
                     }
                     .accessibilityElement(children: .combine)
@@ -424,7 +424,7 @@ struct HomeView: View {
                                     + " / "
                                     + MoneyFormat.currency(limit, code: settings.budgetCurrency)
                             )
-                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
                             .foregroundStyle(
                                 progress >= 1 ? AppTheme.expense : AppTheme.labelSecondary(colorScheme)
                             )
@@ -462,7 +462,7 @@ struct HomeView: View {
                                         + " / "
                                         + MoneyFormat.currency(row.limit, code: settings.budgetCurrency)
                                 )
-                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
                                 .foregroundStyle(
                                     row.progress >= 1 ? AppTheme.expense : AppTheme.labelSecondary(colorScheme)
                                 )

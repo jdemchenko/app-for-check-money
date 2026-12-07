@@ -30,7 +30,7 @@ struct WatchDictateView: View {
 
             if flashSaved, let summary = store.lastSavedSummary {
                 Text(summary)
-                    .font(.caption.weight(.semibold).monospacedDigit())
+                    .font(BynCurrencySymbol.font(.caption, weight: .semibold).monospacedDigit())
                     .foregroundStyle(.green)
                     .transition(.opacity)
             } else if !statusLine.isEmpty {

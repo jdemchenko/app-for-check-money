@@ -33,7 +33,7 @@ struct EditTransactionView: View {
                                 .foregroundStyle(.secondary)
                             TextField("0", text: $amountText)
                                 .keyboardType(.decimalPad)
-                                .font(.title2.weight(.semibold).monospacedDigit())
+                                .font(BynCurrencySymbol.font(.title2, weight: .semibold).monospacedDigit())
                                 .glassField()
                         }
                     }

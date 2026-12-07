@@ -93,7 +93,7 @@ struct AddExpenseIntent: AppIntent {
         activity.suggestedInvocationPhrase = "Add expense in CheckMoney"
         activity.becomeCurrent()
 
-        let label = MoneyFormat.currency(tx.amount, code: currency)
+        let label = MoneyFormat.plainCurrency(tx.amount, code: currency)
         return .result(dialog: IntentDialog(stringLiteral: label))
     }
 }
@@ -202,7 +202,7 @@ struct RecordExpenseIntent: AppIntent {
             merchant: merchantNote,
             within: Self.duplicateWindowSeconds
         ) {
-            let label = MoneyFormat.currency(existing.amount, code: existing.currency)
+            let label = MoneyFormat.plainCurrency(existing.amount, code: existing.currency)
             return .result(
                 dialog: IntentDialog(stringLiteral: label)
             )
@@ -243,7 +243,7 @@ struct RecordExpenseIntent: AppIntent {
         activity.suggestedInvocationPhrase = "Record expense in CheckMoney"
         activity.becomeCurrent()
 
-        let label = MoneyFormat.currency(tx.amount, code: appCurrency)
+        let label = MoneyFormat.plainCurrency(tx.amount, code: appCurrency)
         return .result(dialog: IntentDialog(stringLiteral: label))
     }
 

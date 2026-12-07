@@ -141,7 +141,7 @@ struct AccountsView: View {
                     Spacer()
                     VStack(alignment: .trailing, spacing: 2) {
                         Text(MoneyFormat.currency(native, code: account.currency))
-                            .font(.subheadline.weight(.semibold).monospacedDigit())
+                            .font(BynCurrencySymbol.font(.subheadline, weight: .semibold).monospacedDigit())
                         if account.currency != currencySettings.displayCurrency {
                             Text(MoneyFormat.currency(display, code: currencySettings.displayCurrency))
                                 .font(.caption2)

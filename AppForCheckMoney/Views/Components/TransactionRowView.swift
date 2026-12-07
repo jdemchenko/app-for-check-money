@@ -29,7 +29,7 @@ struct TransactionRowView: View {
 
             VStack(alignment: .trailing, spacing: 2) {
                 Text(MoneyFormat.signed(transaction: transaction))
-                    .font(.body.weight(.semibold).monospacedDigit())
+                    .font(BynCurrencySymbol.font(.body, weight: .semibold).monospacedDigit())
                     .foregroundStyle(
                         transaction.type == .income ? AppTheme.income : Color.primary
                     )
@@ -39,7 +39,7 @@ struct TransactionRowView: View {
                         transaction.amountIn(displayCurrency),
                         code: displayCurrency
                     ))
-                    .font(.caption2.monospacedDigit())
+                    .font(BynCurrencySymbol.font(.caption2).monospacedDigit())
                     .themeTertiary()
                 }
             }

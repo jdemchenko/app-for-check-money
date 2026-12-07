@@ -119,7 +119,7 @@ struct GoalsView: View {
                     Text("\(Int((progress.ratio * 100).rounded()))%")
                         .themeTertiary()
                 }
-                .font(.caption.monospacedDigit())
+                .font(BynCurrencySymbol.font(.caption).monospacedDigit())
                 .foregroundStyle(.secondary)
 
                 Text(

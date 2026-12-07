@@ -170,21 +170,37 @@ enum L10n {
 }
 
 enum MoneyFormat {
-    /// Formats a **native** amount in the given currency (row display).
+    /// Formats a **native** amount for on-screen UI (BYN uses U+E000 graphic sign).
     static func currency(_ value: Double, code: AppCurrency) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.minimumFractionDigits = value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
-        formatter.maximumFractionDigits = 2
-        formatter.locale = Locale.current
-        let number = formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+        let number = formattedNumber(value)
         switch code {
-        case .byn: return "\(number) Br"
+        case .byn: return "\(number) \(BynCurrencySymbol.character)"
         case .rub: return "\(number) ₽"
         case .usd: return "$\(number)"
         case .eur: return "\(number) €"
         case .gbp: return "£\(number)"
         }
+    }
+
+    /// CSV / notifications / Siri — BYN stays plain `"Br"` (never PUA).
+    static func plainCurrency(_ value: Double, code: AppCurrency) -> String {
+        let number = formattedNumber(value)
+        switch code {
+        case .byn: return "\(number) \(BynCurrencySymbol.plainText)"
+        case .rub: return "\(number) ₽"
+        case .usd: return "$\(number)"
+        case .eur: return "\(number) €"
+        case .gbp: return "£\(number)"
+        }
+    }
+
+    private static func formattedNumber(_ value: Double) -> String {
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
+        formatter.maximumFractionDigits = 2
+        formatter.locale = Locale.current
+        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
     /// Totals / balance in the Settings **display** currency.

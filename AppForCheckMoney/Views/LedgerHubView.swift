@@ -35,7 +35,7 @@ struct LedgerHubView: View {
                             .font(.footnote.weight(.medium))
                             .themeSecondary()
                         Text(MoneyFormat.currency(totals.totalDisplay, code: totals.displayCurrency))
-                            .font(.system(size: 36, weight: .semibold, design: .rounded))
+                            .font(BynCurrencySymbol.system(size: 36, weight: .semibold, design: .rounded).monospacedDigit())
                         Text(L10n.string("ledger.homeTotalHint"))
                             .font(.caption2)
                             .themeTertiary()
