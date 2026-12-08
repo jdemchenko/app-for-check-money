@@ -79,11 +79,15 @@ html[data-theme="dark"] {
 
 * { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; }
+html {
+  scroll-behavior: smooth;
+  overflow-x: clip;
+}
 
 body {
   margin: 0;
   min-height: 100vh;
+  min-height: 100dvh;
   overflow-x: clip;
   font-family: var(--font);
   font-size: var(--text-base);
@@ -97,6 +101,8 @@ body {
   background-attachment: fixed;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
 img { max-width: 100%; height: auto; display: block; }
@@ -129,6 +135,7 @@ a:focus:not(:focus-visible) {
   background: color-mix(in srgb, var(--bg) 68%, transparent);
   border-bottom: 1px solid transparent;
   transition: border-color 200ms var(--ease), background 200ms var(--ease), box-shadow 200ms var(--ease);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 .site-header.is-scrolled {
@@ -1105,7 +1112,7 @@ html.js [data-reveal].is-in {
 
 .site-footer {
   margin-top: 1.4rem;
-  padding: 1.6rem 0 2.5rem;
+  padding: 1.6rem 0 calc(2.5rem + env(safe-area-inset-bottom, 0px));
   border-top: 1px solid var(--line);
   color: var(--muted);
   font-size: 0.92rem;
@@ -1138,25 +1145,184 @@ a.footer-brand:hover { color: var(--accent-ink); }
   line-height: 1.5;
 }
 
+/* Phone / small tablet — keep desktop ≥860px unchanged */
+@media (max-width: 859px) {
+  .wrap {
+    width: min(100% - 1.25rem, var(--max));
+  }
+
+  .site-header-inner {
+    padding: 0.55rem 0;
+    min-height: 3.25rem;
+  }
+
+  .brand span {
+    font-size: 1.02rem;
+  }
+
+  .hero {
+    gap: var(--space-5);
+    padding: 1.25rem 0 0.5rem;
+  }
+
+  .hero-copy h1 {
+    font-size: clamp(1.7rem, 8vw, 2.35rem);
+    margin-bottom: 0.55rem;
+  }
+
+  .hero-copy .lede {
+    font-size: 1.02rem;
+    margin-bottom: 1rem;
+  }
+
+  .badge-row {
+    gap: 0.35rem;
+    margin-bottom: 0.85rem;
+  }
+
+  .badge {
+    font-size: 0.74rem;
+    padding: 0.26rem 0.58rem;
+  }
+
+  .cta-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.7rem;
+    width: 100%;
+  }
+
+  .cta-row .btn,
+  .hero .btn,
+  .soon .btn,
+  .privacy-band .btn {
+    width: 100%;
+    min-height: 3rem; /* 48px touch target */
+    padding: 0.85rem 1.1rem;
+    font-size: 1.02rem;
+  }
+
+  .hero-stage-wrap {
+    width: min(100%, 20rem);
+    margin-inline: auto;
+  }
+
+  .hero-stage {
+    min-height: 18rem;
+  }
+
+  .mic-pulse {
+    width: 6.4rem;
+    height: 6.4rem;
+  }
+
+  .section-head {
+    margin-bottom: var(--space-5);
+    text-align: left;
+  }
+
+  .section-head h2 {
+    font-size: clamp(1.35rem, 6vw, 1.85rem);
+  }
+
+  .step,
+  .feature {
+    padding: 1rem 0.9rem;
+  }
+
+  .settings-toggle,
+  .settings-choice,
+  .chip,
+  .faq-item button {
+    min-height: 2.75rem;
+  }
+
+  .settings-popover {
+    width: min(20rem, calc(100vw - 1.2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  }
+
+  .float-stage {
+    min-height: 20rem;
+    width: 100%;
+    max-width: 100%;
+    overflow: visible;
+  }
+
+  .phone.framed-shot.front {
+    width: min(62vw, 13rem);
+  }
+
+  .phone.framed-shot.back {
+    width: min(32vw, 8.25rem);
+  }
+
+  .phone.framed-shot img {
+    max-height: min(48vh, 22rem);
+  }
+
+  .shots {
+    grid-auto-columns: minmax(11.5rem, 13rem);
+    padding-bottom: 1rem;
+    margin-inline: 0;
+    /* intentional snap carousel; keep page itself from scrolling sideways */
+  }
+
+  .shot img {
+    max-height: min(46vh, 21rem);
+  }
+
+  .site-footer-inner {
+    flex-direction: column;
+    gap: 1.1rem;
+  }
+
+  .footer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem 0.65rem;
+  }
+
+  .footer-meta a {
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .page-main {
+    padding: 1.15rem 0 0.75rem;
+  }
+}
+
 @media (max-width: 520px) {
   .stats {
     grid-template-columns: 1fr;
-    gap: var(--space-2);
+    gap: var(--space-3);
   }
   .demo-grid {
     grid-template-columns: 1fr;
   }
   .float-stage {
-    min-height: 19rem;
+    min-height: 19.5rem;
+  }
+  .phone.back.left { left: 2%; }
+  .phone.back.right { right: 2%; }
+}
+
+@media (max-width: 360px) {
+  .wrap {
+    width: min(100% - 1rem, var(--max));
+  }
+  .hero-copy h1 {
+    font-size: clamp(1.55rem, 8.5vw, 1.9rem);
   }
   .phone.framed-shot.front {
-    width: min(68vw, 13.5rem);
+    width: min(58vw, 11.75rem);
   }
   .phone.framed-shot.back {
-    width: min(34vw, 8.75rem);
+    width: min(30vw, 7.5rem);
   }
-  .shot img {
-    max-height: min(48vh, 22rem);
+  .shots {
+    grid-auto-columns: minmax(10.5rem, 12rem);
   }
 }
 
