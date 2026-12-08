@@ -56,9 +56,6 @@
 	<string>CheckMoney converts speech into expense drafts with on-device recognition. If on-device speech is unavailable, use manual entry; audio is not sent to Apple servers or the developer.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>CheckMoney can lock the app with Face ID, Touch ID, or your device passcode so only you can open your balances.</string>
-	<!-- PhotosPicker does not require library access; this string covers any future limited-library fallback. -->
-	<key>NSPhotoLibraryUsageDescription</key>
-	<string>CheckMoney lets you choose a profile photo from your library. The cropped image stays on this device.</string>
 	<!-- Expanded at build: TeamID.com.jdemchenko.CheckMoney (must match keychain-access-groups). -->
 	<key>CheckMoneyKeychainAccessGroup</key>
 	<string>$(DEVELOPMENT_TEAM).com.jdemchenko.CheckMoney</string>

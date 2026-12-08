@@ -437,7 +437,7 @@
 
 
 "account.title" = "Account";
-"account.guest.bannerTitle" = "Guest mode";
+"account.guest.bannerTitle" = "Signed out";
 "account.guest.bannerBody" = "Data stays on this device. Sign in with Apple to link an account.";
 "account.guest.bannerHint" = "Open account screen";
 "account.signIn.section" = "Sign in";
@@ -445,9 +445,10 @@
 "account.signIn.apple" = "Sign in with Apple";
 "account.signIn.error" = "Couldn’t sign in with Apple. Please try again.";
 "account.gate.title" = "Sign in to CheckMoney";
-"account.gate.body" = "Link Apple ID on this device, or continue as a guest. Data stays local.";
-"account.gate.continueGuest" = "Continue as guest";
+"account.gate.body" = "Link Apple ID on this device, or continue without signing in. Data stays local.";
+"account.gate.continueGuest" = "Continue without signing in";
 "account.gate.guestHint" = "You can sign in later from Home or Settings.";
+"account.appleIDFallback" = "Apple ID";
 "account.settings.rowSignIn" = "Sign in with Apple";
 "account.settings.rowSignInHint" = "Open the account screen and sign in with Apple.";
 "account.settings.rowSignedIn" = "Apple account";
@@ -471,18 +472,8 @@
 "account.sync.localOnlyNotice" = "iCloud sync is not active yet. Signing out does not delete data on this device.";
 
 "profile.section" = "Profile";
-"profile.sectionHint" = "Name and photo stay on this device only.";
-"profile.edit.title" = "Profile";
-"profile.edit.row" = "Edit name and photo";
-"profile.name" = "Name";
-"profile.nameHint" = "Shown in Settings. Never uploaded.";
-"profile.namePlaceholder" = "Guest";
-"profile.photo" = "Photo";
-"profile.photoHint" = "Pick a photo, then crop it to a circle.";
-"profile.photo.choose" = "Choose photo";
-"profile.photo.remove" = "Remove photo";
-"profile.crop.title" = "Move and Scale";
-"profile.crop.choose" = "Choose";
+"profile.sectionHint" = "Sign in with Apple. Data stays on this device only.";
+"profile.localOnlyHint" = "Data stays on this device only.";
 
 "settings.budgetsSection" = "Budgets and categories";
 "settings.budgetsSectionHint" = "Monthly cap and per-category expense limits.";
@@ -508,10 +499,10 @@
 "docs.privacy.s1.body" = "CheckMoney is a personal expense ledger for iPhone (with an Apple Watch companion). Your ledger stays on-device (SwiftData). The developer does not collect personal data from the device for analytics, marketing, or advertising. Optional Sign in with Apple stores the Apple user identifier and (on first sign-in) name/email only on this device; there is no developer backend. No ads, no cross-app tracking, and no sale of data.";
 
 "docs.privacy.s2.title" = "Data the developer collects";
-"docs.privacy.s2.body" = "The developer does not receive or store on developer servers your transactions, categories, budgets, goals, debts, accounts, profile name, profile photo, voice recordings, or transcripts. PrivacyInfo.xcprivacy sets NSPrivacyTracking to false and lists no collected data types. The only routine network call is fetching FX rates (see below); that request does not include your transactions, name, or an account id.";
+"docs.privacy.s2.body" = "The developer does not receive or store on developer servers your transactions, categories, budgets, goals, debts, accounts, Apple name/email stored locally (if provided), voice recordings, or transcripts. PrivacyInfo.xcprivacy sets NSPrivacyTracking to false and lists no collected data types. The only routine network call is fetching FX rates (see below); that request does not include your transactions, name, or an account id.";
 
 "docs.privacy.s3.title" = "On-device data";
-"docs.privacy.s3.body" = "The device may store: transactions, categories, budgets and limits, goals, debts, in-app wallets, settings (including language and currency), an optional profile name and cropped avatar (UserDefaults and a file in the app container), a Sign in with Apple user identifier in Keychain and (on first sign-in) Apple name/email in local settings, a widget snapshot via Keychain Sharing between the app and the widget, and local sync preference toggles for a future release. Data remains on the device until you delete the app or export/import CSV by your own action.";
+"docs.privacy.s3.body" = "The device may store: transactions, categories, budgets and limits, goals, debts, in-app wallets, settings (including language and currency), a Sign in with Apple user identifier in Keychain and (on first sign-in) Apple name/email in local settings, a widget snapshot via Keychain Sharing between the app and the widget, and local sync preference toggles for a future release. Data remains on the device until you delete the app or export/import CSV by your own action.";
 
 "docs.privacy.s4.title" = "Voice, microphone, and Speech Recognition";
 "docs.privacy.s4.body" = "On iPhone, the microphone and Speech framework are used only to draft an expense. Recognition requires an on-device model (requiresOnDeviceRecognition). If on-device recognition is unavailable, recognition does not start - use manual entry; audio is not sent to Apple servers or the developer. The app does not keep audio recordings. Drafts enter the ledger only after confirmation or a confident in-app parse. On Apple Watch, dictation is also for expense drafts that sync to iPhone via WatchConnectivity.";
@@ -552,7 +543,7 @@
 "docs.security.lead" = "How CheckMoney protects on-device data. This is not a security certification or a promise of absolute safety. Date: 7 December 2026.";
 
 "docs.security.s1.title" = "Local storage";
-"docs.security.s1.body" = "The ledger uses SwiftData/file storage in the app sandbox. Settings and profile name use UserDefaults. The cropped avatar is a JPEG under Application Support in the app container. The widget reads a snapshot via Keychain Sharing (keychain-access-groups), without App Groups on Personal Team.";
+"docs.security.s1.body" = "The ledger uses SwiftData/file storage in the app sandbox. Settings use UserDefaults. The widget reads a snapshot via Keychain Sharing (keychain-access-groups), without App Groups on Personal Team.";
 
 "docs.security.s2.title" = "Voice and audio";
 "docs.security.s2.body" = "iPhone speech recognition is on-device only. Audio is buffered for recognition and is not saved as a recording file. If the on-device model is missing, recognition does not start.";
@@ -595,7 +586,7 @@
 "docs.terms.s7.title" = "Contact";
 "docs.terms.s7.body" = "Questions: checkmoney@mellowapps.app. Terms may be updated; the new version will appear in-app and on the site when needed.";
 "docs.security.s8.title" = "Permission usage strings (Info.plist)";
-"docs.security.s8.body" = "The app declares: NSMicrophoneUsageDescription - microphone only to dictate expense drafts on-device; audio is not stored or uploaded; NSSpeechRecognitionUsageDescription - on-device recognition for drafts, otherwise manual entry with no audio sent to Apple servers or the developer; NSFaceIDUsageDescription - lock the app with Face ID / Touch ID / device passcode; NSPhotoLibraryUsageDescription - choose a profile photo; the cropped image stays on device. The Watch target sets its own microphone and speech strings for expense dictation. No other UsageDescription keys are in the iPhone Info.plist.";
+"docs.security.s8.body" = "The app declares: NSMicrophoneUsageDescription - microphone only to dictate expense drafts on-device; audio is not stored or uploaded; NSSpeechRecognitionUsageDescription - on-device recognition for drafts, otherwise manual entry with no audio sent to Apple servers or the developer; NSFaceIDUsageDescription - lock the app with Face ID / Touch ID / device passcode. The Watch target sets its own microphone and speech strings for expense dictation. No other UsageDescription keys are in the iPhone Info.plist.";
 
 "settings.appearance" = "Theme";
 "settings.appearance.system" = "System";
@@ -613,7 +604,7 @@
 "onboarding.v2.applePay.title" = "Apple Pay auto-record";
 "onboarding.v2.applePay.body" = "Set up a Wallet Transaction automation in Shortcuts once - card payments can land quietly in CheckMoney. Open the step guide when ready.";
 "onboarding.v2.privacy.title" = "Privacy";
-"onboarding.v2.privacy.body" = "In guest mode the ledger stays on this iPhone. After you sign in, data remains stored locally on the device and syncs through iCloud. Speech recognition is on-device. No ads or tracking.";
+"onboarding.v2.privacy.body" = "The ledger stays on this iPhone. After Sign in with Apple, data remains local on the device; cloud sync is for a future release. Speech recognition is on-device. No ads or tracking.";
 "onboarding.v2.start.title" = "Ready to start";
 "onboarding.v2.start.body" = "You are set. Settings, profile, and documents stay a tap away from Home.";
 "settings.languageAndTheme" = "App language and theme";

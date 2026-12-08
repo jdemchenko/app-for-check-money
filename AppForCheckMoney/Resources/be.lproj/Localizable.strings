@@ -434,7 +434,7 @@
 "settings.bareRubleRub" = "Расійскі рубель (RUB)";
 
 "account.title" = "Акаўнт";
-"account.guest.bannerTitle" = "Гасцявы рэжым";
+"account.guest.bannerTitle" = "Без уваходу";
 "account.guest.bannerBody" = "Дадзеныя захоўваюцца на гэтай прыладзе. Увайдзіце праз Apple, каб прывязаць акаўнт.";
 "account.guest.bannerHint" = "Адкрыць экран акаўнта";
 "account.signIn.section" = "Уваход";
@@ -442,9 +442,10 @@
 "account.signIn.apple" = "Увайсці з Apple";
 "account.signIn.error" = "Не ўдалося ўвайсці праз Apple. Паспрабуйце яшчэ раз.";
 "account.gate.title" = "Увайсці ў CheckMoney";
-"account.gate.body" = "Прывяжыце Apple ID на гэтай прыладзе або працягніце як госць. Дадзеныя застаюцца лакальна.";
-"account.gate.continueGuest" = "Працягнуць як госць";
+"account.gate.body" = "Прывяжыце Apple ID на гэтай прыладзе або працягніце без уваходу. Дадзеныя застаюцца лакальна.";
+"account.gate.continueGuest" = "Працягнуць без уваходу";
 "account.gate.guestHint" = "Пазней можна ўвайсці з галоўнай або з Налад.";
+"account.appleIDFallback" = "Apple ID";
 "account.settings.rowSignIn" = "Увайсці з Apple";
 "account.settings.rowSignInHint" = "Адкрыць экран акаўнта і ўвайсці праз Apple.";
 "account.settings.rowSignedIn" = "Акаўнт Apple";
@@ -468,18 +469,8 @@
 "account.sync.localOnlyNotice" = "Сінхранізацыя з iCloud пакуль не актыўная. Выхад з акаўнта не выдаляе дадзеныя на прыладзе.";
 
 "profile.section" = "Профіль";
-"profile.sectionHint" = "Имя і фота захоўваюцца толькі на гэтай прыладзе.";
-"profile.edit.title" = "Профіль";
-"profile.edit.row" = "Змяніць имя і фота";
-"profile.name" = "Имя";
-"profile.nameHint" = "Паказваецца ў наладах. Нікуды не адпраўляецца.";
-"profile.namePlaceholder" = "Госць";
-"profile.photo" = "Фота";
-"profile.photoHint" = "Выберыце здымак, затым абрэжце ў крузе.";
-"profile.photo.choose" = "Выбраць фота";
-"profile.photo.remove" = "Выдаліць фота";
-"profile.crop.title" = "Абрэзка";
-"profile.crop.choose" = "Выбраць";
+"profile.sectionHint" = "Уваход праз Apple. Дадзеныя захоўваюцца толькі на гэтай прыладзе.";
+"profile.localOnlyHint" = "Дадзеныя захоўваюцца толькі на гэтай прыладзе.";
 
 "settings.budgetsSection" = "Бюджэты і катэгорыі";
 "settings.budgetsSectionHint" = "Месячны ліміт і ліміты па катэгорыях выдаткаў.";
@@ -505,10 +496,10 @@
 "docs.privacy.s1.body" = "CheckMoney - асабісты ўлік выдаткаў на iPhone (і спадарожны Apple Watch). Кніга захоўваецца лакальна (SwiftData). Распрацоўшчык не збірае персанальныя даныя з прылады для аналітыкі, маркетынгу ці рэкламы. Апцыянальны Sign in with Apple захоўвае ідэнтыфікатар Apple і (пры першым уваходзе) имя/email толькі на прыладзе; сервераў распрацоўшчыка няма. Няма рэкламы, трэкінгу паміж праграмамі і продажу даных.";
 
 "docs.privacy.s2.title" = "Якія даныя збірае распрацоўшчык";
-"docs.privacy.s2.body" = "Распрацоўшчык не атрымлівае і не захоўвае на сваіх серверах вашы аперацыі, катэгорыі, бюджэты, мэты, даўгі, рахункі, имя профілю, фота, галасавыя запісы ці расшыфроўкі. У PrivacyInfo.xcprivacy NSPrivacyTracking = false і пусты спіс тыпаў збору. Адзіны штатны сеткавы запыт - курсы валют; у яго не ўваходзяць аперацыі, имя ці ідэнтыфікатар акаўнта.";
+"docs.privacy.s2.body" = "Распрацоўшчык не атрымлівае і не захоўвае на сваіх серверах вашы аперацыі, катэгорыі, бюджэты, мэты, даўгі, рахункі, имя Apple (калі захавана лакальна), галасавыя запісы ці расшыфроўкі. У PrivacyInfo.xcprivacy NSPrivacyTracking = false і пусты спіс тыпаў збору. Адзіны штатны сеткавы запыт - курсы валют; у яго не ўваходзяць аперацыі, имя ці ідэнтыфікатар акаўнта.";
 
 "docs.privacy.s3.title" = "Што захоўваецца на прыладзе";
-"docs.privacy.s3.body" = "На прыладзе могуць быць: аперацыі, катэгорыі, бюджэты і ліміты, мэты, даўгі, кашалькі, налады (мова і валюта), апцыянальнае имя і абрэзанае фота профілю (UserDefaults і файл у кантэйнеры), ідэнтыфікатар Sign in with Apple у Keychain і (пры першым уваходзе) имя/email Apple у лакальных наладах, здымак для віджэта праз Keychain Sharing, лакальныя пераключальнікі будучага сінку. Даныя застаюцца на прыладзе, пакуль вы не выдаліце праграму або не экспартуеце/імпартуеце CSV.";
+"docs.privacy.s3.body" = "На прыладзе могуць быць: аперацыі, катэгорыі, бюджэты і ліміты, мэты, даўгі, кашалькі, налады (мова і валюта), ідэнтыфікатар Sign in with Apple у Keychain і (пры першым уваходзе) имя/email Apple у лакальных наладах, здымак для віджэта праз Keychain Sharing, лакальныя пераключальнікі будучага сінку. Даныя застаюцца на прыладзе, пакуль вы не выдаліце праграму або не экспартуеце/імпартуеце CSV.";
 
 "docs.privacy.s4.title" = "Голас, мікрафон і Speech Recognition";
 "docs.privacy.s4.body" = "На iPhone мікрафон і Speech framework выкарыстоўваюцца толькі для чарнавіка траты. Распазнаванне патрабуе on-device мадэль (requiresOnDeviceRecognition). Калі яна недаступная, сесія не запускаецца - ручны ўвод; аўдыё на серверы Apple і распрацоўшчыку не адпраўляецца. Аўдыёзапісы не захоўваюцца. Чарнавік трапляе ў кнігу толькі пасля пацверджання або ўпэўненага разбору. На Watch дыктоўка таксама для чарнавіка з сінкам на iPhone праз WatchConnectivity.";
@@ -549,7 +540,7 @@
 "docs.security.lead" = "Кароткі агляд таго, як CheckMoney абараняе даныя на прыладзе. Гэта не сертыфікацыя бяспекі. Дата: 7 снежня 2026.";
 
 "docs.security.s1.title" = "Лакальнае сховішча";
-"docs.security.s1.body" = "Кніга выдаткаў - SwiftData у пясочніцы праграмы. Налады і имя профілю - UserDefaults. Абрэзанае фота - JPEG у Application Support. Віджэт чытае здымак праз Keychain Sharing без App Groups на Personal Team.";
+"docs.security.s1.body" = "Кніга выдаткаў - SwiftData у пясочніцы праграмы. Налады - UserDefaults. Віджэт чытае здымак праз Keychain Sharing без App Groups на Personal Team.";
 
 "docs.security.s2.title" = "Голас і аўдыё";
 "docs.security.s2.body" = "Распазнаванне на iPhone - толькі on-device. Аўдыё буферызуецца і не захоўваецца як файл запісу.";
@@ -592,7 +583,7 @@
 "docs.terms.s7.title" = "Кантакт";
 "docs.terms.s7.body" = "Пытанні: checkmoney@mellowapps.app. Умовы могуць абнаўляцца; новая рэдакцыя з'явіцца ў праграме.";
 "docs.security.s8.title" = "Радкі дазволаў (Info.plist)";
-"docs.security.s8.body" = "У праграме зададзены: NSMicrophoneUsageDescription - мікрафон толькі для дыктоўкі чарнавіка траты на прыладзе, аўдыё не захоўваецца і не загружаецца; NSSpeechRecognitionUsageDescription - on-device распазнаванне чарнавікоў, інакш ручны ўвод без адпраўкі аўдыё; NSFaceIDUsageDescription - блакіроўка праз Face ID / Touch ID / код; NSPhotoLibraryUsageDescription - выбар фота профілю, абрэзаны здымак застаецца на прыладзе. На Watch асобна зададзены радкі мікрафона і маўлення. Іншых UsageDescription у iPhone Info.plist няма.";
+"docs.security.s8.body" = "У праграме зададзены: NSMicrophoneUsageDescription - мікрафон толькі для дыктоўкі чарнавіка траты на прыладзе, аўдыё не захоўваецца і не загружаецца; NSSpeechRecognitionUsageDescription - on-device распазнаванне чарнавікоў, інакш ручны ўвод без адпраўкі аўдыё; NSFaceIDUsageDescription - блакіроўка праз Face ID / Touch ID / код. На Watch асобна зададзены радкі мікрафона і маўлення. Іншых UsageDescription у iPhone Info.plist няма.";
 
 "settings.appearance" = "Тэма";
 "settings.appearance.system" = "Сістэмная";
@@ -610,7 +601,7 @@
 "onboarding.v2.applePay.title" = "Аутазапіс Apple Pay";
 "onboarding.v2.applePay.body" = "Адзін раз наладзьце аутаматызацыю Транзакцыя у Камандах - пасля аплаты картай трата ціха трапіць у CheckMoney. Адкрыйце пакрокавы гід, калі будзеце гатовыя.";
 "onboarding.v2.privacy.title" = "Прыватнасць";
-"onboarding.v2.privacy.body" = "Пакуль вы у гасцявым рэжыме, кніга захоуваецца на гэтым iPhone. Пасля уваходу даныя застаюцца лакальна на прыладзе і сінхранізуюцца праз iCloud. Распазнаванне маулення - на прыладзе. Няма рэкламы і трэкінгу.";
+"onboarding.v2.privacy.body" = "Кніга захоўваецца на гэтым iPhone. Пасля ўваходу праз Apple даныя застаюцца лакальна на прыладзе; воблачны сінк - на будучыню. Распазнаванне маўлення - на прыладзе. Няма рэкламы і трэкінгу.";
 "onboarding.v2.start.title" = "Гатова да старту";
 "onboarding.v2.start.body" = "Можна пачынаць. Налады, профіль і дакументы зауседы пад рукой на галоуным экране.";
 "settings.languageAndTheme" = "Мова і тэма праграмы";

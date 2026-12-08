@@ -4,7 +4,6 @@ import AuthenticationServices
 /// Account screen — Sign in with Apple (local) + future iCloud sync prefs.
 struct AccountView: View {
     @ObservedObject private var account = AccountStore.shared
-    @ObservedObject private var profile = ProfileStore.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var settings: AppSettingsStore
@@ -18,7 +17,9 @@ struct AccountView: View {
                     } else {
                         signInBlock
                     }
-                    syncBlock
+                    if account.state == .signedIn {
+                        syncBlock
+                    }
                 }
                 .padding(.horizontal, AppTheme.pageInset)
                 .padding(.vertical, AppTheme.spaceGroup)
@@ -38,9 +39,14 @@ struct AccountView: View {
     private var signInBlock: some View {
         VStack(alignment: .leading, spacing: 10) {
             QuietSectionLabel(text: L10n.string("account.signIn.section"))
+            Text(L10n.string("profile.localOnlyHint"))
+                .font(.footnote)
+                .themeTertiary()
+                .fixedSize(horizontal: false, vertical: true)
             Text(L10n.string("account.signIn.hint"))
                 .font(.footnote)
                 .themeTertiary()
+                .fixedSize(horizontal: false, vertical: true)
 
             GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
                 VStack(alignment: .leading, spacing: 12) {
@@ -84,7 +90,7 @@ struct AccountView: View {
                             title: L10n.string("account.signedIn.email"),
                             value: account.appleEmail
                         )
-                    } else {
+                    } else if account.appleFullName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
                         Text(L10n.string("account.signedIn.emailPrivate"))
                             .font(.footnote)
                             .themeTertiary()
@@ -95,18 +101,14 @@ struct AccountView: View {
                     } label: {
                         Text(L10n.string("account.signOut"))
                             .font(.body.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 12)
+                            .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin)
+                            .padding(.vertical, 4)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(L10n.string("account.signOut"))
                     .accessibilityHint(L10n.string("account.signOut.hint"))
                 }
             }
-        }
-        // Keep ProfileStore name visible in Settings after Apple fill.
-        .onAppear {
-            _ = profile.resolvedDisplayName
         }
     }
 

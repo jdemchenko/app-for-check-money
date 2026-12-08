@@ -90,10 +90,13 @@ final class AccountStore: ObservableObject {
         state == .signedIn && (!iCloudSyncEnabled || syncFrequency == .off)
     }
 
+    /// Visible account label: Apple full name → email → neutral «Apple ID». Never «Guest».
     var resolvedAppleDisplayName: String {
-        let trimmed = appleFullName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !trimmed.isEmpty { return trimmed }
-        return ProfileStore.shared.resolvedDisplayName
+        let name = appleFullName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !name.isEmpty { return name }
+        let email = appleEmail.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !email.isEmpty { return email }
+        return L10n.string("account.appleIDFallback")
     }
 
     private init(defaults: UserDefaults = .standard) {
@@ -110,6 +113,10 @@ final class AccountStore: ObservableObject {
         } else {
             defaults.set(resolvedState.rawValue, forKey: Key.state)
         }
+
+        // One-time: drop legacy local «Гость» / custom profile.displayName leftovers.
+        defaults.removeObject(forKey: "profile.displayName")
+        _ = ProfileStore.shared
 
         let fullName = defaults.string(forKey: Key.appleFullName) ?? ""
         let email = defaults.string(forKey: Key.appleEmail) ?? ""
@@ -177,9 +184,6 @@ final class AccountStore: ObservableObject {
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             if !formatted.isEmpty {
                 appleFullName = formatted
-                if !ProfileStore.shared.hasCustomName {
-                    ProfileStore.shared.displayName = formatted
-                }
             }
         }
         if let email = credential.email?.trimmingCharacters(in: .whitespacesAndNewlines),
@@ -192,7 +196,7 @@ final class AccountStore: ObservableObject {
         completeFirstAccountGate()
     }
 
-    /// Local sign-out only — never deletes ledger / profile / avatar.
+    /// Local sign-out only — never deletes ledger data.
     /// Does not re-open the first-launch gate.
     func signOut() {
         AppleSignInKeychain.clearUserIdentifier()
