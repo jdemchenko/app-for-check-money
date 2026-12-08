@@ -257,7 +257,7 @@ Uses HTTPS only (standard encryption for `api.nbrb.by`, currency-api CDNs, and `
 - **App uses encryption** → Yes (HTTPS), then
 - **Exempt / only standard encryption** → **Yes** (or answer that the app only uses encryption exempt from documentation under French/US EAR rules for HTTPS)
 
-Практический короткий ответ: **ITSAppUsesNonExemptEncryption = No** (в Info.plist ключа пока нет - ответ в Connect: приложение **не** использует non-exempt encryption; только стандартный HTTPS).
+Практический короткий ответ: **ITSAppUsesNonExemptEncryption = false** уже в `AppForCheckMoney/Resources/Info.plist` (только стандартный HTTPS).
 
 **Advertising Identifier (IDFA):** No.
 

@@ -47,6 +47,9 @@
 	<string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<!-- Standard HTTPS only — declare for App Store Connect / export compliance. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>CheckMoney uses the microphone only to dictate expense drafts on this device. Audio is processed on-device and is not stored or uploaded.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
