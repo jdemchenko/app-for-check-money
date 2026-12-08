@@ -8,9 +8,6 @@ struct SettingsView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
-    @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
-    @Query private var transactions: [MoneyTransaction]
-
     // Currency lists are heavy; default collapsed so first Settings paint stays light.
     @AppStorage("settings.section.displayCurrency.expanded") private var displayCurrencyExpanded = false
     @AppStorage("settings.section.entryCurrency.expanded") private var entryCurrencyExpanded = false
@@ -25,7 +22,6 @@ struct SettingsView: View {
     @State private var openDocument: AppDocument?
     @State private var budgetText: String = ""
     @State private var categoryBudgetTexts: [String: String] = [:]
-    @State private var limitLastCheck: AccountLimitService.LastCheck?
 
     var body: some View {
         NavigationStack {
@@ -104,7 +100,6 @@ struct SettingsView: View {
                     }
                 }
                 categoryBudgetTexts = texts
-                limitLastCheck = AccountLimitService.loadLastCheck()
             }
             .checkMoneyAppearance(settings)
             .sheet(isPresented: $showRecurring) {
@@ -132,21 +127,6 @@ struct SettingsView: View {
                     .checkMoneyAppearance(settings)
             }
         }
-    }
-
-    private func limitCheckSummary(_ check: AccountLimitService.LastCheck) -> String {
-        let currency = AppCurrency.parse(check.currencyCode)
-        let remaining = MoneyFormat.plainCurrency(check.remaining, code: currency)
-        let threshold = MoneyFormat.plainCurrency(check.threshold, code: currency)
-        let kinds = check.kinds.isEmpty ? "-" : check.kinds.joined(separator: ", ")
-        return String(
-            format: L10n.string("limit.diag.statusFormat"),
-            check.accountName,
-            remaining,
-            threshold,
-            kinds,
-            check.outcome
-        )
     }
 
     // MARK: - Documents
@@ -461,29 +441,6 @@ struct SettingsView: View {
                                 }
                             }
                         }
-                    Text(L10n.string("limit.noticesHint"))
-                        .font(.caption2)
-                        .themeTertiary()
-
-                    Button(L10n.string("limit.diagnosticButton")) {
-                        Task { @MainActor in
-                            await AccountLimitService.runDiagnostic(
-                                accounts: accounts,
-                                transactions: transactions,
-                                settings: settings
-                            )
-                            limitLastCheck = AccountLimitService.loadLastCheck()
-                        }
-                    }
-                    .font(.caption.weight(.semibold))
-                    .disabled(!settings.limitNoticesEnabled)
-
-                    if let check = limitLastCheck {
-                        Text(limitCheckSummary(check))
-                            .font(.caption2)
-                            .themeTertiary()
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
 
                     if settings.reminderDeniedBanner {
                         Text(L10n.string("reminder.denied"))

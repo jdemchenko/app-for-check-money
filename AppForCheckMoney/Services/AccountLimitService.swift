@@ -67,27 +67,9 @@ enum AccountLimitService {
         }
     }
 
-    /// Last evaluation outcome for Settings diagnostics (phone-visible).
-    struct LastCheck: Codable, Equatable {
-        var updatedAt: Date
-        var accountId: String
-        var accountName: String
-        var remaining: Double
-        var threshold: Double
-        var limit: Double
-        var spent: Double
-        var currencyCode: String
-        var kinds: [String]
-        var outcome: String
-        var authGranted: Bool
-        var muted: Bool
-        var alreadyFired: Bool
-    }
-
     /// v3: always schedule UN + optional toast; drop sticky v1/v2 flags from earlier builds.
     private static let fireStateKey = "settings.limit.fired.v3"
     private static let legacyFireKeys = ["settings.limit.fired.v1", "settings.limit.fired.v2"]
-    private static let lastCheckKey = "settings.limit.lastCheck.v1"
     private static let migratedKey = "settings.limit.fired.migrated.v3"
 
     static func monthSpend(
@@ -222,23 +204,6 @@ enum AccountLimitService {
         log.debug("cleared fire state account=\(accountId, privacy: .public)")
     }
 
-    static func clearAllFireStates(defaults: UserDefaults = .standard) {
-        migrateFireStateIfNeeded(defaults: defaults)
-        defaults.removeObject(forKey: fireStateKey)
-        log.info("cleared all limit fire states")
-    }
-
-    static func loadLastCheck(defaults: UserDefaults = .standard) -> LastCheck? {
-        guard let data = defaults.data(forKey: lastCheckKey) else { return nil }
-        return try? JSONDecoder().decode(LastCheck.self, from: data)
-    }
-
-    static func saveLastCheck(_ check: LastCheck, defaults: UserDefaults = .standard) {
-        if let data = try? JSONEncoder().encode(check) {
-            defaults.set(data, forKey: lastCheckKey)
-        }
-    }
-
     @MainActor
     static func evaluateAndNotify(
         account: MoneyAccount,
@@ -251,46 +216,10 @@ enum AccountLimitService {
         let auth = await ReminderService.authorizationGranted()
 
         guard settings.limitNoticesEnabled else {
-            saveLastCheck(
-                LastCheck(
-                    updatedAt: now,
-                    accountId: account.id,
-                    accountName: account.name,
-                    remaining: 0,
-                    threshold: 0,
-                    limit: 0,
-                    spent: 0,
-                    currencyCode: account.currency.code,
-                    kinds: [],
-                    outcome: L10n.string("limit.diag.outcomeMuted"),
-                    authGranted: auth,
-                    muted: true,
-                    alreadyFired: false
-                ),
-                defaults: defaults
-            )
             log.debug("skip evaluate: global mute account=\(account.id, privacy: .public)")
             return
         }
         guard let prefs = settings.accountLimit(for: account.id), prefs.alertsEnabled else {
-            saveLastCheck(
-                LastCheck(
-                    updatedAt: now,
-                    accountId: account.id,
-                    accountName: account.name,
-                    remaining: 0,
-                    threshold: 0,
-                    limit: 0,
-                    spent: 0,
-                    currencyCode: account.currency.code,
-                    kinds: [],
-                    outcome: L10n.string("limit.diag.outcomeNoAlerts"),
-                    authGranted: auth,
-                    muted: false,
-                    alreadyFired: false
-                ),
-                defaults: defaults
-            )
             log.debug("skip evaluate: no prefs/alerts account=\(account.id, privacy: .public)")
             return
         }
@@ -307,11 +236,6 @@ enum AccountLimitService {
             fireState: prior,
             monthKey: key
         )
-        let alreadyFired = kinds.isEmpty
-            && snap.remainingAtOrBelowThreshold
-            && (prior?.thresholdFired == true)
-            && prior?.monthKey == key
-            && prior?.prefsSignature == prefsSignature(prefs)
 
         log.info(
             """
@@ -326,43 +250,10 @@ enum AccountLimitService {
             """
         )
 
-        let foreground = UIApplication.shared.applicationState == .active
-        var outcome: String
-        if kinds.isEmpty {
-            if alreadyFired {
-                outcome = L10n.string("limit.diag.outcomeAlreadyFired")
-            } else if snap.remaining > snap.threshold {
-                outcome = String(
-                    format: L10n.string("limit.diag.outcomeUnderThreshold"),
-                    MoneyFormat.plainCurrency(snap.remaining, code: snap.currency),
-                    MoneyFormat.plainCurrency(snap.threshold, code: snap.currency)
-                )
-            } else {
-                outcome = L10n.string("limit.diag.outcomeNone")
-            }
-            saveLastCheck(
-                LastCheck(
-                    updatedAt: now,
-                    accountId: account.id,
-                    accountName: account.name,
-                    remaining: snap.remaining,
-                    threshold: snap.threshold,
-                    limit: snap.limit,
-                    spent: snap.spent,
-                    currencyCode: snap.currency.code,
-                    kinds: [],
-                    outcome: outcome,
-                    authGranted: auth,
-                    muted: false,
-                    alreadyFired: alreadyFired
-                ),
-                defaults: defaults
-            )
-            return
-        }
+        guard !kinds.isEmpty else { return }
 
+        let foreground = UIApplication.shared.applicationState == .active
         if !auth {
-            outcome = L10n.string("limit.diag.outcomeNoAuth")
             // Still show in-app toast so the user sees something while fixing permission.
             if foreground {
                 for kind in kinds {
@@ -391,31 +282,10 @@ enum AccountLimitService {
                     "delivered kind=\(kind.rawValue, privacy: .public) account=\(account.id, privacy: .public) foreground=\(foreground)"
                 )
             }
-            outcome = foreground
-                ? L10n.string("limit.diag.outcomeToastAndUN")
-                : L10n.string("limit.diag.outcomeUN")
         }
 
         all[account.id] = next
         saveFireStates(all, defaults: defaults)
-        saveLastCheck(
-            LastCheck(
-                updatedAt: now,
-                accountId: account.id,
-                accountName: account.name,
-                remaining: snap.remaining,
-                threshold: snap.threshold,
-                limit: snap.limit,
-                spent: snap.spent,
-                currencyCode: snap.currency.code,
-                kinds: kinds.map(\.rawValue),
-                outcome: outcome,
-                authGranted: auth,
-                muted: false,
-                alreadyFired: false
-            ),
-            defaults: defaults
-        )
     }
 
     private static func bodyText(kind: NoticeKind, account: MoneyAccount, snap: Snapshot) -> String {
@@ -482,53 +352,4 @@ enum AccountLimitService {
         await evaluateAndNotify(account: account, transactions: txs, settings: settings)
     }
 
-    /// Settings diagnostic: clear fire flags, re-evaluate, always schedule a probe UN.
-    @MainActor
-    static func runDiagnostic(
-        accounts: [MoneyAccount],
-        transactions: [MoneyTransaction],
-        settings: AppSettingsStore
-    ) async {
-        migrateFireStateIfNeeded()
-        let auth = await ReminderService.requestAuthorization()
-        log.info("diagnostic authGranted=\(auth) mute=\(!settings.limitNoticesEnabled)")
-        guard settings.limitNoticesEnabled else {
-            LimitNoticePresenter.shared.present(
-                title: L10n.string("limit.noticeTitle"),
-                body: L10n.string("limit.diagnosticMuted")
-            )
-            return
-        }
-        let targets = accounts.filter { !$0.isArchived && settings.accountLimit(for: $0.id) != nil }
-        if targets.isEmpty {
-            LimitNoticePresenter.shared.present(
-                title: L10n.string("limit.noticeTitle"),
-                body: L10n.string("limit.diagnosticNoLimits")
-            )
-            return
-        }
-
-        clearAllFireStates()
-        for account in targets {
-            await evaluateAndNotify(
-                account: account,
-                transactions: transactions,
-                settings: settings
-            )
-        }
-
-        // Always schedule a probe local notification so lock-screen path is testable.
-        await ReminderService.scheduleLimitNotice(
-            accountId: "diagnostic",
-            kind: "test",
-            title: L10n.string("limit.noticeTitle"),
-            fullText: L10n.string("limit.diagnosticProbeUN")
-        )
-        if LimitNoticePresenter.shared.current == nil {
-            LimitNoticePresenter.shared.present(
-                title: L10n.string("limit.noticeTitle"),
-                body: L10n.string("limit.diagnosticOk")
-            )
-        }
-    }
 }

@@ -4,13 +4,20 @@ import UIKit
 /// Step-by-step Shortcuts setup for silent Apple Pay logging.
 /// Expects to live inside a `NavigationStack` (sheet host or onboarding push).
 struct ApplePayGuideView: View {
-    /// Site download page for the branded CheckMoney Wallet shortcut (not the automation).
-    static let readyShortcutURL = URL(
-        string: "https://checkmoney.mellowapps.app/wallet/"
-    )!
-
+    @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+
+    /// Site download page for the branded CheckMoney Wallet shortcut (not the automation).
+    /// EN → `/en/wallet/`; otherwise `/wallet/`. Live Pages needs these paths on `main`.
+    private var readyShortcutURL: URL {
+        let code = settings.preferredLanguage.localizationCode
+            ?? Locale.autoupdatingCurrent.language.languageCode?.identifier
+        if code == "en" {
+            return URL(string: "https://checkmoney.mellowapps.app/en/wallet/")!
+        }
+        return URL(string: "https://checkmoney.mellowapps.app/wallet/")!
+    }
 
     /// Automation-only steps after the ready shortcut is installed.
     /// Screenshots still match Wallet trigger / card / options screens.
@@ -120,7 +127,7 @@ struct ApplePayGuideView: View {
     }
 
     private func openReadyShortcut() {
-        UIApplication.shared.open(Self.readyShortcutURL)
+        UIApplication.shared.open(readyShortcutURL)
     }
 
     private func openShortcutsApp() {
@@ -132,5 +139,6 @@ struct ApplePayGuideView: View {
 #Preview {
     NavigationStack {
         ApplePayGuideView()
+            .environmentObject(AppSettingsStore.shared)
     }
 }

@@ -273,7 +273,6 @@
 "limit.countTransfers" = "Count goal and debt transfers";
 "limit.countTransfersHint" = "When off, goal top-ups and debt payments stay outside the limit.";
 "limit.noticesEnabled" = "Account limit notices";
-"limit.noticesHint" = "In-app quiet toast while open; iOS local notification in the background. Remaining threshold, at-limit, and over-limit each fire once per month. Turn off here anytime.";
 "limit.noticeTitle" = "Account limit";
 "limit.noticeBody" = "Limit for account %@: %@ left of %@";
 "limit.reachedBody" = "Limit for account %@: reached (%@)";
@@ -281,20 +280,6 @@
 "limit.remainingFormat" = "Limit: %@ of %@";
 "limit.permissionDenied" = "Notifications are off for CheckMoney. Turn them on in System Settings.";
 "limit.openSystemSettings" = "Open Settings";
-"limit.diagnosticButton" = "Test limit notices";
-"limit.diagnosticMuted" = "Account limit notices are muted in Settings.";
-"limit.diagnosticNoLimits" = "No accounts have a limit yet. Set one under Accounts.";
-"limit.diagnosticOk" = "Toast channel works. If spend is at the threshold or over the limit, a notice was sent.";
-"limit.diagnosticProbeUN" = "CheckMoney local notification test. Background the app to see it on the Lock Screen.";
-"limit.diag.statusFormat" = "Last check: %@ - remaining %@, threshold %@, levels [%@]. %@";
-"limit.diag.outcomeMuted" = "Not sent: limit notices are muted in the app.";
-"limit.diag.outcomeNoAlerts" = "Not sent: limit alerts are off for this account.";
-"limit.diag.outcomeAlreadyFired" = "Not sent: this level already fired this month.";
-"limit.diag.outcomeUnderThreshold" = "Not sent: remaining %@ is above threshold %@.";
-"limit.diag.outcomeNone" = "Not sent: no matching level.";
-"limit.diag.outcomeNoAuth" = "Toast shown; system notification unavailable (iOS permission denied).";
-"limit.diag.outcomeToastAndUN" = "Sent: in-app toast and iOS local notification.";
-"limit.diag.outcomeUN" = "Sent: iOS local notification.";
 
 "goals.title" = "Goals";
 "goals.add" = "New goal";
