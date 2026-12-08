@@ -20,11 +20,12 @@ struct GoalsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
                     if goals.isEmpty {
-                        Text(L10n.string("goals.empty"))
-                            .font(.footnote)
-                            .themeTertiary()
+                        QuietEmptyPanel(
+                            title: L10n.string("goals.empty"),
+                            systemImage: "target"
+                        )
                     }
 
                     ForEach(goals, id: \.id) { goal in
@@ -60,7 +61,7 @@ struct GoalsView: View {
                     }
                 }
                 .padding(.horizontal, AppTheme.pageInset)
-                .padding(.vertical, 16)
+                .padding(.vertical, AppTheme.spaceGroup)
             }
             .liquidScreen()
             .navigationTitle(L10n.string("goals.title"))

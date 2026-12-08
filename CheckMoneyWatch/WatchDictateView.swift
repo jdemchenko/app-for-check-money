@@ -31,16 +31,22 @@ struct WatchDictateView: View {
             if flashSaved, let summary = store.lastSavedSummary {
                 BynText(summary, style: .caption, weight: .semibold, monospacedDigit: true)
                     .foregroundStyle(.green)
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .multilineTextAlignment(.center)
                     .transition(.opacity)
             } else if !statusLine.isEmpty {
                 Text(statusLine)
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.85)
             } else if let last = store.snapshot.recent.first {
                 BynText(lastLine(for: last), style: .caption2, monospacedDigit: true)
                     .foregroundStyle(.tertiary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
         .padding(.horizontal, 4)
@@ -54,7 +60,7 @@ struct WatchDictateView: View {
             NavigationStack {
                 VStack(spacing: 10) {
                     TextField(
-                        isRussian ? "Сумма и категория…" : "Amount and category…",
+                        isRussian ? "Сумма и категория..." : "Amount and category...",
                         text: $sheetText
                     )
                     .focused($sheetFocused)

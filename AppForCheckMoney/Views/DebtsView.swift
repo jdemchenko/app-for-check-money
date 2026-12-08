@@ -54,16 +54,18 @@ struct DebtsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
                     summaryBlock
 
                     Toggle(L10n.string("debt.showSettled"), isOn: $showSettled)
                         .font(.subheadline)
+                        .frame(minHeight: AppTheme.touchMin)
 
                     if visible.isEmpty {
-                        Text(L10n.string("debt.empty"))
-                            .font(.footnote)
-                            .themeTertiary()
+                        QuietEmptyPanel(
+                            title: L10n.string("debt.empty"),
+                            systemImage: "person.2"
+                        )
                     }
 
                     ForEach(visible, id: \.id) { debt in
@@ -107,7 +109,7 @@ struct DebtsView: View {
                     }
                 }
                 .padding(.horizontal, AppTheme.pageInset)
-                .padding(.vertical, 16)
+                .padding(.vertical, AppTheme.spaceGroup)
             }
             .liquidScreen()
             .navigationTitle(L10n.string("debt.title"))

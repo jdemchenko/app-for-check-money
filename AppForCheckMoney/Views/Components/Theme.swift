@@ -223,7 +223,7 @@ struct GlassPanel<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        let shape = AppTheme.continuousRect(AppTheme.radiusPanel)
+        let shape = AppTheme.continuousRect(corner)
         let padded = content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
@@ -242,7 +242,7 @@ struct GlassPanel<Content: View>: View {
                                 lineWidth: AppTheme.borderWidth
                             )
                         }
-                        // No heavy drop shadow — hairline only.
+                        // No heavy drop shadow - hairline only.
                 }
         }
     }
@@ -289,6 +289,68 @@ extension View {
         background { AtmosphereBackground() }
             .scrollContentBackground(.hidden)
     }
+
+    /// Soft top edge under nav chrome (iOS 26 soft scroll edge; quiet canvas veil earlier).
+    func quietTopScrollEdge() -> some View {
+        modifier(QuietTopScrollEdge())
+    }
+}
+
+/// Soft top scroll edge — Liquid Glass soft fade on iOS 26+, quiet canvas veil earlier.
+struct QuietTopScrollEdge: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            content
+                .toolbarBackground(.hidden, for: .navigationBar)
+                .overlay(alignment: .top) {
+                    LinearGradient(
+                        colors: [
+                            AppTheme.canvas(scheme).opacity(reduceTransparency ? 0.97 : 0.86),
+                            AppTheme.canvas(scheme).opacity(0.42),
+                            AppTheme.canvas(scheme).opacity(0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 108)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+                }
+        }
+    }
+}
+
+/// Shared empty state inside quiet glass (Home / Stats / ledger sheets).
+struct QuietEmptyPanel: View {
+    let title: String
+    let systemImage: String
+    var description: String? = nil
+
+    var body: some View {
+        GlassPanel(padding: 28, corner: AppTheme.cornerMedium) {
+            Group {
+                if let description, !description.isEmpty {
+                    ContentUnavailableView(
+                        title,
+                        systemImage: systemImage,
+                        description: Text(description)
+                    )
+                } else {
+                    ContentUnavailableView(title, systemImage: systemImage)
+                }
+            }
+            .frame(maxWidth: .infinity)
+        }
+    }
+}
+
+extension View {
+    // Keep chip/surface helpers grouped after liquid helpers above.
 
     func glassChip(selected: Bool) -> some View {
         modifier(GlassChipBackground(selected: selected))
@@ -447,8 +509,8 @@ struct GlassActionButton: View {
                     .font(AppTheme.TypeScale.headline)
             }
             .frame(maxWidth: .infinity)
-            .frame(minHeight: AppTheme.touchMin - 8)
-            .padding(.vertical, 12)
+            .frame(minHeight: AppTheme.touchMin)
+            .padding(.vertical, 10)
             .foregroundStyle(isDestructive ? AppTheme.expense : Color.primary)
             .modifier(GlassActionChrome(
                 isDestructive: isDestructive,

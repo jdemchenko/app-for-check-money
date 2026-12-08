@@ -12,11 +12,15 @@ struct RecurringListView: View {
         NavigationStack {
             Group {
                 if rules.isEmpty {
-                    ContentUnavailableView(
-                        L10n.string("recurring.empty"),
-                        systemImage: "arrow.triangle.2.circlepath",
-                        description: Text(L10n.string("recurring.emptyHint"))
-                    )
+                    ScrollView {
+                        QuietEmptyPanel(
+                            title: L10n.string("recurring.empty"),
+                            systemImage: "arrow.triangle.2.circlepath",
+                            description: L10n.string("recurring.emptyHint")
+                        )
+                        .padding(.horizontal, AppTheme.pageInset)
+                        .padding(.vertical, AppTheme.spaceGroup)
+                    }
                 } else {
                     List {
                         ForEach(rules, id: \.id) { rule in
@@ -47,6 +51,7 @@ struct RecurringListView: View {
                         Image(systemName: "plus")
                     }
                     .accessibilityLabel(L10n.string("recurring.add"))
+                    .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
                 }
             }
             .sheet(isPresented: $showCreate) {

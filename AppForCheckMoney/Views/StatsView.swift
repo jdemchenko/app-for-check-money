@@ -37,14 +37,11 @@ struct StatsView: View {
                     }
 
                     if snapshot.categoryBreakdown.isEmpty && snapshot.dailySpend.isEmpty {
-                        GlassPanel(padding: 28, corner: AppTheme.cornerMedium) {
-                            ContentUnavailableView(
-                                L10n.string("stats.empty"),
-                                systemImage: "chart.bar",
-                                description: Text(L10n.string("stats.emptyHint"))
-                            )
-                            .frame(maxWidth: .infinity)
-                        }
+                        QuietEmptyPanel(
+                            title: L10n.string("stats.empty"),
+                            systemImage: "chart.bar",
+                            description: L10n.string("stats.emptyHint")
+                        )
                     } else {
                         if !snapshot.dailySpend.isEmpty {
                             dailyChartSection
@@ -83,12 +80,15 @@ struct StatsView: View {
                 HStack(alignment: .firstTextBaseline, spacing: 6) {
                     BynText(MoneyFormat.currency(snapshot.balance, code: snapshot.displayCurrency), size: 36, weight: .semibold, design: .rounded, monospacedDigit: true)
                         .foregroundStyle(.primary)
-                        .minimumScaleFactor(0.6)
+                        .minimumScaleFactor(0.55)
                         .lineLimit(1)
-                    Spacer(minLength: 0)
+                        .layoutPriority(1)
+                    Spacer(minLength: 8)
                     Text("\(snapshot.transactionCount) \(L10n.string("stats.ops"))")
                         .font(.caption.weight(.medium))
                         .themeTertiary()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
                 }
 
                 HStack(spacing: 16) {

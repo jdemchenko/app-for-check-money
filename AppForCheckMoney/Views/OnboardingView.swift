@@ -33,10 +33,11 @@ struct OnboardingView: View {
                         Button(L10n.string("onboarding.skip")) {
                             finish()
                         }
-                        .font(.subheadline.weight(.semibold))
+                        .font(AppTheme.TypeScale.subheadline.weight(.semibold))
                         .foregroundStyle(.secondary)
-                        .padding(.trailing, AppTheme.pageInset)
-                        .padding(.top, 12)
+                        .frame(minHeight: AppTheme.touchMin)
+                        .padding(.horizontal, AppTheme.pageInset)
+                        .contentShape(Rectangle())
                         .accessibilityHint(L10n.string("onboarding.skip"))
                     }
 

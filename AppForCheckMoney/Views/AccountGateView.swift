@@ -33,7 +33,7 @@ struct AccountGateView: View {
 
                 Spacer(minLength: 24)
 
-                GlassPanel(padding: 16, corner: AppTheme.cornerMedium) {
+                GlassPanel(padding: AppTheme.spaceItem, corner: AppTheme.cornerMedium) {
                     VStack(spacing: 12) {
                         SignInWithAppleButton(.signIn) { request in
                             request.requestedScopes = [.fullName, .email]
@@ -42,12 +42,12 @@ struct AccountGateView: View {
                         }
                         .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
                         .frame(maxWidth: .infinity)
-                        .frame(height: 48)
+                        .frame(height: max(48, AppTheme.touchMin))
                         .accessibilityLabel(L10n.string("account.signIn.apple"))
 
                         if let message = account.signInErrorMessage {
                             Text(message)
-                                .font(.caption)
+                                .font(AppTheme.TypeScale.caption)
                                 .foregroundStyle(AppTheme.expense)
                                 .frame(maxWidth: .infinity, alignment: .leading)
                                 .fixedSize(horizontal: false, vertical: true)
@@ -58,14 +58,14 @@ struct AccountGateView: View {
                         }
 
                         Text(L10n.string("account.gate.guestHint"))
-                            .font(.caption)
+                            .font(AppTheme.TypeScale.caption)
                             .themeTertiary()
                             .frame(maxWidth: .infinity, alignment: .leading)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                 }
                 .padding(.horizontal, AppTheme.pageInset)
-                .padding(.bottom, 36)
+                .safeAreaPadding(.bottom, AppTheme.spaceGroup)
             }
         }
         .checkMoneyAppearance(settings)

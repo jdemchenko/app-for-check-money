@@ -664,7 +664,8 @@ private struct ProfileSettingsBlock: View {
                         .font(.caption.weight(.semibold))
                         .themeTertiary()
                 }
-                .padding(14)
+                .padding(AppTheme.spaceItem)
+                .frame(minHeight: AppTheme.touchMin)
                 .background { SettingsRowSurface() }
             }
             .buttonStyle(.plain)
@@ -702,7 +703,8 @@ private struct ProfileSettingsBlock: View {
                         .font(.caption.weight(.semibold))
                         .themeTertiary()
                 }
-                .padding(14)
+                .padding(AppTheme.spaceItem)
+                .frame(minHeight: AppTheme.touchMin)
                 .background { SettingsRowSurface() }
             }
             .buttonStyle(.plain)

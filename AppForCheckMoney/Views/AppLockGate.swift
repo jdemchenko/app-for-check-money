@@ -27,14 +27,16 @@ struct AppLockGate: View {
                     .padding(.top, 4)
 
                 Text(L10n.string("lock.subtitle"))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .font(AppTheme.TypeScale.footnote)
+                    .themeSecondary()
                     .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
 
                 if failed {
                     Text(L10n.string("lock.failed"))
-                        .font(.caption)
-                        .foregroundStyle(.red.opacity(0.9))
+                        .font(AppTheme.TypeScale.caption)
+                        .foregroundStyle(AppTheme.expense)
+                        .multilineTextAlignment(.center)
                 }
 
                 GlassActionButton(

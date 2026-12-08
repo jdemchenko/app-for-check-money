@@ -31,12 +31,13 @@ struct AccountsView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
                     QuietSectionLabel(text: L10n.string("accounts.list"))
                     if activeAccounts.isEmpty {
-                        Text(L10n.string("accounts.empty"))
-                            .font(.footnote)
-                            .themeTertiary()
+                        QuietEmptyPanel(
+                            title: L10n.string("accounts.empty"),
+                            systemImage: "creditcard"
+                        )
                     }
                     ForEach(activeAccounts, id: \.id) { account in
                         accountCard(account)
@@ -87,7 +88,7 @@ struct AccountsView: View {
                     }
                 }
                 .padding(.horizontal, AppTheme.pageInset)
-                .padding(.vertical, 16)
+                .padding(.vertical, AppTheme.spaceGroup)
             }
             .liquidScreen()
             .navigationTitle(L10n.string("accounts.title"))

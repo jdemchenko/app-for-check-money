@@ -7,7 +7,7 @@ struct TransactionRowView: View {
     var displayCurrency: AppCurrency? = nil
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: AppTheme.spaceItem) {
             CategoryGlyph(
                 symbolName: category?.symbolName ?? "circle.fill",
                 colorHex: category?.colorHex ?? "8E8E93",
@@ -16,13 +16,15 @@ struct TransactionRowView: View {
 
             VStack(alignment: .leading, spacing: 2) {
                 Text(category?.displayName() ?? L10n.string("category.unknown"))
-                    .font(.body.weight(.medium))
+                    .font(AppTheme.TypeScale.body.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
                 Text(subtitle)
-                    .font(.footnote)
+                    .font(AppTheme.TypeScale.footnote)
                     .themeSecondary()
                     .lineLimit(1)
+                    .minimumScaleFactor(0.85)
             }
 
             Spacer(minLength: 8)
@@ -32,6 +34,8 @@ struct TransactionRowView: View {
                     .foregroundStyle(
                         transaction.type == .income ? AppTheme.income : Color.primary
                     )
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 if let displayCurrency,
                    displayCurrency != transaction.currency {
                     BynText(MoneyFormat.currency(
@@ -39,10 +43,14 @@ struct TransactionRowView: View {
                         code: displayCurrency
                     ), style: .caption2, monospacedDigit: true)
                     .themeTertiary()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 }
             }
+            .layoutPriority(1)
         }
         .padding(.vertical, 6)
+        .frame(minHeight: 44)
         .accessibilityElement(children: .combine)
     }
 

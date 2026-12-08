@@ -131,7 +131,7 @@ struct HomeView: View {
             // No custom toolbarBackground: it fights Liquid Glass and draws a hard gray strip.
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .modifier(QuietHomeScrollEdge())
+            .quietTopScrollEdge()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: 12) {
@@ -676,19 +676,18 @@ struct HomeView: View {
                     }
                     .font(AppTheme.TypeScale.subheadline.weight(.medium))
                     .foregroundStyle(AppTheme.accent)
+                    .frame(minHeight: AppTheme.touchMin)
+                    .contentShape(Rectangle())
                     .quietPress(scale: 0.98)
                 }
             }
 
             if recent.isEmpty {
-                GlassPanel(padding: 28, corner: AppTheme.cornerMedium) {
-                    ContentUnavailableView(
-                        L10n.string("home.empty"),
-                        systemImage: "mic.fill",
-                        description: Text(L10n.string("home.emptyHint"))
-                    )
-                    .frame(maxWidth: .infinity)
-                }
+                QuietEmptyPanel(
+                    title: L10n.string("home.empty"),
+                    systemImage: "mic.fill",
+                    description: L10n.string("home.emptyHint")
+                )
             } else {
                 GlassPanel(padding: 8, corner: AppTheme.cornerMedium) {
                     LazyVStack(spacing: 0) {
@@ -1204,30 +1203,3 @@ private struct PendingDraftBox: Identifiable {
 }
 
 /// Soft top scroll edge — Liquid Glass soft fade on iOS 26+, quiet canvas veil earlier.
-private struct QuietHomeScrollEdge: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    func body(content: Content) -> some View {
-        if #available(iOS 26.0, *) {
-            content.scrollEdgeEffectStyle(.soft, for: .top)
-        } else {
-            content
-                .toolbarBackground(.hidden, for: .navigationBar)
-                .overlay(alignment: .top) {
-                    LinearGradient(
-                        colors: [
-                            AppTheme.canvas(scheme).opacity(reduceTransparency ? 0.97 : 0.86),
-                            AppTheme.canvas(scheme).opacity(0.42),
-                            AppTheme.canvas(scheme).opacity(0)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: 108)
-                    .ignoresSafeArea(edges: .top)
-                    .allowsHitTesting(false)
-                }
-        }
-    }
-}

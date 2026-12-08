@@ -11,7 +11,7 @@ struct SpacesView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
                     GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
                         VStack(alignment: .leading, spacing: 6) {
                             Text(L10n.string("space.experimentalBadge"))
@@ -71,7 +71,7 @@ struct SpacesView: View {
                         .themeTertiary()
                 }
                 .padding(.horizontal, AppTheme.pageInset)
-                .padding(.vertical, 16)
+                .padding(.vertical, AppTheme.spaceGroup)
             }
             .liquidScreen()
             .navigationTitle(L10n.string("space.title"))

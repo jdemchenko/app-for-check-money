@@ -112,20 +112,25 @@ struct HistoryView: View {
         NavigationStack {
             Group {
                 if grouped.isEmpty {
-                    if transactions.isEmpty {
-                        ContentUnavailableView(
-                            L10n.string("history.emptyLedger"),
-                            systemImage: "tray",
-                            description: Text(L10n.string("history.emptyLedgerHint"))
-                        )
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    } else {
-                        ContentUnavailableView(
-                            L10n.string("history.empty"),
-                            systemImage: "magnifyingglass",
-                            description: Text(L10n.string("history.emptyHint"))
-                        )
-                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    ScrollView {
+                        VStack(spacing: AppTheme.spaceSection) {
+                            if transactions.isEmpty {
+                                QuietEmptyPanel(
+                                    title: L10n.string("history.emptyLedger"),
+                                    systemImage: "tray",
+                                    description: L10n.string("history.emptyLedgerHint")
+                                )
+                            } else {
+                                QuietEmptyPanel(
+                                    title: L10n.string("history.empty"),
+                                    systemImage: "magnifyingglass",
+                                    description: L10n.string("history.emptyHint")
+                                )
+                            }
+                        }
+                        .padding(.horizontal, AppTheme.pageInset)
+                        .padding(.vertical, AppTheme.spaceGroup)
+                        .frame(maxWidth: .infinity)
                     }
                 } else {
                     List {
@@ -177,6 +182,7 @@ struct HistoryView: View {
                         Image(systemName: "square.and.arrow.down")
                     }
                     .accessibilityLabel(L10n.string("import.title"))
+                    .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
 
                     Button {
                         exportCSV()
@@ -185,6 +191,7 @@ struct HistoryView: View {
                     }
                     .accessibilityLabel(L10n.string("export.share"))
                     .disabled(filtered.isEmpty)
+                    .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
 
                     Button {
                         showFilters = true
@@ -192,6 +199,7 @@ struct HistoryView: View {
                         Image(systemName: "line.3.horizontal.decrease.circle")
                     }
                     .accessibilityLabel(L10n.string("history.filters"))
+                    .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
                 }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()

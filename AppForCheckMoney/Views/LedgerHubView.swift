@@ -4,7 +4,6 @@ import SwiftData
 /// Quiet hub for accounts, goals, debts, and the spaces shell.
 struct LedgerHubView: View {
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var colorScheme
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
     @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
     @Query(sort: \MoneyDebt.createdAt, order: .reverse) private var debts: [MoneyDebt]
@@ -35,9 +34,12 @@ struct LedgerHubView: View {
                             .font(.footnote.weight(.medium))
                             .themeSecondary()
                         BynText(MoneyFormat.currency(totals.totalDisplay, code: totals.displayCurrency), size: 36, weight: .semibold, design: .rounded, monospacedDigit: true)
+                            .minimumScaleFactor(0.55)
+                            .lineLimit(1)
                         Text(L10n.string("ledger.homeTotalHint"))
                             .font(.caption2)
                             .themeTertiary()
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                     .padding(.top, 4)
 
@@ -85,30 +87,35 @@ struct LedgerHubView: View {
         action: @escaping () -> Void
     ) -> some View {
         Button(action: action) {
-            HStack(spacing: 14) {
+            HStack(spacing: AppTheme.spaceItem) {
                 Image(systemName: symbol)
                     .font(AppTheme.TypeScale.body.weight(.semibold))
                     .foregroundStyle(AppTheme.accent)
-                    .frame(width: 28)
+                    .frame(width: 28, alignment: .center)
+                    .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(title).font(AppTheme.TypeScale.body.weight(.medium)).foregroundStyle(.primary)
-                    Text(subtitle).font(AppTheme.TypeScale.caption).themeTertiary()
+                    Text(title)
+                        .font(AppTheme.TypeScale.body.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(AppTheme.TypeScale.caption)
+                        .themeTertiary()
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
                 Image(systemName: "chevron.right")
                     .font(.caption.weight(.semibold))
                     .themeTertiary()
             }
-            .padding(16)
-            .background {
-                AppTheme.continuousRect(AppTheme.radiusGroup)
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        AppTheme.continuousRect(AppTheme.radiusGroup)
-                            .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
-                    }
-            }
+            .padding(.horizontal, AppTheme.spaceItem)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin, alignment: .leading)
+            .contentShape(Rectangle())
+            .quietGlassSurface(corner: AppTheme.radiusGroup, interactive: true)
         }
+        .buttonStyle(.plain)
         .quietPress()
     }
 }

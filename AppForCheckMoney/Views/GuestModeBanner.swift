@@ -32,12 +32,13 @@ struct GuestModeBanner: View {
                     .foregroundStyle(.tertiary)
                     .padding(.top, 2)
             }
-            .padding(.horizontal, 14)
+            .padding(.horizontal, AppTheme.spaceItem)
             .padding(.vertical, 12)
-            .frame(maxWidth: .infinity, alignment: .leading)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin, alignment: .leading)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .quietPress(scale: 0.99)
         .background { bannerChrome }
         .accessibilityElement(children: .combine)
         .accessibilityHint(L10n.string("account.guest.bannerHint"))

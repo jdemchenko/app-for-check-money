@@ -229,7 +229,7 @@ struct CategoryEditorSheet: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
                     GlassPanel {
                         VStack(alignment: .leading, spacing: 14) {
                             field(L10n.string("categories.nameRu"), text: $nameRu)

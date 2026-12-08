@@ -51,7 +51,7 @@ struct AccountView: View {
                     }
                     .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 48)
+                    .frame(height: max(48, AppTheme.touchMin))
                     .accessibilityLabel(L10n.string("account.signIn.apple"))
 
                     if let message = account.signInErrorMessage {

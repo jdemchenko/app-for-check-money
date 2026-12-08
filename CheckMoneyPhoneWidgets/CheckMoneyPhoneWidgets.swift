@@ -132,6 +132,14 @@ private enum WidgetCopy {
         default: return "Текст"
         }
     }
+
+    static func today(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Today"
+        case "be": return "Сення"
+        default: return "Сегодня"
+        }
+    }
 }
 
 private enum WidgetFormat {
@@ -263,7 +271,7 @@ struct CheckMoneyWidgetView: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     labeledSpend(title: WidgetCopy.thisMonth(lang), value: entry.snapshot.monthExpense)
-                    labeledSpend(title: "Today", value: entry.snapshot.todayExpense)
+                    labeledSpend(title: WidgetCopy.today(lang), value: entry.snapshot.todayExpense)
                 }
 
                 actionRow(showLabels: false)

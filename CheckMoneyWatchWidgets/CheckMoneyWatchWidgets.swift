@@ -65,14 +65,27 @@ struct TodaySpendWidgetView: View {
             }
         default:
             VStack(alignment: .leading, spacing: 4) {
-                Text("Today")
+                Text(todayLabel)
                     .font(.caption2)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
                 BynText("−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))", style: .headline, monospacedDigit: true)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
                 BynText(SharedMoneyFormat.currency(entry.balance, code: entry.currency), style: .caption2)
                     .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
             }
         }
+    }
+
+    private var todayLabel: String {
+        let code = Locale.current.language.languageCode?.identifier ?? "ru"
+        if code.hasPrefix("en") { return "Today" }
+        if code.hasPrefix("be") { return "Сення" }
+        return "Сегодня"
     }
 
     private func shortAmount(_ value: Double) -> String {
