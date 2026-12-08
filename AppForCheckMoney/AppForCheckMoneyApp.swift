@@ -127,7 +127,7 @@ private struct AppRootHost: View {
                     .zIndex(8)
             }
 
-            // Cold mic+cards splash — never covers Face ID or onboarding.
+            // First-install mic+cards splash only — never covers Face ID or onboarding.
             if isUnlocked, settings.onboardingDone, launchWow.phase == .cold {
                 LaunchWowOverlay(mode: .cold) {
                     launchWow.finishOverlay()

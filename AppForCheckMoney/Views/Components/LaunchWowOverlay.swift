@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Cold-launch "Mic + cards" splash intro → Home.
+/// First-install "Mic + cards" splash intro → Home (gated by LaunchWowStore / UserDefaults).
 /// Spec: black canvas, teal #5DA7A7, studio mic + ripples at center, 8 localized expense cards (4L / 4R)
 /// alternatingly pulled into the mic, ending with checkmark (~6.8s) → Home.
 /// Tap anywhere skips immediately to Home. Reduce Motion → instant Home.

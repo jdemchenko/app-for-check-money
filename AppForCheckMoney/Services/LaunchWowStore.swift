@@ -2,11 +2,14 @@ import Foundation
 import Combine
 import SwiftUI
 
-/// Cold-launch mic+cards splash + one light return pulse per process.
-/// Never blocks Face ID — AppRootHost starts splash only when unlocked (or lock off).
+/// First-install mic+cards splash (+ one light return pulse in that same process).
+/// Persisted via UserDefaults — reinstall clears the flag. Later launches skip straight to Home
+/// with no overlay and no artificial delay. Never blocks Face ID or onboarding.
 @MainActor
 final class LaunchWowStore: ObservableObject {
     static let shared = LaunchWowStore()
+
+    private static let playedKey = "launch.wow.played"
 
     enum Phase: Equatable {
         case idle
@@ -15,32 +18,47 @@ final class LaunchWowStore: ObservableObject {
     }
 
     @Published private(set) var phase: Phase = .idle
-    /// Home listens — one-shot balance reveal / mic pulse after return wow.
+    /// Home listens — one-shot balance reveal / mic pulse after first-install wow.
     @Published private(set) var homePulseToken: Int = 0
 
     private var coldPlayedThisProcess = false
     private var returnPlayedThisProcess = false
     private var sawBackgroundThisProcess = false
     private var pendingAfterUnlock: Phase?
+    /// Snapshot at process start: true only until the install has already seen the splash.
+    private let entranceAllowedThisProcess: Bool
 
-    private init() {}
+    private init() {
+        entranceAllowedThisProcess = !UserDefaults.standard.bool(forKey: Self.playedKey)
+    }
+
+    private func markPlayed() {
+        UserDefaults.standard.set(true, forKey: Self.playedKey)
+    }
 
     /// Call when the UI is free to show wow (unlocked, or lock disabled).
     func considerColdLaunch(reduceMotion: Bool) {
         guard !coldPlayedThisProcess else { return }
-        if reduceMotion {
-            coldPlayedThisProcess = true
+        coldPlayedThisProcess = true
+        guard entranceAllowedThisProcess else {
             phase = .idle
             return
         }
-        if phase != .idle { return }
-        coldPlayedThisProcess = true
+        if reduceMotion {
+            markPlayed()
+            phase = .idle
+            return
+        }
         phase = .cold
     }
 
-    /// Face ID still up — remember cold so we play after unlock.
+    /// Face ID still up — remember cold so we play after unlock (first install only).
     func deferColdUntilUnlock() {
         guard !coldPlayedThisProcess else { return }
+        guard entranceAllowedThisProcess else {
+            coldPlayedThisProcess = true
+            return
+        }
         pendingAfterUnlock = .cold
     }
 
@@ -62,8 +80,9 @@ final class LaunchWowStore: ObservableObject {
         sawBackgroundThisProcess = true
     }
 
-    /// One light return wow per process after leaving background — not every foreground.
+    /// One light return pulse only during the first-install process (never on later launches).
     func onBecameActive(unlocked: Bool, reduceMotion: Bool) {
+        guard entranceAllowedThisProcess else { return }
         guard sawBackgroundThisProcess else { return }
         guard !returnPlayedThisProcess else { return }
         guard coldPlayedThisProcess else { return }
@@ -80,11 +99,13 @@ final class LaunchWowStore: ObservableObject {
         let handoff = phase == .cold || phase == .returning
         phase = .idle
         if handoff {
+            markPlayed()
             homePulseToken &+= 1
         }
     }
 
     private func playReturn(reduceMotion: Bool) {
+        guard entranceAllowedThisProcess else { return }
         returnPlayedThisProcess = true
         phase = .idle
         // No second brand splash — Home does a ~0.6s balance reveal + mic pulse.
@@ -92,9 +113,11 @@ final class LaunchWowStore: ObservableObject {
         _ = reduceMotion
     }
 
-    /// When Reduce Motion skips the overlay, still nudge Home once.
+    /// When Reduce Motion skips the first-install overlay, still nudge Home once.
     func notifyHomeReadyIfNeeded() {
+        guard entranceAllowedThisProcess else { return }
         guard coldPlayedThisProcess, homePulseToken == 0 else { return }
+        markPlayed()
         homePulseToken &+= 1
     }
 }

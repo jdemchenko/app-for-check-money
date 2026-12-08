@@ -37,7 +37,7 @@ struct HomeView: View {
     @State private var quietFeedback: String?
     @State private var quietFeedbackTask: Task<Void, Never>?
     @ObservedObject private var incoming = IncomingDraftStore.shared
-    /// One-shot hero reveal / mic pulse (LaunchWowStore — cold + return).
+    /// One-shot hero reveal / mic pulse after first-install LaunchWow handoff only.
     @State private var balanceReveal: Double = 1
     @State private var displayedBalance: Double = 0
     @State private var balanceBlur: CGFloat = 0
