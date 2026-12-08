@@ -5,7 +5,7 @@ import UIKit
 
 /// Per-account calendar-month spend caps and remaining / reached / exceeded notices.
 enum AccountLimitService {
-    private static let log = Logger(subsystem: "com.jdemchenko.AppForCheckMoney", category: "AccountLimit")
+    private static let log = Logger(subsystem: "com.jdemchenko.CheckMoney", category: "AccountLimit")
 
     struct Snapshot: Equatable {
         let limit: Double

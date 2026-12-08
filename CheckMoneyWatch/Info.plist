@@ -33,7 +33,7 @@
 	<key>WKApplication</key>
 	<true/>
 	<key>WKCompanionAppBundleIdentifier</key>
-	<string>com.jdemchenko.AppForCheckMoney</string>
+	<string>com.jdemchenko.CheckMoney</string>
 	<key>WKRunsIndependentlyOfCompanionApp</key>
 	<false/>
 </dict>

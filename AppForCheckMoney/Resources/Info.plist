@@ -56,14 +56,14 @@
 	<!-- PhotosPicker does not require library access; this string covers any future limited-library fallback. -->
 	<key>NSPhotoLibraryUsageDescription</key>
 	<string>CheckMoney lets you choose a profile photo from your library. The cropped image stays on this device.</string>
-	<!-- Expanded at build: TeamID.com.jdemchenko.AppForCheckMoney (must match keychain-access-groups). -->
+	<!-- Expanded at build: TeamID.com.jdemchenko.CheckMoney (must match keychain-access-groups). -->
 	<key>CheckMoneyKeychainAccessGroup</key>
-	<string>$(DEVELOPMENT_TEAM).com.jdemchenko.AppForCheckMoney</string>
+	<string>$(DEVELOPMENT_TEAM).com.jdemchenko.CheckMoney</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
 			<key>CFBundleURLName</key>
-			<string>com.jdemchenko.AppForCheckMoney</string>
+			<string>com.jdemchenko.CheckMoney</string>
 			<key>CFBundleURLSchemes</key>
 			<array>
 				<string>checkmoney</string>

@@ -4,7 +4,7 @@ import Security
 /// App-local Keychain slot for the Sign in with Apple `user` identifier.
 /// Not shared with widgets/Watch (no access-group write).
 enum AppleSignInKeychain {
-    private static let service = "com.jdemchenko.AppForCheckMoney.appleSignIn"
+    private static let service = "com.jdemchenko.CheckMoney.appleSignIn"
     private static let account = "userIdentifier"
 
     static func saveUserIdentifier(_ userID: String) {

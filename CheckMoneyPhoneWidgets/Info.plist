@@ -18,9 +18,9 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
-	<!-- Must match app: TeamID.com.jdemchenko.AppForCheckMoney -->
+	<!-- Must match app: TeamID.com.jdemchenko.CheckMoney -->
 	<key>CheckMoneyKeychainAccessGroup</key>
-	<string>$(AppIdentifierPrefix)com.jdemchenko.AppForCheckMoney</string>
+	<string>$(AppIdentifierPrefix)com.jdemchenko.CheckMoney</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>CheckMoneyBYN.ttf</string>

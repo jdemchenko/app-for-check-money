@@ -4,7 +4,7 @@
 <dict>
 	<key>keychain-access-groups</key>
 	<array>
-		<string>$(AppIdentifierPrefix)com.jdemchenko.AppForCheckMoney</string>
+		<string>$(AppIdentifierPrefix)com.jdemchenko.CheckMoney</string>
 	</array>
 </dict>
 </plist>

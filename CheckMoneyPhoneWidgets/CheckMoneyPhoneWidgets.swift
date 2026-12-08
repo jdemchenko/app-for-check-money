@@ -531,7 +531,7 @@ struct CheckMoneyLockSpendWidget: Widget {
 // MARK: - Control Center (iOS 18+; project deployment is 18.0)
 
 struct CheckMoneyVoiceControl: ControlWidget {
-    static let kind = "com.jdemchenko.AppForCheckMoney.voiceControl"
+    static let kind = "com.jdemchenko.CheckMoney.voiceControl"
 
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind) {

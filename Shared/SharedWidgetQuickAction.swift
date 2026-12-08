@@ -10,7 +10,7 @@ enum SharedWidgetQuickAction: String, Codable {
 /// Persists a pending widget quick-action via the same Keychain Sharing channel
 /// as `SharedWidgetSnapshot` (Personal Team–safe; no App Groups).
 enum SharedWidgetQuickActionStore {
-    private static let service = "com.jdemchenko.AppForCheckMoney.widgetQuickAction"
+    private static let service = "com.jdemchenko.CheckMoney.widgetQuickAction"
     private static let account = "pending"
     private static let defaultsKey = "widget.quickAction.pending"
     private static let infoKey = "CheckMoneyKeychainAccessGroup"

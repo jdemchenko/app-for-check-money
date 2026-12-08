@@ -121,7 +121,7 @@ struct SharedWidgetSnapshot: Codable, Hashable {
 /// Access group comes from Info.plist (`CheckMoneyKeychainAccessGroup`), expanded at
 /// build time — no `SecStaticCode*` (unavailable under `APPLICATION_EXTENSION_API_ONLY`).
 enum SharedWidgetSnapshotStore {
-    private static let service = "com.jdemchenko.AppForCheckMoney.widgetSnapshot"
+    private static let service = "com.jdemchenko.CheckMoney.widgetSnapshot"
     private static let account = "v1"
     private static let defaultsKey = "widget.snapshot.v1"
     private static let infoKey = "CheckMoneyKeychainAccessGroup"

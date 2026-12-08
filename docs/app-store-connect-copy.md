@@ -2,7 +2,7 @@
 
 Имя на Home Screen / в приложении: **CheckMoney**.  
 Имя в App Store (RU): **CheckMoney - расходы голосом** (28 / 30).  
-Bundle ID: `com.jdemchenko.AppForCheckMoney`  
+Bundle ID: `com.jdemchenko.CheckMoney`  
 Версия в проекте: marketing **1.3**, build **37** (на момент release integration).  
 Primary language: **Russian** · Secondary: **English (U.S.)**  
 Категория: **Finance** · Цена: **Free** · IAP: **нет**
@@ -298,7 +298,7 @@ Uses HTTPS only (standard encryption for `api.nbrb.by`, currency-api CDNs, and `
 | Platforms | iOS (Watch в первый Submit - только если архив реально включает Watch и вы готовы отвечать за companion) |
 | Name | CheckMoney - расходы голосом (Home Screen: CheckMoney) |
 | Primary Language | Russian |
-| Bundle ID | com.jdemchenko.AppForCheckMoney |
+| Bundle ID | com.jdemchenko.CheckMoney |
 | SKU | например `checkmoney-ios` |
 | Category | Finance |
 | Price | Free |

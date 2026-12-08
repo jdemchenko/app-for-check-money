@@ -533,7 +533,7 @@
 "docs.privacy.s14.body" = "We may update this Policy. The effective date appears above. Material changes will appear in-app (Documents) and at https://checkmoney.mellowapps.app/privacy/. Continued use after an update means you have reviewed the new version.";
 
 "docs.privacy.s15.title" = "Contact";
-"docs.privacy.s15.body" = "Privacy questions: checkmoney@mellowapps.app. Web: https://checkmoney.mellowapps.app/privacy/. Bundle ID: com.jdemchenko.AppForCheckMoney.";
+"docs.privacy.s15.body" = "Privacy questions: checkmoney@mellowapps.app. Web: https://checkmoney.mellowapps.app/privacy/. Bundle ID: com.jdemchenko.CheckMoney.";
 
 "docs.security.lead" = "How CheckMoney protects on-device data. This is not a security certification or a promise of absolute safety. Date: 7 December 2026.";
 
