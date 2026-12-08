@@ -172,6 +172,8 @@ private struct AppRootHost: View {
             currencySettings.applyBareRubleDefaultIfNeeded()
             considerBareRublePrompt()
             Task { @MainActor in
+                // After first frame / LaunchWow path — never block cold splash.
+                AccountStore.shared.refreshCredentialStateIfNeeded()
                 PhoneWatchSync.shared.start(modelContext: modelContext)
                 let ok = await ReminderService.apply(
                     enabled: settings.reminderEnabled,
@@ -218,6 +220,7 @@ private struct AppRootHost: View {
                 settings.refreshResolvedColorScheme()
                 _ = RecurringEngine.applyDue(in: modelContext)
                 PhoneWatchSync.shared.refreshAfterForeground()
+                AccountStore.shared.refreshCredentialStateIfNeeded()
                 Task {
                     await ReminderService.scheduleRecurringDayBefore(rules: recurringRules)
                     await AccountLimitService.evaluateAllAndNotify(

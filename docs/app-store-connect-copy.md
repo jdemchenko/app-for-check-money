@@ -13,7 +13,7 @@ Primary language: **Russian** · Secondary: **English (U.S.)**
 - книга: SwiftData local, `cloudKitDatabase: .none`;
 - Face ID: опциональный lock; Keychain Sharing - снимок виджета;
 - уведомления: только локальные;
-- трекинг / реклама / аккаунт входа: нет.
+- трекинг / реклама: нет; Sign in with Apple - локальный (Keychain), без бэкенда.
 
 Правила RU: без буквы «е» с точками (писалось «е»), только обычный дефис `-`, без длинных тире.
 
@@ -188,7 +188,7 @@ First App Store release of CheckMoney.
 
 Используйте **English** блок в Connect (ниже). Краткая RU-справка для себя:
 
-- Логина нет, demo-аккаунта нет.
+- Sign in with Apple: Home → плашка «Гостевой режим» → «Войти с Apple»; локально, без demo-аккаунта и без сервера разработчика. Выход не удаляет данные.
 - Голос: Home → зажать mic → «кофе 5» → отпустить.
 - Разрешения: Microphone, Speech Recognition; при отказе - ручной ввод.
 - Face ID: Settings → включить lock; после ухода в фон снова спросит биометрию.
@@ -198,7 +198,7 @@ First App Store release of CheckMoney.
 ### English (вставить в Review Notes)
 
 ```
-No account / no login / no demo credentials.
+Optional Sign in with Apple is local-only (Keychain on device). No developer backend, no demo credentials. Guest ledger is kept after sign-in/out.
 
 How to try voice:
 1) Open Home.
@@ -208,6 +208,9 @@ How to try voice:
 5) Confirm if a confirmation sheet appears.
 
 If on-device speech is unavailable on the review device, use manual entry (+) - the app intentionally does not fall back to server ASR.
+
+Sign in with Apple (optional):
+Home → Guest mode banner → Sign in with Apple. Name/email may appear only on first authorization.
 
 Face ID / lock (optional):
 Settings → enable lock. Background the app, reopen - biometrics/passcode gate. While locked, URL/CSV/Siri writes are blocked.

@@ -1,8 +1,10 @@
 import SwiftUI
+import AuthenticationServices
 
-/// Account / guest prep screen — Sign in with Apple stub + iCloud sync prefs (UserDefaults only).
+/// Account screen — Sign in with Apple (local) + future iCloud sync prefs.
 struct AccountView: View {
     @ObservedObject private var account = AccountStore.shared
+    @ObservedObject private var profile = ProfileStore.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var settings: AppSettingsStore
@@ -11,7 +13,11 @@ struct AccountView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.spaceSection) {
-                    signInBlock
+                    if account.state == .signedIn {
+                        signedInBlock
+                    } else {
+                        signInBlock
+                    }
                     syncBlock
                 }
                 .padding(.horizontal, AppTheme.pageInset)
@@ -38,33 +44,69 @@ struct AccountView: View {
 
             GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
                 VStack(alignment: .leading, spacing: 12) {
-                    // Visual stub — no AuthenticationServices / entitlement.
-                    Button(action: {}) {
-                        HStack(spacing: 8) {
-                            Image(systemName: "apple.logo")
-                                .font(.body.weight(.medium))
-                            Text(L10n.string("account.signIn.apple"))
-                                .font(.body.weight(.semibold))
-                        }
-                        .foregroundStyle(colorScheme == .dark ? Color.black : Color.white)
-                        .frame(maxWidth: .infinity)
-                        .padding(.vertical, 14)
-                        .background {
-                            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                                .fill(colorScheme == .dark ? Color.white : Color.black)
-                        }
+                    SignInWithAppleButton(.signIn) { request in
+                        request.requestedScopes = [.fullName, .email]
+                    } onCompletion: { result in
+                        account.handleAuthorizationResult(result)
                     }
-                    .buttonStyle(.plain)
-                    .disabled(true)
-                    .opacity(0.55)
+                    .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                    .frame(maxWidth: .infinity)
+                    .frame(height: 48)
                     .accessibilityLabel(L10n.string("account.signIn.apple"))
-                    .accessibilityHint(L10n.string("account.signIn.comingSoon"))
 
-                    Text(L10n.string("account.signIn.comingSoon"))
-                        .font(.caption)
-                        .themeTertiary()
+                    if let message = account.signInErrorMessage {
+                        Text(message)
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.expense)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityLabel(message)
+                    }
                 }
             }
+        }
+    }
+
+    private var signedInBlock: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            QuietSectionLabel(text: L10n.string("account.signedIn.section"))
+            Text(L10n.string("account.signedIn.hint"))
+                .font(.footnote)
+                .themeTertiary()
+
+            GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
+                VStack(alignment: .leading, spacing: 12) {
+                    labeledRow(
+                        title: L10n.string("account.signedIn.name"),
+                        value: account.resolvedAppleDisplayName
+                    )
+                    if !account.appleEmail.isEmpty {
+                        labeledRow(
+                            title: L10n.string("account.signedIn.email"),
+                            value: account.appleEmail
+                        )
+                    } else {
+                        Text(L10n.string("account.signedIn.emailPrivate"))
+                            .font(.footnote)
+                            .themeTertiary()
+                    }
+
+                    Button(role: .destructive) {
+                        account.signOut()
+                    } label: {
+                        Text(L10n.string("account.signOut"))
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 12)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.string("account.signOut"))
+                    .accessibilityHint(L10n.string("account.signOut.hint"))
+                }
+            }
+        }
+        // Keep ProfileStore name visible in Settings after Apple fill.
+        .onAppear {
+            _ = profile.resolvedDisplayName
         }
     }
 
@@ -94,7 +136,7 @@ struct AccountView: View {
                     )
 
                     if account.showsSyncWipeWarning {
-                        syncWipeWarning
+                        syncInfoNotice
                             .padding(.horizontal, 12)
                             .padding(.bottom, 12)
                             .transition(.opacity.combined(with: .move(edge: .top)))
@@ -105,13 +147,13 @@ struct AccountView: View {
         }
     }
 
-    private var syncWipeWarning: some View {
+    private var syncInfoNotice: some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "exclamationmark.triangle.fill")
-                .foregroundStyle(AppTheme.expense)
+            Image(systemName: "info.circle.fill")
+                .foregroundStyle(AppTheme.accent)
                 .font(.body)
                 .accessibilityHidden(true)
-            Text(L10n.string("account.sync.wipeWarning"))
+            Text(L10n.string("account.sync.localOnlyNotice"))
                 .font(.footnote.weight(.medium))
                 .foregroundStyle(.primary)
                 .fixedSize(horizontal: false, vertical: true)
@@ -120,13 +162,26 @@ struct AccountView: View {
         .frame(maxWidth: .infinity, alignment: .leading)
         .background {
             AppTheme.continuousRect(AppTheme.radiusControl)
-                .fill(AppTheme.expense.opacity(colorScheme == .dark ? 0.18 : 0.12))
+                .fill(AppTheme.accent.opacity(colorScheme == .dark ? 0.18 : 0.12))
                 .overlay {
                     AppTheme.continuousRect(AppTheme.radiusControl)
-                        .strokeBorder(AppTheme.expense.opacity(0.35), lineWidth: AppTheme.borderWidth)
+                        .strokeBorder(AppTheme.accent.opacity(0.35), lineWidth: AppTheme.borderWidth)
                 }
         }
         .accessibilityElement(children: .combine)
+    }
+
+    private func labeledRow(title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(title)
+                .font(.caption)
+                .themeTertiary()
+            Text(value)
+                .font(.body.weight(.medium))
+                .foregroundStyle(.primary)
+                .textSelection(.enabled)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

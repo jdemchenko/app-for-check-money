@@ -1,8 +1,8 @@
 import Foundation
 import Combine
+import AuthenticationServices
 
-/// Auth surface for future Sign in with Apple / account restore.
-/// UI-only for now — no network, no CloudKit, no wipe.
+/// Auth surface for Sign in with Apple (local-only; no backend / CloudKit).
 enum AccountState: String, Codable, CaseIterable, Identifiable {
     case guest
     case signedIn
@@ -29,14 +29,15 @@ enum SyncFrequency: String, Codable, CaseIterable, Identifiable, Hashable {
     }
 }
 
-/// Preferences for guest banner + future account / iCloud sync.
-/// Keys are stable so a later backend can read the same UserDefaults.
+/// Guest banner + Apple account prefs. Ledger data is never wiped by sign-in/out.
 @MainActor
 final class AccountStore: ObservableObject {
     static let shared = AccountStore()
 
     enum Key {
         static let state = "account.state"
+        static let appleFullName = "account.apple.fullName"
+        static let appleEmail = "account.apple.email"
         static let iCloudSyncEnabled = "account.sync.icloud.enabled"
         static let syncFrequency = "account.sync.frequency"
     }
@@ -47,6 +48,19 @@ final class AccountStore: ObservableObject {
         didSet { defaults.set(state.rawValue, forKey: Key.state) }
     }
 
+    /// Apple full name from the first successful authorization (rarely re-sent).
+    @Published var appleFullName: String {
+        didSet { defaults.set(appleFullName, forKey: Key.appleFullName) }
+    }
+
+    /// Apple email from the first successful authorization (rarely re-sent).
+    @Published var appleEmail: String {
+        didSet { defaults.set(appleEmail, forKey: Key.appleEmail) }
+    }
+
+    /// Quiet inline error after a failed Sign in with Apple attempt (not cancel).
+    @Published var signInErrorMessage: String?
+
     /// Master switch for future iCloud sync (no CloudKit wiring yet).
     @Published var iCloudSyncEnabled: Bool {
         didSet { defaults.set(iCloudSyncEnabled, forKey: Key.iCloudSyncEnabled) }
@@ -56,22 +70,35 @@ final class AccountStore: ObservableObject {
         didSet { defaults.set(syncFrequency.rawValue, forKey: Key.syncFrequency) }
     }
 
-    /// Guest banner stays visible until a real account exists.
+    /// Guest banner stays visible until a real Apple account is linked on-device.
     var showsGuestBanner: Bool { state == .guest }
 
-    /// Notice when sync is off — UI only; never deletes data.
+    /// Notice when sync prefs are off — UI only; sign-out never deletes data.
     var showsSyncWipeWarning: Bool {
-        !iCloudSyncEnabled || syncFrequency == .off
+        state == .signedIn && (!iCloudSyncEnabled || syncFrequency == .off)
+    }
+
+    var resolvedAppleDisplayName: String {
+        let trimmed = appleFullName.trimmingCharacters(in: .whitespacesAndNewlines)
+        if !trimmed.isEmpty { return trimmed }
+        return ProfileStore.shared.resolvedDisplayName
     }
 
     private init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        let hasKeychainUser = AppleSignInKeychain.loadUserIdentifier() != nil
         if let raw = defaults.string(forKey: Key.state),
            let parsed = AccountState(rawValue: raw) {
-            state = parsed
+            // Keychain is source of truth for Apple linkage.
+            state = hasKeychainUser ? .signedIn : .guest
+            if parsed != state {
+                defaults.set(state.rawValue, forKey: Key.state)
+            }
         } else {
-            state = .guest
+            state = hasKeychainUser ? .signedIn : .guest
         }
+        appleFullName = defaults.string(forKey: Key.appleFullName) ?? ""
+        appleEmail = defaults.string(forKey: Key.appleEmail) ?? ""
         if defaults.object(forKey: Key.iCloudSyncEnabled) != nil {
             iCloudSyncEnabled = defaults.bool(forKey: Key.iCloudSyncEnabled)
         } else {
@@ -82,6 +109,93 @@ final class AccountStore: ObservableObject {
             syncFrequency = parsed
         } else {
             syncFrequency = .off
+        }
+    }
+
+    // MARK: - Sign in with Apple
+
+    func handleAuthorizationResult(_ result: Result<ASAuthorization, Error>) {
+        switch result {
+        case .success(let authorization):
+            guard let credential = authorization.credential as? ASAuthorizationAppleIDCredential else {
+                signInErrorMessage = L10n.string("account.signIn.error")
+                return
+            }
+            applyAppleCredential(credential)
+        case .failure(let error):
+            if let authError = error as? ASAuthorizationError, authError.code == .canceled {
+                return
+            }
+            signInErrorMessage = L10n.string("account.signIn.error")
+        }
+    }
+
+    func applyAppleCredential(_ credential: ASAuthorizationAppleIDCredential) {
+        let userID = credential.user
+        guard !userID.isEmpty else {
+            signInErrorMessage = L10n.string("account.signIn.error")
+            return
+        }
+        AppleSignInKeychain.saveUserIdentifier(userID)
+
+        if let fullName = credential.fullName {
+            let formatted = PersonNameComponentsFormatter().string(from: fullName)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if !formatted.isEmpty {
+                appleFullName = formatted
+                if !ProfileStore.shared.hasCustomName {
+                    ProfileStore.shared.displayName = formatted
+                }
+            }
+        }
+        if let email = credential.email?.trimmingCharacters(in: .whitespacesAndNewlines),
+           !email.isEmpty {
+            appleEmail = email
+        }
+
+        state = .signedIn
+        signInErrorMessage = nil
+    }
+
+    /// Local sign-out only — never deletes ledger / profile / avatar.
+    func signOut() {
+        AppleSignInKeychain.clearUserIdentifier()
+        appleFullName = ""
+        appleEmail = ""
+        state = .guest
+        signInErrorMessage = nil
+    }
+
+    /// Call on launch / become-active. Does not block UI or LaunchWow.
+    func refreshCredentialStateIfNeeded() {
+        guard let userID = AppleSignInKeychain.loadUserIdentifier() else {
+            if state == .signedIn {
+                // Lost Keychain entry → treat as guest; keep local ledger.
+                state = .guest
+                appleFullName = ""
+                appleEmail = ""
+            }
+            return
+        }
+        let provider = ASAuthorizationAppleIDProvider()
+        provider.getCredentialState(forUserID: userID) { [weak self] credentialState, _ in
+            Task { @MainActor in
+                guard let self else { return }
+                switch credentialState {
+                case .revoked, .notFound:
+                    self.signOut()
+                case .authorized:
+                    if self.state != .signedIn {
+                        self.state = .signedIn
+                    }
+                case .transferred:
+                    if self.state != .signedIn {
+                        self.state = .signedIn
+                    }
+                @unknown default:
+                    break
+                }
+            }
         }
     }
 }
