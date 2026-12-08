@@ -47,12 +47,10 @@ struct AccountsView: View {
                         VStack(alignment: .leading, spacing: 10) {
                             TextField(L10n.string("accounts.name"), text: $name)
                                 .glassField()
-                            Picker(L10n.string("field.currency"), selection: $currency) {
-                                ForEach(AppCurrency.allCases) { code in
-                                    Text(code.code).tag(code)
-                                }
-                            }
-                            .pickerStyle(.segmented)
+                            Text(L10n.string("field.currency"))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                            CurrencyChipPicker(selection: $currency)
                             TextField(L10n.string("accounts.opening"), text: $openingText)
                                 .keyboardType(.decimalPad)
                                 .glassField()
@@ -339,12 +337,10 @@ private struct AccountEditSheet: View {
                 VStack(alignment: .leading, spacing: 12) {
                     TextField(L10n.string("accounts.name"), text: $name)
                         .glassField()
-                    Picker(L10n.string("field.currency"), selection: $currency) {
-                        ForEach(AppCurrency.allCases) { code in
-                            Text(code.code).tag(code)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    Text(L10n.string("field.currency"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    CurrencyChipPicker(selection: $currency)
                     TextField(L10n.string("accounts.opening"), text: $openingText)
                         .keyboardType(.decimalPad)
                         .glassField()

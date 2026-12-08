@@ -41,7 +41,7 @@
 "settings.ratesLiveFawaz" = "Крыніца: currency-api (запасная). Абнаулена %@ · толькі вынікі - захаваныя сумы не мяняюцца.";
 "settings.ratesLiveErApi" = "Крыніца: ExchangeRate-API.com (запасная). Абнаулена %@ · толькі вынікі - захаваныя сумы не мяняюцца. Rates by ExchangeRate-API.com";
 "settings.ratesStaticFallback" = "Сетка недаступная - запасныя курсы. Толькі вынікі; захаваныя сумы не мяняюцца.";
-"currency.byn" = "Беларускі рубель ()";
+"currency.byn" = "Беларускі рубель";
 "currency.rub" = "Расійскі рубель (₽)";
 "currency.usd" = "Долар ЗША ($)";
 "currency.eur" = "Еура (€)";
@@ -249,6 +249,7 @@
 "accounts.archive" = "У архіў";
 "accounts.needOne" = "Патрэбны хаця б адзін рахунак";
 "account.cashBYN" = "Наяуныя BYN";
+"account.generalDefault" = "Агульны счет";
 "field.account" = "Рахунак";
 "ledger.homeTotalHint" = "Сума рахункаў са сцягам «на Галоўнай», у валюце адлюстравання.";
 

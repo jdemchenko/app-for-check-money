@@ -84,12 +84,10 @@ struct DebtsView: View {
                                 }
                             }
                             .pickerStyle(.segmented)
-                            Picker(L10n.string("field.currency"), selection: $currency) {
-                                ForEach(AppCurrency.allCases) { code in
-                                    Text(code.code).tag(code)
-                                }
-                            }
-                            .pickerStyle(.segmented)
+                            Text(L10n.string("field.currency"))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                            CurrencyChipPicker(selection: $currency)
                             AccountPickerField(accounts: accounts, selectedId: $accountId)
                             TextField(L10n.string("field.note"), text: $note)
                                 .glassField()
@@ -393,12 +391,10 @@ private struct DebtEditSheet: View {
                     }
                 }
                 .pickerStyle(.segmented)
-                Picker(L10n.string("field.currency"), selection: $currency) {
-                    ForEach(AppCurrency.allCases) { code in
-                        Text(code.code).tag(code)
-                    }
-                }
-                .pickerStyle(.segmented)
+                Text(L10n.string("field.currency"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                CurrencyChipPicker(selection: $currency)
                 AccountPickerField(accounts: accounts, selectedId: $accountId)
                 TextField(L10n.string("field.note"), text: $note)
                     .glassField()

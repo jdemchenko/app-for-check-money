@@ -114,15 +114,23 @@ final class AppSettingsStore: ObservableObject {
         didSet { defaults.set(preferredLanguage.rawValue, forKey: Key.language) }
     }
 
+    /// Resolved light/dark for SwiftUI `@Environment(\.colorScheme)` after window overrides.
+    /// When `appearance == .system`, mirrors the device trait (updated on apply / become-active).
+    @Published private(set) var resolvedColorScheme: ColorScheme = .light
+
     /// App appearance: system / light / dark (`preferredColorScheme` + window UI style).
     @Published var appearance: AppAppearance {
         didSet {
             defaults.set(appearance.rawValue, forKey: Key.appearance)
             // `preferredColorScheme(nil)` alone does not clear a prior Light/Dark override
-            // on the hosting window — Settings/sheets stay stuck until relaunch.
-            AppAppearance.applyToAllWindows(appearance)
+            // on the hosting window — Settings/sheets stay stuck until leave/re-enter.
+            guard publishesAppearanceSideEffects else { return }
+            refreshResolvedColorScheme()
         }
     }
+
+    /// Skip window/trait work while restoring stored prefs in `init`.
+    private var publishesAppearanceSideEffects = false
 
     private init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
@@ -206,8 +214,24 @@ final class AppSettingsStore: ObservableObject {
         preferredLanguage = language
         appearance = appearanceValue
         onboardingDone = done
+        publishesAppearanceSideEffects = true
         // Init assigns before scenes may exist; apply again from AppRootHost.onAppear.
-        AppAppearance.applyToAllWindows(appearanceValue)
+        refreshResolvedColorScheme()
+    }
+
+    /// Clear/force window UI style, then publish a concrete light/dark for SwiftUI trees
+    /// (Settings / sheets / AtmosphereBackground) so Light↔System↔Dark never sticks.
+    @MainActor
+    func refreshResolvedColorScheme() {
+        AppAppearance.applyToAllWindows(appearance)
+        switch appearance {
+        case .light:
+            resolvedColorScheme = .light
+        case .dark:
+            resolvedColorScheme = .dark
+        case .system:
+            resolvedColorScheme = AppAppearance.systemResolvedColorScheme()
+        }
     }
 
     func categoryBudget(for id: String) -> Double? {
@@ -347,18 +371,61 @@ enum AppAppearance: String, CaseIterable, Identifiable, Codable {
         return value
     }
 
-    /// Force every connected window (and thus presented sheets) onto this style.
+    /// Device / window trait after overrides are cleared (for `appearance == .system`).
+    @MainActor
+    static func systemResolvedColorScheme() -> ColorScheme {
+        for scene in UIApplication.shared.connectedScenes {
+            guard let windowScene = scene as? UIWindowScene else { continue }
+            if let key = windowScene.windows.first(where: \.isKeyWindow)
+                ?? windowScene.windows.first
+            {
+                return key.traitCollection.userInterfaceStyle == .dark ? .dark : .light
+            }
+            if windowScene.traitCollection.userInterfaceStyle == .dark {
+                return .dark
+            }
+            if windowScene.traitCollection.userInterfaceStyle == .light {
+                return .light
+            }
+        }
+        return UITraitCollection.current.userInterfaceStyle == .dark ? .dark : .light
+    }
+
+    /// Force every connected window + presented VCs onto this style, then refresh traits.
     @MainActor
     static func applyToAllWindows(_ appearance: AppAppearance) {
         let style = appearance.userInterfaceStyle
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
             for window in windowScene.windows {
-                if window.overrideUserInterfaceStyle != style {
-                    window.overrideUserInterfaceStyle = style
-                }
+                // Always assign — skipping equal values can leave SwiftUI stale on Light→System.
+                window.overrideUserInterfaceStyle = style
+                propagate(style, from: window.rootViewController)
+                window.rootViewController?.setNeedsStatusBarAppearanceUpdate()
+                window.setNeedsLayout()
+                window.layoutIfNeeded()
             }
         }
+    }
+
+    @MainActor
+    private static func propagate(_ style: UIUserInterfaceStyle, from controller: UIViewController?) {
+        guard let controller else { return }
+        controller.overrideUserInterfaceStyle = style
+        for child in controller.children {
+            propagate(style, from: child)
+        }
+        if let presented = controller.presentedViewController {
+            propagate(style, from: presented)
+        }
+    }
+}
+
+extension View {
+    /// Window override + SwiftUI preferred + forced `@Environment(\.colorScheme)` for immediate theme flips.
+    func checkMoneyAppearance(_ settings: AppSettingsStore) -> some View {
+        preferredColorScheme(settings.appearance.preferredColorScheme)
+            .environment(\.colorScheme, settings.resolvedColorScheme)
     }
 }
 

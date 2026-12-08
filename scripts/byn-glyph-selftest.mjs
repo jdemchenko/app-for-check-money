@@ -144,6 +144,10 @@ for (const file of walk(root)) {
     if (!/Text\s*\(|BynText\s*\(|ExpandableText|Picker|Label\s*\{|tag\s*\(/.test(window)) {
       continue;
     }
+    // Lock Screen accessories intentionally use plain Text + systemSafe (no custom font).
+    if (/systemSafe\s*:\s*true/.test(window) || /systemSafe\s*=\s*true/.test(window)) {
+      continue;
+    }
     // Plain Text with amount + cascade font is a bug
     if (/\bText\s*\(/.test(window) && !/BynText\s*\(/.test(window)) {
       if (/\.font\(\s*BynCurrencySymbol|\.font\(\s*AppTheme\.TypeScale\.money/.test(window)) {
@@ -159,9 +163,46 @@ for (const file of walk(root)) {
   }
 }
 
-if (bugs.length) {
+// Native Picker / Menu / segmented cannot keep CheckMoneyBYN — PUA there is tofu.
+const pickerBugs = [];
+for (const file of walk(root)) {
+  const rel = path.relative(root, file);
+  if (rel.startsWith("Promo/") || rel.startsWith("site/")) continue;
+  const src = fs.readFileSync(file, "utf8");
+  // Rough block scan: Picker(...) { ... } containing displaySymbol / BynText+PUA amount
+  const pickerRe = /Picker\s*\([\s\S]*?\{([\s\S]*?)\n\s*\}/g;
+  let m;
+  while ((m = pickerRe.exec(src))) {
+    const body = m[1];
+    if (/displaySymbol|BynCurrencySymbol\.character|MoneyFormat\.currency|SharedMoneyFormat\.currency/.test(body)) {
+      // Allow only if body clearly uses plainCurrency / plainSymbol / .code / pickerLabel
+      if (!/plainCurrency|plainSymbol|pickerLabel|\.code\b/.test(body) ||
+          /displaySymbol|MoneyFormat\.currency|SharedMoneyFormat\.currency/.test(body)) {
+        if (/displaySymbol|MoneyFormat\.currency(?!\s*\.plain)|SharedMoneyFormat\.currency(?!\s*\.plain)|BynCurrencySymbol\.character/.test(body)) {
+          pickerBugs.push(`${rel}: Picker body embeds UI/PUA currency — use CurrencyChipPicker or plainCurrency/code`);
+        }
+      }
+    }
+  }
+}
+
+// Localizable currency.byn must not embed U+E000 (titles feed Menu/a11y).
+const pua = "\uE000";
+for (const loc of ["ru", "en", "be"]) {
+  const p = path.join(root, `AppForCheckMoney/Resources/${loc}.lproj/Localizable.strings`);
+  if (!fs.existsSync(p)) continue;
+  const text = fs.readFileSync(p, "utf8");
+  const line = text.split(/\r?\n/).find((l) => l.includes('"currency.byn"'));
+  if (line && line.includes(pua)) {
+    pickerBugs.push(`${path.relative(root, p)}: currency.byn contains U+E000 — use plain title + BynText for glyph`);
+  }
+}
+
+if (bugs.length || pickerBugs.length) {
   console.error("BYN glyph self-test FAILED:");
   for (const b of bugs) console.error(" ", b);
+  for (const b of pickerBugs) console.error(" ", b);
   process.exit(1);
 }
 console.log("PASS  byn-glyph-selftest (amounts use BynText / attributed U+E000 runs)");
+console.log("PASS  no PUA inside native Picker / currency.byn titles");

@@ -64,9 +64,10 @@ enum SeedData {
 
         var accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
         if accounts.first(where: { $0.id == AccountIDs.cashBYN }) == nil {
+            // New installs only — never rename an existing seeded account (user may have edited it).
             context.insert(MoneyAccount(
                 id: AccountIDs.cashBYN,
-                name: L10n.string("account.cashBYN"),
+                name: L10n.string("account.generalDefault"),
                 currency: .byn,
                 spaceId: SpaceIDs.privateDefault,
                 sortOrder: 0,
@@ -77,6 +78,7 @@ enum SeedData {
             accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? accounts
         } else if let cash = accounts.first(where: { $0.id == AccountIDs.cashBYN }) {
             // Lightweight upgrade: seeded cash stays on Home until the user changes it.
+            // Do not rewrite `cash.name` — existing installs keep «Наличные BYN» / custom names.
             if accounts.allSatisfy({ !$0.includeInHome }) {
                 cash.includeInHome = true
             }

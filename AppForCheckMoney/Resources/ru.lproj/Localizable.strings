@@ -45,7 +45,7 @@
 "settings.ratesLiveFawaz" = "Источник: currency-api (запасной). Обновлено %@ · только итоги - сохраненные суммы не меняются.";
 "settings.ratesLiveErApi" = "Источник: ExchangeRate-API.com (запасной). Обновлено %@ · только итоги - сохраненные суммы не меняются. Rates by ExchangeRate-API.com";
 "settings.ratesStaticFallback" = "Сеть недоступна - запасные курсы. Только итоги; сохраненные суммы не меняются.";
-"currency.byn" = "Белорусский рубль ()";
+"currency.byn" = "Белорусский рубль";
 "currency.rub" = "Российский рубль (₽)";
 "currency.usd" = "Доллар США ($)";
 "currency.eur" = "Евро (€)";
@@ -255,6 +255,7 @@
 "accounts.archive" = "В архив";
 "accounts.needOne" = "Нужен хотя бы один счет";
 "account.cashBYN" = "Наличные BYN";
+"account.generalDefault" = "Общий счет";
 "field.account" = "Счет";
 "ledger.homeTotalHint" = "Сумма счетов с флагом «на Главной», в валюте отображения.";
 

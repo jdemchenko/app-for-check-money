@@ -26,7 +26,7 @@ struct AccountView: View {
                 }
             }
         }
-        .preferredColorScheme(settings.appearance.preferredColorScheme)
+        .checkMoneyAppearance(settings)
     }
 
     private var signInBlock: some View {

@@ -75,12 +75,7 @@ struct EditTransactionView: View {
                         Text(L10n.string("field.currency"))
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                        Picker(L10n.string("field.currency"), selection: $currency) {
-                            ForEach(AppCurrency.allCases) { code in
-                                Text(code.code).tag(code)
-                            }
-                        }
-                        .pickerStyle(.segmented)
+                        CurrencyChipPicker(selection: $currency)
                     }
 
                     VStack(alignment: .leading, spacing: 6) {

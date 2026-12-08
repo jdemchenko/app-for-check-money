@@ -40,7 +40,12 @@ enum AppCurrency: String, CaseIterable, Identifiable, Codable {
 
     /// Menu / Picker / navigationTitle–safe label (no U+E000 — native controls drop custom fonts).
     var menuSafeTitle: String {
-        localizedTitle.replacingOccurrences(of: BynCurrencySymbol.character, with: code)
+        CurrencyAmountFormat.plainifying(localizedTitle)
+    }
+
+    /// Compact native-control label (`Br · BYN`) — never PUA.
+    var pickerLabel: String {
+        CurrencyAmountFormat.pickerLabel(code: code)
     }
 
     /// Collapsed Settings summary: symbol + code, still may contain U+E000 (render with `BynText`).

@@ -9,6 +9,23 @@ struct AppForCheckMoneyApp: App {
 
     init() {
         BynCurrencySymbol.registerFontIfNeeded()
+        #if DEBUG
+        CurrencyAmountFormat.runDebugSelfTest()
+        for code in AppCurrency.allCases {
+            precondition(
+                !code.localizedTitle.contains(BynCurrencySymbol.character),
+                "localizedTitle must stay PUA-free for \(code.code)"
+            )
+            precondition(
+                !code.menuSafeTitle.contains(BynCurrencySymbol.character),
+                "menuSafeTitle must stay PUA-free for \(code.code)"
+            )
+            precondition(
+                !code.pickerLabel.contains(BynCurrencySymbol.character),
+                "pickerLabel must stay PUA-free for \(code.code)"
+            )
+        }
+        #endif
         ReminderService.installNotificationDelegate()
         do {
             let built = try DataStore.makeContainer()
@@ -133,12 +150,12 @@ private struct AppRootHost: View {
             LimitNoticeBannerOverlay()
                 .zIndex(7)
         }
-        .preferredColorScheme(settings.appearance.preferredColorScheme)
+        .checkMoneyAppearance(settings)
         // Locale only — do NOT `.id(language)` here: that recreates TabView/Navigation
         // and drops Settings sheet + scroll/section state (resets to Home).
         .environment(\.locale, settings.preferredLanguage.locale)
         .onAppear {
-            AppAppearance.applyToAllWindows(settings.appearance)
+            settings.refreshResolvedColorScheme()
             syncLockState()
             if !settings.lockEnabled {
                 unlocked = true
@@ -179,8 +196,9 @@ private struct AppRootHost: View {
                 launchWow.onUnlocked(reduceMotion: reduceMotion)
             }
         }
-        .onChange(of: settings.appearance) { _, newValue in
-            AppAppearance.applyToAllWindows(newValue)
+        .onChange(of: settings.appearance) { _, _ in
+            settings.refreshResolvedColorScheme()
+            publishWidget()
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -190,8 +208,8 @@ private struct AppRootHost: View {
                 launchWow.onBackground()
                 publishWidget()
             case .active:
-                // Re-apply in case a new window appeared while backgrounded.
-                AppAppearance.applyToAllWindows(settings.appearance)
+                // Re-resolve System after background (device theme may have changed).
+                settings.refreshResolvedColorScheme()
                 _ = RecurringEngine.applyDue(in: modelContext)
                 PhoneWatchSync.shared.refreshAfterForeground()
                 Task {
@@ -239,9 +257,6 @@ private struct AppRootHost: View {
         }
         .onChange(of: settings.onboardingDone) { _, done in
             if done { considerBareRublePrompt() }
-        }
-        .onChange(of: settings.appearance) { _, _ in
-            publishWidget()
         }
         .onChange(of: settings.preferredLanguage) { _, _ in
             publishWidget()

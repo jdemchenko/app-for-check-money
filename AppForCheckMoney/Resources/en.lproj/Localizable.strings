@@ -45,7 +45,7 @@
 "settings.ratesLiveFawaz" = "Source: currency-api (fallback). Updated %@ · totals only - saved amounts stay as entered.";
 "settings.ratesLiveErApi" = "Source: ExchangeRate-API.com (fallback). Updated %@ · totals only - saved amounts stay as entered. Rates by ExchangeRate-API.com";
 "settings.ratesStaticFallback" = "Network unavailable - using built-in fallback. Totals only; saved amounts stay as entered.";
-"currency.byn" = "Belarusian ruble ()";
+"currency.byn" = "Belarusian ruble";
 "currency.rub" = "Russian ruble (₽)";
 "currency.usd" = "US dollar ($)";
 "currency.eur" = "Euro (€)";
@@ -257,6 +257,7 @@
 "field.account" = "Account";
 "ledger.homeTotalHint" = "Sum of accounts flagged for Home, in display currency.";
 "account.cashBYN" = "Cash BYN";
+"account.generalDefault" = "General account";
 
 "budget.accounts" = "Account budgets";
 "budget.accountsHint" = "Monthly spend cap per account (in the shared budget currency).";

@@ -73,10 +73,10 @@ struct OnboardingView: View {
             .toolbar(.hidden, for: .navigationBar)
             .navigationDestination(isPresented: $showApplePayGuide) {
                 ApplePayGuideView()
-                    .preferredColorScheme(settings.appearance.preferredColorScheme)
+                    .checkMoneyAppearance(settings)
             }
         }
-        .preferredColorScheme(settings.appearance.preferredColorScheme)
+        .checkMoneyAppearance(settings)
     }
 
     private var pageDots: some View {

@@ -222,13 +222,7 @@ struct AddTransactionView: View {
                     Text(L10n.string("field.currency"))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    Picker(L10n.string("field.currency"), selection: $entryCurrency) {
-                        ForEach(AppCurrency.allCases) { code in
-                            BynText("\(code.displaySymbol) · \(code.code)", style: .body, weight: .semibold)
-                                .tag(code)
-                        }
-                    }
-                    .pickerStyle(.segmented)
+                    CurrencyChipPicker(selection: $entryCurrency)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {

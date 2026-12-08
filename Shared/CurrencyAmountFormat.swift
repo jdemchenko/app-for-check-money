@@ -87,6 +87,11 @@ enum CurrencyAmountFormat {
         return "\(minusPrefix)\(sym) \(number)"
     }
 
+    /// Native Picker / Menu / segmented label (`Br · BYN`) — never PUA.
+    static func pickerLabel(code: String) -> String {
+        "\(plainSymbol(code: code)) · \(normalizeCode(code))"
+    }
+
     static func formattedNumber(_ value: Double) -> String {
         let formatter = NumberFormatter()
         formatter.numberStyle = .decimal
@@ -95,4 +100,36 @@ enum CurrencyAmountFormat {
         formatter.locale = Locale.current
         return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
     }
+
+    #if DEBUG
+    /// Asserts plain / picker helpers never emit U+E000 (tofu risk outside `BynText`).
+    static func runDebugSelfTest() {
+        let codes = ["BYN", "RUB", "USD", "EUR", "GBP"]
+        for code in codes {
+            let plain = plainSymbol(code: code)
+            precondition(
+                !plain.contains(BynCurrencySymbol.character),
+                "plainSymbol(\(code)) must not contain U+E000"
+            )
+            let amount = plainFormat(12.5, code: code)
+            precondition(
+                !amount.contains(BynCurrencySymbol.character),
+                "plainFormat(\(code)) must not contain U+E000"
+            )
+            let picker = pickerLabel(code: code)
+            precondition(
+                !picker.contains(BynCurrencySymbol.character),
+                "pickerLabel(\(code)) must not contain U+E000"
+            )
+            precondition(
+                !systemSafeSymbol(uiSymbol(code: code)).contains(BynCurrencySymbol.character),
+                "systemSafeSymbol(\(code)) must not contain U+E000"
+            )
+        }
+        precondition(uiSymbol(code: "BYN") == BynCurrencySymbol.character)
+        precondition(plainSymbol(code: "BYN") == BynCurrencySymbol.plainText)
+        precondition(systemSafeSymbol(BynCurrencySymbol.character) == BynCurrencySymbol.plainText)
+        precondition(plainifying("12 \(BynCurrencySymbol.character)") == "12 \(BynCurrencySymbol.plainText)")
+    }
+    #endif
 }

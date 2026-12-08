@@ -106,30 +106,30 @@ struct SettingsView: View {
                 categoryBudgetTexts = texts
                 limitLastCheck = AccountLimitService.loadLastCheck()
             }
-            .preferredColorScheme(settings.appearance.preferredColorScheme)
+            .checkMoneyAppearance(settings)
             .sheet(isPresented: $showRecurring) {
                 RecurringListView()
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
-                    .preferredColorScheme(settings.appearance.preferredColorScheme)
+                    .checkMoneyAppearance(settings)
             }
             .sheet(isPresented: $showLedger) {
                 LedgerHubView()
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
-                    .preferredColorScheme(settings.appearance.preferredColorScheme)
+                    .checkMoneyAppearance(settings)
             }
             .sheet(isPresented: $showProfileEdit) {
                 ProfileEditView()
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
-                    .preferredColorScheme(settings.appearance.preferredColorScheme)
+                    .checkMoneyAppearance(settings)
             }
             .sheet(item: $openDocument) { doc in
                 DocumentDetailView(document: doc)
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
-                    .preferredColorScheme(settings.appearance.preferredColorScheme)
+                    .checkMoneyAppearance(settings)
             }
         }
     }
@@ -336,7 +336,7 @@ struct SettingsView: View {
                 }
                 .presentationDetents([.large])
                 .presentationDragIndicator(.visible)
-                .preferredColorScheme(settings.appearance.preferredColorScheme)
+                .checkMoneyAppearance(settings)
             }
         }
     }
@@ -371,13 +371,10 @@ struct SettingsView: View {
                                 }
                             }
 
-                        // Segmented uses ASCII codes only — Menu/Picker drop custom BYN font runs.
-                        Picker(L10n.string("field.currency"), selection: $settings.budgetCurrency) {
-                            ForEach(AppCurrency.allCases) { code in
-                                Text(code.code).tag(code)
-                            }
-                        }
-                        .pickerStyle(.segmented)
+                        Text(L10n.string("field.currency"))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        CurrencyChipPicker(selection: $settings.budgetCurrency)
                     }
                 }
             }

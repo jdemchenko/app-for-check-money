@@ -28,16 +28,17 @@ struct AccountLimitFields: View {
 
                 Toggle(L10n.string("limit.alertEnable"), isOn: $alertsEnabled)
                 if alertsEnabled {
+                    // Segmented Picker cannot keep CheckMoneyBYN — use plain "Br" for BYN.
                     Picker(L10n.string("limit.threshold"), selection: $usePresetThreshold) {
-                        BynText(
+                        Text(
                             String(
                                 format: L10n.string("limit.thresholdPreset"),
-                                MoneyFormat.currency(
+                                MoneyFormat.plainCurrency(
                                     AccountLimitPrefs.defaultThreshold,
                                     code: currency
                                 )
                             )
-                        , style: .caption, monospacedDigit: true)
+                        )
                         .tag(true)
                         Text(L10n.string("limit.thresholdCustom")).tag(false)
                     }
