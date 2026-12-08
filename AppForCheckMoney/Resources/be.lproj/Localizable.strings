@@ -441,6 +441,11 @@
 "account.signIn.hint" = "Уваход праз Apple захоўвае ідэнтыфікатар на гэтай прыладзе. Кніга выдаткаў не выдаляецца.";
 "account.signIn.apple" = "Увайсці з Apple";
 "account.signIn.error" = "Не ўдалося ўвайсці праз Apple. Паспрабуйце яшчэ раз.";
+"account.settings.rowSignIn" = "Увайсці з Apple";
+"account.settings.rowSignInHint" = "Адкрыць экран акаўнта і ўвайсці праз Apple.";
+"account.settings.rowSignedIn" = "Акаўнт Apple";
+"account.settings.rowSignedInHint" = "Имя, email і выхад з акаўнта.";
+
 "account.signedIn.section" = "Акаўнт Apple";
 "account.signedIn.hint" = "Вы ўвайшлі на гэтай прыладзе. Воблачная сінхранізацыя пакуль не падключана.";
 "account.signedIn.name" = "Имя";

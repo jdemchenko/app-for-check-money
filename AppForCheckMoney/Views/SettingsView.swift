@@ -19,6 +19,7 @@ struct SettingsView: View {
     @State private var showApplePayGuide = false
     @State private var showOnboardingReplay = false
     @State private var showProfileEdit = false
+    @State private var showAccount = false
     @State private var openDocument: AppDocument?
     @State private var budgetText: String = ""
     @State private var categoryBudgetTexts: [String: String] = [:]
@@ -28,7 +29,10 @@ struct SettingsView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.spaceSection) {
                     // Isolated so ProfileStore publishes do not rebuild currency/rates trees.
-                    ProfileSettingsBlock(showProfileEdit: $showProfileEdit)
+                    ProfileSettingsBlock(
+                        showProfileEdit: $showProfileEdit,
+                        showAccount: $showAccount
+                    )
 
                     languageAndThemeBlock
 
@@ -118,6 +122,13 @@ struct SettingsView: View {
                 ProfileEditView()
                     .presentationDetents([.medium, .large])
                     .presentationDragIndicator(.visible)
+                    .checkMoneyAppearance(settings)
+            }
+            .sheet(isPresented: $showAccount) {
+                AccountView()
+                    .presentationDetents([.large, .medium])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(AppTheme.radiusPanel)
                     .checkMoneyAppearance(settings)
             }
             .sheet(item: $openDocument) { doc in
@@ -577,7 +588,9 @@ struct SettingsView: View {
 /// Owns `ProfileStore` observation so avatar load/save does not rebuild all of Settings.
 private struct ProfileSettingsBlock: View {
     @Binding var showProfileEdit: Bool
+    @Binding var showAccount: Bool
     @ObservedObject private var profile = ProfileStore.shared
+    @ObservedObject private var account = AccountStore.shared
     @AppStorage("settings.section.profile.expanded") private var profileExpanded = true
 
     var body: some View {
@@ -612,6 +625,48 @@ private struct ProfileSettingsBlock: View {
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L10n.string("profile.edit.title"))
+
+            // Sign in with Apple lives in AccountView — reachable from Home guest banner
+            // and explicitly from Settings (TestFlight users often skip the Home strip).
+            Button {
+                showAccount = true
+            } label: {
+                HStack(spacing: 14) {
+                    Image(systemName: account.state == .signedIn ? "person.crop.circle.badge.checkmark" : "apple.logo")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(AppTheme.accent)
+                        .frame(width: 28, alignment: .center)
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(
+                            account.state == .signedIn
+                                ? L10n.string("account.settings.rowSignedIn")
+                                : L10n.string("account.settings.rowSignIn")
+                        )
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        Text(
+                            account.state == .signedIn
+                                ? L10n.string("account.settings.rowSignedInHint")
+                                : L10n.string("account.settings.rowSignInHint")
+                        )
+                        .font(.caption)
+                        .themeTertiary()
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Spacer(minLength: 0)
+                    Image(systemName: "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .themeTertiary()
+                }
+                .padding(14)
+                .background { SettingsRowSurface() }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(
+                account.state == .signedIn
+                    ? L10n.string("account.settings.rowSignedIn")
+                    : L10n.string("account.signIn.apple")
+            )
         }
     }
 }

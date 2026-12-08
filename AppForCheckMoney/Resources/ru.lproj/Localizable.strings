@@ -443,6 +443,11 @@
 "account.signIn.hint" = "Вход через Apple сохраняет идентификатор на этом устройстве. Книга расходов не удаляется.";
 "account.signIn.apple" = "Войти с Apple";
 "account.signIn.error" = "Не удалось войти через Apple. Попробуйте ещё раз.";
+"account.settings.rowSignIn" = "Войти с Apple";
+"account.settings.rowSignInHint" = "Открыть экран аккаунта и войти через Apple.";
+"account.settings.rowSignedIn" = "Аккаунт Apple";
+"account.settings.rowSignedInHint" = "Имя, email и выход из аккаунта.";
+
 "account.signedIn.section" = "Аккаунт Apple";
 "account.signedIn.hint" = "Вы вошли на этом устройстве. Облачная синхронизация пока не подключена.";
 "account.signedIn.name" = "Имя";

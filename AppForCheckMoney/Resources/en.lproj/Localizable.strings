@@ -444,6 +444,11 @@
 "account.signIn.hint" = "Sign in with Apple stores your Apple user id on this device. Your ledger is never deleted.";
 "account.signIn.apple" = "Sign in with Apple";
 "account.signIn.error" = "Couldn’t sign in with Apple. Please try again.";
+"account.settings.rowSignIn" = "Sign in with Apple";
+"account.settings.rowSignInHint" = "Open the account screen and sign in with Apple.";
+"account.settings.rowSignedIn" = "Apple account";
+"account.settings.rowSignedInHint" = "Name, email, and sign out.";
+
 "account.signedIn.section" = "Apple account";
 "account.signedIn.hint" = "You’re signed in on this device. Cloud sync is not connected yet.";
 "account.signedIn.name" = "Name";
