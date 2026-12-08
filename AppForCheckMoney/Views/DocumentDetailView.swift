@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// In-app legal / privacy documents shown from Settings → Documents.
+/// In-app legal / privacy documents shown from Settings → About.
 enum AppDocument: String, CaseIterable, Identifiable {
     case privacy
     case dataSecurity

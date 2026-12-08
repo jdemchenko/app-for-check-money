@@ -489,8 +489,13 @@
 "settings.section.collapsed" = "Свернуто";
 "settings.section.toggleHint" = "Дважды нажмите, чтобы свернуть или развернуть.";
 
-"docs.section" = "Документы";
-"docs.sectionHint" = "Политика конфиденциальности, безопасность данных и условия использования.";
+"docs.section" = "О приложении";
+"docs.sectionHint" = "Версия, разработчик, политика конфиденциальности и условия.";
+"about.appName" = "CheckMoney";
+"about.versionFormat" = "Версия %@ (%@)";
+"about.developerLine" = "Разработчик: Mellow Apps";
+"about.website" = "Сайт";
+"about.websiteHint" = "Открыть сайт mellowapps.app";
 "docs.contact.email" = "Написать на checkmoney@mellowapps.app";
 "docs.privacy.title" = "Политика конфиденциальности";
 "docs.security.title" = "Безопасность данных";
@@ -538,7 +543,7 @@
 "docs.privacy.s13.body" = "Опциональная блокировка приложения использует Face ID / Touch ID / код устройства через LocalAuthentication. Биометрические шаблоны обрабатывает iOS; разработчик не получает отпечатки или лицо.";
 
 "docs.privacy.s14.title" = "Изменения политики";
-"docs.privacy.s14.body" = "Мы можем обновить эту Политику. Дата вступления в силу указана в начале. Существенные изменения будут отражены в приложении (раздел Документы) и на сайте https://checkmoney.mellowapps.app/privacy/. Продолжение использования после обновления означает, что вы ознакомились с новой редакцией.";
+"docs.privacy.s14.body" = "Мы можем обновить эту Политику. Дата вступления в силу указана в начале. Существенные изменения будут отражены в приложении (раздел О приложении) и на сайте https://checkmoney.mellowapps.app/privacy/. Продолжение использования после обновления означает, что вы ознакомились с новой редакцией.";
 
 "docs.privacy.s15.title" = "Контакт";
 "docs.privacy.s15.body" = "Вопросы о конфиденциальности: checkmoney@mellowapps.app. Сайт: https://checkmoney.mellowapps.app/privacy/. Bundle ID: com.jdemchenko.CheckMoney.";

@@ -490,8 +490,13 @@
 "settings.section.collapsed" = "Collapsed";
 "settings.section.toggleHint" = "Double-tap to expand or collapse.";
 
-"docs.section" = "Documents";
-"docs.sectionHint" = "Privacy Policy, Data Security overview, and Terms of Use.";
+"docs.section" = "About";
+"docs.sectionHint" = "Version, developer, privacy policy, and terms.";
+"about.appName" = "CheckMoney";
+"about.versionFormat" = "Version %@ (%@)";
+"about.developerLine" = "Developer: Mellow Apps";
+"about.website" = "Website";
+"about.websiteHint" = "Open mellowapps.app";
 "docs.contact.email" = "Email checkmoney@mellowapps.app";
 "docs.privacy.title" = "Privacy Policy";
 "docs.security.title" = "Data Security";
@@ -539,7 +544,7 @@
 "docs.privacy.s13.body" = "Optional app lock uses Face ID / Touch ID / device passcode via LocalAuthentication. Biometric templates stay in iOS; the developer never receives face or fingerprint data.";
 
 "docs.privacy.s14.title" = "Changes";
-"docs.privacy.s14.body" = "We may update this Policy. The effective date appears above. Material changes will appear in-app (Documents) and at https://checkmoney.mellowapps.app/privacy/. Continued use after an update means you have reviewed the new version.";
+"docs.privacy.s14.body" = "We may update this Policy. The effective date appears above. Material changes will appear in-app (About) and at https://checkmoney.mellowapps.app/privacy/. Continued use after an update means you have reviewed the new version.";
 
 "docs.privacy.s15.title" = "Contact";
 "docs.privacy.s15.body" = "Privacy questions: checkmoney@mellowapps.app. Web: https://checkmoney.mellowapps.app/privacy/. Bundle ID: com.jdemchenko.CheckMoney.";

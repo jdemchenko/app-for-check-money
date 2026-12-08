@@ -140,37 +140,81 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Documents
+    // MARK: - About + Documents
+
+    private var appVersionLine: String {
+        let marketing = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-"
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? "-"
+        return String(format: L10n.string("about.versionFormat"), marketing, build)
+    }
+
+    private var developerWebsiteURL: URL {
+        URL(string: "https://mellowapps.app")!
+    }
 
     private var documentsBlock: some View {
         SettingsDisclosureSection(
             title: L10n.string("docs.section"),
             subtitle: L10n.string("docs.sectionHint"),
-            isExpanded: $documentsExpanded
+            isExpanded: $documentsExpanded,
+            collapsedSummary: appVersionLine
         ) {
-            GlassPanel(padding: 8, corner: AppTheme.cornerMedium) {
-                VStack(spacing: 0) {
-                    ForEach(AppDocument.allCases) { doc in
-                        Button {
-                            openDocument = doc
-                        } label: {
-                            HStack(spacing: 12) {
-                                Text(L10n.string(doc.titleKey))
-                                    .font(.body)
-                                    .foregroundStyle(.primary)
+            VStack(alignment: .leading, spacing: 12) {
+                GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(L10n.string("about.appName"))
+                            .font(.body.weight(.semibold))
+                            .foregroundStyle(.primary)
+
+                        Text(appVersionLine)
+                            .font(.subheadline)
+                            .themeSecondary()
+
+                        Text(L10n.string("about.developerLine"))
+                            .font(.subheadline)
+                            .themeSecondary()
+                            .fixedSize(horizontal: false, vertical: true)
+
+                        Link(destination: developerWebsiteURL) {
+                            HStack(spacing: 8) {
+                                Text(L10n.string("about.website"))
+                                    .font(.subheadline.weight(.semibold))
                                 Spacer(minLength: 0)
-                                Image(systemName: "chevron.right")
+                                Image(systemName: "arrow.up.right")
                                     .font(.caption.weight(.semibold))
                                     .themeTertiary()
                             }
-                            .padding(.horizontal, 12)
-                            .padding(.vertical, 14)
+                            .padding(.top, 2)
                             .contentShape(Rectangle())
                         }
-                        .buttonStyle(.plain)
+                        .accessibilityHint(L10n.string("about.websiteHint"))
+                    }
+                }
 
-                        if doc != AppDocument.allCases.last {
-                            Divider().opacity(0.2).padding(.leading, 12)
+                GlassPanel(padding: 8, corner: AppTheme.cornerMedium) {
+                    VStack(spacing: 0) {
+                        ForEach(AppDocument.allCases) { doc in
+                            Button {
+                                openDocument = doc
+                            } label: {
+                                HStack(spacing: 12) {
+                                    Text(L10n.string(doc.titleKey))
+                                        .font(.body)
+                                        .foregroundStyle(.primary)
+                                    Spacer(minLength: 0)
+                                    Image(systemName: "chevron.right")
+                                        .font(.caption.weight(.semibold))
+                                        .themeTertiary()
+                                }
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 14)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+
+                            if doc != AppDocument.allCases.last {
+                                Divider().opacity(0.2).padding(.leading, 12)
+                            }
                         }
                     }
                 }

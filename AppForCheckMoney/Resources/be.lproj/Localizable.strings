@@ -487,8 +487,13 @@
 "settings.section.collapsed" = "Згорнута";
 "settings.section.toggleHint" = "Двойчы націсніце, каб згарнуць або разгарнуць.";
 
-"docs.section" = "Дакументы";
-"docs.sectionHint" = "Палітыка канфідэнцыяльнасці, бяспека даных і ўмовы выкарыстання.";
+"docs.section" = "Пра прыкладанне";
+"docs.sectionHint" = "Версія, распрацоўшчык, палітыка канфідэнцыяльнасці і ўмовы.";
+"about.appName" = "CheckMoney";
+"about.versionFormat" = "Версія %@ (%@)";
+"about.developerLine" = "Распрацоўшчык: Mellow Apps";
+"about.website" = "Сайт";
+"about.websiteHint" = "Адкрыць сайт mellowapps.app";
 "docs.contact.email" = "Напісаць на checkmoney@mellowapps.app";
 "docs.privacy.title" = "Палітыка канфідэнцыяльнасці";
 "docs.security.title" = "Бяспека даных";
@@ -536,7 +541,7 @@
 "docs.privacy.s13.body" = "Апцыянальная блакіроўка выкарыстоўвае Face ID / Touch ID / код прылады праз LocalAuthentication. Біяметрычныя шаблоны апрацоўвае iOS.";
 
 "docs.privacy.s14.title" = "Змены палітыкі";
-"docs.privacy.s14.body" = "Мы можам абнавіць гэтую Палітыку. Дата ўступлення ў сілу - на пачатку. Істотныя змены з'явяцца ў праграме (Дакументы) і на https://checkmoney.mellowapps.app/privacy/.";
+"docs.privacy.s14.body" = "Мы можам абнавіць гэтую Палітыку. Дата ўступлення ў сілу - на пачатку. Істотныя змены з'явяцца ў праграме (Пра прыкладанне) і на https://checkmoney.mellowapps.app/privacy/.";
 
 "docs.privacy.s15.title" = "Кантакт";
 "docs.privacy.s15.body" = "Пытанні: checkmoney@mellowapps.app. Сайт: https://checkmoney.mellowapps.app/privacy/. Bundle ID: com.jdemchenko.CheckMoney.";
