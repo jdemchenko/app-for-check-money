@@ -128,9 +128,10 @@ struct HomeView: View {
             }
             .liquidScreen()
             // Brand lives in the first viewport hero — keep nav chrome quiet.
+            // No custom toolbarBackground: it fights Liquid Glass and draws a hard gray strip.
             .navigationTitle("")
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarBackground(.ultraThinMaterial, for: .navigationBar)
+            .modifier(QuietHomeScrollEdge())
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
                     HStack(spacing: 12) {
@@ -140,6 +141,7 @@ struct HomeView: View {
                             Image(systemName: "wallet.pass")
                         }
                         .accessibilityLabel(L10n.string("ledger.title"))
+                        .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
 
                         Button {
                             showSettings = true
@@ -147,6 +149,7 @@ struct HomeView: View {
                             Image(systemName: "gearshape")
                         }
                         .accessibilityLabel(L10n.string("settings.title"))
+                        .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
 
                         Button {
                             showManualAdd = true
@@ -155,6 +158,7 @@ struct HomeView: View {
                                 .font(.body.weight(.semibold))
                         }
                         .accessibilityLabel(L10n.string("tab.add"))
+                        .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
                     }
                 }
             }
@@ -1197,4 +1201,33 @@ struct ConfirmDraftSheet: View {
 private struct PendingDraftBox: Identifiable {
     let draft: VoiceDraft
     var id: String { draft.rawText + String(draft.amount ?? -1) }
+}
+
+/// Soft top scroll edge — Liquid Glass soft fade on iOS 26+, quiet canvas veil earlier.
+private struct QuietHomeScrollEdge: ViewModifier {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectStyle(.soft, for: .top)
+        } else {
+            content
+                .toolbarBackground(.hidden, for: .navigationBar)
+                .overlay(alignment: .top) {
+                    LinearGradient(
+                        colors: [
+                            AppTheme.canvas(scheme).opacity(reduceTransparency ? 0.97 : 0.86),
+                            AppTheme.canvas(scheme).opacity(0.42),
+                            AppTheme.canvas(scheme).opacity(0)
+                        ],
+                        startPoint: .top,
+                        endPoint: .bottom
+                    )
+                    .frame(height: 108)
+                    .ignoresSafeArea(edges: .top)
+                    .allowsHitTesting(false)
+                }
+        }
+    }
 }
