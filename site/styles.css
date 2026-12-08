@@ -20,6 +20,9 @@
   --space-7: 2.5rem;
   /* Between major blocks / sections: ~48px mobile → ~72–96px desktop */
   --section-gap: clamp(3rem, 5.5vw, 6rem);
+  /* 8px grid: copy → CTA, then between buttons */
+  --space-cta-before: 2rem; /* 32px */
+  --space-cta-gap: 1rem; /* 16px */
   --text-xs: 0.78rem;
   --text-sm: 0.86rem;
   --text-md: 0.95rem;
@@ -391,7 +394,7 @@ a:focus:not(:focus-visible) {
 }
 
 .hero-copy .lede {
-  margin: 0 0 1.2rem;
+  margin: 0 0 var(--space-cta-before);
   max-width: 34rem;
   color: var(--muted);
   font-size: clamp(1.05rem, 2.3vw, 1.22rem);
@@ -418,8 +421,18 @@ a:focus:not(:focus-visible) {
 .cta-row {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.65rem;
+  gap: var(--space-cta-gap);
   align-items: center;
+}
+
+.cta-lead,
+.glass > p {
+  margin: 0 0 var(--space-cta-before);
+}
+
+/* Grid already has gap; top up so ul → buttons = --space-cta-before */
+.privacy-band > .cta-row {
+  margin-top: calc(var(--space-cta-before) - var(--space-3));
 }
 
 .btn {
@@ -1000,7 +1013,7 @@ html.js [data-reveal].is-in {
 /* Privacy band */
 .privacy-band {
   display: grid;
-  gap: 0.9rem;
+  gap: var(--space-3);
   padding: 1.25rem 1.2rem;
   border-radius: calc(var(--radius) + 0.2rem);
   border: 1px solid var(--line);
@@ -1141,12 +1154,23 @@ a.footer-brand:hover { color: var(--accent-ink); }
 }
 .footer-credit a { color: var(--muted); }
 .footer-meta {
-  margin: 0.35rem 0 0;
+  margin: var(--space-cta-before) 0 0;
   line-height: 1.5;
+}
+.site-footer-inner > div > p:first-child {
+  margin: 0;
+}
+.site-footer-inner > div > p + .footer-meta,
+.site-footer-inner > div > p + p.footer-meta {
+  margin-top: var(--space-cta-before);
 }
 
 /* Phone / small tablet — keep desktop ≥860px unchanged */
 @media (max-width: 859px) {
+  :root {
+    --space-cta-before: 1.5rem; /* 24px on narrow */
+  }
+
   .wrap {
     width: min(100% - 1.25rem, var(--max));
   }
@@ -1172,7 +1196,7 @@ a.footer-brand:hover { color: var(--accent-ink); }
 
   .hero-copy .lede {
     font-size: 1.02rem;
-    margin-bottom: 1rem;
+    margin-bottom: var(--space-cta-before);
   }
 
   .badge-row {
@@ -1188,7 +1212,7 @@ a.footer-brand:hover { color: var(--accent-ink); }
   .cta-row {
     flex-direction: column;
     align-items: stretch;
-    gap: 0.7rem;
+    gap: var(--space-cta-gap);
     width: 100%;
   }
 
