@@ -31,7 +31,7 @@ struct VoiceDraft: Equatable {
     var isAutosaveReady: Bool {
         guard !blocksAutosave else { return false }
         guard frequency == nil else { return false }
-        guard let amount, amount > 0 else { return false }
+        guard let amount, amount > 0, amount.isFinite else { return false }
         return categoryMatchedByKeyword && categoryId != nil
     }
 

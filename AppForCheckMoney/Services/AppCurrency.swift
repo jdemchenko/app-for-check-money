@@ -67,12 +67,14 @@ enum AppCurrency: String, CaseIterable, Identifiable, Codable {
 /// Live rates via `ExchangeRateStore` (НБРБ → currency-api → ExchangeRate-API → cache → static).
 enum CurrencyConverter {
     static func convert(_ amount: Double, from: AppCurrency, to: AppCurrency) -> Double {
+        guard amount.isFinite else { return 0 }
         guard from != to else { return amount }
         let rates = ExchangeRateStore.currentRates()
         let inByn = amount * (rates[from] ?? ExchangeRateStore.staticBynPerUnit[from] ?? 1)
         let rateTo = rates[to] ?? ExchangeRateStore.staticBynPerUnit[to] ?? 1
-        guard rateTo > 0 else { return amount }
-        return (inByn / rateTo * 100).rounded() / 100
+        guard rateTo > 0, inByn.isFinite else { return amount }
+        let converted = (inByn / rateTo * 100).rounded() / 100
+        return converted.isFinite ? converted : amount
     }
 
     /// Short footnote for Settings / Stats (source + last updated; ER-API attribution when used).

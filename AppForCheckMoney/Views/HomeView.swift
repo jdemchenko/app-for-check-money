@@ -803,7 +803,7 @@ struct HomeView: View {
     }
 
     private func save(_ draft: VoiceDraft, categoryId: String, accountId: String? = nil) {
-        guard let amount = draft.amount, amount > 0 else { return }
+        guard let amount = draft.amount, amount > 0, amount.isFinite else { return }
         let resolvedAccount = resolvedAccountId(
             draft.accountId ?? accountId
         )
@@ -874,7 +874,7 @@ struct HomeView: View {
         var lastExpense: MoneyTransaction?
         var inserted: [any PersistentModel] = []
         for draft in batch {
-            guard let amount = draft.amount, amount > 0 else { continue }
+            guard let amount = draft.amount, amount > 0, amount.isFinite else { continue }
             guard let categoryId = draft.categoryId, !categoryId.isEmpty else { continue }
             let currency = draft.currency ?? currencySettings.entryCurrency
             let accountId = resolvedAccountId(draft.accountId ?? primary)

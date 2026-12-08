@@ -38,33 +38,54 @@ final class WatchStore: NSObject, ObservableObject {
         }
     }
 
-    /// Persist locally and push to phone via WCSession (message + transferUserInfo).
-    func saveFromVoice(_ draft: SharedVoiceDraft, defaultCurrency: SharedCurrencyCode) {
-        guard let amount = draft.amount, amount > 0 else {
-            lastError = "no-amount"
-            return
+    /// Persist one or more voice drafts locally and push each to the phone (unique id per row).
+    @discardableResult
+    func saveDrafts(_ drafts: [SharedVoiceDraft], defaultCurrency: SharedCurrencyCode) -> Int {
+        var savedCount = 0
+        var summaryParts: [String] = []
+
+        for draft in drafts {
+            guard let amount = draft.amount, amount > 0, amount.isFinite else { continue }
+            let typeRaw = draft.typeRaw ?? "expense"
+            let categoryId = draft.categoryId
+                ?? snapshot.categories.first { $0.matchesType(typeRaw) }?.id
+                ?? "other-expense"
+            let currencyRaw = draft.currencyRaw ?? defaultCurrency.rawValue
+            let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+            let txDate = draft.resolvedTransactionDate()
+            let accountId = draft.accountId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+
+            let pending = WatchPendingAdd(
+                amount: amount,
+                categoryId: categoryId,
+                note: note.isEmpty ? nil : note,
+                currencyRaw: currencyRaw,
+                typeRaw: typeRaw,
+                date: txDate,
+                createdAt: .now,
+                accountId: accountId
+            )
+            applyPendingLocally(pending)
+            sendPendingToPhone(pending)
+
+            let code = SharedCurrencyCode(rawValue: currencyRaw) ?? .byn
+            let sign = typeRaw == "income" ? "+" : "−"
+            summaryParts.append(sign + SharedMoneyFormat.currency(amount, code: code))
+            savedCount += 1
         }
-        let typeRaw = draft.typeRaw ?? "expense"
-        let categoryId = draft.categoryId
-            ?? snapshot.categories.first { $0.matchesType(typeRaw) }?.id
-            ?? "other-expense"
-        let currencyRaw = draft.currencyRaw ?? defaultCurrency.rawValue
-        let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
 
-        let pending = WatchPendingAdd(
-            amount: amount,
-            categoryId: categoryId,
-            note: note.isEmpty ? nil : note,
-            currencyRaw: currencyRaw,
-            typeRaw: typeRaw
-        )
-        applyPendingLocally(pending)
-        sendPendingToPhone(pending)
-
-        let code = SharedCurrencyCode(rawValue: currencyRaw) ?? .byn
-        let sign = typeRaw == "income" ? "+" : "−"
-        lastSavedSummary = sign + SharedMoneyFormat.currency(amount, code: code)
+        if savedCount == 0 {
+            lastError = "no-amount"
+            return 0
+        }
+        lastSavedSummary = summaryParts.joined(separator: " · ")
         lastError = nil
+        return savedCount
+    }
+
+    /// Convenience for a single draft (legacy call sites).
+    func saveFromVoice(_ draft: SharedVoiceDraft, defaultCurrency: SharedCurrencyCode) {
+        _ = saveDrafts([draft], defaultCurrency: defaultCurrency)
     }
 
     private func applyPendingLocally(_ pending: WatchPendingAdd) {
@@ -72,13 +93,17 @@ final class WatchStore: NSObject, ObservableObject {
             try LocalSyncStore.appendPendingAdd(pending)
 
             var snap = snapshot
+            if snap.recent.contains(where: { $0.id == pending.id }) {
+                snapshot = snap
+                return
+            }
             let dto = SharedTransactionDTO(
                 id: pending.id,
                 amount: pending.amount,
                 typeRaw: pending.typeRaw,
                 categoryId: pending.categoryId,
                 note: pending.note,
-                date: pending.createdAt,
+                date: pending.date,
                 createdAt: pending.createdAt,
                 sourceRaw: "voice",
                 currencyRaw: pending.currencyRaw
@@ -106,15 +131,6 @@ final class WatchStore: NSObject, ObservableObject {
             #endif
             return
         }
-        guard session.activationState == .activated else {
-            #if DEBUG
-            print("WatchStore: WCSession not activated yet — transfer will retry after activate")
-            #endif
-            // Still try transferUserInfo; system queues once session activates.
-            guard let data = try? JSONEncoder.iso8601.encode(pending) else { return }
-            session.transferUserInfo(["pendingAdd": data.base64EncodedString()])
-            return
-        }
         guard let data = try? JSONEncoder.iso8601.encode(pending) else { return }
         let payload: [String: Any] = ["pendingAdd": data.base64EncodedString()]
 
@@ -122,12 +138,19 @@ final class WatchStore: NSObject, ObservableObject {
         // adds in applicationContext — latest-wins and races phone→watch snapshots.
         session.transferUserInfo(payload)
 
+        guard session.activationState == .activated else {
+            #if DEBUG
+            print("WatchStore: WCSession not activated yet — transferUserInfo queued")
+            #endif
+            return
+        }
+
         if session.isReachable {
             session.sendMessage(
                 payload,
                 replyHandler: { _ in
                     #if DEBUG
-                    print("WatchStore: sendMessage pendingAdd delivered")
+                    print("WatchStore: sendMessage pendingAdd delivered id=\(pending.id)")
                     #endif
                 },
                 errorHandler: { error in
@@ -136,10 +159,6 @@ final class WatchStore: NSObject, ObservableObject {
                     #endif
                 }
             )
-        } else {
-            #if DEBUG
-            print("WatchStore: phone not reachable — transferUserInfo queued for background delivery")
-            #endif
         }
     }
 

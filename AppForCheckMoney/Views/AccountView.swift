@@ -17,9 +17,8 @@ struct AccountView: View {
                     } else {
                         signInBlock
                     }
-                    if account.state == .signedIn {
-                        syncBlock
-                    }
+                    // iCloud sync prefs stay in AccountStore for a future paid-team build,
+                    // but the experimental toggles are hidden from App Store users.
                 }
                 .padding(.horizontal, AppTheme.pageInset)
                 .padding(.vertical, AppTheme.spaceGroup)
@@ -110,67 +109,6 @@ struct AccountView: View {
                 }
             }
         }
-    }
-
-    private var syncBlock: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            QuietSectionLabel(text: L10n.string("account.sync.section"))
-            Text(L10n.string("account.sync.hint"))
-                .font(.footnote)
-                .themeTertiary()
-
-            GlassPanel(padding: 8, corner: AppTheme.cornerMedium) {
-                VStack(alignment: .leading, spacing: 0) {
-                    Toggle(L10n.string("account.sync.toggle"), isOn: $account.iCloudSyncEnabled)
-                        .tint(AppTheme.accent)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 10)
-
-                    Divider().opacity(0.2).padding(.leading, 12)
-
-                    SettingsMenuRow(
-                        title: L10n.string("account.sync.frequency"),
-                        selectionTitle: L10n.string(account.syncFrequency.titleKey),
-                        isEnabled: account.iCloudSyncEnabled,
-                        selection: $account.syncFrequency,
-                        options: SyncFrequency.allCases,
-                        optionTitle: { L10n.string($0.titleKey) }
-                    )
-
-                    if account.showsSyncWipeWarning {
-                        syncInfoNotice
-                            .padding(.horizontal, 12)
-                            .padding(.bottom, 12)
-                            .transition(.opacity.combined(with: .move(edge: .top)))
-                    }
-                }
-                .animation(AppTheme.springFluid, value: account.showsSyncWipeWarning)
-            }
-        }
-    }
-
-    private var syncInfoNotice: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "info.circle.fill")
-                .foregroundStyle(AppTheme.accent)
-                .font(.body)
-                .accessibilityHidden(true)
-            Text(L10n.string("account.sync.localOnlyNotice"))
-                .font(.footnote.weight(.medium))
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-        }
-        .padding(12)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background {
-            AppTheme.continuousRect(AppTheme.radiusControl)
-                .fill(AppTheme.accent.opacity(colorScheme == .dark ? 0.18 : 0.12))
-                .overlay {
-                    AppTheme.continuousRect(AppTheme.radiusControl)
-                        .strokeBorder(AppTheme.accent.opacity(0.35), lineWidth: AppTheme.borderWidth)
-                }
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private func labeledRow(title: String, value: String) -> some View {

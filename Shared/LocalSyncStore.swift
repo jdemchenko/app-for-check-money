@@ -62,6 +62,8 @@ enum LocalSyncStore {
 
     static func appendPendingAdd(_ item: WatchPendingAdd) throws {
         var all = readPendingAdds()
+        // Idempotent by id — sendMessage + transferUserInfo can both deliver the same add.
+        if all.contains(where: { $0.id == item.id }) { return }
         all.append(item)
         try writePendingAdds(all)
     }

@@ -162,7 +162,12 @@ struct WatchPendingAdd: Codable, Identifiable, Hashable {
     var note: String?
     var currencyRaw: String
     var typeRaw: String
+    /// When the expense/income happened (speech day / day-part).
+    var date: Date
+    /// When Watch recorded the pending add.
     var createdAt: Date
+    /// Empty → phone primary cash account on merge.
+    var accountId: String
 
     init(
         id: String = UUID().uuidString,
@@ -171,7 +176,9 @@ struct WatchPendingAdd: Codable, Identifiable, Hashable {
         note: String? = nil,
         currencyRaw: String = SharedCurrencyCode.byn.rawValue,
         typeRaw: String = "expense",
-        createdAt: Date = .now
+        date: Date = .now,
+        createdAt: Date = .now,
+        accountId: String = ""
     ) {
         self.id = id
         self.amount = amount
@@ -179,11 +186,13 @@ struct WatchPendingAdd: Codable, Identifiable, Hashable {
         self.note = note
         self.currencyRaw = currencyRaw
         self.typeRaw = typeRaw
+        self.date = date
         self.createdAt = createdAt
+        self.accountId = accountId
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, amount, categoryId, note, currencyRaw, typeRaw, createdAt
+        case id, amount, categoryId, note, currencyRaw, typeRaw, date, createdAt, accountId
     }
 
     init(from decoder: Decoder) throws {
@@ -195,6 +204,9 @@ struct WatchPendingAdd: Codable, Identifiable, Hashable {
         currencyRaw = try c.decode(String.self, forKey: .currencyRaw)
         typeRaw = try c.decodeIfPresent(String.self, forKey: .typeRaw) ?? "expense"
         createdAt = try c.decode(Date.self, forKey: .createdAt)
+        // Legacy payloads used createdAt as the transaction date.
+        date = try c.decodeIfPresent(Date.self, forKey: .date) ?? createdAt
+        accountId = try c.decodeIfPresent(String.self, forKey: .accountId) ?? ""
     }
 }
 

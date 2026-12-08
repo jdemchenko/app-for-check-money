@@ -242,10 +242,8 @@ struct SettingsView: View {
                 }
             }
 
-            // Temporary: Ivan will remove after launch polish.
+            #if DEBUG
             Button {
-                // Full-screen cover on Settings (not only root overlay after dismiss)
-                // so the multi-page v2 onboarding is always what she sees.
                 showOnboardingReplay = true
             } label: {
                 HStack {
@@ -267,6 +265,7 @@ struct SettingsView: View {
                 }
                 .environmentObject(settings)
             }
+            #endif
         }
     }
 
@@ -664,18 +663,6 @@ private struct ProfileSettingsBlock: View {
                         .accessibilityHint(L10n.string("account.signOut.hint"))
                     }
                 }
-
-                Button {
-                    showAccount = true
-                } label: {
-                    accountRowLabel(
-                        title: L10n.string("account.settings.rowSignedIn"),
-                        hint: L10n.string("account.settings.rowSignedInHint"),
-                        symbol: "person.crop.circle.badge.checkmark"
-                    )
-                }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L10n.string("account.settings.rowSignedIn"))
             } else {
                 Text(L10n.string("profile.localOnlyHint"))
                     .font(.footnote)

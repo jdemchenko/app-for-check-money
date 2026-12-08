@@ -65,17 +65,23 @@ final class PhoneWatchSync: NSObject, ObservableObject {
                 mergedIds.insert(pendingId)
                 continue
             }
+            guard item.amount > 0, item.amount.isFinite else {
+                mergedIds.insert(pendingId)
+                continue
+            }
             let txType: TransactionType = item.typeRaw == "income" ? .income : .expense
+            let accountId = item.accountId.trimmingCharacters(in: .whitespacesAndNewlines)
             let tx = MoneyTransaction(
                 id: pendingId,
                 amount: item.amount,
                 type: txType,
                 categoryId: item.categoryId,
                 note: item.note,
-                date: item.createdAt,
+                date: item.date,
                 createdAt: item.createdAt,
                 source: .voice,
-                currency: AppCurrency.parse(item.currencyRaw)
+                currency: AppCurrency.parse(item.currencyRaw),
+                accountId: accountId.isEmpty ? AccountIDs.cashBYN : accountId
             )
             modelContext.insert(tx)
             mergedIds.insert(pendingId)

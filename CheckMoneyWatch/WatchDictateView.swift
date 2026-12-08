@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Maximally minimal: tap mic → system dictation → parse → sync. Zero chrome.
+/// Tap mic → system dictation → SharedVoiceParser.parseMany → confirm when needed → sync.
 struct WatchDictateView: View {
     @EnvironmentObject private var store: WatchStore
     @StateObject private var speech = WatchSpeechRecognizer()
@@ -9,11 +9,19 @@ struct WatchDictateView: View {
     @State private var flashSaved = false
     @State private var sheetText = ""
     @State private var showFallbackSheet = false
+    @State private var pendingDrafts: [SharedVoiceDraft] = []
+    @State private var showBatchConfirm = false
     @FocusState private var sheetFocused: Bool
 
     private var isRussian: Bool {
         Locale.preferredLanguages.contains { $0.hasPrefix("ru") }
             || Locale.current.language.languageCode?.identifier.hasPrefix("ru") == true
+    }
+
+    private var categories: [SharedCategoryDTO] {
+        store.snapshot.categories.isEmpty
+            ? SharedSeed.defaultExpenseCategories
+            : store.snapshot.categories
     }
 
     var body: some View {
@@ -76,6 +84,23 @@ struct WatchDictateView: View {
             }
             .onAppear { sheetFocused = true }
         }
+        .sheet(isPresented: $showBatchConfirm) {
+            WatchBatchConfirmView(
+                drafts: pendingDrafts,
+                categories: categories,
+                displayCurrency: store.snapshot.displayCurrency,
+                isRussian: isRussian,
+                onConfirm: { drafts in
+                    showBatchConfirm = false
+                    commitDrafts(drafts)
+                },
+                onCancel: {
+                    showBatchConfirm = false
+                    pendingDrafts = []
+                    statusLine = isRussian ? "Отменено" : "Cancelled"
+                }
+            )
+        }
         .onChange(of: speech.presentSystemDictation) { _, presenting in
             if presenting {
                 Task {
@@ -109,7 +134,7 @@ struct WatchDictateView: View {
         .onTapGesture {
             guard !speech.isListening else { return }
             flashSaved = false
-            statusLine = isRussian ? "Говорите…" : "Listening…"
+            statusLine = isRussian ? "Говорите..." : "Listening..."
             speech.start()
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: speech.isListening)
@@ -119,25 +144,54 @@ struct WatchDictateView: View {
         showFallbackSheet = false
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            statusLine = isRussian ? "Не расслышала — ещё раз" : "Didn’t catch that — retry"
+            statusLine = isRussian ? "Не расслышала, еще раз" : "Didn't catch that, retry"
             return
         }
 
-        let cats = store.snapshot.categories.isEmpty
-            ? SharedSeed.defaultExpenseCategories
-            : store.snapshot.categories
-        let draft = SharedVoiceParser.parse(rawText: trimmed, categories: cats)
-
-        guard let amount = draft.amount, amount > 0 else {
-            statusLine = isRussian ? "Нет суммы — повторите" : "No amount — try again"
+        // Same multi-item path as iPhone (`VoiceParser.parseMany` → SharedVoiceParser).
+        let drafts = SharedVoiceParser.parseMany(
+            rawText: trimmed,
+            categories: categories,
+            bareRubleCurrency: store.snapshot.bareRubleCurrencyRaw
+        )
+        let usable = drafts.filter { draft in
+            guard let amount = draft.amount else { return false }
+            return amount > 0 && amount.isFinite
+        }
+        guard !usable.isEmpty else {
+            statusLine = isRussian ? "Нет суммы, повторите" : "No amount, try again"
             return
         }
 
-        store.saveFromVoice(draft, defaultCurrency: store.snapshot.displayCurrency)
+        if usable.count >= 2 {
+            pendingDrafts = usable
+            showBatchConfirm = true
+            statusLine = ""
+            return
+        }
+
+        let first = usable[0]
+        if first.isAutosaveReady {
+            commitDrafts([first])
+            return
+        }
+        // Single row without a confident category — still confirm on Watch (tiny preview).
+        pendingDrafts = [first]
+        showBatchConfirm = true
+        statusLine = ""
+    }
+
+    private func commitDrafts(_ drafts: [SharedVoiceDraft]) {
+        let count = store.saveDrafts(drafts, defaultCurrency: store.snapshot.displayCurrency)
+        pendingDrafts = []
+        guard count > 0 else {
+            statusLine = isRussian ? "Нет суммы, повторите" : "No amount, try again"
+            return
+        }
         flashSaved = true
         statusLine = ""
         Task {
-            try? await Task.sleep(nanoseconds: 2_000_000_000)
+            try? await Task.sleep(nanoseconds: 2_400_000_000)
             flashSaved = false
         }
     }
@@ -149,5 +203,64 @@ struct WatchDictateView: View {
         let money = SharedMoneyFormat.currency(tx.amount, code: tx.currency)
         if name.isEmpty { return "\(sign)\(money)" }
         return "\(name) \(sign)\(money)"
+    }
+}
+
+/// Compact multi-row confirm — mirrors iPhone batch confirm, sized for Watch.
+private struct WatchBatchConfirmView: View {
+    let drafts: [SharedVoiceDraft]
+    let categories: [SharedCategoryDTO]
+    let displayCurrency: SharedCurrencyCode
+    let isRussian: Bool
+    let onConfirm: ([SharedVoiceDraft]) -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(Array(drafts.enumerated()), id: \.offset) { _, draft in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(rowTitle(for: draft))
+                                .font(.headline)
+                            if !draft.note.isEmpty {
+                                Text(draft.note)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                            }
+                        }
+                    }
+                } header: {
+                    Text(isRussian
+                          ? "Сохранить \(drafts.count)?"
+                          : "Save \(drafts.count)?")
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(isRussian ? "Отмена" : "Cancel", action: onCancel)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(isRussian ? "Сохранить" : "Save") {
+                        onConfirm(drafts)
+                    }
+                }
+            }
+        }
+    }
+
+    private func rowTitle(for draft: SharedVoiceDraft) -> String {
+        let amount = draft.amount ?? 0
+        let code = SharedCurrencyCode(rawValue: draft.currencyRaw ?? displayCurrency.rawValue)
+            ?? displayCurrency
+        let money = SharedMoneyFormat.currency(amount, code: code)
+        let sign = (draft.typeRaw ?? "expense") == "income" ? "+" : "−"
+        let cat = categories.first { $0.id == draft.categoryId }?
+            .displayName(isRussian: isRussian)
+        if let cat, !cat.isEmpty {
+            return "\(cat) \(sign)\(money)"
+        }
+        return "\(sign)\(money)"
     }
 }

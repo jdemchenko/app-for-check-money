@@ -32,11 +32,28 @@ struct SharedVoiceDraft: Equatable {
     var isAutosaveReady: Bool {
         guard !blocksAutosave else { return false }
         guard frequencyRaw == nil else { return false }
-        guard let amount, amount > 0 else { return false }
+        guard let amount, amount > 0, amount.isFinite else { return false }
         return categoryMatchedByKeyword && categoryId != nil
     }
 
     var isRecurring: Bool { frequencyRaw != nil }
+
+    /// Resolve speech-relative day / day-part to a concrete transaction date (shared by phone + Watch).
+    func resolvedTransactionDate(now: Date = .now, calendar: Calendar = .current) -> Date {
+        var date = now
+        if let dayOffset {
+            date = calendar.date(byAdding: .day, value: dayOffset, to: calendar.startOfDay(for: now))
+                ?? now
+        }
+        switch dayPart {
+        case "morning":
+            return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: date) ?? date
+        case "evening":
+            return calendar.date(bySettingHour: 20, minute: 0, second: 0, of: date) ?? date
+        default:
+            return date
+        }
+    }
 }
 
 /// Lightweight account name DTO for voice mention matching (isolated from currency/category NLP).
@@ -1808,6 +1825,20 @@ extension SharedVoiceParser {
             if multi[1].amount != 12 { failures.append("multi[1] amount") }
             if multi[0].categoryId != "food" { failures.append("multi[0] category food") }
             if multi[1].categoryId != "transport" { failures.append("multi[1] category transport") }
+            // Watch uses the same parseMany → one pending add per draft (unique ids).
+            if multi[0].rawText == multi[1].rawText, multi[0].amount == multi[1].amount {
+                failures.append("multi drafts collapsed into identical rows")
+            }
+        }
+
+        let watchPhrase = parseMany(
+            rawText: "кофе 5 и такси 12 и продукты 20",
+            categories: categories
+        )
+        if watchPhrase.count != 3 {
+            failures.append("watch-multi count: got \(watchPhrase.count) expected 3")
+        } else if watchPhrase.map(\.amount) != [5, 12, 20] {
+            failures.append("watch-multi amounts: \(watchPhrase.map { String(describing: $0.amount) })")
         }
 
         let recurring = parseMany(
