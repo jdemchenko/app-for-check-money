@@ -21,6 +21,9 @@ struct LaunchWowOverlay: View {
     @State private var isDismissing = false
     @State private var hasFinished = false
     @State private var timelineTask: Task<Void, Never>?
+    /// Invalidates in-flight timeline work after cancel/restart so a cancelled task
+    /// cannot call `onFinished` for a newer sequence (or leave the store in `.cold`).
+    @State private var sequenceID = UUID()
 
     private enum CardPhase {
         case hidden
@@ -111,12 +114,15 @@ struct LaunchWowOverlay: View {
             skipToHome()
         }
         .onAppear {
+            LaunchWowStore.shared.armColdWatchdog()
             startSequence()
         }
         .onDisappear {
             timelineTask?.cancel()
             timelineTask = nil
-            if isDismissing && !hasFinished {
+            // Critical: never leave LaunchWowStore.phase == .cold after teardown.
+            // Appearance/layout churn can cancel the timeline without isDismissing.
+            if !hasFinished {
                 completeOnce()
             }
         }
@@ -235,26 +241,40 @@ struct LaunchWowOverlay: View {
 
         timelineTask?.cancel()
         resetState()
+        let id = UUID()
+        sequenceID = id
 
         timelineTask = Task { @MainActor in
             // 0.1s: idle grey mic enters smoothly (1.0s ease-out).
-            guard await sleepMilliseconds(100) else { return }
+            guard await sleepMilliseconds(100, sequenceID: id) else {
+                finishIfCurrent(id)
+                return
+            }
             withAnimation(Self.easeCurve(1.0)) {
                 micVisible = true
             }
 
             // 1.4s: mic + circle → teal #5DA7A7, ripples begin.
-            guard await sleepMilliseconds(1300) else { return }
+            guard await sleepMilliseconds(1300, sequenceID: id) else {
+                finishIfCurrent(id)
+                return
+            }
             rippleStartDate = Date()
             withAnimation(Self.easeCurve(1.0)) {
                 micActive = true
             }
 
             // 2.2s+: 8 cards appear staggered 140ms apart (2.20s → 3.18s).
-            guard await sleepMilliseconds(800) else { return }
+            guard await sleepMilliseconds(800, sequenceID: id) else {
+                finishIfCurrent(id)
+                return
+            }
             for index in 0..<Self.cards.count {
                 if index > 0 {
-                    guard await sleepMilliseconds(140) else { return }
+                    guard await sleepMilliseconds(140, sequenceID: id) else {
+                        finishIfCurrent(id)
+                        return
+                    }
                 }
                 withAnimation(Self.easeOutCubic(0.70)) {
                     cardPhases[index] = .visible
@@ -262,10 +282,16 @@ struct LaunchWowOverlay: View {
             }
 
             // 3.4s+: alternating L/R suction into mic every 400ms (3.40s → 6.20s).
-            guard await sleepMilliseconds(220) else { return }
+            guard await sleepMilliseconds(220, sequenceID: id) else {
+                finishIfCurrent(id)
+                return
+            }
             for (step, cardIndex) in Self.suctionOrder.enumerated() {
                 if step > 0 {
-                    guard await sleepMilliseconds(400) else { return }
+                    guard await sleepMilliseconds(400, sequenceID: id) else {
+                        finishIfCurrent(id)
+                        return
+                    }
                 }
                 withAnimation(Self.easeInOutCubic(0.78)) {
                     cardPhases[cardIndex] = .sucked
@@ -273,25 +299,35 @@ struct LaunchWowOverlay: View {
             }
 
             // 6.8s: checkmark enters with gentle overshoot (60% → 100% over 0.85s).
-            guard await sleepMilliseconds(600) else { return }
+            guard await sleepMilliseconds(600, sequenceID: id) else {
+                finishIfCurrent(id)
+                return
+            }
             withAnimation(Self.easeCurve(0.51)) {
                 checkVisible = true
                 checkOvershoot = true
             }
-            guard await sleepMilliseconds(510) else { return }
+            guard await sleepMilliseconds(510, sequenceID: id) else {
+                finishIfCurrent(id)
+                return
+            }
             withAnimation(Self.easeCurve(0.34)) {
                 checkOvershoot = false
             }
 
             // ~7.75s: smooth dissolve into Home (~8.1s total).
-            guard await sleepMilliseconds(440) else { return }
+            guard await sleepMilliseconds(440, sequenceID: id) else {
+                finishIfCurrent(id)
+                return
+            }
+            guard sequenceID == id, !hasFinished else { return }
             isDismissing = true
             ripplesStopped = true
             withAnimation(Self.easeCurve(0.35)) {
                 overlayOpacity = 0
             }
             try? await Task.sleep(for: .milliseconds(350))
-            completeOnce()
+            finishIfCurrent(id)
         }
     }
 
@@ -344,10 +380,15 @@ struct LaunchWowOverlay: View {
         onFinished()
     }
 
-    private func sleepMilliseconds(_ ms: Int) async -> Bool {
+    private func finishIfCurrent(_ id: UUID) {
+        guard sequenceID == id else { return }
+        completeOnce()
+    }
+
+    private func sleepMilliseconds(_ ms: Int, sequenceID id: UUID) async -> Bool {
         do {
             try await Task.sleep(for: .milliseconds(ms))
-            return !Task.isCancelled && !isDismissing && !hasFinished
+            return sequenceID == id && !Task.isCancelled && !isDismissing && !hasFinished
         } catch {
             return false
         }

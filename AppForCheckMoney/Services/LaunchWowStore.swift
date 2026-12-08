@@ -10,6 +10,8 @@ final class LaunchWowStore: ObservableObject {
     static let shared = LaunchWowStore()
 
     private static let playedKey = "launch.wow.played"
+    /// Hard ceiling so a cancelled/torn-down overlay can never leave a black cold phase forever.
+    private static let coldWatchdogNanoseconds: UInt64 = 12_000_000_000
 
     enum Phase: Equatable {
         case idle
@@ -27,6 +29,8 @@ final class LaunchWowStore: ObservableObject {
     private var pendingAfterUnlock: Phase?
     /// Snapshot at process start: true only until the install has already seen the splash.
     private let entranceAllowedThisProcess: Bool
+    private var coldWatchdogTask: Task<Void, Never>?
+    private var coldGeneration: UInt64 = 0
 
     private init() {
         entranceAllowedThisProcess = !UserDefaults.standard.bool(forKey: Self.playedKey)
@@ -49,7 +53,7 @@ final class LaunchWowStore: ObservableObject {
             phase = .idle
             return
         }
-        phase = .cold
+        enterCold()
     }
 
     /// Face ID still up — remember cold so we play after unlock (first install only).
@@ -97,11 +101,36 @@ final class LaunchWowStore: ObservableObject {
     func finishOverlay() {
         // Cold + return both hand off to Home hero (count-up / mic pulse).
         let handoff = phase == .cold || phase == .returning
+        cancelColdWatchdog()
         phase = .idle
         if handoff {
             markPlayed()
             homePulseToken &+= 1
         }
+    }
+
+    /// Overlay appeared — arm a watchdog so UIKit/SwiftUI teardown cannot pin a black canvas.
+    func armColdWatchdog() {
+        guard phase == .cold else { return }
+        let generation = coldGeneration
+        coldWatchdogTask?.cancel()
+        coldWatchdogTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: Self.coldWatchdogNanoseconds)
+            guard !Task.isCancelled else { return }
+            guard phase == .cold, coldGeneration == generation else { return }
+            finishOverlay()
+        }
+    }
+
+    private func enterCold() {
+        coldGeneration &+= 1
+        phase = .cold
+        armColdWatchdog()
+    }
+
+    private func cancelColdWatchdog() {
+        coldWatchdogTask?.cancel()
+        coldWatchdogTask = nil
     }
 
     private func playReturn(reduceMotion: Bool) {

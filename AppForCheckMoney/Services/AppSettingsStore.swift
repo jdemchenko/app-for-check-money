@@ -221,17 +221,22 @@ final class AppSettingsStore: ObservableObject {
 
     /// Clear/force window UI style, then publish a concrete light/dark for SwiftUI trees
     /// (Settings / sheets / AtmosphereBackground) so Light↔System↔Dark never sticks.
+    /// Skips `@Published` writes when the scheme is unchanged to avoid EnvironmentObject churn
+    /// that can tear down LaunchWowOverlay mid-sequence (black canvas stuck on `.cold`).
     @MainActor
     func refreshResolvedColorScheme() {
         AppAppearance.applyToAllWindows(appearance)
+        let next: ColorScheme
         switch appearance {
         case .light:
-            resolvedColorScheme = .light
+            next = .light
         case .dark:
-            resolvedColorScheme = .dark
+            next = .dark
         case .system:
-            resolvedColorScheme = AppAppearance.systemResolvedColorScheme()
+            next = AppAppearance.systemResolvedColorScheme()
         }
+        guard resolvedColorScheme != next else { return }
+        resolvedColorScheme = next
     }
 
     func categoryBudget(for id: String) -> Double? {
@@ -391,19 +396,23 @@ enum AppAppearance: String, CaseIterable, Identifiable, Codable {
         return UITraitCollection.current.userInterfaceStyle == .dark ? .dark : .light
     }
 
-    /// Force every connected window + presented VCs onto this style, then refresh traits.
+    /// Force every connected window + presented VCs onto this style.
+    /// Avoids synchronous `layoutIfNeeded()` — that re-entered SwiftUI during launch and
+    /// cancelled LaunchWow's timeline while leaving `phase == .cold` (black screen).
     @MainActor
     static func applyToAllWindows(_ appearance: AppAppearance) {
         let style = appearance.userInterfaceStyle
         for scene in UIApplication.shared.connectedScenes {
             guard let windowScene = scene as? UIWindowScene else { continue }
             for window in windowScene.windows {
+                let changed = window.overrideUserInterfaceStyle != style
                 // Always assign — skipping equal values can leave SwiftUI stale on Light→System.
                 window.overrideUserInterfaceStyle = style
                 propagate(style, from: window.rootViewController)
-                window.rootViewController?.setNeedsStatusBarAppearanceUpdate()
-                window.setNeedsLayout()
-                window.layoutIfNeeded()
+                if changed {
+                    window.rootViewController?.setNeedsStatusBarAppearanceUpdate()
+                    window.setNeedsLayout()
+                }
             }
         }
     }

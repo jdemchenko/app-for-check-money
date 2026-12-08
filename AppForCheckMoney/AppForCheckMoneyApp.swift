@@ -128,10 +128,12 @@ private struct AppRootHost: View {
             }
 
             // First-install mic+cards splash only — never covers Face ID or onboarding.
+            // Stable id keeps SwiftUI from recreating the overlay on EnvironmentObject churn.
             if isUnlocked, settings.onboardingDone, launchWow.phase == .cold {
                 LaunchWowOverlay(mode: .cold) {
                     launchWow.finishOverlay()
                 }
+                .id("launch-wow-cold")
                 .transition(.opacity)
                 .zIndex(4)
             }
@@ -197,8 +199,12 @@ private struct AppRootHost: View {
             }
         }
         .onChange(of: settings.appearance) { _, _ in
+            // Appearance raw only — resolvedColorScheme equality-guard avoids publish storms.
             settings.refreshResolvedColorScheme()
-            publishWidget()
+            // Skip widget republish while cold splash owns the screen (Keychain + timeline reload).
+            if launchWow.phase != .cold {
+                publishWidget()
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
