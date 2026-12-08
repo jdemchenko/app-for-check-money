@@ -442,7 +442,11 @@
 "account.signIn.section" = "Вход";
 "account.signIn.hint" = "Вход через Apple сохраняет идентификатор на этом устройстве. Книга расходов не удаляется.";
 "account.signIn.apple" = "Войти с Apple";
-"account.signIn.error" = "Не удалось войти через Apple. Попробуйте ещё раз.";
+"account.signIn.error" = "Не удалось войти через Apple. Попробуйте еще раз.";
+"account.gate.title" = "Войти в CheckMoney";
+"account.gate.body" = "Привяжите Apple ID на этом устройстве или продолжите как гость. Данные остаются локально.";
+"account.gate.continueGuest" = "Продолжить как гость";
+"account.gate.guestHint" = "Позже можно войти с главной или из Настроек.";
 "account.settings.rowSignIn" = "Войти с Apple";
 "account.settings.rowSignInHint" = "Открыть экран аккаунта и войти через Apple.";
 "account.settings.rowSignedIn" = "Аккаунт Apple";

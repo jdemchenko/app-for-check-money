@@ -103,11 +103,20 @@ private struct AppRootHost: View {
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @ObservedObject private var launchWow = LaunchWowStore.shared
+    @ObservedObject private var accountStore = AccountStore.shared
 
     @State private var unlocked = false
     @State private var showBareRublePrompt = false
 
     private var isUnlocked: Bool { !settings.lockEnabled || unlocked }
+
+    /// After onboarding: one-shot Sign in / Guest gate, then optional LaunchWow.
+    private var canShowLaunchWow: Bool {
+        isUnlocked
+            && settings.onboardingDone
+            && !accountStore.needsFirstAccountGate
+            && launchWow.phase == .cold
+    }
 
     var body: some View {
         ZStack {
@@ -120,6 +129,17 @@ private struct AppRootHost: View {
                     .zIndex(2)
             }
 
+            // First-install mic+cards splash — after onboarding + account gate.
+            // Stable id keeps SwiftUI from recreating the overlay on EnvironmentObject churn.
+            if canShowLaunchWow {
+                LaunchWowOverlay(mode: .cold) {
+                    launchWow.finishOverlay()
+                }
+                .id("launch-wow-cold")
+                .transition(.opacity)
+                .zIndex(4)
+            }
+
             // Above LaunchWow so first-launch / Settings replay is never hidden under splash.
             if !settings.onboardingDone {
                 OnboardingView { settings.onboardingDone = true }
@@ -127,15 +147,11 @@ private struct AppRootHost: View {
                     .zIndex(8)
             }
 
-            // First-install mic+cards splash only — never covers Face ID or onboarding.
-            // Stable id keeps SwiftUI from recreating the overlay on EnvironmentObject churn.
-            if isUnlocked, settings.onboardingDone, launchWow.phase == .cold {
-                LaunchWowOverlay(mode: .cold) {
-                    launchWow.finishOverlay()
-                }
-                .id("launch-wow-cold")
-                .transition(.opacity)
-                .zIndex(4)
+            // After onboarding: Sign in with Apple or continue as guest (once per install).
+            if isUnlocked, settings.onboardingDone, accountStore.needsFirstAccountGate {
+                AccountGateView()
+                    .transition(.opacity)
+                    .zIndex(9)
             }
 
             if showBareRublePrompt {
@@ -161,10 +177,7 @@ private struct AppRootHost: View {
             syncLockState()
             if !settings.lockEnabled {
                 unlocked = true
-                launchWow.considerColdLaunch(reduceMotion: reduceMotion)
-                if reduceMotion {
-                    launchWow.notifyHomeReadyIfNeeded()
-                }
+                considerLaunchWowIfReady()
             } else {
                 launchWow.deferColdUntilUnlock()
             }
@@ -197,7 +210,8 @@ private struct AppRootHost: View {
         .onChange(of: unlocked) { _, isOn in
             syncLockState()
             if isOn {
-                launchWow.onUnlocked(reduceMotion: reduceMotion)
+                // Do not start LaunchWow while onboarding / account gate still owns the screen.
+                considerLaunchWowIfReady()
             }
         }
         .onChange(of: settings.appearance) { _, _ in
@@ -242,7 +256,7 @@ private struct AppRootHost: View {
             unlocked = !enabled
             syncLockState()
             if !enabled {
-                launchWow.onUnlocked(reduceMotion: reduceMotion)
+                considerLaunchWowIfReady()
             }
         }
         .onChange(of: transactions.count) { _, _ in
@@ -265,7 +279,16 @@ private struct AppRootHost: View {
             publishWidget()
         }
         .onChange(of: settings.onboardingDone) { _, done in
-            if done { considerBareRublePrompt() }
+            if done {
+                considerBareRublePrompt()
+                considerLaunchWowIfReady()
+            }
+        }
+        .onChange(of: accountStore.needsFirstAccountGate) { _, needsGate in
+            if !needsGate {
+                considerLaunchWowIfReady()
+                considerBareRublePrompt()
+            }
         }
         .onChange(of: settings.preferredLanguage) { _, _ in
             publishWidget()
@@ -277,13 +300,24 @@ private struct AppRootHost: View {
     }
 
     private func considerBareRublePrompt() {
-        guard settings.onboardingDone else {
+        guard settings.onboardingDone, !accountStore.needsFirstAccountGate else {
             showBareRublePrompt = false
             return
         }
         currencySettings.applyBareRubleDefaultIfNeeded()
         showBareRublePrompt = currencySettings.shouldAskBareRubleMeaning
             && launchWow.phase != .cold
+    }
+
+    /// Cold splash waits until onboarding + first account gate are done.
+    private func considerLaunchWowIfReady() {
+        guard isUnlocked, settings.onboardingDone, !accountStore.needsFirstAccountGate else { return }
+        // Consume Face ID–deferred cold, then ensure cold launch if nothing was pending.
+        launchWow.onUnlocked(reduceMotion: reduceMotion)
+        launchWow.considerColdLaunch(reduceMotion: reduceMotion)
+        if reduceMotion {
+            launchWow.notifyHomeReadyIfNeeded()
+        }
     }
 
     private func syncLockState() {

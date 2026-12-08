@@ -40,12 +40,19 @@ final class AccountStore: ObservableObject {
         static let appleEmail = "account.apple.email"
         static let iCloudSyncEnabled = "account.sync.icloud.enabled"
         static let syncFrequency = "account.sync.frequency"
+        /// One-shot full-screen Sign in / Guest gate after onboarding.
+        static let firstAccountGateDone = "account.gate.done"
     }
 
     private let defaults: UserDefaults
 
     @Published var state: AccountState {
         didSet { defaults.set(state.rawValue, forKey: Key.state) }
+    }
+
+    /// Persisted: user already chose Sign in or Continue as guest on the first-launch gate.
+    @Published private(set) var firstAccountGateDone: Bool {
+        didSet { defaults.set(firstAccountGateDone, forKey: Key.firstAccountGateDone) }
     }
 
     /// Apple full name from the first successful authorization (rarely re-sent).
@@ -72,6 +79,11 @@ final class AccountStore: ObservableObject {
 
     /// Guest banner stays visible until a real Apple account is linked on-device.
     var showsGuestBanner: Bool { state == .guest }
+
+    /// Full-screen gate after onboarding — once per install unless already signed in.
+    var needsFirstAccountGate: Bool {
+        !firstAccountGateDone && state != .signedIn
+    }
 
     /// Notice when sync prefs are off — UI only; sign-out never deletes data.
     var showsSyncWipeWarning: Bool {
@@ -115,12 +127,23 @@ final class AccountStore: ObservableObject {
             frequency = .off
         }
 
+        // Skip gate when already signed in, or when upgrading an install that already finished onboarding.
+        // Fresh installs keep onboarding.done=false here, so the gate still appears after onboarding.
+        let alreadyOnboarded = defaults.bool(forKey: "settings.onboarding.done")
+        let gateDone = defaults.bool(forKey: Key.firstAccountGateDone)
+            || hasKeychainUser
+            || alreadyOnboarded
+
         state = resolvedState
         appleFullName = fullName
         appleEmail = email
         signInErrorMessage = nil
         iCloudSyncEnabled = iCloudEnabled
         syncFrequency = frequency
+        firstAccountGateDone = gateDone
+        if gateDone, !defaults.bool(forKey: Key.firstAccountGateDone) {
+            defaults.set(true, forKey: Key.firstAccountGateDone)
+        }
     }
 
     // MARK: - Sign in with Apple
@@ -166,15 +189,28 @@ final class AccountStore: ObservableObject {
 
         state = .signedIn
         signInErrorMessage = nil
+        completeFirstAccountGate()
     }
 
     /// Local sign-out only — never deletes ledger / profile / avatar.
+    /// Does not re-open the first-launch gate.
     func signOut() {
         AppleSignInKeychain.clearUserIdentifier()
         appleFullName = ""
         appleEmail = ""
         state = .guest
         signInErrorMessage = nil
+    }
+
+    func completeFirstAccountGate() {
+        guard !firstAccountGateDone else { return }
+        firstAccountGateDone = true
+    }
+
+    func continueAsGuestFromGate() {
+        state = .guest
+        signInErrorMessage = nil
+        completeFirstAccountGate()
     }
 
     /// Call on launch / become-active. Does not block UI or LaunchWow.

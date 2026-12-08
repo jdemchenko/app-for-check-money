@@ -444,6 +444,10 @@
 "account.signIn.hint" = "Sign in with Apple stores your Apple user id on this device. Your ledger is never deleted.";
 "account.signIn.apple" = "Sign in with Apple";
 "account.signIn.error" = "Couldn’t sign in with Apple. Please try again.";
+"account.gate.title" = "Sign in to CheckMoney";
+"account.gate.body" = "Link Apple ID on this device, or continue as a guest. Data stays local.";
+"account.gate.continueGuest" = "Continue as guest";
+"account.gate.guestHint" = "You can sign in later from Home or Settings.";
 "account.settings.rowSignIn" = "Sign in with Apple";
 "account.settings.rowSignInHint" = "Open the account screen and sign in with Apple.";
 "account.settings.rowSignedIn" = "Apple account";

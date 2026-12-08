@@ -83,6 +83,7 @@
 		AC00000000000000000002 /* AccountView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC00000000000000000002 /* AccountView.swift */; };
 		AC00000000000000000003 /* GuestModeBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC00000000000000000003 /* GuestModeBanner.swift */; };
 		AC00000000000000000004 /* AppleSignInKeychain.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC00000000000000000004 /* AppleSignInKeychain.swift */; };
+		AC00000000000000000005 /* AccountGateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BC00000000000000000005 /* AccountGateView.swift */; };
 		PD00000000000000000011 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000001 /* ProfileStore.swift */; };
 		PD00000000000000000012 /* SettingsDisclosureSection.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000002 /* SettingsDisclosureSection.swift */; };
 		PD00000000000000000016 /* SettingsMenuRow.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000006 /* SettingsMenuRow.swift */; };
@@ -279,6 +280,7 @@
 		BC00000000000000000002 /* AccountView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountView.swift; sourceTree = "<group>"; };
 		BC00000000000000000004 /* AppleSignInKeychain.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppleSignInKeychain.swift; sourceTree = "<group>"; };
 		BC00000000000000000003 /* GuestModeBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GuestModeBanner.swift; sourceTree = "<group>"; };
+		BC00000000000000000005 /* AccountGateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountGateView.swift; sourceTree = "<group>"; };
 		PD00000000000000000001 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
 		PD00000000000000000002 /* SettingsDisclosureSection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsDisclosureSection.swift; sourceTree = "<group>"; };
 		PD00000000000000000006 /* SettingsMenuRow.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsMenuRow.swift; sourceTree = "<group>"; };
@@ -455,6 +457,7 @@
 				B10000000000000000000009 /* RootTabView.swift */,
 				B1000000000000000000000A /* HomeView.swift */,
 				BC00000000000000000002 /* AccountView.swift */,
+				BC00000000000000000005 /* AccountGateView.swift */,
 				PD00000000000000000004 /* ProfileEditView.swift */,
 				PD00000000000000000005 /* DocumentDetailView.swift */,
 				AP00000000000000000001 /* ApplePayGuideView.swift */,
@@ -871,6 +874,7 @@
 				AC00000000000000000001 /* AccountStore.swift in Sources */,
 				AC00000000000000000004 /* AppleSignInKeychain.swift in Sources */,
 				AC00000000000000000002 /* AccountView.swift in Sources */,
+				AC00000000000000000005 /* AccountGateView.swift in Sources */,
 				AC00000000000000000003 /* GuestModeBanner.swift in Sources */,
 				PD00000000000000000011 /* ProfileStore.swift in Sources */,
 				PD00000000000000000012 /* SettingsDisclosureSection.swift in Sources */,
@@ -1026,7 +1030,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1061,7 +1065,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1094,7 +1098,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1131,7 +1135,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1168,7 +1172,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1199,7 +1203,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1231,7 +1235,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1263,7 +1267,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 58;
+				CURRENT_PROJECT_VERSION = 59;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
