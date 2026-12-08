@@ -86,30 +86,41 @@ final class AccountStore: ObservableObject {
 
     private init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+
+        // Resolve locals first — never read `self.state` / other properties mid-init.
         let hasKeychainUser = AppleSignInKeychain.loadUserIdentifier() != nil
+        let resolvedState: AccountState = hasKeychainUser ? .signedIn : .guest
         if let raw = defaults.string(forKey: Key.state),
            let parsed = AccountState(rawValue: raw) {
-            // Keychain is source of truth for Apple linkage.
-            state = hasKeychainUser ? .signedIn : .guest
-            if parsed != state {
-                defaults.set(state.rawValue, forKey: Key.state)
+            if parsed != resolvedState {
+                defaults.set(resolvedState.rawValue, forKey: Key.state)
             }
         } else {
-            state = hasKeychainUser ? .signedIn : .guest
+            defaults.set(resolvedState.rawValue, forKey: Key.state)
         }
-        appleFullName = defaults.string(forKey: Key.appleFullName) ?? ""
-        appleEmail = defaults.string(forKey: Key.appleEmail) ?? ""
+
+        let fullName = defaults.string(forKey: Key.appleFullName) ?? ""
+        let email = defaults.string(forKey: Key.appleEmail) ?? ""
+        let iCloudEnabled: Bool
         if defaults.object(forKey: Key.iCloudSyncEnabled) != nil {
-            iCloudSyncEnabled = defaults.bool(forKey: Key.iCloudSyncEnabled)
+            iCloudEnabled = defaults.bool(forKey: Key.iCloudSyncEnabled)
         } else {
-            iCloudSyncEnabled = false
+            iCloudEnabled = false
         }
+        let frequency: SyncFrequency
         if let raw = defaults.string(forKey: Key.syncFrequency),
            let parsed = SyncFrequency(rawValue: raw) {
-            syncFrequency = parsed
+            frequency = parsed
         } else {
-            syncFrequency = .off
+            frequency = .off
         }
+
+        state = resolvedState
+        appleFullName = fullName
+        appleEmail = email
+        signInErrorMessage = nil
+        iCloudSyncEnabled = iCloudEnabled
+        syncFrequency = frequency
     }
 
     // MARK: - Sign in with Apple

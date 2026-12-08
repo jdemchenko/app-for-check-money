@@ -142,7 +142,7 @@ enum SharedWidgetSnapshotStore {
     // MARK: - Keychain
 
     private static func keychainWrite(_ data: Data) {
-        var query: [String: Any] = baseQuery()
+        let query = baseQuery()
         SecItemDelete(query as CFDictionary)
 
         var add = query

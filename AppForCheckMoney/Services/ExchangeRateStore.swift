@@ -21,16 +21,17 @@ final class ExchangeRateStore: ObservableObject {
     private static let legacyCacheRatesKey = "fx.myfin.bynPerUnit"
     private static let legacyCacheDateKey = "fx.myfin.updatedAt"
 
-    private static let nbrbEndpoint = URL(string: "https://api.nbrb.by/exrates/rates?periodicity=0")!
-    private static let fawazJsDelivrEndpoint = URL(
+    // nonisolated: read from nonisolated network helpers (Swift 6 MainActor isolation).
+    nonisolated private static let nbrbEndpoint = URL(string: "https://api.nbrb.by/exrates/rates?periodicity=0")!
+    nonisolated private static let fawazJsDelivrEndpoint = URL(
         string: "https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/byn.json"
     )!
-    private static let fawazCloudflareEndpoint = URL(
+    nonisolated private static let fawazCloudflareEndpoint = URL(
         string: "https://latest.currency-api.pages.dev/v1/currencies/byn.json"
     )!
-    private static let openErApiEndpoint = URL(string: "https://open.er-api.com/v6/latest/BYN")!
+    nonisolated private static let openErApiEndpoint = URL(string: "https://open.er-api.com/v6/latest/BYN")!
 
-    private static let requestTimeout: TimeInterval = 12
+    nonisolated private static let requestTimeout: TimeInterval = 12
 
     /// Built-in fallback when network + disk cache are unavailable.
     nonisolated static let staticBynPerUnit: [AppCurrency: Double] = [
@@ -119,7 +120,9 @@ final class ExchangeRateStore: ObservableObject {
         if !force, let updatedAt, Date().timeIntervalSince(updatedAt) < Self.cacheTTL {
             return
         }
-        Task { await refresh(force: force) }
+        Task { @MainActor [weak self] in
+            await self?.refresh(force: force)
+        }
     }
 
     func refresh(force: Bool = false) async {
