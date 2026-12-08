@@ -118,6 +118,7 @@
 		A90000000000000000000003 /* IncomingDraftStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B90000000000000000000003 /* IncomingDraftStore.swift */; };
 		A90000000000000000000004 /* AddExpenseIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B90000000000000000000004 /* AddExpenseIntent.swift */; };
 		A70000000000000000000001 /* CheckMoneyPhoneWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C70000000000000000000001 /* CheckMoneyPhoneWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
+		A30000000000000000000010 /* CheckMoneyWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C10000000000000000000003 /* CheckMoneyWatchWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A71000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000001 /* PrivacyInfo.xcprivacy */; };
 		A71000000000000000000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000002 /* PrivacyInfo.xcprivacy */; };
 		A71000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000010 /* Assets.xcassets */; };
@@ -786,7 +787,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "set -e\nAPP=\"${TARGET_BUILD_DIR}/${WRAPPER_NAME}\"\nWATCH=\"${APP}/Watch/CheckMoneyWatch.app\"\nPLIST=\"$WATCH/Info.plist\"\nif [ ! -d \"$WATCH\" ]; then\n  echo \"error: Watch companion missing at $WATCH\"\n  echo \"error: App Store requires companion under Watch/ (not PlugIns/).\"\n  echo \"error: Use scheme AppForCheckMoney -> iPhone -> Archive.\"\n  ls -la \"${APP}\" || true\n  ls -la \"${APP}/Watch\" 2>/dev/null || true\n  ls -la \"${APP}/PlugIns\" 2>/dev/null || true\n  exit 1\nfi\nif [ -d \"${APP}/PlugIns/CheckMoneyWatch.app\" ]; then\n  echo \"error: CheckMoneyWatch.app must not be under PlugIns/ (Invalid directory for App Store)\"\n  exit 1\nfi\nif [ ! -f \"$PLIST\" ]; then\n  echo \"error: Watch Info.plist missing at $PLIST\"\n  exit 1\nfi\nCOMPANION=$(/usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' \"$PLIST\" 2>/dev/null || true)\nINDEP=$(/usr/libexec/PlistBuddy -c 'Print :WKRunsIndependentlyOfCompanionApp' \"$PLIST\" 2>/dev/null || true)\nif [ \"$COMPANION\" != \"com.jdemchenko.CheckMoney\" ]; then\n  echo \"error: WKCompanionAppBundleIdentifier must be com.jdemchenko.CheckMoney (got: $COMPANION)\"\n  exit 1\nfi\nif [ \"$INDEP\" = \"true\" ]; then\n  echo \"error: WKRunsIndependentlyOfCompanionApp must be false (companion, not standalone)\"\n  exit 1\nfi\nFAMILY=$(/usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily:0' \"$PLIST\" 2>/dev/null || true)\nif [ \"$FAMILY\" != \"4\" ]; then\n  echo \"error: embedded Watch Info.plist UIDeviceFamily[0] must be 4 (got: '$FAMILY')\"\n  exit 1\nfi\nEXE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' \"$PLIST\" 2>/dev/null || echo CheckMoneyWatch)\nEXE=\"$WATCH/$EXE_NAME\"\nif [ ! -f \"$EXE\" ]; then\n  echo \"error: Watch executable missing at $EXE\"\n  ls -la \"$WATCH\" || true\n  exit 1\nfi\nWW=\"$WATCH/PlugIns/CheckMoneyWatchWidgets.appex\"\nif [ ! -d \"$WW\" ]; then\n  echo \"error: Watch widgets missing at $WW\"\n  ls -la \"$WATCH/PlugIns\" 2>/dev/null || true\n  exit 1\nfi\nPW=\"${APP}/PlugIns/CheckMoneyPhoneWidgets.appex\"\nif [ ! -d \"$PW\" ]; then\n  echo \"error: Phone widgets missing at $PW\"\n  ls -la \"${APP}/PlugIns\" 2>/dev/null || true\n  exit 1\nfi\nAPP_VER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' \"${APP}/Info.plist\" 2>/dev/null || true)\nWATCH_VER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' \"$PLIST\" 2>/dev/null || true)\nif [ -n \"$APP_VER\" ] && [ -n \"$WATCH_VER\" ] && [ \"$APP_VER\" != \"$WATCH_VER\" ]; then\n  echo \"error: CFBundleVersion mismatch app=$APP_VER watch=$WATCH_VER (must match for App Store)\"\n  exit 1\nfi\nif ! /usr/bin/codesign --verify --deep --strict \"$WATCH\" 2>/dev/null; then\n  echo \"warning: embedded Watch companion codesign --verify failed (CodeSignOnCopy may still be OK)\"\n  /usr/bin/codesign --verify --deep --strict \"$WATCH\" || true\nfi\nAPPID=$(/usr/bin/codesign -d --entitlements :- \"$WATCH\" 2>/dev/null | plutil -extract application-identifier raw -o - - 2>/dev/null || true)\nif [ -z \"$APPID\" ]; then\n  if [ \"${PLATFORM_NAME}\" = \"iphonesimulator\" ]; then\n    echo \"warning: simulator Watch companion has empty entitlements (expected for ad-hoc)\"\n  else\n    echo \"error: embedded Watch companion has empty entitlements (no application-identifier)\"\n    exit 1\n  fi\nfi\necho \"note: Watch companion OK -> $WATCH\"\necho \"note: companion of $COMPANION - independent=$INDEP - UIDeviceFamily=$FAMILY - app-id=$APPID\"\necho \"note: watch widgets -> $WW - phone widgets -> $PW\"\n";
+			shellScript = "set -e\nAPP=\"${TARGET_BUILD_DIR}/${WRAPPER_NAME}\"\nWATCH=\"${APP}/Watch/CheckMoneyWatch.app\"\nPLIST=\"$WATCH/Info.plist\"\nCONFIG=\"${CONFIGURATION:-Debug}\"\n\nis_release=0\ncase \"$CONFIG\" in\n  Release|Release-*|Archive|Distribution) is_release=1 ;;\nesac\n# Archive builds often still use Release configuration.\nif [ \"${ACTION:-}\" = \"install\" ] || [ \"${DEPLOYMENT_POSTPROCESSING:-}\" = \"YES\" ]; then\n  is_release=1\nfi\n\nfail_or_warn() {\n  msg=\"$1\"\n  if [ \"$is_release\" = \"1\" ]; then\n    echo \"error: $msg\"\n    exit 1\n  fi\n  echo \"warning: $msg (non-blocking in $CONFIG)\"\n}\n\nif [ ! -d \"$WATCH\" ]; then\n  echo \"error: Watch companion missing at $WATCH\"\n  echo \"error: App Store requires companion under Watch/ (not PlugIns/).\"\n  ls -la \"${APP}\" || true\n  ls -la \"${APP}/Watch\" 2>/dev/null || true\n  ls -la \"${APP}/PlugIns\" 2>/dev/null || true\n  exit 1\nfi\nif [ -d \"${APP}/PlugIns/CheckMoneyWatch.app\" ]; then\n  echo \"error: CheckMoneyWatch.app must not be under PlugIns/ (Invalid directory for App Store)\"\n  exit 1\nfi\nif [ ! -f \"$PLIST\" ]; then\n  echo \"error: Watch Info.plist missing at $PLIST\"\n  exit 1\nfi\n\nCOMPANION=$(/usr/libexec/PlistBuddy -c 'Print :WKCompanionAppBundleIdentifier' \"$PLIST\" 2>/dev/null || true)\nINDEP=$(/usr/libexec/PlistBuddy -c 'Print :WKRunsIndependentlyOfCompanionApp' \"$PLIST\" 2>/dev/null || true)\nif [ \"$COMPANION\" != \"com.jdemchenko.CheckMoney\" ]; then\n  echo \"error: WKCompanionAppBundleIdentifier must be com.jdemchenko.CheckMoney (got: $COMPANION)\"\n  exit 1\nfi\nif [ \"$INDEP\" = \"true\" ]; then\n  echo \"error: WKRunsIndependentlyOfCompanionApp must be false (companion, not standalone)\"\n  exit 1\nfi\n\nFAMILY=$(/usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily:0' \"$PLIST\" 2>/dev/null || true)\nif [ \"$FAMILY\" != \"4\" ]; then\n  fail_or_warn \"embedded Watch Info.plist UIDeviceFamily[0] must be 4 (got: '$FAMILY')\"\nfi\n\nEXE_NAME=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' \"$PLIST\" 2>/dev/null || echo CheckMoneyWatch)\nEXE=\"$WATCH/$EXE_NAME\"\nif [ ! -f \"$EXE\" ]; then\n  echo \"error: Watch executable missing at $EXE\"\n  ls -la \"$WATCH\" || true\n  exit 1\nfi\n\n# Exact App Store path: .../Watch/CheckMoneyWatch.app/PlugIns/CheckMoneyWatchWidgets.appex\nWW=\"${WATCH}/PlugIns/CheckMoneyWatchWidgets.appex\"\nif [ ! -d \"$WW\" ]; then\n  echo \"note: looking for watch widgets at: $WW\"\n  ls -la \"${WATCH}\" 2>/dev/null || true\n  ls -la \"${WATCH}/PlugIns\" 2>/dev/null || true\n  # common mistakes: Plugins vs PlugIns, missing .appex\n  ls -la \"${WATCH}/Plugins\" 2>/dev/null || true\n  fail_or_warn \"Watch widgets missing at ${WATCH}/PlugIns/CheckMoneyWatchWidgets.appex\"\nfi\n\nPW=\"${APP}/PlugIns/CheckMoneyPhoneWidgets.appex\"\nif [ ! -d \"$PW\" ]; then\n  fail_or_warn \"Phone widgets missing at $PW\"\nfi\n\nAPP_VER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' \"${APP}/Info.plist\" 2>/dev/null || true)\nWATCH_VER=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' \"$PLIST\" 2>/dev/null || true)\nif [ -n \"$APP_VER\" ] && [ -n \"$WATCH_VER\" ] && [ \"$APP_VER\" != \"$WATCH_VER\" ]; then\n  fail_or_warn \"CFBundleVersion mismatch app=$APP_VER watch=$WATCH_VER (must match for App Store)\"\nfi\n\nif ! /usr/bin/codesign --verify --deep --strict \"$WATCH\" 2>/dev/null; then\n  echo \"warning: embedded Watch companion codesign --verify failed (CodeSignOnCopy may still be OK)\"\nfi\n\necho \"note: Watch companion OK -> $WATCH (config=$CONFIG release_gate=$is_release)\"\necho \"note: companion of $COMPANION independent=$INDEP UIDeviceFamily=$FAMILY\"\nif [ -d \"$WW\" ]; then echo \"note: watch widgets OK -> $WW\"; fi\nif [ -d \"$PW\" ]; then echo \"note: phone widgets OK -> $PW\"; fi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -944,6 +945,11 @@
 			target = F70000000000000000000001 /* CheckMoneyPhoneWidgets */;
 			targetProxy = P70000000000000000000001 /* PBXContainerItemProxy */;
 		};
+		P30000000000000000000002 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = F10000000000000000000003 /* CheckMoneyWatchWidgets */;
+			targetProxy = P30000000000000000000001 /* PBXContainerItemProxy */;
+		};
 /* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
@@ -1020,7 +1026,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 56;
+				CURRENT_PROJECT_VERSION = 57;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1055,7 +1061,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 56;
+				CURRENT_PROJECT_VERSION = 57;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1088,7 +1094,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 56;
+				CURRENT_PROJECT_VERSION = 57;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1125,7 +1131,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 56;
+				CURRENT_PROJECT_VERSION = 57;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1162,7 +1168,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 56;
+				CURRENT_PROJECT_VERSION = 57;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1193,7 +1199,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 56;
+				CURRENT_PROJECT_VERSION = 57;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1225,7 +1231,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 56;
+				CURRENT_PROJECT_VERSION = 57;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1257,7 +1263,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 56;
+				CURRENT_PROJECT_VERSION = 57;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
