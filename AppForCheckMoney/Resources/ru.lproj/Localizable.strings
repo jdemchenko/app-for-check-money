@@ -130,8 +130,6 @@
 "history.detail" = "Операция";
 "history.deleteConfirm" = "Удалить эту операцию?";
 "history.deleteHint" = "Отменить будет нельзя.";
-"history.deleteConfirm" = "Удалить эту операцию?";
-"history.deleteHint" = "Отменить будет нельзя.";
 
 "filter.all" = "Все";
 
