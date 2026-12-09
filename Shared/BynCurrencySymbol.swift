@@ -6,16 +6,19 @@ import UIKit
 #endif
 
 /// Official Belarusian ruble graphic sign (Б + crossbar). Unicode has no code point yet,
-/// so UI amounts use U+E000 from the bundled `CheckMoneyBYN.ttf`.
+/// so iPhone UI amounts use U+E000 from the bundled `CheckMoneyBYN.ttf`.
 ///
 /// Format amounts via `CurrencyAmountFormat` / `MoneyFormat` / `SharedMoneyFormat` so BYN
-/// never regresses to a raw PUA on CSV / notifications / Siri / Lock Screen accessories.
-/// Those surfaces use plain `"Br"` — never emit the PUA there.
+/// never regresses to a raw PUA on CSV / notifications / Siri / Lock Screen accessories /
+/// **watchOS**. Those surfaces use plain `"Br"` — never emit the PUA there.
 ///
-/// **Rendering:** do not rely on `UIFontDescriptor.cascadeList` through SwiftUI `Font(uiFont)` —
-/// on device (esp. with `.monospacedDigit()` / rounded / semibold) the cascade is dropped and
-/// U+E000 becomes `.notdef` tofu. Always draw amounts via `BynText` / `attributed(_:…)` which
-/// applies `Font.custom(CheckMoneyBYN)` to every U+E000 run explicitly.
+/// **Rendering (iPhone):** do not rely on `UIFontDescriptor.cascadeList` through SwiftUI
+/// `Font(uiFont)` — on device (esp. with `.monospacedDigit()` / rounded / semibold) the
+/// cascade is dropped and U+E000 becomes `.notdef` tofu. Always draw amounts via `BynText` /
+/// `attributed(_:…)` which applies `Font.custom(CheckMoneyBYN)` to every U+E000 run explicitly.
+///
+/// **watchOS:** `CurrencyAmountFormat` emits `"Br"`; `attributed` / `BynText` also plainify
+/// any leftover PUA so Watch never depends on the custom face (bundled for parity only).
 enum BynCurrencySymbol {
     /// Private Use Area glyph provided by CheckMoneyBYN.ttf.
     static let character = "\u{E000}"
@@ -71,6 +74,7 @@ enum BynCurrencySymbol {
 
     /// Builds an `AttributedString` with system (or fixed) typography on the whole string and
     /// `Font.custom(CheckMoneyBYN)` on every U+E000 run so the glyph cannot fall to `.notdef`.
+    /// On watchOS, any U+E000 is replaced with `"Br"` first (system font only).
     static func attributed(
         _ string: String,
         size: CGFloat,
@@ -78,9 +82,14 @@ enum BynCurrencySymbol {
         design: Font.Design = .default,
         monospacedDigit: Bool = false
     ) -> AttributedString {
+        #if os(watchOS)
+        let resolved = CurrencyAmountFormat.plainifying(string)
+        #else
+        let resolved = string
         registerFontIfNeeded()
-        var result = AttributedString(string)
-        guard !string.isEmpty else { return result }
+        #endif
+        var result = AttributedString(resolved)
+        guard !resolved.isEmpty else { return result }
 
         var base = Font.system(size: size, weight: weight, design: design)
         if monospacedDigit {
@@ -88,7 +97,9 @@ enum BynCurrencySymbol {
         }
         result.font = base
 
+        #if !os(watchOS)
         applyGlyphFont(to: &result, size: size)
+        #endif
         return result
     }
 

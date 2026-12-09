@@ -3,21 +3,41 @@ import Foundation
 /// Single source of truth for money amount strings across app, widgets, Watch, intents,
 /// notifications, and exports.
 ///
-/// - **UI** (`format` / `uiSymbol`): BYN uses the bundled U+E000 glyph — always render with
-///   `BynText` / `BynCurrencySymbol.attributed`.
+/// - **UI** (`format` / `uiSymbol`): on iPhone / Home Screen widgets, BYN uses the bundled
+///   U+E000 glyph — always render with `BynText` / `BynCurrencySymbol.attributed`.
+/// - **watchOS**: BYN always uses plain `"Br"`. Custom `CheckMoneyBYN.ttf` + attributed
+///   `Font.custom` runs are unreliable on Watch and previously produced `.notdef` tofu (□?),
+///   including voice confirm rows that rendered amounts with plain `Text`. Same class of
+///   failure as Lock Screen accessories.
 /// - **System-safe** (`plainFormat` / `plainSymbol`): BYN → `"Br"` for Lock Screen accessories,
 ///   notifications, Siri dialogs, CSV, VoiceOver labels, and any surface that cannot load
 ///   CheckMoneyBYN.ttf (avoids tofu / `.notdef`).
+///
+/// Other currencies (₽ $ € £) are standard Unicode and render with system fonts on Watch.
 enum CurrencyAmountFormat {
     /// ISO-like codes we support (`BYN`, `RUB`, …). Case-insensitive.
     static func normalizeCode(_ raw: String) -> String {
         raw.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
     }
 
-    /// Compact UI symbol. BYN is U+E000 (requires `BynText`).
+    /// Whether this process should emit the BYN PUA graphic sign.
+    /// `false` on watchOS — use `"Br"` everywhere (app + complications).
+    static var prefersGraphicBynSymbol: Bool {
+        #if os(watchOS)
+        return false
+        #else
+        return true
+        #endif
+    }
+
+    private static var bynUISymbol: String {
+        prefersGraphicBynSymbol ? BynCurrencySymbol.character : BynCurrencySymbol.plainText
+    }
+
+    /// Compact UI symbol. BYN is U+E000 on iPhone (requires `BynText`); `"Br"` on watchOS.
     static func uiSymbol(code: String) -> String {
         switch normalizeCode(code) {
-        case "BYN": return BynCurrencySymbol.character
+        case "BYN": return bynUISymbol
         case "RUB": return "₽"
         case "USD": return "$"
         case "EUR": return "€"
@@ -44,11 +64,11 @@ enum CurrencyAmountFormat {
         string.replacingOccurrences(of: BynCurrencySymbol.character, with: BynCurrencySymbol.plainText)
     }
 
-    /// On-screen amount (BYN → U+E000). Pair with `BynText`.
+    /// On-screen amount (BYN → U+E000 on iPhone, `"Br"` on watchOS). Pair iPhone with `BynText`.
     static func format(_ value: Double, code: String) -> String {
         let number = formattedNumber(value)
         switch normalizeCode(code) {
-        case "BYN": return "\(number) \(BynCurrencySymbol.character)"
+        case "BYN": return "\(number) \(bynUISymbol)"
         case "RUB": return "\(number) ₽"
         case "USD": return "$\(number)"
         case "EUR": return "\(number) €"
@@ -126,7 +146,13 @@ enum CurrencyAmountFormat {
                 "systemSafeSymbol(\(code)) must not contain U+E000"
             )
         }
+        #if os(watchOS)
+        precondition(uiSymbol(code: "BYN") == BynCurrencySymbol.plainText)
+        precondition(format(12, code: "BYN").contains(BynCurrencySymbol.plainText))
+        precondition(!format(12, code: "BYN").contains(BynCurrencySymbol.character))
+        #else
         precondition(uiSymbol(code: "BYN") == BynCurrencySymbol.character)
+        #endif
         precondition(plainSymbol(code: "BYN") == BynCurrencySymbol.plainText)
         precondition(systemSafeSymbol(BynCurrencySymbol.character) == BynCurrencySymbol.plainText)
         precondition(plainifying("12 \(BynCurrencySymbol.character)") == "12 \(BynCurrencySymbol.plainText)")

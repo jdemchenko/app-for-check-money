@@ -5,7 +5,7 @@ enum SharedCurrencyCode: String, Codable, CaseIterable, Identifiable {
     case byn, rub, usd, eur, gbp
     var id: String { rawValue }
 
-    /// Compact UI symbol (BYN uses the graphic sign at U+E000 — see `BynCurrencySymbol`).
+    /// Compact UI symbol (BYN: U+E000 on iPhone, `"Br"` on watchOS — see `BynCurrencySymbol`).
     var displaySymbol: String { CurrencyAmountFormat.uiSymbol(code: code) }
 
     /// Plain-text symbol for export / notifications (never PUA).
@@ -321,7 +321,7 @@ enum SharedSeed {
 }
 
 enum SharedMoneyFormat {
-    /// UI amount string (BYN uses U+E000 graphic sign) — render with `BynText`.
+    /// UI amount string. BYN uses U+E000 on iPhone (`BynText`); `"Br"` on watchOS.
     static func currency(_ value: Double, code: SharedCurrencyCode) -> String {
         CurrencyAmountFormat.format(value, code: code.code)
     }
