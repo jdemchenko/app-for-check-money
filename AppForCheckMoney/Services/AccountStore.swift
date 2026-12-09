@@ -71,7 +71,7 @@ final class AccountStore: ObservableObject {
     /// Brief progress while applying a successful Apple credential (gate dismisses immediately).
     @Published private(set) var isApplyingSignIn: Bool = false
 
-    /// Master switch for future iCloud sync (no CloudKit wiring yet).
+    /// Legacy preference key (ledger sync is always attempted via CloudKit private DB).
     @Published var iCloudSyncEnabled: Bool {
         didSet { defaults.set(iCloudSyncEnabled, forKey: Key.iCloudSyncEnabled) }
     }

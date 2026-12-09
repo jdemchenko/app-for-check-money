@@ -193,7 +193,7 @@ First App Store release of CheckMoney.
 - Разрешения: Microphone, Speech Recognition; при отказе - ручной ввод.
 - Face ID: Settings → включить lock; после ухода в фон снова спросит биометрию.
 - Сеть: курсы НБРБ / currency-api / open.er-api.com; офлайн тоже работает (кэш / запасные курсы).
-- iCloud / family sync в этой версии не активен - не тестировать как готовый sync.
+- Private iCloud sync (CloudKit) активен: Settings → «Синхронизация iCloud». Семейный / shared sync пока нет.
 
 ### English (вставить в Review Notes)
 
@@ -218,8 +218,8 @@ Settings → enable lock. Background the app, reopen - biometrics/passcode gate.
 Network:
 The app may fetch FX rates from https://api.nbrb.by (primary), currency-api mirrors, and https://open.er-api.com (Rates by ExchangeRate-API.com) for display totals only. Ledger works offline with cache/fallback rates.
 
-Not in scope for this build:
-CloudKit / family Spaces sync is not enabled (local store only). Watch companion is not required for iPhone review.
+iCloud sync:
+Ledger sync uses the CloudKit private database on the reviewer’s iCloud account (Settings → iCloud sync). Sign in with Apple is optional and not required for sync. Family / shared Spaces sync is not in this build. Watch companion is not required for iPhone review.
 ```
 
 ---
@@ -308,7 +308,7 @@ Uses HTTPS only (standard encryption for `api.nbrb.by`, currency-api CDNs, and `
 
 ## 10. Что не обещать в витрине (этап 3 / 6)
 
-- Семейный iCloud / CloudKit sync
+- Семейный / shared iCloud sync (личный CloudKit private sync уже есть)
 - Server-side ASR / «облачный голос»
 - Аккаунты входа, подписки, IAP
 - Трекинг / реклама

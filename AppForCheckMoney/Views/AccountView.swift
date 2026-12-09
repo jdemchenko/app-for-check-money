@@ -1,9 +1,11 @@
 import SwiftUI
 import AuthenticationServices
+import UIKit
 
-/// Account screen — Sign in with Apple (local) + future iCloud sync prefs.
+/// Account screen — optional Sign in with Apple + live iCloud sync status.
 struct AccountView: View {
     @ObservedObject private var account = AccountStore.shared
+    @ObservedObject private var syncMonitor = CloudKitSyncMonitor.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var settings: AppSettingsStore
@@ -12,6 +14,8 @@ struct AccountView: View {
     var body: some View {
         NavigationStack {
             Form {
+                iCloudSyncSection
+
                 if account.state == .signedIn {
                     Section {
                         if let name = account.appleFullNameDisplay {
@@ -97,7 +101,40 @@ struct AccountView: View {
             } message: {
                 Text(L10n.string("account.delete.confirmBody"))
             }
+            .onAppear {
+                syncMonitor.retry()
+            }
         }
         .checkMoneyAppearance(settings)
+    }
+
+    private var iCloudSyncSection: some View {
+        Section {
+            LabeledContent(L10n.string("icloud.mode.label")) {
+                Text(syncMonitor.modeTitle)
+                    .foregroundStyle(.secondary)
+            }
+            Text(syncMonitor.statusSummary)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+            Text(L10n.string("icloud.hint.short"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            if syncMonitor.needsICloudSignIn {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link(L10n.string("icloud.openSystemSettings"), destination: url)
+                }
+            }
+            Button(L10n.string("icloud.retry")) {
+                syncMonitor.retry()
+            }
+        } header: {
+            Text(L10n.string("icloud.title"))
+        } footer: {
+            Text(L10n.string("account.sync.hint") + "\n" + L10n.string("account.sync.localOnlyNotice"))
+        }
     }
 }

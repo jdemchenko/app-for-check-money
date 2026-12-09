@@ -316,11 +316,20 @@ struct SettingsView: View {
 
     private var iCloudSyncSection: some View {
         Section {
+            LabeledContent(L10n.string("icloud.mode.label")) {
+                Text(syncMonitor.modeTitle)
+                    .foregroundStyle(.secondary)
+            }
             Text(syncMonitor.statusSummary)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
                 .accessibilityLabel(syncMonitor.statusSummary)
+            Text(L10n.string("icloud.hint.short"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
             if syncMonitor.isImportingOrExporting {
                 HStack(spacing: 8) {
                     ProgressView()
@@ -329,13 +338,21 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            if syncMonitor.needsICloudSignIn {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link(L10n.string("icloud.openSystemSettings"), destination: url)
+                }
+            }
+            Button(L10n.string("icloud.retry")) {
+                syncMonitor.retry()
+            }
         } header: {
             Text(L10n.string("icloud.title"))
         } footer: {
             Text(L10n.string("icloud.footer"))
         }
         .onAppear {
-            syncMonitor.refreshAccountStatus()
+            syncMonitor.retry()
         }
     }
 
