@@ -138,6 +138,143 @@
     });
   }
 
+  // Screens showcase (tabs + phone mockup)
+  function initShowcase() {
+    var root = qs("[data-showcase]");
+    if (!root) return;
+
+    var tabs = qsa("[data-showcase-tab]", root);
+    var slides = qsa("[data-showcase-slide]", root);
+    var titleEl = qs("[data-showcase-title]", root);
+    var caption = qs("[data-showcase-caption]", root);
+    var bulletsEl = qs("[data-showcase-bullets]", root);
+    var tabsEl = qs("[data-showcase-tabs]", root);
+    var tabsWrap = tabsEl && tabsEl.parentElement;
+    var swipeEl = qs("[data-showcase-swipe]", root);
+    if (!tabs.length || !slides.length) return;
+
+    var index = 0;
+
+    function syncCopy(slide) {
+      if (titleEl) titleEl.textContent = slide.getAttribute("data-title") || "";
+      if (caption) caption.textContent = slide.getAttribute("data-caption") || "";
+      if (!bulletsEl) return;
+      var parts = (slide.getAttribute("data-bullets") || "")
+        .split("|")
+        .map(function (s) {
+          return s.trim();
+        })
+        .filter(Boolean);
+      bulletsEl.innerHTML = parts
+        .map(function (item, n) {
+          var hint = n === parts.length - 1 ? ' class="showcase-hint"' : "";
+          return "<li" + hint + ">" + item + "</li>";
+        })
+        .join("");
+    }
+
+    function updateTabFade() {
+      if (!tabsEl || !tabsWrap) return;
+      var max = tabsEl.scrollWidth - tabsEl.clientWidth;
+      if (max <= 2) {
+        tabsWrap.classList.remove("is-overflow-start", "is-overflow-end");
+        return;
+      }
+      tabsWrap.classList.toggle("is-overflow-start", tabsEl.scrollLeft > 2);
+      tabsWrap.classList.toggle("is-overflow-end", tabsEl.scrollLeft < max - 2);
+    }
+
+    function go(nextIndex, opts) {
+      opts = opts || {};
+      nextIndex = ((nextIndex % slides.length) + slides.length) % slides.length;
+      if (nextIndex === index && !opts.force) return;
+      index = nextIndex;
+
+      tabs.forEach(function (tab, i) {
+        var on = i === index;
+        tab.classList.toggle("is-active", on);
+        tab.setAttribute("aria-selected", on ? "true" : "false");
+        tab.tabIndex = on ? 0 : -1;
+        if (on && opts.focusTab) {
+          try {
+            tab.focus({ preventScroll: true });
+          } catch (err) {
+            tab.focus();
+          }
+        }
+        if (on && !opts.skipScroll) {
+          try {
+            tab.scrollIntoView({
+              inline: "center",
+              block: "nearest",
+              behavior: reduce ? "auto" : "smooth"
+            });
+          } catch (err) {}
+        }
+      });
+
+      slides.forEach(function (slide, i) {
+        var on = i === index;
+        slide.classList.toggle("is-active", on);
+        slide.setAttribute("aria-hidden", on ? "false" : "true");
+        if (on) slide.removeAttribute("hidden");
+        else slide.setAttribute("hidden", "");
+      });
+
+      syncCopy(slides[index]);
+      updateTabFade();
+    }
+
+    tabs.forEach(function (tab, i) {
+      tab.addEventListener("click", function () {
+        go(i);
+      });
+      tab.addEventListener("keydown", function (e) {
+        var next = index;
+        if (e.key === "ArrowRight" || e.key === "ArrowDown") next = index + 1;
+        else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = index - 1;
+        else if (e.key === "Home") next = 0;
+        else if (e.key === "End") next = slides.length - 1;
+        else return;
+        e.preventDefault();
+        go(next, { focusTab: true });
+      });
+    });
+
+    if (swipeEl) {
+      var startX = 0;
+      var startY = 0;
+      var tracking = false;
+      swipeEl.addEventListener("pointerdown", function (e) {
+        if (e.pointerType === "mouse" && e.button !== 0) return;
+        tracking = true;
+        startX = e.clientX;
+        startY = e.clientY;
+      });
+      swipeEl.addEventListener("pointerup", function (e) {
+        if (!tracking) return;
+        tracking = false;
+        var dx = e.clientX - startX;
+        var dy = e.clientY - startY;
+        if (Math.abs(dx) >= 48 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) go(index + 1);
+          else go(index - 1);
+        }
+      });
+      swipeEl.addEventListener("pointercancel", function () {
+        tracking = false;
+      });
+    }
+
+    if (tabsEl) {
+      tabsEl.addEventListener("scroll", updateTabFade, { passive: true });
+      window.addEventListener("resize", updateTabFade, { passive: true });
+    }
+
+    syncCopy(slides[0]);
+    updateTabFade();
+  }
+
   // Voice demo chips → expense card
   function initDemo() {
     var root = qs("[data-demo]");
@@ -329,6 +466,7 @@
     initReveal();
     initCounters();
     initFaq();
+    initShowcase();
     initDemo();
     initHeroLoop();
     initParallax();
