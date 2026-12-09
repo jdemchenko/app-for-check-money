@@ -60,19 +60,8 @@ struct SharedVoiceDraft: Equatable {
     }
 }
 
-/// Lightweight account name DTO for voice mention matching (isolated from currency/category NLP).
-/// Codable so phone can push wallets inside `WatchSnapshot`.
-struct SharedAccountDTO: Equatable, Codable, Hashable {
-    let id: String
-    let name: String
-}
-
-/// Lightweight goal name DTO for «на цель …» top-up matching.
-struct SharedGoalDTO: Equatable, Codable, Hashable {
-    let id: String
-    let name: String
-    let accountId: String
-}
+// SharedAccountDTO / SharedGoalDTO live in SyncModels.swift (Watch widgets need them
+// without compiling SharedVoiceParser).
 
 enum SharedVoiceParser {
     /// Unicode-safe token boundary (JS `\b` breaks on Cyrillic).

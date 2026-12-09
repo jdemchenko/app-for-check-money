@@ -14,6 +14,63 @@ enum SharedCurrencyCode: String, Codable, CaseIterable, Identifiable {
     var code: String { rawValue.uppercased() }
 }
 
+/// How bare spoken «руб» / «р» / «рублей» map when no BYN/RUB qualifier is present.
+/// Lives in SyncModels so Watch widgets can decode `WatchSnapshot` without the voice stack.
+enum SharedBareRubleCurrency: String, CaseIterable, Codable {
+    case byn
+    case rub
+
+    /// Shared UserDefaults key read by `SharedVoiceParser` (phone + Watch after sync).
+    static let defaultsKey = "app.currency.bareRuble"
+
+    /// One-shot quiet prompt completion (phone Settings / onboarding).
+    static let promptDoneKey = "app.currency.bareRuble.promptDone"
+
+    static var current: SharedBareRubleCurrency {
+        let raw = UserDefaults.standard.string(forKey: defaultsKey) ?? SharedBareRubleCurrency.byn.rawValue
+        return SharedBareRubleCurrency(rawValue: raw) ?? .byn
+    }
+
+    static func set(_ value: SharedBareRubleCurrency) {
+        UserDefaults.standard.set(value.rawValue, forKey: defaultsKey)
+    }
+
+    static var promptDone: Bool {
+        get { UserDefaults.standard.bool(forKey: promptDoneKey) }
+        set { UserDefaults.standard.set(newValue, forKey: promptDoneKey) }
+    }
+
+    /// Apply a value pushed from phone → Watch snapshot.
+    static func applySynced(_ raw: String?) {
+        guard let raw, let value = SharedBareRubleCurrency(rawValue: raw) else { return }
+        set(value)
+    }
+}
+
+/// Lightweight account name DTO for voice mention matching + Watch snapshot wallets.
+struct SharedAccountDTO: Equatable, Codable, Hashable {
+    let id: String
+    let name: String
+}
+
+/// Lightweight goal name DTO for «на цель …» top-up matching.
+struct SharedGoalDTO: Equatable, Codable, Hashable {
+    let id: String
+    let name: String
+    let accountId: String
+}
+
+/// Compact weight table for local merchant / keyword → category learning.
+/// Synced phone → Watch via `WatchSnapshot`; never leaves the device.
+struct SharedLearnedCategoryWeights: Codable, Hashable {
+    /// Stemmed token → categoryId → weight.
+    var weights: [String: [String: Double]]
+
+    static let empty = SharedLearnedCategoryWeights(weights: [:])
+
+    var isEmpty: Bool { weights.isEmpty }
+}
+
 struct SharedCategoryDTO: Codable, Identifiable, Hashable {
     var id: String
     var nameRu: String

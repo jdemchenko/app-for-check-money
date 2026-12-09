@@ -188,16 +188,8 @@ extension SharedCategoryDTO {
 
 // MARK: - Local learning (history + QuietConfirm)
 
-/// Compact weight table for local merchant / keyword → category learning.
-/// Synced phone → Watch via `WatchSnapshot`; never leaves the device.
-struct SharedLearnedCategoryWeights: Codable, Hashable {
-    /// Stemmed token → categoryId → weight.
-    var weights: [String: [String: Double]]
-
-    static let empty = SharedLearnedCategoryWeights(weights: [:])
-
-    var isEmpty: Bool { weights.isEmpty }
-}
+// SharedLearnedCategoryWeights lives in SyncModels.swift so Watch widgets can
+// decode WatchSnapshot without compiling SharedCategoryMatcher / TextNormalizer.
 
 /// On-device category memory from user history + QuietConfirm corrections.
 ///
