@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Soft first-launch offer: open the short Apple Pay guide (add shortcut → Wallet automation).
+/// Soft first-launch offer: open the short Apple Pay / Wallet automation guide.
 struct ApplePayOfferSheet: View {
     var onOpenGuide: () -> Void
     var onDismiss: () -> Void
@@ -14,11 +14,6 @@ struct ApplePayOfferSheet: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 Text(L10n.string("applePay.terminalOnlyNote"))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-
-                Text(L10n.string("applePay.iconNote"))
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
