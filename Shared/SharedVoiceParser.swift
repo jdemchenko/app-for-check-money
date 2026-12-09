@@ -1752,8 +1752,13 @@ enum SharedVoiceParser {
 
 #if DEBUG
 extension SharedVoiceParser {
-    static func debugSelfCheck(categories: [SharedCategoryDTO]) -> [String] {
+    static func debugSelfCheck(categories _: [SharedCategoryDTO] = []) -> [String] {
         var failures: [String] = []
+        // Isolate learning for the *entire* check — device UserDefaults / history
+        // bootstrap must not change seed expectations (was crashing Ivan's Debug Home).
+        SharedCategoryLearning.beginTestIsolation()
+        defer { SharedCategoryLearning.endTestIsolation() }
+        let categories = SharedSeed.voiceSelfCheckCategories
 
         func check(
             _ label: String,
@@ -1981,10 +1986,7 @@ extension SharedVoiceParser {
             failures.append("P0 порядка: \(approxPoryadka)")
         }
 
-        // Local category learning — isolated from device UserDefaults.
-        SharedCategoryLearning.beginTestIsolation()
-        defer { SharedCategoryLearning.endTestIsolation() }
-
+        // Local category learning — already isolated for the whole debugSelfCheck.
         let beforeLearn = parse(rawText: "45р пятерочка", categories: categories)
         if beforeLearn.categoryId == "food", beforeLearn.categoryMatchedByKeyword {
             // Built-in may already map store names; learning path still must not regress.
@@ -2117,8 +2119,7 @@ extension SharedVoiceParser {
         }
 
         // Semantic map to existing categories (no invented cafe/marketplace ids).
-        SharedCategoryLearning.endTestIsolation()
-        SharedCategoryLearning.beginTestIsolation()
+        SharedCategoryLearning.resetForTesting()
         if VoiceLexicon.semanticCategoryId(in: "кафе 5", categories: categories) != "food" {
             failures.append("semantic cafe → food")
         }

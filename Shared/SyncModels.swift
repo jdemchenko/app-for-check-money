@@ -318,6 +318,64 @@ enum SharedSeed {
         .init(id: "salary", nameRu: "Зарплата", nameEn: "Salary", kindRaw: "income", symbolName: "banknote", colorHex: "8E8E93", sortOrder: 10,
               keywords: ["зарплата", "salary", "зп", "оклад", "wage", "paycheck", "аванс"]),
     ]
+
+    /// Deterministic catalog for `SharedVoiceParser.debugSelfCheck` (mirrors SeedData / JS selftest).
+    /// Never use live SwiftData categories — device learning / CloudKit id drift breaks seed checks.
+    static let voiceSelfCheckCategories: [SharedCategoryDTO] = {
+        var byId = Dictionary(uniqueKeysWithValues: defaultExpenseCategories.map { ($0.id, $0) })
+        let extras: [SharedCategoryDTO] = [
+            .init(
+                id: "health",
+                nameRu: "Здоровье",
+                nameEn: "Health",
+                kindRaw: "expense",
+                symbolName: "heart.fill",
+                colorHex: "8E8E93",
+                sortOrder: 11,
+                keywords: ["здоровье", "health", "аптека", "pharmacy", "врач", "doctor"]
+            ),
+            .init(
+                id: "subscriptions",
+                nameRu: "Подписки",
+                nameEn: "Subscriptions",
+                kindRaw: "expense",
+                symbolName: "rectangle.stack.fill.badge.plus",
+                colorHex: "8E8E93",
+                sortOrder: 12,
+                keywords: [
+                    "подписк", "подписка", "подписку", "subscription", "subscriptions",
+                    "netflix", "spotify", "яндекс music", "yandex music", "apple music",
+                ]
+            ),
+            .init(
+                id: "beauty",
+                nameRu: "Красота",
+                nameEn: "Beauty",
+                kindRaw: "expense",
+                symbolName: "sparkles",
+                colorHex: "AEAEB2",
+                sortOrder: 13,
+                keywords: [
+                    "красота", "beauty", "косметика", "cosmetics", "салон", "salon",
+                    "маникюр", "manicure", "стрижка", "haircut",
+                ]
+            ),
+            .init(
+                id: "savings",
+                nameRu: "Накопления",
+                nameEn: "Savings",
+                kindRaw: "expense",
+                symbolName: "banknote.fill",
+                colorHex: "8E8E93",
+                sortOrder: 14,
+                keywords: ["накопления", "savings", "отложил", "копилк", "вклад", "deposit"]
+            ),
+        ]
+        for extra in extras {
+            byId[extra.id] = extra
+        }
+        return byId.values.sorted { $0.sortOrder < $1.sortOrder }
+    }()
 }
 
 enum SharedMoneyFormat {

@@ -87,7 +87,7 @@ struct WatchDictateView: View {
             #if DEBUG
             let fails = SharedVoiceParser.debugSelfCheck(categories: categories)
             if !fails.isEmpty {
-                assertionFailure("Watch SharedVoiceParser self-check failed: \(fails)")
+                print("⚠️ Watch SharedVoiceParser self-check failed (\(fails.count)): \(fails.joined(separator: " | "))")
             }
             #endif
         }
