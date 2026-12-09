@@ -108,6 +108,35 @@ final class CloudKitSyncMonitor: ObservableObject {
         Self.makeUnavailableReason(from: currentSnapshot())
     }
 
+    /// Short mode label for Settings / Account.
+    var modeTitle: String {
+        let snap = currentSnapshot()
+        switch snap.containerMode {
+        case .cloudKit where snap.accountStatus == .available:
+            return L10n.string("icloud.mode.active")
+        case .localFallback:
+            return L10n.string("icloud.mode.local")
+        case .cloudKit
+            where snap.accountStatus == .noAccount
+                || snap.accountStatus == .restricted
+                || snap.accountStatus == .temporarilyUnavailable:
+            return L10n.string("icloud.mode.local")
+        case .cloudKit, .unknown:
+            return L10n.string("icloud.mode.checking")
+        }
+    }
+
+    var needsICloudSignIn: Bool {
+        let snap = currentSnapshot()
+        return snap.containerMode != .localFallback && snap.accountStatus == .noAccount
+    }
+
+    /// Pull account status again (and ensure event observers are running).
+    func retry() {
+        startIfNeeded()
+        refreshAccountStatus()
+    }
+
     // MARK: - Internals
 
     private func currentSnapshot() -> Snapshot {

@@ -130,8 +130,6 @@
 "history.detail" = "Transaction";
 "history.deleteConfirm" = "Delete this transaction?";
 "history.deleteHint" = "This can’t be undone.";
-"history.deleteConfirm" = "Delete this transaction?";
-"history.deleteHint" = "This can’t be undone.";
 
 "filter.all" = "All";
 
@@ -262,7 +260,14 @@
 "icloud.status.unknown" = "Could not check iCloud status yet.";
 "icloud.status.fallbackReason" = "Local store only (%@).";
 "icloud.status.fallbackGeneric" = "Local store only - CloudKit could not open.";
-"icloud.footer" = "Ledger data syncs through your iCloud when signed in. Works offline; sync resumes automatically. App Lock and reminders stay on this device.";
+"icloud.footer" = "Ledger data syncs through your private iCloud when you are signed into iCloud on this device. Sign in with Apple is optional and not required for sync. Works offline; sync resumes automatically. App Lock and reminders stay on this device.";
+"icloud.mode.label" = "Mode";
+"icloud.mode.active" = "iCloud active";
+"icloud.mode.local" = "Local only";
+"icloud.mode.checking" = "Checking…";
+"icloud.retry" = "Check again";
+"icloud.openSystemSettings" = "Open Settings to sign in to iCloud";
+"icloud.hint.short" = "Sync uses your Apple iCloud account (private CloudKit). No CheckMoney login needed.";
 
 "home.monthCashflow" = "Income minus expenses this month";
 
@@ -366,7 +371,7 @@
 "privacy.title" = "Privacy";
 "privacy.body" = "Honest about what is local vs optional.";
 "privacy.local" = "Your ledger lives on this iPhone (SwiftData). Voice recognition stays on-device when available; otherwise use manual entry. No ads.";
-"privacy.optionalSync" = "iCloud / family sync is opt-in and needs a paid Developer team.";
+"privacy.optionalSync" = "Ledger sync uses your private iCloud when signed in on the device. Family shared spaces are not promised in v1.";
 "privacy.noAds" = "No ads or trackers. Exchange rates: NBRB, with currency-api and ExchangeRate-API.com fallbacks (Rates by ExchangeRate-API.com) for display totals only.";
 
 "store.failedTitle" = "Couldn’t open your ledger";
@@ -539,7 +544,7 @@
 "account.settings.rowSignedInHint" = "Name, email, and sign out.";
 
 "account.signedIn.section" = "Apple account";
-"account.signedIn.hint" = "You’re signed in on this device. Cloud sync is not connected yet.";
+"account.signedIn.hint" = "You’re signed in with Apple on this device. Ledger sync uses your private iCloud when you are signed into iCloud here - Sign in with Apple is optional and not required for sync.";
 "account.signedIn.name" = "Name";
 "account.signedIn.email" = "Email";
 "account.signedIn.emailPrivate" = "Email is hidden by Apple settings or was already provided earlier.";
@@ -552,18 +557,18 @@
 "account.delete.confirmBody" = "The Sign in with Apple link will be removed from this device. Transactions, accounts, and settings stay.";
 "account.delete.confirm" = "Delete Account";
 "account.sync.section" = "iCloud sync";
-"account.sync.hint" = "Future settings: real sync is not connected yet.";
+"account.sync.hint" = "Your ledger syncs through private iCloud when you are signed into iCloud on this device. Sign in with Apple is optional.";
 "account.sync.toggle" = "Sync with iCloud";
 "account.sync.frequency" = "Frequency";
 "account.sync.frequency.daily" = "Daily";
 "account.sync.frequency.weekly" = "Weekly";
 "account.sync.frequency.monthly" = "Monthly";
 "account.sync.frequency.off" = "Off";
-"account.sync.localOnlyNotice" = "iCloud sync is not active yet. Signing out does not delete data on this device.";
+"account.sync.localOnlyNotice" = "Signing out of Apple does not turn off iCloud sync and does not delete data on this device.";
 
 "profile.section" = "Profile";
-"profile.sectionHint" = "Sign in with Apple. Data stays on this device only.";
-"profile.localOnlyHint" = "Data stays on this device only.";
+"profile.sectionHint" = "Sign in with Apple is optional. Ledger sync uses your iCloud account.";
+"profile.localOnlyHint" = "Sign in with Apple is optional. Sync uses your private iCloud when available.";
 
 "settings.budgetsSection" = "Budgets and categories";
 "settings.budgetsSectionHint" = "Monthly cap and per-category expense limits.";
@@ -592,7 +597,7 @@
 "docs.privacy.s2.body" = "The developer does not receive or store on developer servers your transactions, categories, budgets, goals, debts, accounts, Apple name/email stored locally (if provided), voice recordings, or transcripts. PrivacyInfo.xcprivacy sets NSPrivacyTracking to false and lists no collected data types. The only routine network call is fetching exchange rates (see below); that request does not include your transactions, name, or an account id.";
 
 "docs.privacy.s3.title" = "On-device data";
-"docs.privacy.s3.body" = "The device may store: transactions, categories, budgets and limits, goals, debts, in-app wallets, settings (including language and currency), a Sign in with Apple user identifier in Keychain and (on first sign-in) Apple name/email in local settings, a widget snapshot via Keychain Sharing between the app and the widget, and local sync preference toggles for a future release. Data remains on the device until you delete the app or export/import CSV by your own action.";
+"docs.privacy.s3.body" = "The device may store: transactions, categories, budgets and limits, goals, debts, in-app wallets, settings (including language and currency), a Sign in with Apple user identifier in Keychain and (on first sign-in) Apple name/email in local settings, a widget snapshot via Keychain Sharing between the app and the widget, and iCloud Key-Value settings mirrored across your devices. When iCloud is available, the ledger also syncs through CloudKit private database. Data remains on the device (and in your private iCloud) until you delete the app or export/import CSV by your own action.";
 
 "docs.privacy.s4.title" = "Voice, microphone, and Speech Recognition";
 "docs.privacy.s4.body" = "On iPhone, the microphone and Speech framework are used only to draft an expense. Recognition requires an on-device model (requiresOnDeviceRecognition). If on-device recognition is unavailable, recognition does not start - use manual entry; audio is not sent to Apple servers or the developer. The app does not keep audio recordings. Drafts enter the ledger only after confirmation or a confident in-app parse. On Apple Watch, dictation is also for expense drafts that sync to iPhone via WatchConnectivity.";
@@ -610,7 +615,7 @@
 "docs.privacy.s8.body" = "CSV export and import run only when you ask (History). Files go wherever you send them via the system Share Sheet. The developer never receives those files.";
 
 "docs.privacy.s9.title" = "Sign in with Apple and iCloud";
-"docs.privacy.s9.body" = "Sign in with Apple works locally: the Apple user identifier is stored in the device Keychain; name and email (when Apple provides them on first authorization) are saved locally and shown on the account screen. The developer does not receive or verify tokens on a server. Signing out does not delete your ledger. This build does not open a CloudKit store; prefer-iCloud / sync-frequency toggles prepare for a future release; family sync is not active and is not promised in v1.";
+"docs.privacy.s9.body" = "Sign in with Apple is optional and works locally: the Apple user identifier is stored in the device Keychain; name and email (when Apple provides them on first authorization) are saved locally and shown on the account screen. The developer does not receive or verify tokens on a server. Signing out does not delete your ledger and does not turn off iCloud sync. Ledger sync across your devices uses your Apple iCloud account (CloudKit private database). No extra CheckMoney login is needed for sync. Family sharing of the book is not promised in v1.";
 
 "docs.privacy.s10.title" = "Retention and deletion";
 "docs.privacy.s10.body" = "Data stays on the device while the app is installed. To delete CheckMoney local data, delete the app (and related data if iOS offers that). Export CSV first if you want a copy. There is no in-app erase-all button in this version. The developer cannot remotely delete your ledger because it is not stored on developer servers.";
@@ -645,7 +650,7 @@
 "docs.security.s4.body" = "Outbound requests are limited to exchange-rate fetches from NBRB / currency-api / ExchangeRate-API. Ledger and profile data are not included. This build has no developer backend for ledger sync.";
 
 "docs.security.s5.title" = "What is not included";
-"docs.security.s5.body" = "No CloudKit in this build and no developer server account. Optional Sign in with Apple is local-only (Keychain). There is no separate user password that encrypts the database beyond iOS device protection and the App Store sandbox.";
+"docs.security.s5.body" = "Ledger sync uses Apple CloudKit private database on your iCloud account; the developer has no server that holds your book. Optional Sign in with Apple is local-only (Keychain). There is no separate user password that encrypts the database beyond iOS device protection and the App Store sandbox.";
 
 "docs.security.s6.title" = "How to delete data";
 "docs.security.s6.body" = "Export CSV if needed, then delete the app. That removes the app container and CheckMoney local data on the device.";
@@ -668,7 +673,7 @@
 "docs.terms.s4.body" = "Entries you create stay on device. CSV export and Share Sheet transfers are at your discretion and risk. Do not use the app to store or share unlawful content.";
 
 "docs.terms.s5.title" = "Planned features";
-"docs.terms.s5.body" = "UI for Sign in with Apple and iCloud sync may appear as preparation. Until those features are enabled in code with real CloudKit/auth, do not rely on them as a working service.";
+"docs.terms.s5.body" = "Sign in with Apple is optional. Device-to-device ledger sync uses your private iCloud (CloudKit) when available. Family shared spaces are not part of this version.";
 
 "docs.terms.s6.title" = "Disclaimer and liability";
 "docs.terms.s6.body" = "The app is provided as is to the extent allowed by law. The developer does not warrant uninterrupted operation, third-party exchange-rate accuracy, or data survival after device failure, loss, or deleting the app without a backup. To the maximum extent permitted by applicable law, liability is limited to the amount you paid for the app (often zero if free).";
@@ -694,7 +699,7 @@
 "onboarding.v2.applePay.title" = "Apple Pay auto-record";
 "onboarding.v2.applePay.body" = "Add «CheckMoney Apple Pay» and create a Wallet automation once. Open the short guide when ready.";
 "onboarding.v2.privacy.title" = "Privacy";
-"onboarding.v2.privacy.body" = "The ledger stays on this iPhone. After Sign in with Apple, data remains local on the device; cloud sync is for a future release. Speech recognition is on-device. No ads or tracking.";
+"onboarding.v2.privacy.body" = "The ledger stays on this iPhone and syncs across your devices through your private iCloud when you are signed into iCloud. Sign in with Apple is optional and not required for sync. Speech recognition is on-device. No ads or tracking.";
 "onboarding.v2.start.title" = "Ready to start";
 "onboarding.v2.start.body" = "You are set. Settings, profile, and documents stay a tap away from Home.";
 "settings.languageAndTheme" = "App language and theme";
