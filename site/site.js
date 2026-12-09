@@ -193,9 +193,11 @@
     setInterval(tick, 2200);
   }
 
-  // Soft parallax for floating phones (keep base tilt / vertical centering)
+  // Soft parallax for floating phones (desktop / fine pointer only)
   function initParallax() {
     if (reduce) return;
+    if (window.matchMedia("(pointer: coarse)").matches) return;
+    if (window.matchMedia("(hover: none)").matches) return;
     var layers = qsa("[data-parallax]");
     if (!layers.length) return;
     var onMove = function (e) {

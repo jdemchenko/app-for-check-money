@@ -106,11 +106,13 @@ body {
     radial-gradient(1000px 520px at 6% -12%, var(--glow-a), transparent 58%),
     radial-gradient(900px 460px at 100% -4%, var(--glow-b), transparent 54%),
     linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 86%, var(--accent) 14%));
-  background-attachment: fixed;
+  /* fixed attachment janks / can widen scrollport on iOS — desktop only below */
+  background-attachment: scroll;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   padding-left: env(safe-area-inset-left, 0px);
   padding-right: env(safe-area-inset-right, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
 img { max-width: 100%; height: auto; display: block; }
@@ -980,13 +982,16 @@ html.js [data-reveal].is-in {
   grid-auto-columns: minmax(12rem, 14rem);
   gap: var(--space-3);
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   padding: 0.25rem 0 0.85rem;
   margin: 0;
   width: 100%;
   max-width: 100%;
   box-sizing: border-box;
   scroll-snap-type: x mandatory;
+  scroll-padding-inline: 0.25rem;
   -webkit-overflow-scrolling: touch;
+  touch-action: pan-x pan-y;
   align-items: start;
 }
 
@@ -1181,6 +1186,7 @@ a.footer-brand:hover { color: var(--accent-ink); }
 @media (max-width: 859px) {
   :root {
     --space-cta-before: 1.5rem; /* 24px on narrow */
+    --btn-h: 48px; /* comfortable mobile tap */
   }
 
   .wrap {
@@ -1190,6 +1196,12 @@ a.footer-brand:hover { color: var(--accent-ink); }
   .site-header-inner {
     padding: 0.55rem 0;
     min-height: 3.25rem;
+    gap: 0.55rem;
+  }
+
+  .brand {
+    min-height: 44px;
+    align-items: center;
   }
 
   .brand span {
@@ -1203,12 +1215,14 @@ a.footer-brand:hover { color: var(--accent-ink); }
 
   .hero-copy h1 {
     font-size: clamp(1.7rem, 8vw, 2.35rem);
-    margin-bottom: 0.55rem;
+    margin-bottom: 0.65rem;
+    letter-spacing: -0.035em;
   }
 
   .hero-copy .lede {
     font-size: 1.02rem;
     margin-bottom: var(--space-cta-before);
+    max-width: 36rem;
   }
 
   .badge-row {
@@ -1233,18 +1247,23 @@ a.footer-brand:hover { color: var(--accent-ink); }
   .soon .btn,
   .privacy-band .btn {
     width: 100%;
-    min-height: 3rem; /* 48px touch target */
-    padding: 0.85rem 1.1rem;
+    height: auto;
+    min-height: var(--btn-h);
+    padding: 0.85rem 1.2rem;
     font-size: 1.02rem;
+    line-height: 1.2;
   }
 
   .hero-stage-wrap {
     width: min(100%, 20rem);
     margin-inline: auto;
+    overflow: hidden;
+    contain: paint;
   }
 
   .hero-stage {
     min-height: 18rem;
+    overflow: hidden;
   }
 
   .mic-pulse {
@@ -1266,22 +1285,36 @@ a.footer-brand:hover { color: var(--accent-ink); }
     padding: 1rem 0.9rem;
   }
 
-  .settings-toggle,
+  .settings-toggle {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
   .settings-choice,
   .chip,
   .faq-item button {
-    min-height: 2.75rem;
+    min-height: 44px;
+  }
+
+  .settings-nav a {
+    min-height: 44px;
   }
 
   .settings-popover {
     width: min(20rem, calc(100vw - 1.2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    max-height: min(70dvh, 28rem);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .float-stage {
     min-height: 20rem;
     width: 100%;
     max-width: 100%;
-    overflow: visible;
+    overflow: hidden; /* clip tilted posters / glows to the stage */
+    contain: paint;
   }
 
   .phone.framed-shot.front {
@@ -1300,7 +1333,11 @@ a.footer-brand:hover { color: var(--accent-ink); }
     grid-auto-columns: minmax(11.5rem, 13rem);
     padding-bottom: 1rem;
     margin-inline: 0;
-    /* intentional snap carousel; keep page itself from scrolling sideways */
+    /* intentional snap carousel; page itself must not scroll sideways */
+  }
+
+  .shot {
+    border-radius: var(--radius);
   }
 
   .shot img {
@@ -1310,6 +1347,7 @@ a.footer-brand:hover { color: var(--accent-ink); }
   .site-footer-inner {
     flex-direction: column;
     gap: 1.1rem;
+    align-items: flex-start;
   }
 
   .footer-meta {
@@ -1319,7 +1357,7 @@ a.footer-brand:hover { color: var(--accent-ink); }
   }
 
   .footer-meta a {
-    min-height: 2.75rem;
+    min-height: 44px;
     display: inline-flex;
     align-items: center;
   }
@@ -1329,7 +1367,8 @@ a.footer-brand:hover { color: var(--accent-ink); }
   }
 }
 
-@media (max-width: 520px) {
+/* Phones: stack dense grids; keep CTAs full-bleed */
+@media (max-width: 599px) {
   .stats {
     grid-template-columns: 1fr;
     gap: var(--space-3);
@@ -1337,6 +1376,34 @@ a.footer-brand:hover { color: var(--accent-ink); }
   .demo-grid {
     grid-template-columns: 1fr;
   }
+}
+
+/* Large phones / small tablets: denser grids, sensible CTA width */
+@media (min-width: 600px) and (max-width: 859px) {
+  .stats {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .steps,
+  .features {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .cta-row {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: stretch;
+    justify-content: flex-start;
+  }
+  .cta-row .btn,
+  .hero .btn,
+  .soon .btn,
+  .privacy-band .btn {
+    width: auto;
+    flex: 1 1 12rem;
+    max-width: 22rem;
+  }
+}
+
+@media (max-width: 520px) {
   .float-stage {
     min-height: 19.5rem;
   }
@@ -1360,9 +1427,16 @@ a.footer-brand:hover { color: var(--accent-ink); }
   .shots {
     grid-auto-columns: minmax(10.5rem, 12rem);
   }
+  .badge-row {
+    margin-bottom: 0.7rem;
+  }
 }
 
 @media (min-width: 860px) {
+  body {
+    background-attachment: fixed;
+  }
+
   .nav { display: flex; }
   .header-settings { margin-left: 0.35rem; }
   .settings-nav { display: none; }
