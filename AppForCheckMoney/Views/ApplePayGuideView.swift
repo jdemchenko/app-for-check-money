@@ -156,8 +156,14 @@ struct ApplePayGuideView: View {
         fallbackMessage = nil
 
         Task {
-            let reachable = await Self.isHTTPReachable(readyShortcutURL)
-                || await Self.isHTTPReachable(readyShortcutFileURL)
+            let pageOK = await Self.isHTTPReachable(readyShortcutURL)
+            let fileOK: Bool
+            if pageOK {
+                fileOK = true
+            } else {
+                fileOK = await Self.isHTTPReachable(readyShortcutFileURL)
+            }
+            let reachable = pageOK || fileOK
             await MainActor.run {
                 if reachable {
                     UIApplication.shared.open(readyShortcutURL)
