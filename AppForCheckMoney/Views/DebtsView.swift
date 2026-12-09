@@ -2,6 +2,10 @@ import SwiftUI
 import SwiftData
 
 struct DebtsView: View {
+    private enum CreateFocus: Hashable {
+        case person, amount, note
+    }
+
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var settings: AppSettingsStore
@@ -23,6 +27,9 @@ struct DebtsView: View {
     @State private var editingDebt: MoneyDebt?
     @State private var pendingDelete: MoneyDebt?
     @State private var saveError: String?
+    @FocusState private var createFocus: CreateFocus?
+
+    private let createFields: [CreateFocus] = [.person, .amount, .note]
 
     private var visible: [MoneyDebt] {
         debts.filter { showSettled || !$0.isSettled }
@@ -77,8 +84,18 @@ struct DebtsView: View {
 
                 Section {
                     TextField(L10n.string("debt.person"), text: $person)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.next)
+                        .focused($createFocus, equals: .person)
+                        .onSubmit {
+                            CheckMoneyKeyboard.submitMoveNext(
+                                $createFocus,
+                                orderedFields: createFields
+                            )
+                        }
                     TextField(L10n.string("debt.amount"), text: $amountText)
                         .keyboardType(.decimalPad)
+                        .focused($createFocus, equals: .amount)
                     Picker(L10n.string("debt.direction"), selection: $direction) {
                         ForEach(DebtDirection.allCases) { d in
                             Text(d.title).tag(d)
@@ -92,6 +109,12 @@ struct DebtsView: View {
                     }
                     AccountPickerField(accounts: accounts, selectedId: $accountId)
                     TextField(L10n.string("field.note"), text: $note)
+                        .submitLabel(.done)
+                        .focused($createFocus, equals: .note)
+                        .onSubmit {
+                            createFocus = nil
+                            CheckMoneyKeyboard.dismiss()
+                        }
                     Button(L10n.string("debt.create")) { createDebt() }
                         .disabled(
                             person.trimmingCharacters(in: .whitespaces).isEmpty
@@ -107,7 +130,7 @@ struct DebtsView: View {
                     }
                 }
             }
-            .checkMoneyDecimalKeyboardDismiss()
+            .checkMoneyFormKeyboard(focus: $createFocus, orderedFields: createFields)
             .navigationTitle(L10n.string("debt.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -143,7 +166,18 @@ struct DebtsView: View {
                 set: { if !$0 { settleDebt = nil; settleText = "" } }
             )) {
                 if let settleDebt {
-                    settleSheet(settleDebt)
+                    DebtSettleSheet(
+                        debt: settleDebt,
+                        accounts: accounts,
+                        transactions: transactions,
+                        settleText: $settleText,
+                        settleAccountId: $settleAccountId,
+                        onCancel: {
+                            settleDebt = nil
+                            settleText = ""
+                        },
+                        onSave: { confirmSettle(settleDebt) }
+                    )
                 }
             }
             .sheet(isPresented: Binding(
@@ -266,51 +300,6 @@ struct DebtsView: View {
         }
     }
 
-    private func settleSheet(_ debt: MoneyDebt) -> some View {
-        let prog = AccountLedger.debtProgress(debt: debt, transactions: transactions)
-        return NavigationStack {
-            VStack(alignment: .leading, spacing: 14) {
-                Text(debt.personName).font(.headline)
-                BynText(
-                    String(
-                        format: L10n.string("debt.remainingFormat"),
-                        MoneyFormat.currency(prog.remaining, code: debt.currency)
-                    ),
-                    style: .footnote,
-                    monospacedDigit: true
-                )
-                .themeSecondary()
-                TextField(L10n.string("debt.settleAmount"), text: $settleText)
-                    .keyboardType(.decimalPad)
-                AccountPickerField(accounts: accounts, selectedId: $settleAccountId)
-                Button(L10n.string("debt.settleAll")) {
-                    settleText = String(format: "%g", prog.remaining)
-                }
-                .font(.caption.weight(.semibold))
-                Spacer()
-            }
-            .padding(20)
-            .checkMoneyDecimalKeyboardDismiss()
-            .navigationTitle(L10n.string("debt.partialSettle"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.string("common.cancel")) {
-                        settleDebt = nil
-                        settleText = ""
-                    }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.string("common.save")) {
-                        confirmSettle(debt)
-                    }
-                    .disabled((Double(settleText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
-                }
-            }
-        }
-        .presentationDetents([.medium, .large])
-    }
-
     private func createDebt() {
         let who = person.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")),
@@ -333,6 +322,7 @@ struct DebtsView: View {
         person = ""
         amountText = ""
         note = ""
+        createFocus = .person
     }
 
     private func confirmSettle(_ debt: MoneyDebt) {
@@ -399,7 +389,70 @@ struct DebtsView: View {
     }
 }
 
+private struct DebtSettleSheet: View {
+    let debt: MoneyDebt
+    let accounts: [MoneyAccount]
+    let transactions: [MoneyTransaction]
+    @Binding var settleText: String
+    @Binding var settleAccountId: String
+    let onCancel: () -> Void
+    let onSave: () -> Void
+
+    @FocusState private var amountFocused: Bool
+
+    private var remaining: Double {
+        AccountLedger.debtProgress(debt: debt, transactions: transactions).remaining
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Text(debt.personName).font(.headline)
+                    BynText(
+                        String(
+                            format: L10n.string("debt.remainingFormat"),
+                            MoneyFormat.currency(remaining, code: debt.currency)
+                        ),
+                        style: .footnote,
+                        monospacedDigit: true
+                    )
+                    .themeSecondary()
+                    TextField(L10n.string("debt.settleAmount"), text: $settleText)
+                        .keyboardType(.decimalPad)
+                        .focused($amountFocused)
+                    AccountPickerField(accounts: accounts, selectedId: $settleAccountId)
+                    Button(L10n.string("debt.settleAll")) {
+                        settleText = String(format: "%g", remaining)
+                        amountFocused = true
+                    }
+                    .font(.caption.weight(.semibold))
+                }
+            }
+            .checkMoneyDecimalKeyboardDismiss()
+            .navigationTitle(L10n.string("debt.partialSettle"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel"), action: onCancel)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save"), action: onSave)
+                        .disabled((Double(settleText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
+                }
+            }
+            .onAppear { amountFocused = true }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+}
+
 private struct DebtEditSheet: View {
+    private enum FocusField: Hashable {
+        case person, amount, note
+    }
+
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Bindable var debt: MoneyDebt
@@ -411,32 +464,45 @@ private struct DebtEditSheet: View {
     @State private var currency: AppCurrency = .byn
     @State private var accountId = AccountIDs.cashBYN
     @State private var note = ""
+    @FocusState private var focus: FocusField?
+
+    private let fields: [FocusField] = [.person, .amount, .note]
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
-                TextField(L10n.string("debt.person"), text: $person)
-                    
-                TextField(L10n.string("debt.amount"), text: $amountText)
-                    .keyboardType(.decimalPad)
-                    
-                Picker(L10n.string("debt.direction"), selection: $direction) {
-                    ForEach(DebtDirection.allCases) { d in
-                        Text(d.title).tag(d)
+            Form {
+                Section {
+                    TextField(L10n.string("debt.person"), text: $person)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.next)
+                        .focused($focus, equals: .person)
+                        .onSubmit {
+                            CheckMoneyKeyboard.submitMoveNext($focus, orderedFields: fields)
+                        }
+                    TextField(L10n.string("debt.amount"), text: $amountText)
+                        .keyboardType(.decimalPad)
+                        .focused($focus, equals: .amount)
+                    Picker(L10n.string("debt.direction"), selection: $direction) {
+                        ForEach(DebtDirection.allCases) { d in
+                            Text(d.title).tag(d)
+                        }
                     }
+                    .pickerStyle(.segmented)
+                    Text(L10n.string("field.currency"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    CurrencyChipPicker(selection: $currency)
+                    AccountPickerField(accounts: accounts, selectedId: $accountId)
+                    TextField(L10n.string("field.note"), text: $note)
+                        .submitLabel(.done)
+                        .focused($focus, equals: .note)
+                        .onSubmit {
+                            focus = nil
+                            CheckMoneyKeyboard.dismiss()
+                        }
                 }
-                .pickerStyle(.segmented)
-                Text(L10n.string("field.currency"))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                CurrencyChipPicker(selection: $currency)
-                AccountPickerField(accounts: accounts, selectedId: $accountId)
-                TextField(L10n.string("field.note"), text: $note)
-                    
-                Spacer()
             }
-            .padding(20)
-            .checkMoneyDecimalKeyboardDismiss()
+            .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
             .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -458,9 +524,11 @@ private struct DebtEditSheet: View {
                 currency = debt.currency
                 accountId = debt.accountId ?? AccountCatalog.primaryId(in: accounts)
                 note = debt.note ?? ""
+                focus = .person
             }
         }
         .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     private func save() {

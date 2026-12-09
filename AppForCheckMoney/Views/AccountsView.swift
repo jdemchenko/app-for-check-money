@@ -2,6 +2,10 @@ import SwiftUI
 import SwiftData
 
 struct AccountsView: View {
+    private enum CreateFocus: Hashable {
+        case name, opening, limitAmount, limitThreshold
+    }
+
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
@@ -26,6 +30,18 @@ struct AccountsView: View {
     @State private var saveError: String?
     @State private var limitPermissionDenied = false
     @EnvironmentObject private var settings: AppSettingsStore
+    @FocusState private var createFocus: CreateFocus?
+
+    private var createFields: [CreateFocus] {
+        var fields: [CreateFocus] = [.name, .opening]
+        if limitEnabled {
+            fields.append(.limitAmount)
+            if limitAlertsEnabled && !limitUsePreset {
+                fields.append(.limitThreshold)
+            }
+        }
+        return fields
+    }
 
     private var activeAccounts: [MoneyAccount] {
         AccountCatalog.active(accounts)
@@ -54,6 +70,15 @@ struct AccountsView: View {
 
                 Section {
                     TextField(L10n.string("accounts.name"), text: $name)
+                        .textInputAutocapitalization(.sentences)
+                        .submitLabel(.next)
+                        .focused($createFocus, equals: .name)
+                        .onSubmit {
+                            CheckMoneyKeyboard.submitMoveNext(
+                                $createFocus,
+                                orderedFields: createFields
+                            )
+                        }
                     Picker(L10n.string("field.currency"), selection: $currency) {
                         ForEach(AppCurrency.allCases) { code in
                             Text(code.code).tag(code)
@@ -61,6 +86,7 @@ struct AccountsView: View {
                     }
                     TextField(L10n.string("accounts.opening"), text: $openingText)
                         .keyboardType(.decimalPad)
+                        .focused($createFocus, equals: .opening)
                     Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
                     Toggle(L10n.string("accounts.makePrimary"), isOn: $makePrimary)
                     AccountLimitFields(
@@ -70,7 +96,10 @@ struct AccountsView: View {
                         customThresholdText: $limitCustomThreshold,
                         countTransfers: $limitCountTransfers,
                         alertsEnabled: $limitAlertsEnabled,
-                        currency: currency
+                        currency: currency,
+                        focus: $createFocus,
+                        amountField: .limitAmount,
+                        thresholdField: .limitThreshold
                     )
                     Button(L10n.string("accounts.create")) { createAccount() }
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -93,7 +122,7 @@ struct AccountsView: View {
                     }
                 }
             }
-            .checkMoneyDecimalKeyboardDismiss()
+            .checkMoneyFormKeyboard(focus: $createFocus, orderedFields: createFields)
             .navigationTitle(L10n.string("accounts.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -224,7 +253,7 @@ struct AccountsView: View {
         } else {
             AccountCatalog.ensurePrimary(in: accounts + [account])
         }
-        let resolvedLimit = AccountLimitFields.resolve(
+        let resolvedLimit = AccountLimitFieldCoding.resolve(
             enabled: limitEnabled,
             amountText: limitAmountText,
             usePresetThreshold: limitUsePreset,
@@ -312,6 +341,10 @@ struct AccountsView: View {
 // MARK: - Edit sheet
 
 private struct AccountEditSheet: View {
+    private enum FocusField: Hashable {
+        case name, balance, limitAmount, limitThreshold
+    }
+
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var settings: AppSettingsStore
@@ -334,6 +367,18 @@ private struct AccountEditSheet: View {
     @State private var limitPermissionDenied = false
     @State private var saveError: String?
     @State private var didLoad = false
+    @FocusState private var focus: FocusField?
+
+    private var focusFields: [FocusField] {
+        var fields: [FocusField] = [.name, .balance]
+        if limitEnabled {
+            fields.append(.limitAmount)
+            if limitAlertsEnabled && !limitUsePreset {
+                fields.append(.limitThreshold)
+            }
+        }
+        return fields
+    }
 
     private var canSave: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -344,6 +389,12 @@ private struct AccountEditSheet: View {
             Form {
                 Section {
                     TextField(L10n.string("accounts.name"), text: $name)
+                        .textInputAutocapitalization(.sentences)
+                        .submitLabel(.next)
+                        .focused($focus, equals: .name)
+                        .onSubmit {
+                            CheckMoneyKeyboard.submitMoveNext($focus, orderedFields: focusFields)
+                        }
                     Picker(L10n.string("field.currency"), selection: $currency) {
                         ForEach(AppCurrency.allCases) { code in
                             Text(code.code).tag(code)
@@ -353,6 +404,7 @@ private struct AccountEditSheet: View {
                     // current wallet total the user sees in the list.
                     TextField(L10n.string("accounts.opening"), text: $balanceText)
                         .keyboardType(.decimalPad)
+                        .focused($focus, equals: .balance)
                     Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
                     Toggle(L10n.string("accounts.makePrimary"), isOn: $makePrimary)
                     AccountLimitFields(
@@ -362,7 +414,10 @@ private struct AccountEditSheet: View {
                         customThresholdText: $limitCustomThreshold,
                         countTransfers: $limitCountTransfers,
                         alertsEnabled: $limitAlertsEnabled,
-                        currency: currency
+                        currency: currency,
+                        focus: $focus,
+                        amountField: .limitAmount,
+                        thresholdField: .limitThreshold
                     )
                     if limitPermissionDenied {
                         Text(L10n.string("limit.permissionDenied"))
@@ -377,7 +432,7 @@ private struct AccountEditSheet: View {
                 }
                 // Single Save in the nav bar (HIG). Do not add a bottom row duplicate.
             }
-            .checkMoneyDecimalKeyboardDismiss()
+            .checkMoneyFormKeyboard(focus: $focus, orderedFields: focusFields)
             .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -394,6 +449,7 @@ private struct AccountEditSheet: View {
                 guard !didLoad else { return }
                 didLoad = true
                 loadFromAccount()
+                focus = .name
             }
         }
     }
@@ -405,7 +461,7 @@ private struct AccountEditSheet: View {
         balanceText = abs(current) < 0.000_05 ? "" : String(format: "%g", current)
         includeInHome = account.includeInHome
         makePrimary = account.isPrimary
-        AccountLimitFields.apply(
+        AccountLimitFieldCoding.apply(
             prefs: settings.accountLimit(for: account.id),
             enabled: &limitEnabled,
             amountText: &limitAmountText,
@@ -459,7 +515,7 @@ private struct AccountEditSheet: View {
             }
         }
         AccountCatalog.ensurePrimary(in: accounts)
-        let resolvedLimit = AccountLimitFields.resolve(
+        let resolvedLimit = AccountLimitFieldCoding.resolve(
             enabled: limitEnabled,
             amountText: limitAmountText,
             usePresetThreshold: limitUsePreset,

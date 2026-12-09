@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// Quiet form fields for monthly spend cap + remaining-threshold alerts.
-struct AccountLimitFields: View {
+struct AccountLimitFields<Field: Hashable>: View {
     @Binding var enabled: Bool
     @Binding var amountText: String
     @Binding var usePresetThreshold: Bool
@@ -9,14 +9,15 @@ struct AccountLimitFields: View {
     @Binding var countTransfers: Bool
     @Binding var alertsEnabled: Bool
     var currency: AppCurrency
+    var focus: FocusState<Field?>.Binding? = nil
+    var amountField: Field? = nil
+    var thresholdField: Field? = nil
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Toggle(L10n.string("limit.enable"), isOn: $enabled)
             if enabled {
-                TextField(L10n.string("limit.amount"), text: $amountText)
-                    .keyboardType(.decimalPad)
-                    
+                amountTextField
                 Text(
                     String(
                         format: L10n.string("limit.amountHint"),
@@ -44,9 +45,7 @@ struct AccountLimitFields: View {
                     }
                     .pickerStyle(.segmented)
                     if !usePresetThreshold {
-                        TextField(L10n.string("limit.thresholdAmount"), text: $customThresholdText)
-                            .keyboardType(.decimalPad)
-                            
+                        thresholdTextField
                     }
                 }
 
@@ -58,8 +57,30 @@ struct AccountLimitFields: View {
         }
     }
 
+    @ViewBuilder
+    private var amountTextField: some View {
+        let field = TextField(L10n.string("limit.amount"), text: $amountText)
+            .keyboardType(.decimalPad)
+        if let focus, let amountField {
+            field.focused(focus, equals: amountField)
+        } else {
+            field
+        }
+    }
+
+    @ViewBuilder
+    private var thresholdTextField: some View {
+        let field = TextField(L10n.string("limit.thresholdAmount"), text: $customThresholdText)
+            .keyboardType(.decimalPad)
+        if let focus, let thresholdField {
+            field.focused(focus, equals: thresholdField)
+        } else {
+            field
+        }
+    }
+
     func resolvedPrefs() -> AccountLimitPrefs? {
-        Self.resolve(
+        AccountLimitFieldCoding.resolve(
             enabled: enabled,
             amountText: amountText,
             usePresetThreshold: usePresetThreshold,
@@ -69,6 +90,9 @@ struct AccountLimitFields: View {
         )
     }
 
+}
+
+enum AccountLimitFieldCoding {
     static func resolve(
         enabled: Bool,
         amountText: String,

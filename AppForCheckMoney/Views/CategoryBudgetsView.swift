@@ -6,9 +6,14 @@ struct CategoryBudgetsView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
     @Binding var categoryBudgetTexts: [String: String]
+    @FocusState private var focusedCategoryId: String?
 
     private var expenseCategories: [MoneyCategory] {
         categories.filter { $0.kind.matches(.expense) }
+    }
+
+    private var focusOrder: [String] {
+        expenseCategories.map(\.id)
     }
 
     var body: some View {
@@ -47,6 +52,7 @@ struct CategoryBudgetsView: View {
                             .keyboardType(.decimalPad)
                             .multilineTextAlignment(.trailing)
                             .frame(maxWidth: 120)
+                            .focused($focusedCategoryId, equals: cat.id)
                         }
                         .frame(minHeight: AppTheme.touchMin)
                     }
@@ -55,10 +61,15 @@ struct CategoryBudgetsView: View {
                 Text(L10n.string("settings.categoryBudgetsHint"))
             }
         }
-        .checkMoneyDecimalKeyboardDismiss()
+        .checkMoneyFormKeyboard(focus: $focusedCategoryId, orderedFields: focusOrder)
         .navigationTitle(L10n.string("settings.categoryBudgets"))
         .navigationBarTitleDisplayMode(.inline)
-        .onAppear { bootstrapMissingTexts() }
+        .onAppear {
+            bootstrapMissingTexts()
+            if focusedCategoryId == nil {
+                focusedCategoryId = focusOrder.first
+            }
+        }
     }
 
     private func bootstrapMissingTexts() {

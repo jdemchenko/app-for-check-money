@@ -32,6 +32,13 @@ struct AddTransactionView: View {
     @StateObject private var speech = SpeechRecognizer()
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @EnvironmentObject private var settings: AppSettingsStore
+    @FocusState private var formFocus: FormFocus?
+
+    private enum FormFocus: Hashable {
+        case amount, note
+    }
+
+    private let formFields: [FormFocus] = [.amount, .note]
 
     private var availableCategories: [MoneyCategory] {
         CategoryMatcher.categories(for: type, in: categories)
@@ -61,7 +68,7 @@ struct AddTransactionView: View {
             .padding(.bottom, 24)
         }
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
-        .checkMoneyDecimalKeyboardDismiss()
+        .checkMoneyFormKeyboard(focus: $formFocus, orderedFields: formFields)
         .navigationTitle(L10n.string("tab.add"))
         .navigationBarTitleDisplayMode(embeddedInSheet ? .inline : .large)
         .toolbar {
@@ -88,6 +95,9 @@ struct AddTransactionView: View {
             accountId = AccountCatalog.primaryId(in: accounts)
             if categoryId == nil {
                 categoryId = availableCategories.first?.id
+            }
+            if mode == .manual, formFocus == nil {
+                formFocus = .amount
             }
             Task { await speech.prepare() }
         }
@@ -219,7 +229,7 @@ struct AddTransactionView: View {
                     TextField("0", text: $amountText)
                         .keyboardType(.decimalPad)
                         .font(.system(size: 34, weight: .bold, design: .rounded))
-                        
+                        .focused($formFocus, equals: .amount)
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -299,7 +309,12 @@ struct AddTransactionView: View {
                         .foregroundStyle(.secondary)
                     TextField(L10n.string("field.notePlaceholder"), text: $note, axis: .vertical)
                         .lineLimit(2...4)
-                        
+                        .submitLabel(.done)
+                        .focused($formFocus, equals: .note)
+                        .onSubmit {
+                            formFocus = nil
+                            CheckMoneyKeyboard.dismiss()
+                        }
                 }
 
                 DatePicker(
