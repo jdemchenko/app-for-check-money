@@ -40,9 +40,14 @@ final class CloudKitSyncMonitor: ObservableObject {
     @Published private(set) var isImportingOrExporting = false
 
     private init() {
+        // All stored properties already have defaults; only seed lastSync under the lock
+        // (avoid instance helpers that hop to main while `shared` is still constructing).
         if let ts = UserDefaults.standard.object(forKey: Self.lastSyncKey) as? TimeInterval, ts > 0 {
             let date = Date(timeIntervalSince1970: ts)
-            mutateSnapshot { $0.lastSyncAt = date }
+            lock.lock()
+            snapshot.lastSyncAt = date
+            lock.unlock()
+            lastSyncAt = date
         }
     }
 

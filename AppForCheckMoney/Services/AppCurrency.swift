@@ -170,8 +170,13 @@ final class CurrencySettings: ObservableObject {
     }
 
     private init() {
+        // Assign every stored property before any instance method on self
+        // (Swift rejects `applyFromUserDefaults()` until @Published vars are set).
         suppressMirrorPush = true
-        applyFromUserDefaults()
+        let loaded = Self.loadFromUserDefaults()
+        displayCurrency = loaded.display
+        entryCurrency = loaded.entry
+        bareRubleCurrency = loaded.bareRuble
         publishesWatchUpdates = true
         suppressMirrorPush = false
 
@@ -199,28 +204,48 @@ final class CurrencySettings: ObservableObject {
         }
     }
 
-    private func applyFromUserDefaults() {
-        let defaults = UserDefaults.standard
-        if let display = defaults.string(forKey: Self.displayKey).flatMap(AppCurrency.init(rawValue:)) {
-            displayCurrency = display
-        } else if let legacy = defaults.string(forKey: Self.legacyKey).flatMap(AppCurrency.init(rawValue:)) {
-            displayCurrency = legacy
+    private struct LoadedCurrencies {
+        var display: AppCurrency
+        var entry: AppCurrency
+        var bareRuble: AppCurrency
+    }
+
+    /// Pure UserDefaults load — safe to call from `init` before `self` is ready.
+    private static func loadFromUserDefaults(
+        defaults: UserDefaults = .standard
+    ) -> LoadedCurrencies {
+        let display: AppCurrency
+        if let value = defaults.string(forKey: CurrencySettingsKeys.display).flatMap(AppCurrency.init(rawValue:)) {
+            display = value
+        } else if let legacy = defaults.string(forKey: CurrencySettingsKeys.legacy).flatMap(AppCurrency.init(rawValue:)) {
+            display = legacy
         } else {
-            displayCurrency = .byn
+            display = .byn
         }
 
-        if let entry = defaults.string(forKey: Self.entryKey).flatMap(AppCurrency.init(rawValue:)) {
-            entryCurrency = entry
-        } else if let legacy = defaults.string(forKey: Self.legacyKey).flatMap(AppCurrency.init(rawValue:)) {
-            entryCurrency = legacy
+        let entry: AppCurrency
+        if let value = defaults.string(forKey: CurrencySettingsKeys.entry).flatMap(AppCurrency.init(rawValue:)) {
+            entry = value
+        } else if let legacy = defaults.string(forKey: CurrencySettingsKeys.legacy).flatMap(AppCurrency.init(rawValue:)) {
+            entry = legacy
         } else {
-            entryCurrency = .byn
+            entry = .byn
         }
 
+        let bareRuble: AppCurrency
         switch SharedBareRubleCurrency.current {
-        case .rub: bareRubleCurrency = .rub
-        case .byn: bareRubleCurrency = .byn
+        case .rub: bareRuble = .rub
+        case .byn: bareRuble = .byn
         }
+
+        return LoadedCurrencies(display: display, entry: entry, bareRuble: bareRuble)
+    }
+
+    private func applyFromUserDefaults() {
+        let loaded = Self.loadFromUserDefaults()
+        displayCurrency = loaded.display
+        entryCurrency = loaded.entry
+        bareRubleCurrency = loaded.bareRuble
     }
 
     /// Back-compat alias used by older call sites.
