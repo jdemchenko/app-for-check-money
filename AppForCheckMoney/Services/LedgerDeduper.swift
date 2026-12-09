@@ -66,8 +66,9 @@ enum LedgerDeduper {
         return "recurring-\(ruleId)-\(epoch)"
     }
 
-    /// Soft-merge Apple Pay / voice pairs with same amount+currency+note inside the window.
-    /// Keeps the earliest createdAt row (same policy as RecordExpenseIntent).
+    /// Soft-merge Apple Pay / voice pairs inside the window.
+    /// Requires same amount + currency + account + non-empty identical note so two
+    /// genuine same-amount expenses are not collapsed.
     static let softDuplicateWindowSeconds: TimeInterval = 5 * 60
 
     static func mergeSoftPaymentDuplicates(
@@ -93,14 +94,14 @@ enum LedgerDeduper {
                 continue
             }
             let noteNorm = normalize(tx.note ?? "")
+            // Blank merchant/note: never soft-merge (too easy to false-match).
+            guard !noteNorm.isEmpty else {
+                survivors.append(tx)
+                continue
+            }
+            let account = resolvedAccountId(tx.accountId)
             if let idx = survivors.firstIndex(where: { existing in
-                let existingSource = existing.sourceRaw
-                guard existingSource == EntrySource.applePay.rawValue
-                    || existingSource == EntrySource.voice.rawValue
-                else { return false }
-                return abs(existing.amount - tx.amount) < 0.005
-                    && existing.currencyRaw == tx.currencyRaw
-                    && normalize(existing.note ?? "") == noteNorm
+                isSoftPaymentDuplicate(existing, amount: tx.amount, currencyRaw: tx.currencyRaw, accountId: account, noteNorm: noteNorm)
             }) {
                 let match = survivors[idx]
                 // Prefer keeping applePay over voice when both exist; else earliest survivor.
@@ -117,6 +118,29 @@ enum LedgerDeduper {
             }
         }
         return removed
+    }
+
+    /// Shared predicate for soft voice ↔ Apple Pay dedupe (LedgerDeduper + intents).
+    static func isSoftPaymentDuplicate(
+        _ existing: MoneyTransaction,
+        amount: Double,
+        currencyRaw: String,
+        accountId: String,
+        noteNorm: String
+    ) -> Bool {
+        let existingSource = existing.sourceRaw
+        guard existingSource == EntrySource.applePay.rawValue
+            || existingSource == EntrySource.voice.rawValue
+        else { return false }
+        let existingNote = normalize(existing.note ?? "")
+        guard !existingNote.isEmpty, existingNote == noteNorm else { return false }
+        return abs(existing.amount - amount) < 0.005
+            && existing.currencyRaw == currencyRaw
+            && resolvedAccountId(existing.accountId) == accountId
+    }
+
+    static func resolvedAccountId(_ raw: String) -> String {
+        raw.isEmpty ? AccountIDs.cashBYN : raw
     }
 
     // MARK: - Internals

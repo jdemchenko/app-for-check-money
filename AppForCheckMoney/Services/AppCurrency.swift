@@ -95,12 +95,16 @@ final class CurrencySettings: ObservableObject {
 
     /// Skip Watch push while restoring defaults in `init`.
     private var publishesWatchUpdates = false
+    /// Skip KVS push while loading from disk / remote mirror.
+    private var suppressMirrorPush = true
 
     /// Currency used for Home / Stats totals (converts each tx; does not mutate storage).
     @Published var displayCurrency: AppCurrency {
         didSet {
             UserDefaults.standard.set(displayCurrency.rawValue, forKey: Self.displayKey)
-            UbiquitousSettingsMirror.pushUserDefaultsKey(Self.displayKey)
+            if !suppressMirrorPush {
+                UbiquitousSettingsMirror.pushUserDefaultsKey(Self.displayKey)
+            }
             guard publishesWatchUpdates else { return }
             PhoneWatchSync.shared.pushSnapshot()
         }
@@ -110,6 +114,7 @@ final class CurrencySettings: ObservableObject {
     @Published var entryCurrency: AppCurrency {
         didSet {
             UserDefaults.standard.set(entryCurrency.rawValue, forKey: Self.entryKey)
+            guard !suppressMirrorPush else { return }
             UbiquitousSettingsMirror.pushUserDefaultsKey(Self.entryKey)
         }
     }
@@ -123,13 +128,45 @@ final class CurrencySettings: ObservableObject {
                 return
             }
             SharedBareRubleCurrency.set(normalized == .rub ? .rub : .byn)
-            UbiquitousSettingsMirror.pushUserDefaultsKey(SharedBareRubleCurrency.defaultsKey)
+            if !suppressMirrorPush {
+                UbiquitousSettingsMirror.pushUserDefaultsKey(SharedBareRubleCurrency.defaultsKey)
+            }
             guard publishesWatchUpdates else { return }
             PhoneWatchSync.shared.pushSnapshot()
         }
     }
 
     private init() {
+        suppressMirrorPush = true
+        applyFromUserDefaults()
+        publishesWatchUpdates = true
+        suppressMirrorPush = false
+
+        NotificationCenter.default.addObserver(
+            forName: .checkMoneyUbiquitousSettingsDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.reloadMirroredFromUserDefaults()
+            }
+        }
+    }
+
+    /// Reload display / entry / bare-ruble after KVS pull.
+    func reloadMirroredFromUserDefaults() {
+        suppressMirrorPush = true
+        let previousWatch = publishesWatchUpdates
+        publishesWatchUpdates = false
+        applyFromUserDefaults()
+        publishesWatchUpdates = previousWatch
+        suppressMirrorPush = false
+        if publishesWatchUpdates {
+            PhoneWatchSync.shared.pushSnapshot()
+        }
+    }
+
+    private func applyFromUserDefaults() {
         let defaults = UserDefaults.standard
         if let display = defaults.string(forKey: Self.displayKey).flatMap(AppCurrency.init(rawValue:)) {
             displayCurrency = display
@@ -151,7 +188,6 @@ final class CurrencySettings: ObservableObject {
         case .rub: bareRubleCurrency = .rub
         case .byn: bareRubleCurrency = .byn
         }
-        publishesWatchUpdates = true
     }
 
     /// Back-compat alias used by older call sites.

@@ -248,15 +248,15 @@
 "icloud.status.off" = "выкл.";
 "icloud.status.line" = "Сінхранізацыя iCloud: %@";
 "icloud.status.lastSynced" = "Апошні сінк: %@";
-"icloud.status.waitingFirst" = "Чакаем першы сінк...";
-"icloud.status.syncing" = "Сінхранізацыя...";
+"icloud.status.waitingFirst" = "Чакаем першы сінк";
+"icloud.status.syncing" = "Сінхранізацыя";
 "icloud.status.noAccount" = "Увайдзіце у iCloud у Наладах, каб сінк паміж прыладамі зарабіу.";
 "icloud.status.restricted" = "iCloud абмежаваны на гэтай прыладзе (Экранны час або MDM).";
 "icloud.status.temporary" = "iCloud часова недаступны. Кніга застаецца на гэтай прыладзе.";
 "icloud.status.unknown" = "Пакуль не удалося праверыць статус iCloud.";
 "icloud.status.fallbackReason" = "Толькі лакальнае сховішча (%@).";
 "icloud.status.fallbackGeneric" = "Толькі лакальнае сховішча - CloudKit не адкрыуся.";
-"icloud.footer" = "Аперацыі, рахункі, мэты, даугі, рэгулярныя платежы і катэгорыі сінхранізуюцца праз ваш iCloud, калі ен даступны. Блакіроука прыкладання і напаміны застаюцца на гэтай прыладзе.";
+"icloud.footer" = "Кніга сінхранізуецца праз ваш iCloud, калі вы у ім. Працуе афлайн; сінк працягваецца сам. Блакіроука прыкладання і напаміны застаюцца на гэтай прыладзе.";
 
 "home.monthCashflow" = "Даходы мінус выдаткі за месяц";
 

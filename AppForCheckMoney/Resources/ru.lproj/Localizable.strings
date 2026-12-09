@@ -254,15 +254,15 @@
 "icloud.status.off" = "выкл.";
 "icloud.status.line" = "Синхронизация iCloud: %@";
 "icloud.status.lastSynced" = "Последний синк: %@";
-"icloud.status.waitingFirst" = "Ждем первый синк...";
-"icloud.status.syncing" = "Синхронизация...";
+"icloud.status.waitingFirst" = "Ждем первый синк";
+"icloud.status.syncing" = "Синхронизация";
 "icloud.status.noAccount" = "Войдите в iCloud в Настройках, чтобы синк между устройствами заработал.";
 "icloud.status.restricted" = "iCloud ограничен на этом устройстве (Экранное время или MDM).";
 "icloud.status.temporary" = "iCloud временно недоступен. Книга остается на этом устройстве.";
 "icloud.status.unknown" = "Пока не удалось проверить статус iCloud.";
 "icloud.status.fallbackReason" = "Только локальное хранилище (%@).";
 "icloud.status.fallbackGeneric" = "Только локальное хранилище - CloudKit не открылся.";
-"icloud.footer" = "Операции, счета, цели, долги, регулярные платежи и категории синхронизируются через ваш iCloud, когда он доступен. Блокировка приложения и напоминания остаются на этом устройстве.";
+"icloud.footer" = "Книга синхронизируется через ваш iCloud, когда вы в нем. Работает офлайн; синк продолжается сам. Блокировка приложения и напоминания остаются на этом устройстве.";
 
 "home.monthCashflow" = "Доходы минус расходы за месяц";
 

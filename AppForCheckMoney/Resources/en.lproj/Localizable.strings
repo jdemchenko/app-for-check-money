@@ -254,15 +254,15 @@
 "icloud.status.off" = "off";
 "icloud.status.line" = "iCloud sync: %@";
 "icloud.status.lastSynced" = "Last synced: %@";
-"icloud.status.waitingFirst" = "Waiting for first sync...";
-"icloud.status.syncing" = "Syncing...";
+"icloud.status.waitingFirst" = "Waiting for first sync";
+"icloud.status.syncing" = "Syncing";
 "icloud.status.noAccount" = "Sign in to iCloud in Settings to sync across devices.";
 "icloud.status.restricted" = "iCloud is restricted on this device (Screen Time or MDM).";
 "icloud.status.temporary" = "iCloud is temporarily unavailable. Your ledger stays on this device.";
 "icloud.status.unknown" = "Could not check iCloud status yet.";
 "icloud.status.fallbackReason" = "Local store only (%@).";
 "icloud.status.fallbackGeneric" = "Local store only - CloudKit could not open.";
-"icloud.footer" = "Transactions, accounts, goals, debts, recurring rules, and categories sync through your iCloud when available. App Lock and reminders stay on this device.";
+"icloud.footer" = "Ledger data syncs through your iCloud when signed in. Works offline; sync resumes automatically. App Lock and reminders stay on this device.";
 
 "home.monthCashflow" = "Income minus expenses this month";
 

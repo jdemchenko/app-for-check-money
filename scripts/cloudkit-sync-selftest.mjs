@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Pure-logic gate for CloudKit sync helpers (no Xcode).
- * Mirrors LedgerDeduper.recurringTransactionId + soft-dedupe policy
- * and InitialBalanceStore eligibility when opening balance already synced.
+ * Mirrors LedgerDeduper.recurringTransactionId + soft-dedupe policy,
+ * KVS timestamp merge rules, and InitialBalanceStore eligibility.
  */
 
 function recurringTransactionId(ruleId, fireEpochSeconds) {
@@ -14,6 +14,21 @@ function normalizeNote(raw) {
     .toLowerCase()
     .replace(/\s+/g, " ")
     .trim();
+}
+
+function resolvedAccountId(raw) {
+  return raw && String(raw).length ? String(raw) : "account-cash-byn";
+}
+
+function isSoftPaymentDuplicate(existing, { amount, currency, accountId, noteNorm }) {
+  if (existing.source !== "applePay" && existing.source !== "voice") return false;
+  const existingNote = normalizeNote(existing.note);
+  if (!existingNote || existingNote !== noteNorm) return false;
+  return (
+    Math.abs(existing.amount - amount) < 0.005 &&
+    existing.currency === currency &&
+    resolvedAccountId(existing.accountId) === accountId
+  );
 }
 
 /** Keep earliest; prefer applePay over voice when colliding in window. */
@@ -30,14 +45,19 @@ function softMergePayments(rows, windowSeconds = 300, now = 0) {
       continue;
     }
     const note = normalizeNote(tx.note);
-    const idx = survivors.findIndex((existing) => {
-      if (existing.source !== "applePay" && existing.source !== "voice") return false;
-      return (
-        Math.abs(existing.amount - tx.amount) < 0.005 &&
-        existing.currency === tx.currency &&
-        normalizeNote(existing.note) === note
-      );
-    });
+    if (!note) {
+      survivors.push(tx);
+      continue;
+    }
+    const accountId = resolvedAccountId(tx.accountId);
+    const idx = survivors.findIndex((existing) =>
+      isSoftPaymentDuplicate(existing, {
+        amount: tx.amount,
+        currency: tx.currency,
+        accountId,
+        noteNorm: note,
+      })
+    );
     if (idx >= 0) {
       const match = survivors[idx];
       if (match.source === "voice" && tx.source === "applePay") {
@@ -68,6 +88,25 @@ function mergeByBusinessId(rows) {
   return { kept, removed };
 }
 
+/** Remote wins when remoteTs >= localTs; never push defaults over existing remote. */
+function shouldApplyRemote({ remoteExists, remoteTs, localTs }) {
+  if (!remoteExists) return false;
+  return remoteTs >= localTs;
+}
+
+function shouldPushLocal({
+  remoteExists,
+  remoteTs,
+  localTs,
+  receivedInitialSync,
+  isUserEdit,
+}) {
+  if (!isUserEdit && !receivedInitialSync && remoteExists) return false;
+  if (remoteExists && remoteTs > localTs) return false;
+  if (!remoteExists && !isUserEdit && !receivedInitialSync) return false;
+  return isUserEdit || (receivedInitialSync && !remoteExists);
+}
+
 function shouldOfferInitialBalance({
   shown,
   onboardingDone,
@@ -83,7 +122,7 @@ function shouldOfferInitialBalance({
 }
 
 let failed = 0;
-function assert( cond, msg) {
+function assert(cond, msg) {
   if (!cond) {
     console.error("FAIL:", msg);
     failed += 1;
@@ -114,6 +153,7 @@ const soft = softMergePayments(
     {
       amount: 12.5,
       currency: "byn",
+      accountId: "account-cash-byn",
       note: "Coffee",
       source: "voice",
       type: "expense",
@@ -123,6 +163,7 @@ const soft = softMergePayments(
     {
       amount: 12.5,
       currency: "byn",
+      accountId: "",
       note: "coffee",
       source: "applePay",
       type: "expense",
@@ -133,8 +174,131 @@ const soft = softMergePayments(
   300,
   200
 );
-assert(soft.removed === 1, "voice+applePay soft-deduped");
+assert(soft.removed === 1, "voice+applePay soft-deduped with same account+note");
 assert(soft.survivors[0].source === "applePay", "prefer applePay survivor");
+
+const distinct = softMergePayments(
+  [
+    {
+      amount: 12.5,
+      currency: "byn",
+      accountId: "account-cash-byn",
+      note: "Coffee",
+      source: "voice",
+      type: "expense",
+      date: 100,
+      createdAt: 100,
+    },
+    {
+      amount: 12.5,
+      currency: "byn",
+      accountId: "account-cash-byn",
+      note: "Taxi",
+      source: "applePay",
+      type: "expense",
+      date: 120,
+      createdAt: 120,
+    },
+  ],
+  300,
+  200
+);
+assert(distinct.removed === 0, "different notes stay separate");
+
+const blank = softMergePayments(
+  [
+    {
+      amount: 10,
+      currency: "byn",
+      accountId: "account-cash-byn",
+      note: "",
+      source: "voice",
+      type: "expense",
+      date: 100,
+      createdAt: 100,
+    },
+    {
+      amount: 10,
+      currency: "byn",
+      accountId: "account-cash-byn",
+      note: "",
+      source: "applePay",
+      type: "expense",
+      date: 120,
+      createdAt: 120,
+    },
+  ],
+  300,
+  200
+);
+assert(blank.removed === 0, "blank notes never soft-merge");
+
+const otherAccount = softMergePayments(
+  [
+    {
+      amount: 12.5,
+      currency: "byn",
+      accountId: "account-cash-byn",
+      note: "Coffee",
+      source: "voice",
+      type: "expense",
+      date: 100,
+      createdAt: 100,
+    },
+    {
+      amount: 12.5,
+      currency: "byn",
+      accountId: "account-prompt-card",
+      note: "Coffee",
+      source: "applePay",
+      type: "expense",
+      date: 120,
+      createdAt: 120,
+    },
+  ],
+  300,
+  200
+);
+assert(otherAccount.removed === 0, "different accounts stay separate");
+
+assert(
+  shouldApplyRemote({ remoteExists: true, remoteTs: 5, localTs: 3 }) === true,
+  "newer remote applies"
+);
+assert(
+  shouldApplyRemote({ remoteExists: true, remoteTs: 2, localTs: 9 }) === false,
+  "stale remote skipped"
+);
+assert(
+  shouldPushLocal({
+    remoteExists: true,
+    remoteTs: 5,
+    localTs: 1,
+    receivedInitialSync: false,
+    isUserEdit: false,
+  }) === false,
+  "fresh device defaults do not overwrite remote"
+);
+assert(
+  shouldPushLocal({
+    remoteExists: false,
+    remoteTs: 0,
+    localTs: 1,
+    receivedInitialSync: true,
+    isUserEdit: false,
+  }) === true,
+  "after initial sync, seed missing remote keys"
+);
+assert(
+  shouldPushLocal({
+    remoteExists: true,
+    remoteTs: 1,
+    localTs: 4,
+    receivedInitialSync: true,
+    isUserEdit: true,
+  }) === true,
+  "user edit with newer local ts pushes"
+);
 
 assert(
   shouldOfferInitialBalance({
