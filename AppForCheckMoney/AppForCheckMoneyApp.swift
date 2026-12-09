@@ -11,6 +11,7 @@ struct AppForCheckMoneyApp: App {
         BynCurrencySymbol.registerFontIfNeeded()
         #if DEBUG
         CurrencyAmountFormat.runDebugSelfTest()
+        LedgerBackup.runDebugSelfTest()
         for code in AppCurrency.allCases {
             precondition(
                 !code.localizedTitle.contains(BynCurrencySymbol.character),

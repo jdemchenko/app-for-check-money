@@ -68,6 +68,9 @@ final class AccountStore: ObservableObject {
     /// Quiet inline error after a failed Sign in with Apple attempt (not cancel).
     @Published var signInErrorMessage: String?
 
+    /// Brief progress while applying a successful Apple credential (gate dismisses immediately).
+    @Published private(set) var isApplyingSignIn: Bool = false
+
     /// Master switch for future iCloud sync (no CloudKit wiring yet).
     @Published var iCloudSyncEnabled: Bool {
         didSet { defaults.set(iCloudSyncEnabled, forKey: Key.iCloudSyncEnabled) }
@@ -90,13 +93,18 @@ final class AccountStore: ObservableObject {
         state == .signedIn && (!iCloudSyncEnabled || syncFrequency == .off)
     }
 
-    /// Visible account label: Apple full name → email → neutral «Apple ID». Never «Guest».
+    /// Visible account label: stored full name → email local-part → neutral «Account».
+    /// Never «Guest», never the literal «Apple ID».
     var resolvedAppleDisplayName: String {
         let name = appleFullName.trimmingCharacters(in: .whitespacesAndNewlines)
         if !name.isEmpty { return name }
         let email = appleEmail.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !email.isEmpty { return email }
-        return L10n.string("account.appleIDFallback")
+        if !email.isEmpty {
+            let local = email.split(separator: "@", maxSplits: 1).first.map(String.init) ?? email
+            let trimmedLocal = local.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmedLocal.isEmpty { return trimmedLocal }
+        }
+        return L10n.string("account.signedIn.anonymousName")
     }
 
     private init(defaults: UserDefaults = .standard) {
@@ -174,14 +182,23 @@ final class AccountStore: ObservableObject {
     func applyAppleCredential(_ credential: ASAuthorizationAppleIDCredential) {
         let userID = credential.user
         guard !userID.isEmpty else {
+            isApplyingSignIn = false
             signInErrorMessage = L10n.string("account.signIn.error")
             return
         }
-        AppleSignInKeychain.saveUserIdentifier(userID)
 
+        isApplyingSignIn = true
+        // Flip UI first — do not await Keychain / network / sync before dismiss.
+        state = .signedIn
+        signInErrorMessage = nil
+        completeFirstAccountGate()
+
+        // Apple only sends fullName / email on the first authorization for this Apple ID.
         if let fullName = credential.fullName {
-            let formatted = PersonNameComponentsFormatter().string(from: fullName)
-                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let formatted = PersonNameComponentsFormatter.localizedString(
+                from: fullName,
+                style: .default
+            ).trimmingCharacters(in: .whitespacesAndNewlines)
             if !formatted.isEmpty {
                 appleFullName = formatted
             }
@@ -191,17 +208,22 @@ final class AccountStore: ObservableObject {
             appleEmail = email
         }
 
-        state = .signedIn
-        signInErrorMessage = nil
-        completeFirstAccountGate()
+        // Persist identity off the critical path (Keychain write can hitch on some devices).
+        Task.detached(priority: .utility) {
+            AppleSignInKeychain.saveUserIdentifier(userID)
+        }
+
+        // Clear progress after the next frame so the gate/sheet can dismiss first.
+        Task { @MainActor in
+            isApplyingSignIn = false
+        }
     }
 
     /// Local sign-out only — never deletes ledger data.
+    /// Keeps name/email so a later re-auth without Apple's name payload still shows the person.
     /// Does not re-open the first-launch gate.
     func signOut() {
         AppleSignInKeychain.clearUserIdentifier()
-        appleFullName = ""
-        appleEmail = ""
         state = .guest
         signInErrorMessage = nil
     }
@@ -221,10 +243,8 @@ final class AccountStore: ObservableObject {
     func refreshCredentialStateIfNeeded() {
         guard let userID = AppleSignInKeychain.loadUserIdentifier() else {
             if state == .signedIn {
-                // Lost Keychain entry → treat as guest; keep local ledger.
+                // Lost Keychain entry → treat as guest; keep local ledger + cached name/email.
                 state = .guest
-                appleFullName = ""
-                appleEmail = ""
             }
             return
         }

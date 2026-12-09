@@ -48,6 +48,15 @@ struct AccountView: View {
                         .listRowBackground(Color.clear)
                         .accessibilityLabel(L10n.string("account.signIn.apple"))
 
+                        if account.isApplyingSignIn {
+                            HStack(spacing: 10) {
+                                ProgressView()
+                                Text(L10n.string("account.signIn.working"))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+
                         if let message = account.signInErrorMessage {
                             Text(message)
                                 .font(.footnote)

@@ -198,15 +198,26 @@
 "recurring.frequency" = "Частота";
 "recurring.next" = "Следующая дата";
 
-"export.share" = "Экспорт CSV";
-"export.failed" = "Не удалось создать CSV. Попробуйте еще раз.";
+"export.share" = "Экспорт данных";
+"export.failed" = "Не удалось создать файл. Попробуйте еще раз.";
 "export.empty" = "Нечего экспортировать по текущим фильтрам.";
+"export.json" = "Весь архив (JSON)";
+"export.csv" = "Операции (CSV)";
+"export.pickerHint" = "JSON сохраняет счета, категории, операции, долги, цели и повторы. CSV - только операции.";
 
-"import.title" = "Импорт CSV";
+"import.title" = "Импорт данных";
 "import.empty" = "Файл пустой.";
 "import.noRows" = "В файле не найдено операций.";
 "import.failed" = "Не удалось импортировать файл.";
 "import.successFormat" = "Импортировано операций: %d.";
+"import.successWithSkipFormat" = "Импортировано операций: %d (пропущено дубликатов: %d).";
+"import.invalidBackup" = "Файл архива поврежден или имеет неизвестный формат.";
+"import.unsupportedBackup" = "Эта версия архива не поддерживается. Обновите приложение.";
+"import.modeTitle" = "Как импортировать?";
+"import.modeHint" = "Объединить добавит новые записи и пропустит совпадения. Заменить удалит текущие данные и загрузит файл.";
+"import.modeMerge" = "Объединить с текущими";
+"import.modeReplace" = "Заменить все данные";
+"import.backupSuccessFormat" = "Импорт: счетов %d, категорий %d, операций %d, долгов %d, целей %d, повторов %d (пропущено %d).";
 
 "stats.daily" = "По дням";
 "stats.dailyEmpty" = "Нет трат по дням за этот период.";
@@ -240,12 +251,12 @@
 "icloud.restartNote" = "Настройка сохраняется для будущей сборки с платной командой. На Personal Team книга всегда локальная - пустой CloudKit-склад не создается.";
 "icloud.experimentalGate" = "Эксперимент - только предпочтение. Синк выключен, пока нет платной команды Developer и iCloud.";
 
-"home.monthCashflow" = "Кэшфлоу месяца";
+"home.monthCashflow" = "Доходы минус расходы за месяц";
 
 "ledger.title" = "Счета и цели";
 "ledger.open" = "Открыть счета, цели, долги";
-"ledger.totalBalance" = "Всего (с FX)";
-"ledger.fxNote" = "Курсы live/кэш; офлайн - запасной курс.";
+"ledger.totalBalance" = "Всего по курсу валют";
+"ledger.fxNote" = "Актуальные или сохраненные курсы; без сети - запасной курс.";
 
 "accounts.title" = "Счета";
 "accounts.list" = "Ваши счета";
@@ -345,7 +356,7 @@
 "privacy.body" = "Честно: что локально, а что опционально.";
 "privacy.local" = "Книга расходов хранится на этом iPhone (SwiftData). Распознавание речи - на устройстве, если доступно; иначе ручной ввод. Без рекламы.";
 "privacy.optionalSync" = "iCloud / семейный синк - только по желанию и только с платным Developer team.";
-"privacy.noAds" = "Нет рекламы и трекеров. Курсы FX: НБРБ, запасные currency-api и ExchangeRate-API.com (Rates by ExchangeRate-API.com) - только для отображения сумм.";
+"privacy.noAds" = "Нет рекламы и трекеров. Курсы валют: НБРБ, запасные currency-api и ExchangeRate-API.com (Rates by ExchangeRate-API.com) - только для отображения сумм.";
 
 "store.failedTitle" = "Не удалось открыть книгу";
 "store.failedBody" = "CheckMoney не использует временное хранилище в памяти. Исправьте доступ к диску и перезапустите - данные не потеряются молча.";
@@ -393,7 +404,10 @@
 "applePay.openShortcuts" = "Открыть Команды";
 "applePay.showSteps" = "Пошаговая инструкция";
 "applePay.downloadShortcut" = "Скачать готовую команду";
-"applePay.shortcutShareNote" = "Кнопка открывает страницу CheckMoney со скачиванием готовой команды (в ней уже есть действие записи оплаты). Автоматизацию Wallet она не создает - ее нужно добавить вручную ниже.";
+"applePay.downloadWorking" = "Открываем...";
+"applePay.downloadFallbackShare" = "Страница сайта недоступна. Поделитесь встроенной командой через меню ниже и откройте ее в Командах.";
+"applePay.downloadFallbackMessage" = "Страница сайта недоступна. Откройте приложение Команды и создайте команду вручную по шагам ниже.";
+"applePay.shortcutShareNote" = "Кнопка открывает страницу CheckMoney со скачиванием готовой команды (в ней уже есть действие записи оплаты). Если страница недоступна, приложение предложит встроенную команду. Автоматизацию Wallet нужно добавить вручную ниже.";
 "applePay.automationSection" = "Автоматизация Wallet";
 "applePay.guideIntro" = "Сначала установите готовую команду, затем один раз создайте автоматизацию Транзакция. После этого оплаты с телефона сами попадут в CheckMoney.";
 "applePay.guideStep1" = "Команды → Автоматизация → нажмите плюс. Выберите Wallet («Когда я подношу карту Wallet или платеж...» / Транзакция).";
@@ -410,7 +424,7 @@
 "insights.dailyAvg" = "Среднее в день";
 "insights.topCategory" = "Доминирующая категория";
 "insights.topCategoryDetail" = "%@ · %d%%";
-"insights.negativeCashflow" = "Отрицательный кэшфлоу";
+"insights.negativeCashflow" = "Расходы больше доходов";
 
 "reminder.recurringTitle" = "Скоро платеж";
 "reminder.recurringBody" = "Завтра: %@ · %@";
@@ -453,10 +467,12 @@
 "account.signIn.apple" = "Войти с Apple";
 "account.signIn.error" = "Не удалось войти через Apple. Попробуйте еще раз.";
 "account.gate.title" = "Войти в CheckMoney";
-"account.gate.body" = "Привяжите Apple ID на этом устройстве или продолжите без входа. Данные остаются локально.";
+"account.gate.body" = "Войдите через Apple на этом устройстве или продолжите без входа. Данные остаются локально.";
 "account.gate.continueGuest" = "Продолжить без входа";
 "account.gate.guestHint" = "Позже можно войти с главной или из Настроек.";
-"account.appleIDFallback" = "Apple ID";
+"account.appleIDFallback" = "Аккаунт";
+"account.signedIn.anonymousName" = "Аккаунт";
+"account.signIn.working" = "Вход...";
 "account.settings.rowSignIn" = "Войти с Apple";
 "account.settings.rowSignInHint" = "Открыть экран аккаунта и войти через Apple.";
 "account.settings.rowSignedIn" = "Аккаунт Apple";
@@ -468,7 +484,7 @@
 "account.signedIn.email" = "Email";
 "account.signedIn.emailPrivate" = "Email скрыт настройками Apple или уже был выдан ранее.";
 "account.signOut" = "Выйти";
-"account.signOut.hint" = "Выйти из Apple ID. Данные на устройстве останутся.";
+"account.signOut.hint" = "Выйти из аккаунта Apple. Данные на устройстве останутся.";
 "account.sync.section" = "Синхронизация с iCloud";
 "account.sync.hint" = "Настройки на будущее: реальная синхронизация еще не подключена.";
 "account.sync.toggle" = "Синхронизация с iCloud";

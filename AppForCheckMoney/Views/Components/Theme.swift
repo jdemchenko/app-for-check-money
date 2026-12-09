@@ -26,15 +26,18 @@ enum AppTheme {
     static let spaceItem: CGFloat = 12
     static let spaceTight: CGFloat = 8
     static let touchMin: CGFloat = 44
-    /// Primary CTA height (Sign in with Apple / large bordered).
-    static let buttonHeightPrimary: CGFloat = 52
+    /// Compact primary CTA height (HIG min 44, not a full-bleed slab).
+    static let buttonHeightPrimary: CGFloat = 44
     /// Horizontal page inset (system content margins).
     static let pageInset: CGFloat = 16
 
     // MARK: Color — system labels + one brand accent + semantic money
 
-    /// Single accent — muted slate-teal (not purple, not neon).
-    static let accent = Color(hex: "3A6B6E")
+    /// Brand dark green — also `AccentColor` in Assets (system controls follow `.tint`).
+    static let accent = Color(hex: "1B5E4A")
+    /// Soft fill for primary CTAs (~0.20 opacity of brand green).
+    static let accentSoftFill = accent.opacity(0.20)
+    static let accentSoftFillPressed = accent.opacity(0.28)
     /// Semantic system green / red (adaptive light+dark).
     static let income = Color.green
     static let expense = Color.red
@@ -371,40 +374,50 @@ private struct GlassChipBackground: ViewModifier {
     }
 }
 
-/// Primary / secondary actions via system button styles (HIG), not custom glass plaques.
+/// Compact brand CTA — soft dark-green fill, green label, continuous radius (no loud blue).
+struct BrandPrimaryButtonStyle: ButtonStyle {
+    var isDestructive: Bool = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        let ink = isDestructive ? AppTheme.expense : AppTheme.accent
+        let fill = isDestructive
+            ? AppTheme.expense.opacity(configuration.isPressed ? 0.28 : 0.18)
+            : (configuration.isPressed ? AppTheme.accentSoftFillPressed : AppTheme.accentSoftFill)
+        configuration.label
+            .font(.body.weight(.semibold))
+            .foregroundStyle(ink)
+            .frame(maxWidth: .infinity)
+            .frame(height: AppTheme.buttonHeightPrimary)
+            .background {
+                RoundedRectangle(cornerRadius: AppTheme.radiusControl, style: .continuous)
+                    .fill(fill)
+            }
+            .opacity(configuration.isPressed ? 0.92 : 1)
+            .animation(AppTheme.springPress, value: configuration.isPressed)
+    }
+}
+
+/// Primary / secondary actions — brand green soft fill (never system blue slabs).
 struct GlassActionButton: View {
     let title: String
     var systemImage: String? = nil
     var isDestructive: Bool = false
-    /// When false, uses `.bordered` secondary style.
+    /// When false, uses a quieter secondary brand style.
     var prominent: Bool = true
     var action: () -> Void
 
     var body: some View {
-        let label = HStack(spacing: 8) {
-            if let systemImage {
-                Image(systemName: systemImage)
+        Button(action: action) {
+            HStack(spacing: 8) {
+                if let systemImage {
+                    Image(systemName: systemImage)
+                }
+                Text(title)
             }
-            Text(title)
+            .frame(maxWidth: .infinity)
         }
-        .frame(maxWidth: .infinity)
-        .frame(minHeight: AppTheme.touchMin)
-
-        if prominent {
-            Button(action: action) { label }
-                .font(.headline)
-                .buttonStyle(.borderedProminent)
-                .controlSize(.large)
-                .tint(isDestructive ? AppTheme.expense : nil)
-                .buttonBorderShape(.roundedRectangle(radius: AppTheme.radiusControl))
-        } else {
-            Button(action: action) { label }
-                .font(.headline)
-                .buttonStyle(.bordered)
-                .controlSize(.large)
-                .tint(isDestructive ? AppTheme.expense : .secondary)
-                .buttonBorderShape(.roundedRectangle(radius: AppTheme.radiusControl))
-        }
+        .buttonStyle(BrandPrimaryButtonStyle(isDestructive: isDestructive))
+        .opacity(prominent ? 1 : 0.85)
     }
 }
 

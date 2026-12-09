@@ -76,11 +76,9 @@ struct InitialBalancePromptSheet: View {
                         save()
                     } label: {
                         Text(L10n.string("common.save"))
-                            .frame(maxWidth: .infinity)
                     }
                     .disabled(!canSave)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.large)
+                    .buttonStyle(BrandPrimaryButtonStyle())
                     .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
                     .listRowBackground(Color.clear)
 
@@ -89,10 +87,11 @@ struct InitialBalancePromptSheet: View {
                     } label: {
                         Text(L10n.string("common.skip"))
                             .frame(maxWidth: .infinity)
+                            .frame(height: AppTheme.buttonHeightPrimary)
                     }
                     .disabled(isSaving)
                     .buttonStyle(.bordered)
-                    .controlSize(.large)
+                    .tint(AppTheme.accent)
                     .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
                     .listRowBackground(Color.clear)
                 }

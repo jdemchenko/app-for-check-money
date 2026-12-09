@@ -44,6 +44,16 @@ struct AccountGateView: View {
                     .clipShape(RoundedRectangle(cornerRadius: AppTheme.radiusControl, style: .continuous))
                     .accessibilityLabel(L10n.string("account.signIn.apple"))
 
+                    if account.isApplyingSignIn {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text(L10n.string("account.signIn.working"))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+
                     if let message = account.signInErrorMessage {
                         Text(message)
                             .font(.footnote)
@@ -57,11 +67,11 @@ struct AccountGateView: View {
                     } label: {
                         Text(L10n.string("account.gate.continueGuest"))
                             .frame(maxWidth: .infinity)
-                            .frame(minHeight: AppTheme.buttonHeightPrimary)
+                            .frame(height: AppTheme.buttonHeightPrimary)
                     }
                     .buttonStyle(.bordered)
-                    .controlSize(.large)
-                    .tint(.secondary)
+                    .tint(AppTheme.accent.opacity(0.85))
+                    .disabled(account.isApplyingSignIn)
 
                     Text(L10n.string("account.gate.guestHint"))
                         .font(.footnote)

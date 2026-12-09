@@ -116,12 +116,14 @@
 		A6000000000000000000000B /* EditTransactionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6000000000000000000000B /* EditTransactionView.swift */; };
 		A6000000000000000000000C /* LaunchWowStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6000000000000000000000C /* LaunchWowStore.swift */; };
 		A90000000000000000000001 /* CSVImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = B90000000000000000000001 /* CSVImport.swift */; };
+		LB00000000000000000011 /* LedgerBackup.swift in Sources */ = {isa = PBXBuildFile; fileRef = LB00000000000000000001 /* LedgerBackup.swift */; };
 		A90000000000000000000002 /* ReminderService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B90000000000000000000002 /* ReminderService.swift */; };
 		A90000000000000000000003 /* IncomingDraftStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B90000000000000000000003 /* IncomingDraftStore.swift */; };
 		A90000000000000000000004 /* AddExpenseIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = B90000000000000000000004 /* AddExpenseIntent.swift */; };
 		A70000000000000000000001 /* CheckMoneyPhoneWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C70000000000000000000001 /* CheckMoneyPhoneWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A30000000000000000000010 /* CheckMoneyWatchWidgets.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C10000000000000000000003 /* CheckMoneyWatchWidgets.appex */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		A71000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000001 /* PrivacyInfo.xcprivacy */; };
+		SC00000000000000000011 /* checkmoney-add-payment.shortcut in Resources */ = {isa = PBXBuildFile; fileRef = SC00000000000000000001 /* checkmoney-add-payment.shortcut */; };
 		A71000000000000000000002 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000002 /* PrivacyInfo.xcprivacy */; };
 		A71000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000010 /* Assets.xcassets */; };
 		A71000000000000000000011 /* SharedWidgetQuickAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B71000000000000000000011 /* SharedWidgetQuickAction.swift */; };
@@ -252,6 +254,7 @@
 		B10000000000000000000046 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/InfoPlist.strings; sourceTree = "<group>"; };
 		B10000000000000000000014 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B71000000000000000000001 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		SC00000000000000000001 /* checkmoney-add-payment.shortcut */ = {isa = PBXFileReference; lastKnownFileType = file; path = "checkmoney-add-payment.shortcut"; sourceTree = "<group>"; };
 		B1000000000000000000001F /* PhoneWatchSync.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhoneWatchSync.swift; sourceTree = "<group>"; };
 		B10000000000000000000020 /* SyncModels.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SyncModels.swift; sourceTree = "<group>"; };
 		B10000000000000000000021 /* LocalSyncStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalSyncStore.swift; sourceTree = "<group>"; };
@@ -306,6 +309,7 @@
 		B6000000000000000000000B /* EditTransactionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditTransactionView.swift; sourceTree = "<group>"; };
 		B6000000000000000000000C /* LaunchWowStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LaunchWowStore.swift; sourceTree = "<group>"; };
 		B90000000000000000000001 /* CSVImport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CSVImport.swift; sourceTree = "<group>"; };
+		LB00000000000000000001 /* LedgerBackup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerBackup.swift; sourceTree = "<group>"; };
 		B90000000000000000000002 /* ReminderService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderService.swift; sourceTree = "<group>"; };
 		B90000000000000000000003 /* IncomingDraftStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IncomingDraftStore.swift; sourceTree = "<group>"; };
 		B90000000000000000000004 /* AddExpenseIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddExpenseIntent.swift; sourceTree = "<group>"; };
@@ -442,6 +446,7 @@
 				B60000000000000000000003 /* RecurringEngine.swift */,
 				B60000000000000000000004 /* CSVExport.swift */,
 				B90000000000000000000001 /* CSVImport.swift */,
+				LB00000000000000000001 /* LedgerBackup.swift */,
 				B60000000000000000000005 /* AppLockService.swift */,
 				B6000000000000000000000C /* LaunchWowStore.swift */,
 				IB00000000000000000001 /* InitialBalanceStore.swift */,
@@ -490,6 +495,7 @@
 			children = (
 				B10000000000000000000014 /* Info.plist */,
 				B71000000000000000000001 /* PrivacyInfo.xcprivacy */,
+				SC00000000000000000001 /* checkmoney-add-payment.shortcut */,
 				B10000000000000000000011 /* Localizable.strings */,
 				B10000000000000000000043 /* AppShortcuts.xcstrings */,
 				B10000000000000000000044 /* InfoPlist.strings */,
@@ -743,6 +749,7 @@
 				A10000000000000000000040 /* AppShortcuts.xcstrings in Resources */,
 				A10000000000000000000044 /* InfoPlist.strings in Resources */,
 				A71000000000000000000001 /* PrivacyInfo.xcprivacy in Resources */,
+				SC00000000000000000011 /* checkmoney-add-payment.shortcut in Resources */,
 				A85000000000000000000001 /* CheckMoneyBYN.ttf in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -823,6 +830,7 @@
 				A60000000000000000000003 /* RecurringEngine.swift in Sources */,
 				A60000000000000000000004 /* CSVExport.swift in Sources */,
 				A90000000000000000000001 /* CSVImport.swift in Sources */,
+				LB00000000000000000011 /* LedgerBackup.swift in Sources */,
 				A60000000000000000000005 /* AppLockService.swift in Sources */,
 				A6000000000000000000000C /* LaunchWowStore.swift in Sources */,
 				A90000000000000000000002 /* ReminderService.swift in Sources */,
@@ -1036,7 +1044,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 71;
+				CURRENT_PROJECT_VERSION = 72;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1071,7 +1079,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 71;
+				CURRENT_PROJECT_VERSION = 72;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1104,7 +1112,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 71;
+				CURRENT_PROJECT_VERSION = 72;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1141,7 +1149,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 71;
+				CURRENT_PROJECT_VERSION = 72;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1178,7 +1186,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 71;
+				CURRENT_PROJECT_VERSION = 72;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1209,7 +1217,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 71;
+				CURRENT_PROJECT_VERSION = 72;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1241,7 +1249,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 71;
+				CURRENT_PROJECT_VERSION = 72;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1273,7 +1281,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 71;
+				CURRENT_PROJECT_VERSION = 72;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;

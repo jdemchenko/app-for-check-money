@@ -10,6 +10,12 @@ struct HistoryView: View {
     private var categories: [MoneyCategory]
     @Query(sort: \MoneyAccount.sortOrder)
     private var accounts: [MoneyAccount]
+    @Query(sort: \MoneyDebt.createdAt, order: .reverse)
+    private var debts: [MoneyDebt]
+    @Query(sort: \MoneyGoal.createdAt, order: .reverse)
+    private var goals: [MoneyGoal]
+    @Query(sort: \RecurringRule.createdAt, order: .reverse)
+    private var recurringRules: [RecurringRule]
 
     @State private var query = ""
     @State private var typeFilter: TypeFilter = .all
@@ -26,6 +32,10 @@ struct HistoryView: View {
     @State private var exportError: String?
     @State private var importMessage: String?
     @State private var showImporter = false
+    @State private var showExportPicker = false
+    @State private var pendingImportPayload: LedgerBackup.Payload?
+    @State private var pendingCSVRows: [CSVImportRow]?
+    @State private var showImportModePicker = false
     @State private var pendingDelete: MoneyTransaction?
     @FocusState private var searchFocused: Bool
     @ObservedObject private var currencySettings = CurrencySettings.shared
@@ -184,12 +194,11 @@ struct HistoryView: View {
                     .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
 
                     Button {
-                        exportCSV()
+                        showExportPicker = true
                     } label: {
                         Image(systemName: "square.and.arrow.up")
                     }
                     .accessibilityLabel(L10n.string("export.share"))
-                    .disabled(filtered.isEmpty)
                     .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
 
                     Button {
@@ -209,12 +218,12 @@ struct HistoryView: View {
             }
             .fileImporter(
                 isPresented: $showImporter,
-                allowedContentTypes: [.commaSeparatedText, .plainText, .utf8PlainText],
+                allowedContentTypes: [.json, .commaSeparatedText, .plainText, .utf8PlainText],
                 allowsMultipleSelection: false
             ) { result in
                 switch result {
                 case .success(let urls):
-                    if let url = urls.first { importCSV(from: url) }
+                    if let url = urls.first { importFile(from: url) }
                 case .failure:
                     importMessage = L10n.string("import.failed")
                 }
@@ -244,6 +253,35 @@ struct HistoryView: View {
                 if let exportURL {
                     ShareSheet(items: [exportURL])
                 }
+            }
+            .confirmationDialog(
+                L10n.string("export.share"),
+                isPresented: $showExportPicker,
+                titleVisibility: .visible
+            ) {
+                Button(L10n.string("export.json")) { exportJSONBackup() }
+                Button(L10n.string("export.csv")) { exportCSV() }
+                Button(L10n.string("common.cancel"), role: .cancel) {}
+            } message: {
+                Text(L10n.string("export.pickerHint"))
+            }
+            .confirmationDialog(
+                L10n.string("import.modeTitle"),
+                isPresented: $showImportModePicker,
+                titleVisibility: .visible
+            ) {
+                Button(L10n.string("import.modeMerge")) {
+                    commitPendingImport(mode: .merge)
+                }
+                Button(L10n.string("import.modeReplace"), role: .destructive) {
+                    commitPendingImport(mode: .replace)
+                }
+                Button(L10n.string("common.cancel"), role: .cancel) {
+                    pendingImportPayload = nil
+                    pendingCSVRows = nil
+                }
+            } message: {
+                Text(L10n.string("import.modeHint"))
             }
             .alert(
                 L10n.string("export.share"),
@@ -334,15 +372,16 @@ struct HistoryView: View {
     }
 
     private func exportCSV() {
-        guard !filtered.isEmpty else {
+        let source = filtered.isEmpty ? transactions : filtered
+        guard !source.isEmpty else {
             exportError = L10n.string("export.empty")
             return
         }
         let csv = CSVExport.makeCSV(
-            transactions: filtered,
+            transactions: source,
             categories: categories,
-            from: fromDate,
-            to: toDate
+            from: filtered.isEmpty ? nil : fromDate,
+            to: filtered.isEmpty ? nil : toDate
         )
         do {
             exportURL = try CSVExport.writeTempFile(csv: csv)
@@ -352,16 +391,49 @@ struct HistoryView: View {
         }
     }
 
-    private func importCSV(from url: URL) {
+    private func exportJSONBackup() {
+        let payload = LedgerBackup.makePayload(
+            accounts: accounts,
+            categories: categories,
+            transactions: transactions,
+            debts: debts,
+            goals: goals,
+            recurring: recurringRules
+        )
+        do {
+            exportURL = try LedgerBackup.writeTempFile(payload)
+            showShare = true
+        } catch {
+            exportError = L10n.string("export.failed")
+        }
+    }
+
+    private func importFile(from url: URL) {
         guard AppLockService.allowsDataWrites else {
             importMessage = L10n.string("lock.unlockToSave")
             return
         }
         let accessed = url.startAccessingSecurityScopedResource()
         defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+
+        let ext = url.pathExtension.lowercased()
+        if ext == "json" {
+            do {
+                pendingImportPayload = try LedgerBackup.decodeFile(url: url)
+                pendingCSVRows = nil
+                showImportModePicker = true
+            } catch {
+                importMessage = (error as? LocalizedError)?.errorDescription
+                    ?? L10n.string("import.failed")
+            }
+            return
+        }
+
         do {
             let rows = try CSVImport.parseFile(url: url)
-            applyImport(rows)
+            pendingCSVRows = rows
+            pendingImportPayload = nil
+            showImportModePicker = true
         } catch {
             importMessage = (error as? LocalizedError)?.errorDescription
                 ?? L10n.string("import.failed")
@@ -375,19 +447,85 @@ struct HistoryView: View {
         }
         do {
             let rows = try CSVImport.parse(text: text)
-            applyImport(rows)
+            pendingCSVRows = rows
+            pendingImportPayload = nil
+            showImportModePicker = true
         } catch {
             importMessage = (error as? LocalizedError)?.errorDescription
                 ?? L10n.string("import.failed")
         }
     }
 
-    private func applyImport(_ rows: [CSVImportRow]) {
+    private func commitPendingImport(mode: LedgerBackup.Mode) {
+        if let payload = pendingImportPayload {
+            applyBackup(payload, mode: mode)
+        } else if let rows = pendingCSVRows {
+            applyCSVImport(rows, mode: mode)
+        }
+        pendingImportPayload = nil
+        pendingCSVRows = nil
+    }
+
+    private func applyBackup(_ payload: LedgerBackup.Payload, mode: LedgerBackup.Mode) {
+        do {
+            let result = try LedgerBackup.apply(
+                payload,
+                mode: mode,
+                in: modelContext,
+                existingAccounts: accounts,
+                existingCategories: categories,
+                existingTransactions: transactions,
+                existingDebts: debts,
+                existingGoals: goals,
+                existingRecurring: recurringRules
+            )
+            PhoneWatchSync.shared.pushSnapshot()
+            importMessage = String(
+                format: L10n.string("import.backupSuccessFormat"),
+                result.accounts,
+                result.categories,
+                result.transactions,
+                result.debts,
+                result.goals,
+                result.recurring,
+                result.skippedDuplicates
+            )
+        } catch {
+            importMessage = (error as? LocalizedError)?.errorDescription
+                ?? L10n.string("import.failed")
+        }
+    }
+
+    private func applyCSVImport(_ rows: [CSVImportRow], mode: LedgerBackup.Mode) {
+        if mode == .replace {
+            for tx in transactions {
+                modelContext.delete(tx)
+            }
+        }
+
+        let existingIds = mode == .replace
+            ? Set<String>()
+            : Set(transactions.map(\.id))
         var inserted = 0
+        var skipped = 0
         var created: [MoneyTransaction] = []
+
         for row in rows {
+            // CSV export includes id in the last column when present — CSVImportRow has no id,
+            // so duplicate detection is note+date+amount+account for merge.
             let categoryId = resolveCategoryId(name: row.categoryName, type: row.type)
             let accountId = resolveAccountId(row.account)
+            let duplicate = transactions.contains { tx in
+                existingIds.contains(tx.id)
+                    && abs(tx.amount - row.amount) < 0.001
+                    && Calendar.current.isDate(tx.date, inSameDayAs: row.date)
+                    && (tx.note ?? "") == (row.note ?? "")
+                    && (tx.accountId.isEmpty ? AccountIDs.cashBYN : tx.accountId) == accountId
+            }
+            if mode == .merge, duplicate {
+                skipped += 1
+                continue
+            }
             let tx = MoneyTransaction(
                 amount: row.amount,
                 type: row.type,
@@ -406,7 +544,15 @@ struct HistoryView: View {
         do {
             try modelContext.save()
             PhoneWatchSync.shared.pushSnapshot()
-            importMessage = String(format: L10n.string("import.successFormat"), inserted)
+            if skipped > 0 {
+                importMessage = String(
+                    format: L10n.string("import.successWithSkipFormat"),
+                    inserted,
+                    skipped
+                )
+            } else {
+                importMessage = String(format: L10n.string("import.successFormat"), inserted)
+            }
         } catch {
             for tx in created { modelContext.delete(tx) }
             importMessage = L10n.string("store.saveFailed")
@@ -637,15 +783,4 @@ struct HistoryView: View {
             }
         }
     }
-}
-
-/// UIKit share wrapper for CSV export.
-private struct ShareSheet: UIViewControllerRepresentable {
-    let items: [Any]
-
-    func makeUIViewController(context: Context) -> UIActivityViewController {
-        UIActivityViewController(activityItems: items, applicationActivities: nil)
-    }
-
-    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }

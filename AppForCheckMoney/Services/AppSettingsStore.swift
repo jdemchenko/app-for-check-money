@@ -432,9 +432,11 @@ enum AppAppearance: String, CaseIterable, Identifiable, Codable {
 
 extension View {
     /// Window override + SwiftUI preferred + forced `@Environment(\.colorScheme)` for immediate theme flips.
+    /// Also pins brand green tint so system controls never fall back to loud blue.
     func checkMoneyAppearance(_ settings: AppSettingsStore) -> some View {
         preferredColorScheme(settings.appearance.preferredColorScheme)
             .environment(\.colorScheme, settings.resolvedColorScheme)
+            .tint(AppTheme.accent)
     }
 }
 
