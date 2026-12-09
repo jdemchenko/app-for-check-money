@@ -81,6 +81,24 @@
     return "auto";
   }
 
+  var THEME_COLOR_LIGHT = "#eef3f1";
+  var THEME_COLOR_DARK = "#090e0e";
+
+  function syncThemeColor(mode) {
+    var meta = document.querySelector('meta[name="theme-color"][data-cm-dynamic]');
+    if (mode === "light" || mode === "dark") {
+      if (!meta) {
+        meta = document.createElement("meta");
+        meta.setAttribute("name", "theme-color");
+        meta.setAttribute("data-cm-dynamic", "1");
+        document.head.appendChild(meta);
+      }
+      meta.setAttribute("content", mode === "dark" ? THEME_COLOR_DARK : THEME_COLOR_LIGHT);
+    } else if (meta && meta.parentNode) {
+      meta.parentNode.removeChild(meta);
+    }
+  }
+
   function applyTheme(theme) {
     var mode = normalizeTheme(theme);
     if (mode === "light" || mode === "dark") {
@@ -88,6 +106,7 @@
     } else {
       root.removeAttribute("data-theme");
     }
+    syncThemeColor(mode);
     document.querySelectorAll("[data-theme-choice]").forEach(function (btn) {
       var on = btn.getAttribute("data-theme-choice") === mode;
       btn.setAttribute("aria-pressed", on ? "true" : "false");

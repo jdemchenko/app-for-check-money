@@ -242,16 +242,33 @@
       prefs.applyTheme(prefs.getTheme());
     }
 
+    var lockY = 0;
+    function lockBodyScroll() {
+      lockY = window.scrollY || window.pageYOffset || 0;
+      document.body.style.top = "-" + lockY + "px";
+      document.body.classList.add("is-scroll-locked");
+    }
+    function unlockBodyScroll() {
+      if (!document.body.classList.contains("is-scroll-locked")) return;
+      document.body.classList.remove("is-scroll-locked");
+      document.body.style.top = "";
+      window.scrollTo(0, lockY);
+    }
+
     function setOpen(open) {
       root.classList.toggle("is-open", open);
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
       panel.hidden = !open;
       if (open) {
+        lockBodyScroll();
         lastFocus = document.activeElement;
         var first = qs("button, a", panel);
         if (first) first.focus();
-      } else if (lastFocus && typeof lastFocus.focus === "function") {
-        lastFocus.focus();
+      } else {
+        unlockBodyScroll();
+        if (lastFocus && typeof lastFocus.focus === "function") {
+          lastFocus.focus();
+        }
       }
     }
 
