@@ -25,7 +25,8 @@ struct InitialBalancePromptSheet: View {
     }
 
     private var canSave: Bool {
-        !isSaving && parsedAmount != nil
+        let trimmed = amountText.trimmingCharacters(in: .whitespacesAndNewlines)
+        return !isSaving && !trimmed.isEmpty && parsedAmount != nil
     }
 
     var body: some View {

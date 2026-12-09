@@ -252,7 +252,7 @@ struct StatsView: View {
                         Spacer(minLength: 8)
                         BynText(MoneyFormat.currency(only.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
                     }
-                    ProgressView(value: 0.72)
+                    ProgressView(value: only.expense / maxExpense)
                         .tint(AppTheme.accent)
                 }
             } else {

@@ -30,6 +30,7 @@ struct SettingsView: View {
                 documentsSection
                 ledgerSection
                 remindersSection
+                limitNoticesSection
                 securitySection
                 iCloudSyncSection
                 siriSection
@@ -174,6 +175,19 @@ struct SettingsView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+            NavigationLink {
+                BareRubleSettingsForm()
+            } label: {
+                LabeledContent(L10n.string("settings.bareRubleTitle")) {
+                    Text(
+                        currencySettings.bareRubleCurrency == .rub
+                            ? L10n.string("settings.bareRubleRub")
+                            : L10n.string("settings.bareRubleByn")
+                    )
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                }
+            }
         } header: {
             Text(L10n.string("field.currency"))
         } footer: {
@@ -188,8 +202,12 @@ struct SettingsView: View {
                 TextField(L10n.string("budget.amount"), text: $budgetText)
                     .keyboardType(.decimalPad)
                     .onChange(of: budgetText) { _, newValue in
-                        let normalized = newValue.replacingOccurrences(of: ",", with: ".")
-                        if let value = Double(normalized), value > 0 {
+                        let normalized = newValue
+                            .replacingOccurrences(of: ",", with: ".")
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
+                        if normalized.isEmpty {
+                            settings.budgetAmount = 0
+                        } else if let value = Double(normalized), value > 0 {
                             settings.budgetAmount = value
                         }
                     }
@@ -274,6 +292,13 @@ struct SettingsView: View {
     private var remindersSection: some View {
         Section {
             Toggle(L10n.string("reminder.enabled"), isOn: $settings.reminderEnabled)
+                .onChange(of: settings.reminderEnabled) { _, enabled in
+                    guard enabled else { return }
+                    Task { @MainActor in
+                        let granted = await ReminderService.requestAuthorization()
+                        if !granted { settings.reminderDeniedBanner = true }
+                    }
+                }
             if settings.reminderEnabled {
                 Stepper(
                     value: $settings.reminderHour,
@@ -282,14 +307,6 @@ struct SettingsView: View {
                     Text(String(format: L10n.string("reminder.hourFormat"), settings.reminderHour))
                 }
             }
-            Toggle(L10n.string("limit.noticesEnabled"), isOn: $settings.limitNoticesEnabled)
-                .onChange(of: settings.limitNoticesEnabled) { _, enabled in
-                    guard enabled else { return }
-                    Task { @MainActor in
-                        let granted = await ReminderService.requestAuthorization()
-                        if !granted { settings.reminderDeniedBanner = true }
-                    }
-                }
             if settings.reminderDeniedBanner {
                 Text(L10n.string("reminder.denied"))
                     .font(.footnote)
@@ -302,6 +319,23 @@ struct SettingsView: View {
             Text(L10n.string("reminder.title"))
         } footer: {
             Text(L10n.string("reminder.hint"))
+        }
+    }
+
+    private var limitNoticesSection: some View {
+        Section {
+            Toggle(L10n.string("limit.noticesEnabled"), isOn: $settings.limitNoticesEnabled)
+                .onChange(of: settings.limitNoticesEnabled) { _, enabled in
+                    guard enabled else { return }
+                    Task { @MainActor in
+                        let granted = await ReminderService.requestAuthorization()
+                        if !granted { settings.reminderDeniedBanner = true }
+                    }
+                }
+        } header: {
+            Text(L10n.string("limit.noticesSection"))
+        } footer: {
+            Text(L10n.string("limit.noticesHint"))
         }
     }
 
@@ -321,16 +355,19 @@ struct SettingsView: View {
                 Text(syncMonitor.modeTitle)
                     .foregroundStyle(.secondary)
             }
-            Text(syncMonitor.statusSummary)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .textSelection(.enabled)
-                .accessibilityLabel(syncMonitor.statusSummary)
-            Text(L10n.string("icloud.hint.short"))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if !syncMonitor.lastSyncLine.isEmpty {
+                Text(syncMonitor.lastSyncLine)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .accessibilityLabel(syncMonitor.lastSyncLine)
+            }
+            if let reason = syncMonitor.unavailableReason {
+                Text(reason)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if syncMonitor.isImportingOrExporting {
                 HStack(spacing: 8) {
                     ProgressView()

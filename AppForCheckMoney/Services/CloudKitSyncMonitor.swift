@@ -98,17 +98,32 @@ final class CloudKitSyncMonitor: ObservableObject {
         }
     }
 
-    /// Compact Settings row: "iCloud sync: on/off, last synced …" + reason when off.
+    /// Compact multi-line summary (legacy / accessibility). Prefer `modeTitle` + `lastSyncLine` in Settings.
     var statusSummary: String {
         let snap = currentSnapshot()
         return Self.makeStatusSummary(from: snap)
+    }
+
+    /// Last successful sync line only (no “sync: on/off” duplicate of the status row).
+    var lastSyncLine: String {
+        let snap = currentSnapshot()
+        if let lastSyncAt = snap.lastSyncAt {
+            return String(
+                format: L10n.string("icloud.status.lastSynced"),
+                Self.formatSyncDate(lastSyncAt)
+            )
+        }
+        if snap.accountStatus == .available, snap.containerMode == .cloudKit {
+            return L10n.string("icloud.status.waitingFirst")
+        }
+        return ""
     }
 
     var unavailableReason: String? {
         Self.makeUnavailableReason(from: currentSnapshot())
     }
 
-    /// Short mode label for Settings / Account.
+    /// Short status label for Settings / Account (one status row).
     var modeTitle: String {
         let snap = currentSnapshot()
         switch snap.containerMode {

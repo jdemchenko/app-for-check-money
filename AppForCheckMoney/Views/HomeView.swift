@@ -817,6 +817,8 @@ struct HomeView: View {
         case .voice:
             showManualAdd = false
             if !micGestureDisabled {
+                // Widget has no hold-to-release — allow silence to finish the utterance.
+                speech.allowsSilenceFinish = true
                 speech.start()
             }
         case .text:
@@ -1232,20 +1234,6 @@ struct ConfirmDraftSheet: View {
                         }
                     }
 
-                    Button {
-                        guard canSave else { return }
-                        onSave(categoryId, accountId)
-                    } label: {
-                        Text(L10n.string("common.save"))
-                            .font(.body.weight(.semibold))
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 14)
-                            .foregroundStyle(.white)
-                            .background(AppTheme.accent, in: Capsule())
-                    }
-                    .disabled(!canSave)
-                    .opacity(canSave ? 1 : 0.45)
-                    .accessibilityLabel(L10n.string("common.save"))
                 }
                 .padding(20)
                 .animation(AppTheme.springFluid, value: revealed)

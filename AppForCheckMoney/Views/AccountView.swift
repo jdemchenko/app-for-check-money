@@ -114,15 +114,18 @@ struct AccountView: View {
                 Text(syncMonitor.modeTitle)
                     .foregroundStyle(.secondary)
             }
-            Text(syncMonitor.statusSummary)
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .textSelection(.enabled)
-            Text(L10n.string("icloud.hint.short"))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .frame(maxWidth: .infinity, alignment: .leading)
+            if !syncMonitor.lastSyncLine.isEmpty {
+                Text(syncMonitor.lastSyncLine)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let reason = syncMonitor.unavailableReason {
+                Text(reason)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if syncMonitor.needsICloudSignIn {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
                     Link(L10n.string("icloud.openSystemSettings"), destination: url)
@@ -134,7 +137,7 @@ struct AccountView: View {
         } header: {
             Text(L10n.string("icloud.title"))
         } footer: {
-            Text(L10n.string("account.sync.hint") + "\n" + L10n.string("account.sync.localOnlyNotice"))
+            Text(L10n.string("icloud.footer") + "\n" + L10n.string("account.sync.localOnlyNotice"))
         }
     }
 }

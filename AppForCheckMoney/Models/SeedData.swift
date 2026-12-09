@@ -173,6 +173,9 @@ enum SeedData {
             context.insert(makeCategory(from: item, sortOrder: index))
         }
         try? context.save()
+        // Collapse CloudKit / multi-device duplicates after delete+reinsert.
+        _ = LedgerDeduper.mergeDuplicates(in: context)
+        try? context.save()
     }
 
     private static func makeCategory(from item: DefaultCategory, sortOrder: Int) -> MoneyCategory {

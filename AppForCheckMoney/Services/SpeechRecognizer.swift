@@ -51,7 +51,8 @@ final class SpeechRecognizer: ObservableObject {
     init() {
         let locale = Locale.current
         let code = locale.language.languageCode?.identifier ?? "en"
-        let speechLocale = code.hasPrefix("ru")
+        // Voice parsing is Russian-first; map Belarusian UI locale to ru-RU ASR.
+        let speechLocale = (code.hasPrefix("ru") || code.hasPrefix("be"))
             ? Locale(identifier: "ru-RU")
             : Locale(identifier: "en-US")
         recognizer = SFSpeechRecognizer(locale: speechLocale)
