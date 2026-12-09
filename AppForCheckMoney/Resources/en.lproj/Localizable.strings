@@ -142,12 +142,21 @@
 "date.evening" = "evening";
 
 "common.save" = "Save";
+"common.skip" = "Skip";
 "common.cancel" = "Cancel";
 "common.confirm" = "Confirm";
 "common.delete" = "Delete";
 "common.edit" = "Edit";
 "common.ok" = "OK";
 "common.close" = "Close";
+
+"initialBalance.title" = "What amount are we starting with?";
+"initialBalance.subtitle" = "Set the account opening balance. This is not income or expense.";
+"initialBalance.amountPlaceholder" = "0";
+"initialBalance.hint" = "You can change the balance later in Accounts.";
+"initialBalance.account.general" = "General";
+"initialBalance.account.cash" = "Cash";
+"initialBalance.account.card" = "Card";
 
 "field.payment" = "Payment";
 "payment.unspecified" = "Not set";

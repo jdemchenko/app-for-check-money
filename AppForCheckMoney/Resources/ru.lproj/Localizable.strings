@@ -142,12 +142,21 @@
 "date.evening" = "вечером";
 
 "common.save" = "Сохранить";
+"common.skip" = "Пропустить";
 "common.cancel" = "Отмена";
 "common.confirm" = "Подтвердить";
 "common.delete" = "Удалить";
 "common.edit" = "Изменить";
 "common.ok" = "OK";
 "common.close" = "Закрыть";
+
+"initialBalance.title" = "С какой суммы начнем?";
+"initialBalance.subtitle" = "Укажите стартовый остаток счета. Это не доход и не расход.";
+"initialBalance.amountPlaceholder" = "0";
+"initialBalance.hint" = "Баланс можно изменить позже в разделе Счета.";
+"initialBalance.account.general" = "Общий";
+"initialBalance.account.cash" = "Наличные";
+"initialBalance.account.card" = "Карта";
 
 "field.payment" = "Оплата";
 "payment.unspecified" = "Не указано";

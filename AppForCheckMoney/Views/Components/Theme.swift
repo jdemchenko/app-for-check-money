@@ -4,30 +4,32 @@ import SwiftUI
 // Durable spec: docs/hig-redesign.md (Clarity · Depth · Fluidity)
 
 enum AppTheme {
-    // MARK: Radii — continuous corners 12…20
+    // MARK: Radii — continuous, aligned with system grouped sections (see docs/hig-redesign.md)
 
-    /// Controls, chips, text fields.
+    /// Controls, chips, text fields, Sign in with Apple clip.
     static let radiusControl: CGFloat = 12
-    /// Grouped rows / nested surfaces.
+    /// Grouped rows / list-like surfaces (system insetGrouped feel).
     static let radiusGroup: CGFloat = 16
-    /// Panels / sheets — soft continuous surface (not pill-y).
+    /// Standalone panels when List/Form is not used — match section cards (16…20).
     static let radiusPanel: CGFloat = 20
 
     static let cornerSmall: CGFloat = radiusControl
-    static let cornerMedium: CGFloat = radiusPanel
+    static let cornerMedium: CGFloat = radiusGroup
     static let cornerLarge: CGFloat = radiusPanel
 
-    // MARK: Spacing — content first, air between jobs
+    // MARK: Spacing — 8pt grid, HIG page margins 16…20
 
-    /// Ample vertical rhythm between major sections.
-    static let spaceSection: CGFloat = 36
+    /// Vertical rhythm between major sections.
+    static let spaceSection: CGFloat = 28
     /// Related blocks inside a section.
-    static let spaceGroup: CGFloat = 20
-    static let spaceItem: CGFloat = 14
+    static let spaceGroup: CGFloat = 16
+    static let spaceItem: CGFloat = 12
     static let spaceTight: CGFloat = 8
     static let touchMin: CGFloat = 44
-    /// Horizontal page inset.
-    static let pageInset: CGFloat = 22
+    /// Primary CTA height (Sign in with Apple / large bordered).
+    static let buttonHeightPrimary: CGFloat = 52
+    /// Horizontal page inset (system content margins).
+    static let pageInset: CGFloat = 16
 
     // MARK: Color — system labels + one brand accent + semantic money
 
@@ -216,8 +218,9 @@ struct AtmosphereBackground: View {
 // MARK: - Glass surfaces (iOS 26 Liquid Glass + dual-path)
 
 struct GlassPanel<Content: View>: View {
-    var padding: CGFloat = 20
-    var corner: CGFloat = AppTheme.radiusPanel
+    var padding: CGFloat = 16
+    /// Prefer `radiusGroup` (16) to match system insetGrouped sections.
+    var corner: CGFloat = AppTheme.radiusGroup
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ViewBuilder var content: Content
@@ -491,58 +494,39 @@ private struct GlassChipBackground: ViewModifier {
     }
 }
 
+/// Primary / secondary actions via system button styles (HIG), not custom glass plaques.
 struct GlassActionButton: View {
     let title: String
     var systemImage: String? = nil
     var isDestructive: Bool = false
+    /// When false, uses `.bordered` secondary style.
+    var prominent: Bool = true
     var action: () -> Void
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     var body: some View {
-        Button(action: action) {
-            HStack(spacing: 8) {
-                if let systemImage {
-                    Image(systemName: systemImage)
-                }
-                Text(title)
-                    .font(AppTheme.TypeScale.headline)
+        let label = HStack(spacing: 8) {
+            if let systemImage {
+                Image(systemName: systemImage)
             }
-            .frame(maxWidth: .infinity)
-            .frame(minHeight: AppTheme.touchMin)
-            .padding(.vertical, 10)
-            .foregroundStyle(isDestructive ? AppTheme.expense : Color.primary)
-            .modifier(GlassActionChrome(
-                isDestructive: isDestructive,
-                scheme: scheme,
-                reduceTransparency: reduceTransparency
-            ))
+            Text(title)
         }
-        .quietPress()
-    }
-}
+        .frame(maxWidth: .infinity)
+        .frame(minHeight: AppTheme.touchMin)
 
-private struct GlassActionChrome: ViewModifier {
-    var isDestructive: Bool
-    var scheme: ColorScheme
-    var reduceTransparency: Bool
-
-    func body(content: Content) -> some View {
-        let shape = AppTheme.continuousRect(AppTheme.radiusPanel)
-        if #available(iOS 26.0, *), !reduceTransparency {
-            content.glassEffect(.regular.interactive(), in: shape)
+        if prominent {
+            Button(action: action) { label }
+                .font(.headline)
+                .buttonStyle(.borderedProminent)
+                .controlSize(.large)
+                .tint(isDestructive ? AppTheme.expense : nil)
+                .buttonBorderShape(.roundedRectangle(radius: AppTheme.radiusControl))
         } else {
-            content.background {
-                shape
-                    .fill(scheme == .dark ? AnyShapeStyle(.thinMaterial) : AnyShapeStyle(Color.white))
-                    .overlay {
-                        shape.strokeBorder(
-                            (isDestructive ? AppTheme.expense : AppTheme.accent)
-                                .opacity(scheme == .dark ? 0.35 : 0.28),
-                            lineWidth: AppTheme.borderWidth
-                        )
-                    }
-            }
+            Button(action: action) { label }
+                .font(.headline)
+                .buttonStyle(.bordered)
+                .controlSize(.large)
+                .tint(isDestructive ? AppTheme.expense : .secondary)
+                .buttonBorderShape(.roundedRectangle(radius: AppTheme.radiusControl))
         }
     }
 }

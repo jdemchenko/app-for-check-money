@@ -173,6 +173,10 @@ struct HomeView: View {
                 if !fails.isEmpty {
                     assertionFailure("VoiceParser self-check failed: \(fails)")
                 }
+                let balanceFails = InitialBalanceStore.debugSelfCheck()
+                if !balanceFails.isEmpty {
+                    assertionFailure("InitialBalanceStore self-check failed: \(balanceFails)")
+                }
                 #endif
             }
             .sheet(item: Binding(
@@ -396,7 +400,7 @@ struct HomeView: View {
 
     /// Below-fold glance: income/expense, today, budgets — one quiet panel, not hero clutter.
     private var secondaryGlance: some View {
-        GlassPanel(padding: 18) {
+        GlassPanel(padding: 16, corner: AppTheme.radiusGroup) {
             VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
                 HStack(spacing: 20) {
                     Label {
@@ -689,20 +693,25 @@ struct HomeView: View {
                     description: L10n.string("home.emptyHint")
                 )
             } else {
-                GlassPanel(padding: 8, corner: AppTheme.cornerMedium) {
-                    LazyVStack(spacing: 0) {
-                        ForEach(recent, id: \.id) { tx in
-                            TransactionRowView(
-                                transaction: tx,
-                                category: category(for: tx),
-                                displayCurrency: displayCurrency
-                            )
-                                .padding(.horizontal, 10)
-                            if tx.id != recent.last?.id {
-                                Divider().opacity(0.25).padding(.leading, 54)
-                            }
+                VStack(spacing: 0) {
+                    ForEach(recent, id: \.id) { tx in
+                        TransactionRowView(
+                            transaction: tx,
+                            category: category(for: tx),
+                            displayCurrency: displayCurrency
+                        )
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 4)
+                        .frame(minHeight: AppTheme.touchMin)
+                        if tx.id != recent.last?.id {
+                            Divider().opacity(0.25).padding(.leading, 54)
                         }
                     }
+                }
+                .padding(.vertical, 4)
+                .background {
+                    RoundedRectangle(cornerRadius: AppTheme.radiusGroup, style: .continuous)
+                        .fill(Color(.secondarySystemGroupedBackground))
                 }
             }
         }

@@ -136,12 +136,21 @@
 "date.evening" = "вечарам";
 
 "common.save" = "Захаваць";
+"common.skip" = "Прапусціць";
 "common.cancel" = "Адмена";
 "common.confirm" = "Пацвердзіць";
 "common.delete" = "Выдаліць";
 "common.edit" = "Змяніць";
 "common.ok" = "OK";
 "common.close" = "Закрыць";
+
+"initialBalance.title" = "З якой сумы пачнем?";
+"initialBalance.subtitle" = "Укажыце стартавы астатак рахунку. Гэта не прыбытак і не расход.";
+"initialBalance.amountPlaceholder" = "0";
+"initialBalance.hint" = "Баланс можна змяніць пазней у раздзеле Рахункі.";
+"initialBalance.account.general" = "Агульны";
+"initialBalance.account.cash" = "Наяуныя";
+"initialBalance.account.card" = "Карта";
 
 "field.payment" = "Аплата";
 "payment.unspecified" = "Не указана";

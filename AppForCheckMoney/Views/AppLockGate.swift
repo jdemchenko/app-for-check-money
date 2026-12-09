@@ -3,38 +3,34 @@ import SwiftUI
 struct AppLockGate: View {
     var onUnlocked: () -> Void
 
-    @Environment(\.colorScheme) private var colorScheme
     @State private var busy = false
     @State private var failed = false
 
     var body: some View {
         ZStack {
-            // Subtle brand atmosphere behind the lock — never delays Face ID.
-            AtmosphereBackground()
-                .overlay {
-                    Color.black.opacity(colorScheme == .dark ? 0.28 : 0.12)
-                        .ignoresSafeArea()
-                }
+            Color(.systemGroupedBackground)
+                .ignoresSafeArea()
 
             VStack(spacing: 20) {
                 Text(L10n.string("app.name"))
-                    .font(AppTheme.TypeScale.title2)
+                    .font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
 
                 Image(systemName: "lock.fill")
                     .font(.system(size: 28, weight: .medium))
                     .foregroundStyle(.primary)
+                    .symbolRenderingMode(.hierarchical)
                     .padding(.top, 4)
 
                 Text(L10n.string("lock.subtitle"))
-                    .font(AppTheme.TypeScale.footnote)
-                    .themeSecondary()
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if failed {
                     Text(L10n.string("lock.failed"))
-                        .font(AppTheme.TypeScale.caption)
+                        .font(.caption)
                         .foregroundStyle(AppTheme.expense)
                         .multilineTextAlignment(.center)
                 }
@@ -48,10 +44,8 @@ struct AppLockGate: View {
                 .disabled(busy)
                 .opacity(busy ? 0.6 : 1)
             }
-            .padding(28)
-            .frame(maxWidth: 320)
-            .quietGlassSurface(corner: AppTheme.cornerLarge)
             .padding(24)
+            .frame(maxWidth: 340)
         }
         .task {
             await unlock()

@@ -1,12 +1,11 @@
 import SwiftUI
 
-/// Quiet first-run sheet: how voice should map bare «руб» / «р».
+/// First-run / Settings: how voice should map bare «руб» / «р».
+/// Native sheet + insetGrouped Form (HIG), not a custom glass card.
 struct BareRublePromptSheet: View {
     var onDone: () -> Void = {}
 
-    @Environment(\.colorScheme) private var colorScheme
     @ObservedObject private var currencySettings = CurrencySettings.shared
-
     @State private var selection: AppCurrency
 
     init(onDone: @escaping () -> Void = {}) {
@@ -16,42 +15,37 @@ struct BareRublePromptSheet: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: AppTheme.spaceSection) {
-            VStack(alignment: .leading, spacing: AppTheme.spaceTight) {
-                Text(L10n.string("settings.bareRubleTitle"))
-                    .font(AppTheme.TypeScale.title3.weight(.semibold))
-                Text(L10n.string("settings.bareRubleHint"))
-                    .font(AppTheme.TypeScale.footnote)
-                    .themeSecondary()
-            }
+        NavigationStack {
+            Form {
+                Section {
+                    Text(L10n.string("settings.bareRubleHint"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .listRowBackground(Color.clear)
+                }
 
-            GlassPanel(padding: 8, corner: AppTheme.cornerMedium) {
-                VStack(spacing: 0) {
-                    bareOption(.byn)
-                    Divider().opacity(0.2).padding(.leading, 48)
-                    bareOption(.rub)
+                Section {
+                    bareRow(.byn, title: L10n.string("settings.bareRubleByn"))
+                    bareRow(.rub, title: L10n.string("settings.bareRubleRub"))
                 }
             }
-
-            GlassActionButton(title: L10n.string("common.done")) {
-                currencySettings.completeBareRublePrompt(selection: selection)
-                onDone()
+            .navigationTitle(L10n.string("settings.bareRubleTitle"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.done")) {
+                        currencySettings.completeBareRublePrompt(selection: selection)
+                        onDone()
+                    }
+                    .fontWeight(.semibold)
+                }
             }
         }
-        .padding(24)
-        .frame(maxWidth: 420)
-        .background {
-            AppTheme.continuousRect(AppTheme.radiusPanel)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    AppTheme.continuousRect(AppTheme.radiusPanel)
-                        .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
-                }
-        }
-        .padding(AppTheme.pageInset)
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
-    private func bareOption(_ code: AppCurrency) -> some View {
+    private func bareRow(_ code: AppCurrency, title: String) -> some View {
         Button {
             selection = code
         } label: {
@@ -59,22 +53,19 @@ struct BareRublePromptSheet: View {
                 BynText(code.displaySymbol, style: .body, weight: .semibold, design: .monospaced)
                     .frame(width: 36, alignment: .leading)
                     .foregroundStyle(.secondary)
-                Text(code == .rub
-                     ? L10n.string("settings.bareRubleRub")
-                     : L10n.string("settings.bareRubleByn"))
+                Text(title)
                     .font(.body)
                     .foregroundStyle(.primary)
                 Spacer(minLength: 0)
                 if selection == code {
                     Image(systemName: "checkmark")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(.primary)
+                        .foregroundStyle(Color.accentColor)
                 }
             }
-            .padding(.horizontal, 12)
-            .padding(.vertical, 14)
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .accessibilityAddTraits(selection == code ? [.isSelected] : [])
     }
 }

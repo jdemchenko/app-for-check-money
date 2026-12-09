@@ -53,6 +53,9 @@ final class MoneyAccount {
 
 enum AccountIDs {
     static let cashBYN = "account-cash-byn"
+    /// Optional first-run initial-balance targets (created only if chosen).
+    static let promptCash = "account-prompt-cash"
+    static let promptCard = "account-prompt-card"
 }
 
 /// Resolve primary / named accounts without hard-coding cash BYN everywhere.

@@ -95,7 +95,6 @@ private struct AppRootHost: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var settings: AppSettingsStore
 
     @Query private var transactions: [MoneyTransaction]
@@ -107,6 +106,7 @@ private struct AppRootHost: View {
 
     @State private var unlocked = false
     @State private var showBareRublePrompt = false
+    @State private var showInitialBalancePrompt = false
 
     private var isUnlocked: Bool { !settings.lockEnabled || unlocked }
 
@@ -154,19 +154,23 @@ private struct AppRootHost: View {
                     .zIndex(9)
             }
 
-            if showBareRublePrompt {
-                Color.black.opacity(colorScheme == .dark ? 0.35 : 0.12)
-                    .ignoresSafeArea()
-                    .zIndex(5)
-                BareRublePromptSheet {
-                    showBareRublePrompt = false
-                }
-                .transition(.opacity.combined(with: .scale(scale: 0.98)))
-                .zIndex(6)
-            }
-
             LimitNoticeBannerOverlay()
                 .zIndex(7)
+        }
+        .sheet(isPresented: $showBareRublePrompt, onDismiss: {
+            considerInitialBalancePrompt()
+        }) {
+            BareRublePromptSheet {
+                showBareRublePrompt = false
+            }
+            .checkMoneyAppearance(settings)
+        }
+        .sheet(isPresented: $showInitialBalancePrompt) {
+            InitialBalancePromptSheet(accounts: accounts) {
+                showInitialBalancePrompt = false
+            }
+            .checkMoneyAppearance(settings)
+            .interactiveDismissDisabled()
         }
         .checkMoneyAppearance(settings)
         // Locale only — do NOT `.id(language)` here: that recreates TabView/Navigation
@@ -185,6 +189,7 @@ private struct AppRootHost: View {
             bootstrapCategoryLearningIfNeeded()
             currencySettings.applyBareRubleDefaultIfNeeded()
             considerBareRublePrompt()
+            considerInitialBalancePrompt()
             Task { @MainActor in
                 // After first frame / LaunchWow path — never block cold splash.
                 AccountStore.shared.refreshCredentialStateIfNeeded()
@@ -282,6 +287,7 @@ private struct AppRootHost: View {
         .onChange(of: settings.onboardingDone) { _, done in
             if done {
                 considerBareRublePrompt()
+                considerInitialBalancePrompt()
                 considerLaunchWowIfReady()
             }
         }
@@ -289,6 +295,7 @@ private struct AppRootHost: View {
             if !needsGate {
                 considerLaunchWowIfReady()
                 considerBareRublePrompt()
+                considerInitialBalancePrompt()
             }
         }
         .onChange(of: settings.preferredLanguage) { _, _ in
@@ -297,6 +304,7 @@ private struct AppRootHost: View {
         }
         .onChange(of: launchWow.phase) { _, _ in
             considerBareRublePrompt()
+            considerInitialBalancePrompt()
         }
     }
 
@@ -308,6 +316,29 @@ private struct AppRootHost: View {
         currencySettings.applyBareRubleDefaultIfNeeded()
         showBareRublePrompt = currencySettings.shouldAskBareRubleMeaning
             && launchWow.phase != .cold
+    }
+
+    /// After AccountGate + LaunchWow (and after BareRuble if both apply). Opening balance only.
+    private func considerInitialBalancePrompt() {
+        guard settings.onboardingDone, !accountStore.needsFirstAccountGate else {
+            showInitialBalancePrompt = false
+            return
+        }
+        guard launchWow.phase != .cold else {
+            showInitialBalancePrompt = false
+            return
+        }
+        // Do not stack over BareRuble — show after it dismisses.
+        guard !showBareRublePrompt, !currencySettings.shouldAskBareRubleMeaning else {
+            showInitialBalancePrompt = false
+            return
+        }
+        showInitialBalancePrompt = InitialBalanceStore.shouldOffer(
+            onboardingDone: settings.onboardingDone,
+            needsAccountGate: accountStore.needsFirstAccountGate,
+            transactionCount: transactions.count,
+            accounts: accounts
+        )
     }
 
     /// Cold splash waits until onboarding + first account gate are done.

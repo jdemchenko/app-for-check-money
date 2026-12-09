@@ -88,21 +88,25 @@ struct WatchDictateView: View {
         }
         .sheet(isPresented: $showFallbackSheet) {
             NavigationStack {
-                VStack(spacing: 10) {
+                Form {
                     TextField(
                         isRussian ? "Сумма и категория..." : "Amount and category...",
                         text: $sheetText
                     )
                     .focused($sheetFocused)
                     .textInputAutocapitalization(.never)
-                    Button(isRussian ? "Готово" : "Done") {
-                        let text = sheetText
-                        showFallbackSheet = false
-                        speech.complete(with: text)
-                    }
-                    .disabled(sheetText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-                .padding()
+                .navigationTitle(isRussian ? "Диктовка" : "Dictate")
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(isRussian ? "Готово" : "Done") {
+                            let text = sheetText
+                            showFallbackSheet = false
+                            speech.complete(with: text)
+                        }
+                        .disabled(sheetText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
             }
             .onAppear { sheetFocused = true }
         }
