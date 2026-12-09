@@ -58,7 +58,7 @@ struct AddExpenseIntent: AppIntent {
 
         let categories = (try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? []
         let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
-        let entryCurrency = CurrencySettings.shared.entryCurrency
+        let entryCurrency = CurrencySettings.readEntryCurrency()
 
         var categoryId: String?
         var resolvedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -149,8 +149,9 @@ enum IntentAppCurrency: String, AppEnum {
     }
 
     /// App entry currency when Wallet / Shortcuts omit a code (not a hard BYN).
+    /// Reads UserDefaults — safe from nonisolated App Intent parameter parsing.
     static func appDefault() -> IntentAppCurrency {
-        let code = CurrencySettings.shared.entryCurrency.rawValue.lowercased()
+        let code = CurrencySettings.readEntryCurrency().rawValue.lowercased()
         return IntentAppCurrency(rawValue: code) ?? .byn
     }
 
@@ -411,8 +412,8 @@ enum SpokenExpenseWriter {
         let categories = (try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? []
         let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
         let goals = (try? context.fetch(FetchDescriptor<MoneyGoal>())) ?? []
-        let entryCurrency = CurrencySettings.shared.entryCurrency
-        let locale = AppSettingsStore.shared.preferredLanguage.locale
+        let entryCurrency = CurrencySettings.readEntryCurrency()
+        let locale = AppSettingsStore.readPreferredLanguage().locale
 
         let drafts = VoiceParser.parseMany(
             rawText: trimmed,
@@ -610,7 +611,7 @@ private func republishWidgetSnapshot(context: ModelContext) {
     let txs = (try? context.fetch(FetchDescriptor<MoneyTransaction>())) ?? []
     WidgetSnapshotStore.publish(
         transactions: txs,
-        displayCurrency: CurrencySettings.shared.displayCurrency,
+        displayCurrency: CurrencySettings.readDisplayCurrency(),
         settings: AppSettingsStore.shared,
         accounts: accounts
     )

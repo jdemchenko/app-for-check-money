@@ -4,7 +4,10 @@ import CloudKit
 import CoreData
 
 /// Live iCloud / CloudKit sync status for Settings (no extra account system).
-@MainActor
+///
+/// Not `@MainActor`: `DataStore.makeContainer()` and App Intents call in from
+/// nonisolated contexts. Backing state is lock-protected; `@Published` mirrors
+/// hop to the main queue for SwiftUI.
 final class CloudKitSyncMonitor: ObservableObject {
     static let shared = CloudKitSyncMonitor()
 
@@ -16,6 +19,19 @@ final class CloudKitSyncMonitor: ObservableObject {
 
     private static let lastSyncKey = "icloud.sync.lastSuccess"
 
+    private struct Snapshot: Equatable {
+        var containerMode: ContainerMode = .unknown
+        var accountStatus: CKAccountStatus = .couldNotDetermine
+        var lastSyncAt: Date?
+        var lastEventError: String?
+        var openErrorDescription: String?
+        var isImportingOrExporting = false
+    }
+
+    private let lock = NSLock()
+    private var snapshot = Snapshot()
+    private var didStart = false
+
     @Published private(set) var containerMode: ContainerMode = .unknown
     @Published private(set) var accountStatus: CKAccountStatus = .couldNotDetermine
     @Published private(set) var lastSyncAt: Date?
@@ -23,33 +39,40 @@ final class CloudKitSyncMonitor: ObservableObject {
     @Published private(set) var openErrorDescription: String?
     @Published private(set) var isImportingOrExporting = false
 
-    private var didStart = false
-
     private init() {
+        // All stored properties already have defaults; only seed lastSync under the lock
+        // (avoid instance helpers that hop to main while `shared` is still constructing).
         if let ts = UserDefaults.standard.object(forKey: Self.lastSyncKey) as? TimeInterval, ts > 0 {
-            lastSyncAt = Date(timeIntervalSince1970: ts)
+            let date = Date(timeIntervalSince1970: ts)
+            lock.lock()
+            snapshot.lastSyncAt = date
+            lock.unlock()
+            lastSyncAt = date
         }
     }
 
     func noteContainerMode(_ mode: ContainerMode, openErrorDescription: String? = nil) {
-        containerMode = mode
-        self.openErrorDescription = openErrorDescription
+        mutateSnapshot { snap in
+            snap.containerMode = mode
+            snap.openErrorDescription = openErrorDescription
+        }
         startIfNeeded()
         refreshAccountStatus()
     }
 
     func startIfNeeded() {
-        guard !didStart else { return }
-        didStart = true
+        lock.lock()
+        let already = didStart
+        if !already { didStart = true }
+        lock.unlock()
+        guard !already else { return }
 
         NotificationCenter.default.addObserver(
             forName: NSPersistentCloudKitContainer.eventChangedNotification,
             object: nil,
             queue: .main
         ) { [weak self] note in
-            Task { @MainActor in
-                self?.handleCloudKitEvent(note)
-            }
+            self?.handleCloudKitEvent(note)
         }
 
         NotificationCenter.default.addObserver(
@@ -57,9 +80,7 @@ final class CloudKitSyncMonitor: ObservableObject {
             object: nil,
             queue: .main
         ) { [weak self] _ in
-            Task { @MainActor in
-                self?.refreshAccountStatus()
-            }
+            self?.refreshAccountStatus()
         }
 
         refreshAccountStatus()
@@ -68,10 +89,10 @@ final class CloudKitSyncMonitor: ObservableObject {
     func refreshAccountStatus() {
         let container = CKContainer(identifier: DataStore.cloudKitContainerID)
         container.accountStatus { [weak self] status, error in
-            Task { @MainActor in
-                self?.accountStatus = status
+            self?.mutateSnapshot { snap in
+                snap.accountStatus = status
                 if let error {
-                    self?.lastEventError = error.localizedDescription
+                    snap.lastEventError = error.localizedDescription
                 }
             }
         }
@@ -79,10 +100,90 @@ final class CloudKitSyncMonitor: ObservableObject {
 
     /// Compact Settings row: "iCloud sync: on/off, last synced …" + reason when off.
     var statusSummary: String {
+        let snap = currentSnapshot()
+        return Self.makeStatusSummary(from: snap)
+    }
+
+    var unavailableReason: String? {
+        Self.makeUnavailableReason(from: currentSnapshot())
+    }
+
+    // MARK: - Internals
+
+    private func currentSnapshot() -> Snapshot {
+        lock.lock()
+        defer { lock.unlock() }
+        return snapshot
+    }
+
+    private func mutateSnapshot(_ body: (inout Snapshot) -> Void) {
+        lock.lock()
+        body(&snapshot)
+        let published = snapshot
+        lock.unlock()
+        publish(published)
+    }
+
+    private func publish(_ snap: Snapshot) {
+        let apply = { [weak self] in
+            guard let self else { return }
+            if self.containerMode != snap.containerMode {
+                self.containerMode = snap.containerMode
+            }
+            if self.accountStatus != snap.accountStatus {
+                self.accountStatus = snap.accountStatus
+            }
+            if self.lastSyncAt != snap.lastSyncAt {
+                self.lastSyncAt = snap.lastSyncAt
+            }
+            if self.lastEventError != snap.lastEventError {
+                self.lastEventError = snap.lastEventError
+            }
+            if self.openErrorDescription != snap.openErrorDescription {
+                self.openErrorDescription = snap.openErrorDescription
+            }
+            if self.isImportingOrExporting != snap.isImportingOrExporting {
+                self.isImportingOrExporting = snap.isImportingOrExporting
+            }
+        }
+        if Thread.isMainThread {
+            apply()
+        } else {
+            DispatchQueue.main.async(execute: apply)
+        }
+    }
+
+    private func handleCloudKitEvent(_ note: Notification) {
+        guard
+            let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
+                as? NSPersistentCloudKitContainer.Event
+        else { return }
+
+        mutateSnapshot { snap in
+            switch event.type {
+            case .setup:
+                snap.isImportingOrExporting = event.endDate == nil
+            case .import, .export:
+                snap.isImportingOrExporting = event.endDate == nil
+                if let end = event.endDate, event.succeeded {
+                    snap.lastSyncAt = end
+                    UserDefaults.standard.set(end.timeIntervalSince1970, forKey: Self.lastSyncKey)
+                    snap.lastEventError = nil
+                }
+            @unknown default:
+                break
+            }
+            if let error = event.error {
+                snap.lastEventError = error.localizedDescription
+            }
+        }
+    }
+
+    private static func makeStatusSummary(from snap: Snapshot) -> String {
         let syncLabel: String
-        if containerMode == .localFallback {
+        if snap.containerMode == .localFallback {
             syncLabel = L10n.string("icloud.status.off")
-        } else if accountStatus == .available {
+        } else if snap.accountStatus == .available {
             syncLabel = L10n.string("icloud.status.on")
         } else {
             syncLabel = L10n.string("icloud.status.off")
@@ -92,27 +193,27 @@ final class CloudKitSyncMonitor: ObservableObject {
             String(format: L10n.string("icloud.status.line"), syncLabel)
         ]
 
-        if let lastSyncAt {
+        if let lastSyncAt = snap.lastSyncAt {
             parts.append(
                 String(
                     format: L10n.string("icloud.status.lastSynced"),
-                    Self.formatSyncDate(lastSyncAt)
+                    formatSyncDate(lastSyncAt)
                 )
             )
-        } else if accountStatus == .available, containerMode == .cloudKit {
+        } else if snap.accountStatus == .available, snap.containerMode == .cloudKit {
             parts.append(L10n.string("icloud.status.waitingFirst"))
         }
 
-        if let reason = unavailableReason {
+        if let reason = makeUnavailableReason(from: snap) {
             parts.append(reason)
         }
 
         return parts.joined(separator: "\n")
     }
 
-    var unavailableReason: String? {
-        if containerMode == .localFallback {
-            if let openErrorDescription, !openErrorDescription.isEmpty {
+    private static func makeUnavailableReason(from snap: Snapshot) -> String? {
+        if snap.containerMode == .localFallback {
+            if let openErrorDescription = snap.openErrorDescription, !openErrorDescription.isEmpty {
                 return String(
                     format: L10n.string("icloud.status.fallbackReason"),
                     openErrorDescription
@@ -120,7 +221,7 @@ final class CloudKitSyncMonitor: ObservableObject {
             }
             return L10n.string("icloud.status.fallbackGeneric")
         }
-        switch accountStatus {
+        switch snap.accountStatus {
         case .available:
             return nil
         case .noAccount:
@@ -133,31 +234,6 @@ final class CloudKitSyncMonitor: ObservableObject {
             return L10n.string("icloud.status.temporary")
         @unknown default:
             return L10n.string("icloud.status.unknown")
-        }
-    }
-
-    private func handleCloudKitEvent(_ note: Notification) {
-        guard
-            let event = note.userInfo?[NSPersistentCloudKitContainer.eventNotificationUserInfoKey]
-                as? NSPersistentCloudKitContainer.Event
-        else { return }
-
-        switch event.type {
-        case .setup:
-            isImportingOrExporting = event.endDate == nil
-        case .import, .export:
-            isImportingOrExporting = event.endDate == nil
-            if let end = event.endDate, event.succeeded {
-                lastSyncAt = end
-                UserDefaults.standard.set(end.timeIntervalSince1970, forKey: Self.lastSyncKey)
-                lastEventError = nil
-            }
-        @unknown default:
-            break
-        }
-
-        if let error = event.error {
-            lastEventError = error.localizedDescription
         }
     }
 
