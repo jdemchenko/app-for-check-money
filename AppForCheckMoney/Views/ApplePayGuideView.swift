@@ -1,9 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Minimal Apple Pay setup: add signed shortcut → Wallet automation runs it.
-/// Manual Record expense field-mapping lives under a collapsed fallback.
-/// Expects to live inside a `NavigationStack` (sheet host or onboarding push).
+/// Short Apple Pay setup: add «CheckMoney Apple Pay» → Wallet automation → Run Shortcut.
+/// Real phone screenshots only where we have them; other steps are text + empty slots.
 struct ApplePayGuideView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
@@ -19,17 +18,47 @@ struct ApplePayGuideView: View {
         SignedShortcutAvailability.hasSignedBundledShortcut
     }
 
-    /// Short primary steps after the shortcut is installed (incl. verify).
-    private let quickSteps = [1, 2, 3, 4, 5]
+    /// One action per step. `assetName` only when a real screenshot is shipped.
+    private var primarySteps: [GuideStep] {
+        [
+            GuideStep(number: 1, textKey: "applePay.step1", assetName: nil, slotKey: nil),
+            GuideStep(number: 2, textKey: "applePay.step2", assetName: nil, slotKey: "applePay.slot.addCommand"),
+            GuideStep(number: 3, textKey: "applePay.step3", assetName: nil, slotKey: "applePay.slot.automationTab"),
+            GuideStep(number: 4, textKey: "applePay.step4", assetName: nil, slotKey: "applePay.slot.transaction"),
+            GuideStep(number: 5, textKey: "applePay.step5", assetName: nil, slotKey: "applePay.slot.pickCard"),
+            GuideStep(number: 6, textKey: "applePay.step6", assetName: nil, slotKey: "applePay.slot.searchRun"),
+            GuideStep(
+                number: 7,
+                textKey: "applePay.step7",
+                assetName: "ApplePayGuideAutomation",
+                slotKey: nil
+            ),
+            GuideStep(
+                number: 8,
+                textKey: "applePay.step8",
+                assetName: "ApplePayGuidePermission",
+                slotKey: nil
+            ),
+            GuideStep(number: 9, textKey: "applePay.step9", assetName: nil, slotKey: nil),
+        ]
+    }
 
-    /// Manual field-mapping fallback (screenshots from the native Record expense path).
-    private let fallbackSteps: [(number: Int, assetName: String?)] = [
-        (1, "ApplePayGuideStep2"),
-        (2, "ApplePayGuideStep3"),
-        (3, "ApplePayGuideStep4"),
-        (4, "ApplePayGuideStep5"),
-        (5, nil),
-    ]
+    private var verifySteps: [GuideStep] {
+        [
+            GuideStep(
+                number: 1,
+                textKey: "applePay.verifyAmount",
+                assetName: "ApplePayGuideManualAmount",
+                slotKey: nil
+            ),
+            GuideStep(
+                number: 2,
+                textKey: "applePay.verifyCurrency",
+                assetName: "ApplePayGuideManualCurrency",
+                slotKey: nil
+            ),
+        ]
+    }
 
     var body: some View {
         ScrollView {
@@ -39,19 +68,14 @@ struct ApplePayGuideView: View {
                     .themeSecondary()
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text(L10n.string("applePay.walletNote"))
-                    .font(.footnote)
-                    .themeTertiary()
-                    .fixedSize(horizontal: false, vertical: true)
-
                 Text(L10n.string("applePay.terminalOnlyNote"))
                     .font(.footnote)
                     .themeTertiary()
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text(L10n.string("applePay.deleteOldNote"))
+                Text(L10n.string("applePay.iconNote"))
                     .font(.footnote)
-                    .foregroundStyle(.primary)
+                    .themeTertiary()
                     .fixedSize(horizontal: false, vertical: true)
 
                 GlassActionButton(
@@ -72,10 +96,10 @@ struct ApplePayGuideView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
 
-                QuietSectionLabel(text: L10n.string("applePay.automationSection"))
+                QuietSectionLabel(text: L10n.string("applePay.stepsSection"))
 
-                ForEach(quickSteps, id: \.self) { number in
-                    quickStepRow(number: number)
+                ForEach(primarySteps) { step in
+                    guideStepRow(step)
                 }
 
                 GlassActionButton(
@@ -83,6 +107,17 @@ struct ApplePayGuideView: View {
                     systemImage: "arrow.up.forward.app"
                 ) {
                     openShortcutsApp()
+                }
+
+                QuietSectionLabel(text: L10n.string("applePay.verifySection"))
+
+                Text(L10n.string("applePay.verifyIntro"))
+                    .font(.footnote)
+                    .themeTertiary()
+                    .fixedSize(horizontal: false, vertical: true)
+
+                ForEach(verifySteps) { step in
+                    guideStepRow(step)
                 }
 
                 if let statusNote {
@@ -98,20 +133,25 @@ struct ApplePayGuideView: View {
                     .fixedSize(horizontal: false, vertical: true)
 
                 DisclosureGroup(isExpanded: $showManualFallback) {
-                    VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
+                    VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
                         Text(L10n.string("applePay.fallbackIntro"))
                             .font(.footnote)
                             .themeTertiary()
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 4)
 
-                        ForEach(fallbackSteps, id: \.number) { step in
-                            guideStep(
-                                number: step.number,
-                                textKey: "applePay.fallbackStep\(step.number)",
-                                assetName: step.assetName
-                            )
-                        }
+                        Text(L10n.string("applePay.fallbackStep1"))
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(L10n.string("applePay.fallbackStep2"))
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(L10n.string("applePay.fallbackStep3"))
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
+                        Text(L10n.string("applePay.fallbackStep4"))
+                            .font(.subheadline)
+                            .fixedSize(horizontal: false, vertical: true)
                     }
                 } label: {
                     Text(L10n.string("applePay.fallbackTitle"))
@@ -138,30 +178,10 @@ struct ApplePayGuideView: View {
         }
     }
 
-    private func quickStepRow(number: Int) -> some View {
-        HStack(alignment: .top, spacing: 10) {
-            Text("\(number)")
-                .font(.caption.weight(.bold))
-                .foregroundStyle(.primary)
-                .frame(width: 24, height: 24)
-                .background {
-                    Circle()
-                        .fill(AppTheme.accent.opacity(0.18))
-                }
-                .accessibilityHidden(true)
-
-            Text(L10n.string("applePay.quickStep\(number)"))
-                .font(.subheadline)
-                .foregroundStyle(.primary)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-        }
-    }
-
-    private func guideStep(number: Int, textKey: String, assetName: String?) -> some View {
+    private func guideStepRow(_ step: GuideStep) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 10) {
-                Text("\(number)")
+                Text("\(step.number)")
                     .font(.caption.weight(.bold))
                     .foregroundStyle(.primary)
                     .frame(width: 24, height: 24)
@@ -171,14 +191,14 @@ struct ApplePayGuideView: View {
                     }
                     .accessibilityHidden(true)
 
-                Text(L10n.string(textKey))
+                Text(L10n.string(step.textKey))
                     .font(.subheadline)
                     .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
 
-            if let assetName {
+            if let assetName = step.assetName {
                 Image(assetName)
                     .resizable()
                     .scaledToFit()
@@ -190,12 +210,13 @@ struct ApplePayGuideView: View {
                                 lineWidth: AppTheme.borderWidth
                             )
                     }
-                    .accessibilityLabel(L10n.string(textKey))
+                    .accessibilityLabel(L10n.string(step.textKey))
+            } else if let slotKey = step.slotKey {
+                GuideScreenshotSlot(label: L10n.string(slotKey))
             }
         }
     }
 
-    /// One-tap: share/open the bundled signed shortcut (preferred), else site download.
     private func addSignedCommand() {
         guard !isAddingCommand else { return }
         guard hasSignedShortcut else { return }
@@ -222,7 +243,6 @@ struct ApplePayGuideView: View {
     }
 
     private func shareSignedBundled(_ bundled: URL) {
-        // File name becomes the Shortcuts library name on import (without .shortcut).
         let temp = FileManager.default.temporaryDirectory
             .appendingPathComponent(Self.shortcutFileName)
         do {
@@ -244,7 +264,6 @@ struct ApplePayGuideView: View {
         UIApplication.shared.open(url)
     }
 
-    /// Bundled / shared file name — Shortcuts lists it as «CheckMoney Apple Pay».
     static let shortcutFileName = "CheckMoney Apple Pay.shortcut"
     static let shortcutDisplayName = "CheckMoney Apple Pay"
 
@@ -277,9 +296,40 @@ struct ApplePayGuideView: View {
     }
 }
 
-/// True only when the bundled `.shortcut` is Apple-signed (AEA1), never for unsigned bplist.
+private struct GuideStep: Identifiable {
+    let number: Int
+    let textKey: String
+    let assetName: String?
+    let slotKey: String?
+
+    var id: String { textKey }
+}
+
+/// Empty dashed slot for a future real screenshot — never loads a missing Image asset.
+private struct GuideScreenshotSlot: View {
+    let label: String
+
+    var body: some View {
+        Text(label)
+            .font(.caption2)
+            .foregroundStyle(.tertiary)
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 28)
+            .background {
+                RoundedRectangle(cornerRadius: AppTheme.radiusGroup, style: .continuous)
+                    .strokeBorder(
+                        Color.secondary.opacity(0.35),
+                        style: StrokeStyle(lineWidth: 1, dash: [5, 4])
+                    )
+            }
+            .accessibilityLabel(label)
+    }
+}
+
 enum SignedShortcutAvailability {
-    private static let aea1 = Data([0x41, 0x45, 0x41, 0x31]) // "AEA1"
+    private static let aea1 = Data([0x41, 0x45, 0x41, 0x31])
 
     static var hasSignedBundledShortcut: Bool {
         bundledSignedShortcutURL() != nil
@@ -302,7 +352,6 @@ enum SignedShortcutAvailability {
     }
 }
 
-/// Share sheet used by Apple Pay signed add-command (and History export).
 struct ShareSheet: UIViewControllerRepresentable {
     var items: [Any]
 

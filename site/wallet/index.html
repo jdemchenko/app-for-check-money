@@ -88,44 +88,52 @@
 
   <main class="wrap page-main prose">
     <h1>Автозапись Wallet</h1>
-    <p class="lead">Два шага: добавить команду «CheckMoney Apple Pay», затем привязать ее к автоматизации Wallet.</p>
-
+    <p class="lead">Команда называется «CheckMoney Apple Pay». В Командах у нее обычная бирюзовая иконка карты - логотипа CheckMoney нет. Ищите только по имени.</p>
     <p><strong>Работает при оплате на терминале (телефоном или часами). Онлайн-платежи и оплата в приложениях могут не записываться - добавьте их голосом или вручную.</strong></p>
 
     <div class="panel">
       <h2>1. Добавить команду</h2>
-      <p><strong>Если уже добавляли команду раньше, удалите старые копии checkmoney-add-payment в Командах, потом добавьте заново.</strong></p>
+      <p>Если уже добавляли раньше - удалите в Командах старые копии checkmoney-add-payment (в том числе с цифрой).</p>
       <p>
         <a class="btn btn-primary" href="../shortcuts/CheckMoney%20Apple%20Pay.shortcut" download="CheckMoney Apple Pay.shortcut">
           Скачать CheckMoney Apple Pay.shortcut
         </a>
       </p>
-      <p>Откройте файл в Командах. В списке должно появиться «CheckMoney Apple Pay».</p>
+      <p class="shot-slot">Слот для скрина: кнопка «Добавить команду» / шаринг файла</p>
     </div>
 
     <div class="panel">
       <h2>2. Автоматизация</h2>
       <ol>
-        <li>Команды → Автоматизация → плюс → Wallet (Транзакция).</li>
-        <li>Выберите карту или все карты → Далее.</li>
-        <li>Добавить действие → Запустить команду → выберите именно «CheckMoney Apple Pay» (не checkmoney-add-payment и не копии с цифрой).</li>
-        <li>Выключите «Подтверждение перед запуском», сохраните.</li>
+        <li>Команды → вкладка Автоматизация → плюс.<br><span class="shot-slot">Слот: Автоматизация → плюс</span></li>
+        <li>Выберите «Транзакция».<br><span class="shot-slot">Слот: выбор Транзакция</span></li>
+        <li>Карта или «Любая карта» → Далее.<br><span class="shot-slot">Слот: выбор карты</span></li>
+        <li>Добавить действие → поиск «Запустить быструю команду».<br><span class="shot-slot">Слот: поиск Запустить быструю команду</span></li>
+        <li>Выберите именно «CheckMoney Apple Pay». Выключите «Подтверждение перед запуском».<br>
+          <img src="../assets/wallet-guide/automation.jpg" alt="Готовая автоматизация Wallet" width="360" loading="lazy">
+          <br><small>Пример готовой автоматизации. На скрине может быть старое имя - у вас должно быть «CheckMoney Apple Pay».</small>
+        </li>
+        <li>Если спросит «Разрешить» - нажмите «Разрешить».<br>
+          <img src="../assets/wallet-guide/permission.jpg" alt="Разрешить запуск команды" width="360" loading="lazy">
+        </li>
+        <li>Сохраните.</li>
       </ol>
     </div>
 
     <div class="panel">
       <h2>Проверка</h2>
-      <p>В Командах откройте «CheckMoney Apple Pay» и запустите вручную, либо сделайте первую оплату Apple Pay - в CheckMoney должна появиться трата.</p>
-      <p>Тот же гид - в приложении: Главная (иконка карты) или Настройки → Автозапись Apple Pay.</p>
+      <p>Запустите «CheckMoney Apple Pay» вручную (или Play у автоматизации). Без входа Wallet спросит сумму и валюту:</p>
+      <p><img src="../assets/wallet-guide/manual-amount.jpg" alt="Запрос суммы" width="320" loading="lazy"></p>
+      <p><img src="../assets/wallet-guide/manual-currency.jpg" alt="Запрос валюты" width="320" loading="lazy"></p>
+      <p>Либо оплатите на терминале - трата должна появиться в CheckMoney.</p>
     </div>
 
     <details class="panel">
       <summary><strong>Если не получилось</strong></summary>
-      <p>Соберите автоматизацию вручную через действие CheckMoney Record expense:</p>
       <ol>
-        <li>Команды → Автоматизация → плюс → Wallet.</li>
-        <li>Карта → Далее.</li>
-        <li>Добавить действие → Record expense. Amount и Merchant - из Входа команды; Currency - Currency Code; Account пустой.</li>
+        <li>Автоматизация → плюс → Транзакция → карта → Далее.</li>
+        <li>Добавить действие → Record expense.</li>
+        <li>Amount и Merchant из Входа; Currency - Currency Code; Account пустой.</li>
         <li>Выключите подтверждение и «Показать при запуске», сохраните.</li>
       </ol>
     </details>

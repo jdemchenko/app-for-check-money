@@ -18,6 +18,11 @@ struct ApplePayOfferSheet: View {
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
+                Text(L10n.string("applePay.iconNote"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
                 Spacer(minLength: 0)
             }
             .padding(.horizontal, AppTheme.pageInset)
