@@ -124,6 +124,13 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
+/* Status-bar strip only — never overlaps the topbar chrome */
+:root {
+  --safe-top: env(safe-area-inset-top, 0px);
+  --top-blur-extra: 6px; /* few px fade only; blur must not cover topbar */
+  --top-chrome: calc(var(--safe-top) + var(--top-blur-extra));
+}
+
 /* Short aurora wash under iOS status bar from first paint (no JS) */
 body::before {
   content: "";
@@ -131,7 +138,7 @@ body::before {
   top: 0;
   left: 0;
   right: 0;
-  height: calc(env(safe-area-inset-top, 0px) + 2.75rem);
+  height: calc(var(--safe-top) + 2.75rem);
   pointer-events: none;
   z-index: 0;
   background:
@@ -151,19 +158,18 @@ body.is-scroll-locked {
 }
 
 /*
-  Progressive top blur (Ivan Safari reference): content scrolling under the
-  status-bar zone dissolves via stacked backdrop-filter layers + bg tint.
-  No hard band. pointer-events:none; nav stays interactive underneath.
+  Progressive top blur — status-bar strip only.
+  At rest the topbar sits fully below this zone (and above it in z-index),
+  so logo/title stay crisp. Only content that scrolls into the strip dissolves.
 */
 .top-blur {
-  --top-blur-extra: 36px;
   position: fixed;
   top: 0;
   left: 0;
   right: 0;
-  height: calc(env(safe-area-inset-top, 0px) + var(--top-blur-extra));
+  height: var(--top-chrome);
   pointer-events: none;
-  z-index: 60; /* above sticky header (40); system status icons stay on top */
+  z-index: 50; /* below sticky topbar (70); above page content */
   overflow: hidden;
 }
 
@@ -236,18 +242,21 @@ a:focus:not(:focus-visible) {
   margin: 0 auto;
 }
 
-/* Header */
+/* Header — layout + stick below status-bar blur strip; above overlay in z-order */
 .site-header {
   position: sticky;
-  top: 0;
-  z-index: 40; /* below .top-blur (60); above page content */
+  /* Stick just under the blur strip so chrome never sits in the dissolve zone */
+  top: var(--top-chrome);
+  z-index: 70; /* above .top-blur (50) so logo/title stay crisp at rest */
+  /* At rest, push the whole bar below the status-bar strip */
+  margin-top: var(--top-chrome);
 
   backdrop-filter: saturate(1.35) blur(18px);
   -webkit-backdrop-filter: saturate(1.35) blur(18px);
-  background: color-mix(in srgb, var(--bg) 68%, transparent);
+  background: color-mix(in srgb, var(--bg) 88%, transparent);
   border-bottom: 1px solid transparent;
   transition: border-color 200ms var(--ease), background 200ms var(--ease), box-shadow 200ms var(--ease);
-  padding-top: env(safe-area-inset-top, 0px);
+  padding-top: 0;
 }
 
 .site-header.is-scrolled {
