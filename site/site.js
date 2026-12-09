@@ -331,6 +331,7 @@
 
     syncCopy(slides[0]);
     updateTabFade();
+    window.requestAnimationFrame(updateTabFade);
   }
 
   // Voice demo chips → expense card

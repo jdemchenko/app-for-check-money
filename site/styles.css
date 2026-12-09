@@ -166,6 +166,27 @@ body.is-scroll-locked {
 }
 
 /*
+  Body lock shifts the whole document by -scrollY. Sticky header would leave
+  the viewport with it — pin the header (and its settings popover) to the
+  visual viewport while the panel is open.
+*/
+body.is-scroll-locked .site-header {
+  position: fixed;
+  top: var(--top-chrome, 0px);
+  left: 0;
+  right: 0;
+  width: 100%;
+  margin-top: 0;
+  z-index: 80;
+}
+
+@media (min-width: 860px) {
+  body.is-scroll-locked .site-header {
+    top: 0; /* desktop has no status-bar blur strip */
+  }
+}
+
+/*
   Progressive top blur — status-bar strip only.
   At rest the topbar sits fully below this zone (and above it in z-index),
   so logo/title stay crisp. Only content that scrolls into the strip dissolves.
@@ -1535,6 +1556,30 @@ html[data-theme="dark"] .showcase-slides {
   background: transparent;
 }
 
+/*
+  Wrap tabs below ~1200 so mid widths (e.g. 1024) never hard-clip
+  labels like «Категории». Fade masks only apply when the strip scrolls.
+*/
+@media (max-width: 1199px) {
+  .showcase-tabs {
+    flex-wrap: wrap;
+    overflow-x: visible;
+    gap: 0.4rem;
+    padding: 0.25rem 0.1rem;
+  }
+
+  .showcase-tabs-wrap::before,
+  .showcase-tabs-wrap::after {
+    display: none;
+  }
+
+  .showcase-tab {
+    min-height: 44px;
+    padding: 0 0.85rem;
+    font-size: 0.88rem;
+  }
+}
+
 @media (max-width: 959px) {
   .showcase { align-items: stretch; }
   .showcase-visual { order: 2; }
@@ -1858,25 +1903,6 @@ a.footer-brand:hover { color: var(--accent-ink); }
 
   .phone.framed-shot img {
     max-height: min(48vh, 22rem);
-  }
-
-  /* Screens viewer: wrap tabs so labels never clip; ≥44px taps */
-  .showcase-tabs {
-    flex-wrap: wrap;
-    overflow-x: visible;
-    gap: 0.4rem;
-    padding: 0.25rem 0.1rem;
-  }
-
-  .showcase-tabs-wrap::before,
-  .showcase-tabs-wrap::after {
-    display: none;
-  }
-
-  .showcase-tab {
-    min-height: 44px;
-    padding: 0 0.85rem;
-    font-size: 0.88rem;
   }
 
   .showcase-frame {
