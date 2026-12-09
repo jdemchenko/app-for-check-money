@@ -2,10 +2,6 @@ import SwiftUI
 import SwiftData
 
 struct EditTransactionView: View {
-    private enum FocusField: Hashable {
-        case amount, note
-    }
-
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var settings: AppSettingsStore
@@ -23,17 +19,9 @@ struct EditTransactionView: View {
     @State private var currency: AppCurrency = .byn
     @State private var paymentMethod: PaymentMethod = .unspecified
     @State private var accountId: String = AccountIDs.cashBYN
-    @FocusState private var focus: FocusField?
-
-    private let fields: [FocusField] = [.amount, .note]
 
     private var availableCategories: [MoneyCategory] {
         CategoryMatcher.categories(for: type, in: categories)
-    }
-
-    private var canSave: Bool {
-        let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
-        return amount > 0 && !categoryId.isEmpty
     }
 
     var body: some View {
@@ -48,7 +36,7 @@ struct EditTransactionView: View {
                             TextField("0", text: $amountText)
                                 .keyboardType(.decimalPad)
                                 .font(BynCurrencySymbol.font(.title2, weight: .semibold).monospacedDigit())
-                                .focused($focus, equals: .amount)
+                                
                         }
                     }
 
@@ -110,29 +98,24 @@ struct EditTransactionView: View {
                             .foregroundStyle(.secondary)
                         TextField(L10n.string("field.notePlaceholder"), text: $note, axis: .vertical)
                             .lineLimit(2...4)
-                            .submitLabel(.done)
-                            .focused($focus, equals: .note)
-                            .onSubmit {
-                                focus = nil
-                                CheckMoneyKeyboard.dismiss()
-                            }
+                            
                     }
 
                     DatePicker(L10n.string("field.date"), selection: $date, displayedComponents: .date)
+
+                    GlassActionButton(title: L10n.string("common.save")) {
+                        save()
+                    }
+                    .disabled(Double(amountText.replacingOccurrences(of: ",", with: ".")) == nil)
                 }
                 .padding(20)
             }
-            .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
+            .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L10n.string("common.cancel")) { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.string("common.save")) { save() }
-                        .fontWeight(.semibold)
-                        .disabled(!canSave)
                 }
             }
             .onAppear {
@@ -149,7 +132,6 @@ struct EditTransactionView: View {
                 accountId = accounts.contains(where: { $0.id == existing && !$0.isArchived })
                     ? existing
                     : AccountCatalog.primaryId(in: accounts)
-                focus = .amount
             }
         }
     }

@@ -481,19 +481,8 @@ extension View {
 
     /// Decimal / number pads have no Return key. Adds interactive scroll-dismiss
     /// plus a keyboard toolbar «Готово» / Done / Гатова (`common.done`).
-    /// Prefer `checkMoneyFormKeyboard` when the form has multiple text fields.
     func checkMoneyDecimalKeyboardDismiss() -> some View {
         modifier(CheckMoneyDecimalKeyboardDismiss())
-    }
-
-    /// Focus-chain keyboard toolbar: previous / next / «Далее» / «Готово».
-    /// Use with `@FocusState` + `.focused($focus, equals:)` on each field.
-    /// Pass `orderedFields` in tab order (name → amount → note, …).
-    func checkMoneyFormKeyboard<Field: Hashable>(
-        focus: FocusState<Field?>.Binding,
-        orderedFields: [Field]
-    ) -> some View {
-        modifier(CheckMoneyFormKeyboardModifier(focus: focus, orderedFields: orderedFields))
     }
 }
 
@@ -513,77 +502,6 @@ private struct CheckMoneyDecimalKeyboardDismiss: ViewModifier {
     }
 }
 
-/// Previous / Next / Done toolbar driven by `@FocusState` field order.
-/// Uses `@FocusState.Binding` (not a stored `FocusState.Binding` value) so the
-/// type checker stays happy under Release `wholemodule` builds.
-private struct CheckMoneyFormKeyboardModifier<Field: Hashable>: ViewModifier {
-    @FocusState.Binding var focus: Field?
-    let orderedFields: [Field]
-
-    func body(content: Content) -> some View {
-        content
-            .scrollDismissesKeyboard(.interactively)
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Button {
-                        moveFocus(delta: -1)
-                    } label: {
-                        Image(systemName: "chevron.up")
-                    }
-                    .disabled(!canGoPrevious)
-                    .accessibilityLabel(L10n.string("keyboard.previous"))
-
-                    Button {
-                        moveFocus(delta: 1)
-                    } label: {
-                        Image(systemName: "chevron.down")
-                    }
-                    .disabled(!canGoNext)
-                    .accessibilityLabel(L10n.string("keyboard.next"))
-
-                    Spacer()
-
-                    if canGoNext {
-                        Button(L10n.string("keyboard.next")) {
-                            moveFocus(delta: 1)
-                        }
-                    }
-
-                    Button(L10n.string("common.done")) {
-                        focus = nil
-                        CheckMoneyKeyboard.dismiss()
-                    }
-                }
-            }
-    }
-
-    private var currentIndex: Int? {
-        guard let current = focus else { return nil }
-        return orderedFields.firstIndex(of: current)
-    }
-
-    private var canGoPrevious: Bool {
-        guard let index = currentIndex else { return false }
-        return index > 0
-    }
-
-    private var canGoNext: Bool {
-        guard let index = currentIndex else { return false }
-        return index + 1 < orderedFields.count
-    }
-
-    private func moveFocus(delta: Int) {
-        focus = CheckMoneyKeyboard.advancedFocus(
-            current: focus,
-            orderedFields: orderedFields,
-            delta: delta
-        )
-        if focus == nil {
-            CheckMoneyKeyboard.dismiss()
-        }
-    }
-}
-
 enum CheckMoneyKeyboard {
     /// Hide the decimal/number pad (no Return key on those keyboards).
     @MainActor
@@ -594,38 +512,6 @@ enum CheckMoneyKeyboard {
             from: nil,
             for: nil
         )
-    }
-
-    /// Pure focus-chain step — avoids passing `FocusState.Binding` into helpers
-    /// (that pattern blows up SwiftUI type checking on large views / Release).
-    static func advancedFocus<Field: Hashable>(
-        current: Field?,
-        orderedFields: [Field],
-        delta: Int
-    ) -> Field? {
-        guard !orderedFields.isEmpty else { return nil }
-        guard let current,
-              let index = orderedFields.firstIndex(of: current)
-        else {
-            return delta >= 0 ? orderedFields.first : orderedFields.last
-        }
-        let next = index + delta
-        guard orderedFields.indices.contains(next) else { return nil }
-        return orderedFields[next]
-    }
-
-    /// `onSubmit` helper: jump to the next field, or dismiss on the last one.
-    @MainActor
-    static func submitMoveNext<Field: Hashable>(
-        current: Field?,
-        orderedFields: [Field],
-        set: (Field?) -> Void
-    ) {
-        let next = advancedFocus(current: current, orderedFields: orderedFields, delta: 1)
-        set(next)
-        if next == nil {
-            dismiss()
-        }
     }
 }
 

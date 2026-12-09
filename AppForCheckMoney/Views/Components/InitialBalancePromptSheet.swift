@@ -12,7 +12,6 @@ struct InitialBalancePromptSheet: View {
     @State private var amountText = ""
     @State private var accountChoice: AccountChoice = .general
     @State private var isSaving = false
-    @FocusState private var amountFocused: Bool
 
     private enum AccountChoice: String, CaseIterable, Identifiable {
         case general
@@ -49,7 +48,6 @@ struct InitialBalancePromptSheet: View {
                         .keyboardType(.decimalPad)
                         .disabled(isSaving)
                         .font(.body.monospacedDigit())
-                        .focused($amountFocused)
 
                         BynText(
                             currencySettings.entryCurrency.displaySymbol,
@@ -78,7 +76,6 @@ struct InitialBalancePromptSheet: View {
             .navigationTitle(L10n.string("initialBalance.title"))
             .navigationBarTitleDisplayMode(.inline)
             .interactiveDismissDisabled(true)
-            .onAppear { amountFocused = true }
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 VStack(spacing: AppTheme.spaceTight) {
                     Button {

@@ -16,6 +16,7 @@ struct AccountLimitFields: View {
             if enabled {
                 TextField(L10n.string("limit.amount"), text: $amountText)
                     .keyboardType(.decimalPad)
+                    
                 Text(
                     String(
                         format: L10n.string("limit.amountHint"),
@@ -45,6 +46,7 @@ struct AccountLimitFields: View {
                     if !usePresetThreshold {
                         TextField(L10n.string("limit.thresholdAmount"), text: $customThresholdText)
                             .keyboardType(.decimalPad)
+                            
                     }
                 }
 
@@ -67,46 +69,6 @@ struct AccountLimitFields: View {
         )
     }
 
-    static func resolve(
-        enabled: Bool,
-        amountText: String,
-        usePresetThreshold: Bool,
-        customThresholdText: String,
-        countTransfers: Bool,
-        alertsEnabled: Bool
-    ) -> AccountLimitPrefs? {
-        AccountLimitFieldCoding.resolve(
-            enabled: enabled,
-            amountText: amountText,
-            usePresetThreshold: usePresetThreshold,
-            customThresholdText: customThresholdText,
-            countTransfers: countTransfers,
-            alertsEnabled: alertsEnabled
-        )
-    }
-
-    static func apply(
-        prefs: AccountLimitPrefs?,
-        enabled: inout Bool,
-        amountText: inout String,
-        usePresetThreshold: inout Bool,
-        customThresholdText: inout String,
-        countTransfers: inout Bool,
-        alertsEnabled: inout Bool
-    ) {
-        AccountLimitFieldCoding.apply(
-            prefs: prefs,
-            enabled: &enabled,
-            amountText: &amountText,
-            usePresetThreshold: &usePresetThreshold,
-            customThresholdText: &customThresholdText,
-            countTransfers: &countTransfers,
-            alertsEnabled: &alertsEnabled
-        )
-    }
-}
-
-enum AccountLimitFieldCoding {
     static func resolve(
         enabled: Bool,
         amountText: String,

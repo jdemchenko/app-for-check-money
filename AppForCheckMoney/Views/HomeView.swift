@@ -160,9 +160,60 @@ struct HomeView: View {
                     .accessibilityLabel(L10n.string("tab.add"))
                 }
             }
-            .onAppear(perform: handleHomeAppear)
-            .sheet(item: pendingDraftBox) { box in
-                confirmDraftSheet(for: box)
+            .onAppear {
+                speech.allowsSilenceFinish = false
+                speech.onUtteranceFinished = { text in
+                    handleUtterance(text)
+                }
+                Task { await speech.prepare() }
+                #if DEBUG
+                // Never crash Debug launches — self-checks are diagnostics only
+                // (CloudKit schema / TestFlight prep needs a stable Debug run).
+                let fails = VoiceParser.debugSelfCheck(categories: categories)
+                if !fails.isEmpty {
+                    print("⚠️ VoiceParser self-check failed (\(fails.count)): \(fails.joined(separator: " | "))")
+                }
+                let balanceFails = InitialBalanceStore.debugSelfCheck()
+                if !balanceFails.isEmpty {
+                    print("⚠️ InitialBalanceStore self-check failed (\(balanceFails.count)): \(balanceFails.joined(separator: " | "))")
+                }
+                let ledgerFails = AccountLedger.debugSelfCheck()
+                if !ledgerFails.isEmpty {
+                    print("⚠️ AccountLedger self-check failed (\(ledgerFails.count)): \(ledgerFails.joined(separator: " | "))")
+                }
+                #endif
+            }
+            .sheet(item: Binding(
+                get: { pendingDraft.map { PendingDraftBox(draft: $0) } },
+                set: { pendingDraft = $0?.draft }
+            )) { box in
+                ConfirmDraftSheet(
+                    draft: box.draft,
+                    categories: categories,
+                    accounts: accounts,
+                    categoryId: Binding(
+                        get: { overrideCategoryId ?? box.draft.categoryId ?? "" },
+                        set: { overrideCategoryId = $0 }
+                    ),
+                    accountId: Binding(
+                        get: {
+                            overrideAccountId
+                                ?? box.draft.accountId
+                                ?? AccountCatalog.primaryId(in: accounts)
+                        },
+                        set: { overrideAccountId = $0 }
+                    ),
+                    onCancel: {
+                        pendingDraft = nil
+                        overrideAccountId = nil
+                    },
+                    onSave: { categoryId, accountId in
+                        save(box.draft, categoryId: categoryId, accountId: accountId)
+                    }
+                )
+                .presentationDetents(categories.count > 6 ? [.large, .medium] : [.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(AppTheme.radiusPanel)
             }
             .sheet(isPresented: $showManualAdd) {
                 NavigationStack {
@@ -1058,74 +1109,6 @@ struct HomeView: View {
     private func flash(_ message: String) {
         statusMessage = message
         showStatus = true
-    }
-
-    // MARK: - Body helpers (keep `body` type-checkable under Release wholemodule)
-
-    private var pendingDraftBox: Binding<PendingDraftBox?> {
-        Binding(
-            get: { pendingDraft.map { PendingDraftBox(draft: $0) } },
-            set: { pendingDraft = $0?.draft }
-        )
-    }
-
-    private func handleHomeAppear() {
-        speech.allowsSilenceFinish = false
-        speech.onUtteranceFinished = { text in
-            handleUtterance(text)
-        }
-        Task { await speech.prepare() }
-        runDebugSelfChecksIfNeeded()
-    }
-
-    private func runDebugSelfChecksIfNeeded() {
-        #if DEBUG
-        // Never crash Debug launches — self-checks are diagnostics only
-        // (CloudKit schema / TestFlight prep needs a stable Debug run).
-        let fails = VoiceParser.debugSelfCheck(categories: categories)
-        if !fails.isEmpty {
-            print("⚠️ VoiceParser self-check failed (\(fails.count)): \(fails.joined(separator: " | "))")
-        }
-        let balanceFails = InitialBalanceStore.debugSelfCheck()
-        if !balanceFails.isEmpty {
-            print("⚠️ InitialBalanceStore self-check failed (\(balanceFails.count)): \(balanceFails.joined(separator: " | "))")
-        }
-        let ledgerFails = AccountLedger.debugSelfCheck()
-        if !ledgerFails.isEmpty {
-            print("⚠️ AccountLedger self-check failed (\(ledgerFails.count)): \(ledgerFails.joined(separator: " | "))")
-        }
-        #endif
-    }
-
-    @ViewBuilder
-    private func confirmDraftSheet(for box: PendingDraftBox) -> some View {
-        ConfirmDraftSheet(
-            draft: box.draft,
-            categories: categories,
-            accounts: accounts,
-            categoryId: Binding(
-                get: { overrideCategoryId ?? box.draft.categoryId ?? "" },
-                set: { overrideCategoryId = $0 }
-            ),
-            accountId: Binding(
-                get: {
-                    overrideAccountId
-                        ?? box.draft.accountId
-                        ?? AccountCatalog.primaryId(in: accounts)
-                },
-                set: { overrideAccountId = $0 }
-            ),
-            onCancel: {
-                pendingDraft = nil
-                overrideAccountId = nil
-            },
-            onSave: { categoryId, accountId in
-                save(box.draft, categoryId: categoryId, accountId: accountId)
-            }
-        )
-        .presentationDetents(categories.count > 6 ? [.large, .medium] : [.medium, .large])
-        .presentationDragIndicator(.visible)
-        .presentationCornerRadius(AppTheme.radiusPanel)
     }
 }
 

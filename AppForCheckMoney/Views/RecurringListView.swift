@@ -117,10 +117,6 @@ struct RecurringListView: View {
 }
 
 struct RecurringEditorSheet: View {
-    private enum FocusField: Hashable {
-        case amount, note
-    }
-
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     let categories: [MoneyCategory]
@@ -135,9 +131,6 @@ struct RecurringEditorSheet: View {
     @State private var frequency: RecurringFrequency = .monthly
     @State private var nextFire = Date.now
     @State private var accountId: String = AccountIDs.cashBYN
-    @FocusState private var focus: FocusField?
-
-    private let fields: [FocusField] = [.amount, .note]
 
     private var available: [MoneyCategory] {
         CategoryMatcher.categories(for: type, in: categories)
@@ -149,7 +142,6 @@ struct RecurringEditorSheet: View {
                 Section {
                     TextField(L10n.string("field.amount"), text: $amountText)
                         .keyboardType(.decimalPad)
-                        .focused($focus, equals: .amount)
                     Picker(L10n.string("field.type"), selection: $type) {
                         Text(L10n.string("type.expense")).tag(TransactionType.expense)
                         Text(L10n.string("type.income")).tag(TransactionType.income)
@@ -178,15 +170,9 @@ struct RecurringEditorSheet: View {
                     .pickerStyle(.segmented)
                     AccountPickerField(accounts: accounts, selectedId: $accountId)
                     TextField(L10n.string("field.notePlaceholder"), text: $note)
-                        .submitLabel(.done)
-                        .focused($focus, equals: .note)
-                        .onSubmit {
-                            focus = nil
-                            CheckMoneyKeyboard.dismiss()
-                        }
                 }
             }
-            .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
+            .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("recurring.add"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -207,7 +193,6 @@ struct RecurringEditorSheet: View {
                     categoryId = available.first?.id ?? ""
                 }
                 accountId = AccountCatalog.primaryId(in: accounts)
-                focus = .amount
             }
         }
     }

@@ -2,10 +2,6 @@ import SwiftUI
 import SwiftData
 
 struct GoalsView: View {
-    private enum CreateFocus: Hashable {
-        case name, amount
-    }
-
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
@@ -21,9 +17,6 @@ struct GoalsView: View {
     @State private var editingGoal: MoneyGoal?
     @State private var pendingDelete: MoneyGoal?
     @State private var saveError: String?
-    @FocusState private var createFocus: CreateFocus?
-
-    private let createFields: [CreateFocus] = [.name, .amount]
 
     var body: some View {
         NavigationStack {
@@ -45,19 +38,8 @@ struct GoalsView: View {
 
                 Section {
                     TextField(L10n.string("goals.name"), text: $name)
-                        .textInputAutocapitalization(.sentences)
-                        .submitLabel(.next)
-                        .focused($createFocus, equals: .name)
-                        .onSubmit {
-                            CheckMoneyKeyboard.submitMoveNext(
-                                current: createFocus,
-                                orderedFields: createFields,
-                                set: { createFocus = $0 }
-                            )
-                        }
                     TextField(L10n.string("goals.target"), text: $targetText)
                         .keyboardType(.decimalPad)
-                        .focused($createFocus, equals: .amount)
                     AccountPickerField(
                         accounts: accounts,
                         selectedId: $accountId,
@@ -78,7 +60,7 @@ struct GoalsView: View {
                     }
                 }
             }
-            .checkMoneyFormKeyboard(focus: $createFocus, orderedFields: createFields)
+            .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("goals.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -108,9 +90,6 @@ struct GoalsView: View {
             }
             .onAppear {
                 accountId = AccountCatalog.primaryId(in: accounts)
-                if createFocus == nil {
-                    createFocus = .name
-                }
             }
             .sheet(isPresented: Binding(
                 get: { topUpGoal != nil },
@@ -200,16 +179,41 @@ struct GoalsView: View {
     }
 
     private func topUpSheet(_ goal: MoneyGoal) -> some View {
-        GoalTopUpSheet(
-            goal: goal,
-            accountName: accounts.first { $0.id == goal.accountId }?.name ?? "",
-            topUpText: $topUpText,
-            onCancel: {
-                topUpGoal = nil
-                topUpText = ""
-            },
-            onSave: { confirmTopUp(goal) }
-        )
+        NavigationStack {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(goal.name).font(.headline)
+                TextField(L10n.string("goals.topUpAmount"), text: $topUpText)
+                    .keyboardType(.decimalPad)
+                Text(
+                    String(
+                        format: L10n.string("goals.topUpHint"),
+                        accounts.first { $0.id == goal.accountId }?.name ?? ""
+                    )
+                )
+                .font(.footnote)
+                .themeTertiary()
+                Spacer()
+            }
+            .padding(20)
+            .checkMoneyDecimalKeyboardDismiss()
+            .navigationTitle(L10n.string("goals.topUp"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) {
+                        topUpGoal = nil
+                        topUpText = ""
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) {
+                        confirmTopUp(goal)
+                    }
+                    .disabled((Double(topUpText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 
     private func createGoal() {
@@ -230,7 +234,6 @@ struct GoalsView: View {
         guard persist() else { return }
         name = ""
         targetText = ""
-        createFocus = .name
     }
 
     private func confirmTopUp(_ goal: MoneyGoal) {
@@ -280,52 +283,7 @@ struct GoalsView: View {
     }
 }
 
-private struct GoalTopUpSheet: View {
-    let goal: MoneyGoal
-    let accountName: String
-    @Binding var topUpText: String
-    let onCancel: () -> Void
-    let onSave: () -> Void
-
-    @FocusState private var amountFocused: Bool
-
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Text(goal.name).font(.headline)
-                    TextField(L10n.string("goals.topUpAmount"), text: $topUpText)
-                        .keyboardType(.decimalPad)
-                        .focused($amountFocused)
-                    Text(String(format: L10n.string("goals.topUpHint"), accountName))
-                        .font(.footnote)
-                        .themeTertiary()
-                }
-            }
-            .checkMoneyDecimalKeyboardDismiss()
-            .navigationTitle(L10n.string("goals.topUp"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.string("common.cancel"), action: onCancel)
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.string("common.save"), action: onSave)
-                        .disabled((Double(topUpText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0)
-                }
-            }
-            .onAppear { amountFocused = true }
-        }
-        .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
-    }
-}
-
 private struct GoalEditSheet: View {
-    private enum FocusField: Hashable {
-        case name, amount
-    }
-
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @Bindable var goal: MoneyGoal
@@ -334,36 +292,24 @@ private struct GoalEditSheet: View {
     @State private var name = ""
     @State private var targetText = ""
     @State private var accountId = AccountIDs.cashBYN
-    @FocusState private var focus: FocusField?
-
-    private let fields: [FocusField] = [.name, .amount]
 
     var body: some View {
         NavigationStack {
-            Form {
-                Section {
-                    TextField(L10n.string("goals.name"), text: $name)
-                        .textInputAutocapitalization(.sentences)
-                        .submitLabel(.next)
-                        .focused($focus, equals: .name)
-                        .onSubmit {
-                            CheckMoneyKeyboard.submitMoveNext(
-                                current: focus,
-                                orderedFields: fields,
-                                set: { focus = $0 }
-                            )
-                        }
-                    TextField(L10n.string("goals.target"), text: $targetText)
-                        .keyboardType(.decimalPad)
-                        .focused($focus, equals: .amount)
-                    AccountPickerField(
-                        accounts: accounts,
-                        selectedId: $accountId,
-                        label: L10n.string("goals.sourceAccount")
-                    )
-                }
+            VStack(alignment: .leading, spacing: 12) {
+                TextField(L10n.string("goals.name"), text: $name)
+                    
+                TextField(L10n.string("goals.target"), text: $targetText)
+                    .keyboardType(.decimalPad)
+                    
+                AccountPickerField(
+                    accounts: accounts,
+                    selectedId: $accountId,
+                    label: L10n.string("goals.sourceAccount")
+                )
+                Spacer()
             }
-            .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
+            .padding(20)
+            .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -382,11 +328,9 @@ private struct GoalEditSheet: View {
                 name = goal.name
                 targetText = String(format: "%g", goal.targetAmount)
                 accountId = goal.accountId
-                focus = .name
             }
         }
         .presentationDetents([.medium, .large])
-        .presentationDragIndicator(.visible)
     }
 
     private func save() {

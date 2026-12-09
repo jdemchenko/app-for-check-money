@@ -196,10 +196,6 @@ enum EditorState: Identifiable {
 }
 
 struct CategoryEditorSheet: View {
-    private enum FocusField: Hashable {
-        case nameRu, nameEn, keywords, colorHex, symbol
-    }
-
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
 
@@ -218,17 +214,10 @@ struct CategoryEditorSheet: View {
     @State private var lastAutoKeywords = ""
     @State private var suggestTask: Task<Void, Never>?
     @State private var symbolLocked = false
-    @FocusState private var focus: FocusField?
-
-    private let fields: [FocusField] = [.nameRu, .nameEn, .keywords, .colorHex, .symbol]
 
     private var editingCustom: MoneyCategory? {
         if case .edit(let cat) = state, !cat.isDefault { return cat }
         return nil
-    }
-
-    private var canSave: Bool {
-        !nameRu.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
     }
 
     private var keywordsAreAutoSynced: Bool {
@@ -242,16 +231,8 @@ struct CategoryEditorSheet: View {
                 VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
                     Group {
                         VStack(alignment: .leading, spacing: 14) {
-                            field(
-                                L10n.string("categories.nameRu"),
-                                text: $nameRu,
-                                equals: .nameRu
-                            )
-                            field(
-                                L10n.string("categories.nameEn"),
-                                text: $nameEn,
-                                equals: .nameEn
-                            )
+                            field(L10n.string("categories.nameRu"), text: $nameRu)
+                            field(L10n.string("categories.nameEn"), text: $nameEn)
                         }
                     }
 
@@ -270,15 +251,6 @@ struct CategoryEditorSheet: View {
                                 .foregroundStyle(.secondary)
                             TextField(L10n.string("categories.keywordsHint"), text: $keywordsText, axis: .vertical)
                                 .lineLimit(2...6)
-                                .submitLabel(.next)
-                                .focused($focus, equals: .keywords)
-                                .onSubmit {
-                                    CheckMoneyKeyboard.submitMoveNext(
-                                        current: focus,
-                                        orderedFields: fields,
-                                        set: { focus = $0 }
-                                    )
-                                }
                             Text(L10n.string("categories.keywordsAuto"))
                                 .font(.caption2)
                                 .foregroundStyle(.tertiary)
@@ -289,23 +261,10 @@ struct CategoryEditorSheet: View {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
                                 TextField(L10n.string("categories.colorHex"), text: $colorHex)
-                                    .submitLabel(.next)
-                                    .focused($focus, equals: .colorHex)
-                                    .onSubmit {
-                                        CheckMoneyKeyboard.submitMoveNext(
-                                        current: focus,
-                                        orderedFields: fields,
-                                        set: { focus = $0 }
-                                    )
-                                    }
+                                    
                                 TextField(L10n.string("categories.symbol"), text: $symbolName)
-                                    .submitLabel(.done)
-                                    .focused($focus, equals: .symbol)
-                                    .onSubmit {
-                                        symbolLocked = true
-                                        focus = nil
-                                        CheckMoneyKeyboard.dismiss()
-                                    }
+                                    
+                                    .onSubmit { symbolLocked = true }
                             }
                             CategoryGlyph(symbolName: symbolName, colorHex: colorHex, size: 56)
                                 .frame(maxWidth: .infinity)
@@ -350,6 +309,14 @@ struct CategoryEditorSheet: View {
                         }
                     }
 
+                    GlassActionButton(title: L10n.string("common.save")) {
+                        save()
+                    }
+                    .disabled(nameRu.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    .opacity(
+                        nameRu.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? 0.45 : 1
+                    )
+
                     if let cat = editingCustom {
                         Button(role: .destructive) {
                             onRequestDelete?(cat)
@@ -366,7 +333,6 @@ struct CategoryEditorSheet: View {
                 .padding(20)
             }
             .liquidScreen()
-            .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
             .navigationTitle(
                 {
                     switch state {
@@ -380,16 +346,8 @@ struct CategoryEditorSheet: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L10n.string("common.cancel")) { dismiss() }
                 }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.string("common.save")) { save() }
-                        .fontWeight(.semibold)
-                        .disabled(!canSave)
-                }
             }
-            .onAppear {
-                load()
-                focus = .nameRu
-            }
+            .onAppear { load() }
             .onChange(of: nameRu) { _, _ in scheduleSuggest() }
             .onChange(of: nameEn) { _, _ in scheduleSuggest() }
             .onChange(of: kind) { _, _ in scheduleSuggest() }
@@ -397,26 +355,14 @@ struct CategoryEditorSheet: View {
         }
     }
 
-    private func field(
-        _ title: String,
-        text: Binding<String>,
-        equals: FocusField
-    ) -> some View {
+    private func field(_ title: String, text: Binding<String>) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             TextField(title, text: text)
-                .submitLabel(.next)
-                .focused($focus, equals: equals)
-                .onSubmit {
-                    applySuggest(immediate: true)
-                    CheckMoneyKeyboard.submitMoveNext(
-                        current: focus,
-                        orderedFields: fields,
-                        set: { focus = $0 }
-                    )
-                }
+                
+                .onSubmit { applySuggest(immediate: true) }
         }
     }
 
