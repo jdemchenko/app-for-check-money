@@ -18,17 +18,19 @@ enum InitialBalanceStore {
         }
 
         /// Offer only on a fresh empty ledger that has not seen this prompt.
+        /// `openingBalances` are raw account opening amounts (not labeled tuples —
+        /// Swift forbids single-element labeled tuple types).
         static func shouldOffer(
             shown: Bool,
             onboardingDone: Bool,
             needsAccountGate: Bool,
             transactionCount: Int,
-            accounts: [(openingBalance: Double)]
+            openingBalances: [Double]
         ) -> Bool {
             guard onboardingDone, !needsAccountGate else { return false }
             guard !shown else { return false }
             if transactionCount > 0 { return false }
-            if accounts.contains(where: { abs($0.openingBalance) > 0.000_05 }) { return false }
+            if openingBalances.contains(where: { abs($0) > 0.000_05 }) { return false }
             return true
         }
 
@@ -55,16 +57,17 @@ enum InitialBalanceStore {
         transactionCount: Int,
         accounts: [MoneyAccount]
     ) -> Bool {
+        let openings = accounts.map(\.openingBalance)
         let eligible = Logic.shouldOffer(
             shown: wasShown,
             onboardingDone: onboardingDone,
             needsAccountGate: needsAccountGate,
             transactionCount: transactionCount,
-            accounts: accounts.map { (openingBalance: $0.openingBalance) }
+            openingBalances: openings
         )
         // Upgrade / migrated installs: permanently suppress without showing.
         if !eligible, !wasShown, (transactionCount > 0
-            || accounts.contains(where: { abs($0.openingBalance) > 0.000_05 })) {
+            || openings.contains(where: { abs($0) > 0.000_05 })) {
             markShown()
         }
         return Logic.shouldOffer(
@@ -72,7 +75,7 @@ enum InitialBalanceStore {
             onboardingDone: onboardingDone,
             needsAccountGate: needsAccountGate,
             transactionCount: transactionCount,
-            accounts: accounts.map { (openingBalance: $0.openingBalance) }
+            openingBalances: openings
         )
     }
 
@@ -115,7 +118,7 @@ enum InitialBalanceStore {
             onboardingDone: true,
             needsAccountGate: false,
             transactionCount: 0,
-            accounts: [(0)]
+            openingBalances: [0]
         ) != true {
             failures.append("should offer fresh install")
         }
@@ -124,7 +127,7 @@ enum InitialBalanceStore {
             onboardingDone: true,
             needsAccountGate: false,
             transactionCount: 0,
-            accounts: [(0)]
+            openingBalances: [0]
         ) != false {
             failures.append("suppress when shown")
         }
@@ -133,7 +136,7 @@ enum InitialBalanceStore {
             onboardingDone: true,
             needsAccountGate: false,
             transactionCount: 2,
-            accounts: [(0)]
+            openingBalances: [0]
         ) != false {
             failures.append("suppress when txs exist")
         }
@@ -142,7 +145,7 @@ enum InitialBalanceStore {
             onboardingDone: true,
             needsAccountGate: false,
             transactionCount: 0,
-            accounts: [(50)]
+            openingBalances: [50]
         ) != false {
             failures.append("suppress when opening already set")
         }
@@ -151,7 +154,7 @@ enum InitialBalanceStore {
             onboardingDone: true,
             needsAccountGate: true,
             transactionCount: 0,
-            accounts: [(0)]
+            openingBalances: [0]
         ) != false {
             failures.append("wait for account gate")
         }
