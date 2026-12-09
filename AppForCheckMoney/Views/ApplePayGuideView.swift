@@ -44,6 +44,11 @@ struct ApplePayGuideView: View {
                     .themeTertiary()
                     .fixedSize(horizontal: false, vertical: true)
 
+                Text(L10n.string("applePay.terminalOnlyNote"))
+                    .font(.footnote)
+                    .themeTertiary()
+                    .fixedSize(horizontal: false, vertical: true)
+
                 Text(L10n.string("applePay.deleteOldNote"))
                     .font(.footnote)
                     .foregroundStyle(.primary)

@@ -401,6 +401,7 @@
 "applePay.title" = "Apple Pay auto-log";
 "applePay.body" = "Add the «CheckMoney Apple Pay» shortcut, then in Shortcuts: Wallet → Run Shortcut → that shortcut.";
 "applePay.walletNote" = "Works only for cards added to Apple Wallet.";
+"applePay.terminalOnlyNote" = "Works for terminal tap-to-pay (iPhone or Watch). Online and in-app payments may not log - add those by voice or by hand.";
 "applePay.quickStep5" = "Check: in Shortcuts open «CheckMoney Apple Pay» and run it, or make a first Apple Pay payment - the expense should appear in CheckMoney (and a Shortcuts notification if enabled).";
 "applePay.deleteOldNote" = "If you added a shortcut before, delete old checkmoney-add-payment copies in Shortcuts, then add it again.";
 "applePay.addCommand" = "Add shortcut";

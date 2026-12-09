@@ -337,7 +337,11 @@ struct SettingsView: View {
         } header: {
             Text(L10n.string("applePay.title"))
         } footer: {
-            Text(L10n.string("applePay.body") + "\n" + L10n.string("applePay.walletNote"))
+            Text(
+                L10n.string("applePay.body")
+                    + "\n" + L10n.string("applePay.walletNote")
+                    + "\n" + L10n.string("applePay.terminalOnlyNote")
+            )
         }
     }
 
