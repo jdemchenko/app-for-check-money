@@ -89,9 +89,8 @@ html[data-theme="dark"] {
 
 html {
   scroll-behavior: smooth;
-  overflow-x: clip; /* not hidden — keeps status-bar underlap / aurora visible */
-  /* Safari/iOS overscroll bounce + status-bar underlap */
-  background: var(--bg);
+  overflow-x: clip; /* not hidden — keeps full-bleed aurora visible under chrome */
+  background-color: var(--bg); /* Safari/iOS overscroll + status-bar underlap */
   /* Prevent layout jump when settings locks scroll (desktop); iOS ignores harmlessly */
   scrollbar-gutter: stable;
 }
@@ -100,6 +99,7 @@ html,
 body {
   min-height: 100%;
   min-height: 100dvh;
+  min-height: 100lvh; /* stable large viewport — paints overscroll/rubber-band */
   background-color: var(--bg);
 }
 
@@ -111,12 +111,9 @@ body {
   font-weight: var(--weight-regular);
   line-height: var(--leading-body);
   color: var(--ink);
-  background:
-    radial-gradient(1000px 520px at 6% -12%, var(--glow-a), transparent 58%),
-    radial-gradient(900px 460px at 100% -4%, var(--glow-b), transparent 54%),
-    linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 86%, var(--accent) 14%));
-  /* fixed attachment janks / can widen scrollport on iOS — desktop only below */
-  background-attachment: scroll;
+  /* Solid only — decorative wash lives on the fixed full-bleed layer */
+  background-color: var(--bg);
+  background-image: none;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   padding-left: env(safe-area-inset-left, 0px);
@@ -131,21 +128,32 @@ body {
   --top-chrome: calc(var(--safe-top) + var(--top-blur-extra));
 }
 
-/* Short aurora wash under iOS status bar from first paint (no JS) */
+/*
+  Full-bleed aurora — entire viewport on every device (desktop + mobile).
+  Fixed inset:0 with lvh/dvh fallbacks; no safe-area offsets, masks, or
+  transforms that shorten the layer (Ivan: same idea as mellowapps.app).
+*/
 body::before {
   content: "";
   position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  height: calc(var(--safe-top) + 2.75rem);
+  inset: 0;
+  width: auto;
+  height: 100%;
+  height: 100dvh;
+  height: 100lvh;
+  min-height: 100%;
+  min-height: 100dvh;
+  min-height: 100lvh;
   pointer-events: none;
   z-index: 0;
   background:
-    radial-gradient(ellipse 120% 140% at 50% 0%, color-mix(in srgb, var(--glow-a) 55%, transparent), transparent 70%),
-    radial-gradient(ellipse 90% 120% at 0% 0%, color-mix(in srgb, var(--glow-a) 48%, transparent), transparent 65%),
-    radial-gradient(ellipse 90% 120% at 100% 0%, color-mix(in srgb, var(--glow-b) 42%, transparent), transparent 65%);
-  opacity: 0.95;
+    radial-gradient(ellipse 120% 90% at 50% -8%, color-mix(in srgb, var(--glow-a) 58%, transparent), transparent 68%),
+    radial-gradient(ellipse 80% 70% at 8% 0%, color-mix(in srgb, var(--glow-a) 48%, transparent), transparent 62%),
+    radial-gradient(ellipse 75% 65% at 96% 4%, color-mix(in srgb, var(--glow-b) 44%, transparent), transparent 64%),
+    radial-gradient(1000px 520px at 6% -12%, var(--glow-a), transparent 58%),
+    radial-gradient(900px 460px at 100% -4%, var(--glow-b), transparent 54%),
+    linear-gradient(180deg, var(--bg), color-mix(in srgb, var(--bg) 86%, var(--accent) 14%));
+  opacity: 1;
 }
 
 body.is-scroll-locked {
@@ -1572,8 +1580,11 @@ a.footer-brand:hover { color: var(--accent-ink); }
 }
 
 @media (min-width: 860px) {
-  body {
-    background-attachment: fixed;
+  /* Desktop: no status-bar strip — hide dissolve; header sits flush (mellowapps pattern) */
+  .top-blur { display: none; }
+  .site-header {
+    top: 0;
+    margin-top: 0;
   }
 
   .nav { display: flex; }

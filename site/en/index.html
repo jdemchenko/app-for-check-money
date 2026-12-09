@@ -6,11 +6,13 @@
   <meta name="theme-color" content="#eef3f1" media="(prefers-color-scheme: light)">
   <meta name="theme-color" content="#090e0e" media="(prefers-color-scheme: dark)">
   <style>
-    /* First paint: rubber-band + status-bar underlap before stylesheet */
-    html{background:#eef3f1}
-    @media (prefers-color-scheme:dark){html{background:#090e0e}}
-    html[data-theme="light"]{background:#eef3f1}
-    html[data-theme="dark"]{background:#090e0e}
+    /* First paint: full-bleed bg before stylesheet (matches theme-color) */
+    html{background-color:#eef3f1;min-height:100%;min-height:100lvh}
+    @media (prefers-color-scheme:dark){html:not([data-theme="light"]){background-color:#090e0e}}
+    html[data-theme="light"]{background-color:#eef3f1}
+    html[data-theme="dark"]{background-color:#090e0e}
+    html,body{min-height:100%;min-height:100dvh;min-height:100lvh;background-color:inherit}
+    body{margin:0;background-color:inherit}
   </style>
   <title>CheckMoney — voice expenses · Mellowapps</title>
   <meta name="description" content="CheckMoney by Mellowapps tracks spend and budget by voice on iPhone. BYN-first. Data stays on your phone; with Sign in with Apple it syncs in your iCloud. No subscriptions.">
