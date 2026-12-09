@@ -7,7 +7,7 @@ import UIKit
 enum AppTheme {
     // MARK: Radii — continuous, aligned with system grouped sections (see docs/hig-redesign.md)
 
-    /// Controls, chips, text fields, Sign in with Apple clip.
+    /// Controls, chips, text fields, large CTA clip.
     static let radiusControl: CGFloat = 12
     /// Grouped rows / list-like surfaces (system insetGrouped feel).
     static let radiusGroup: CGFloat = 16

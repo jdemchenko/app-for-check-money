@@ -92,7 +92,7 @@
       <h2>Summary</h2>
       <ul>
         <li>Your ledger stays on the device and, when iCloud is available, syncs across your devices through the CloudKit private database on your iCloud account. The developer cannot access that data and runs no servers.</li>
-        <li>You can use CheckMoney without signing in. Sign in with Apple is optional and local on the device only.</li>
+        <li>No CheckMoney account is required. Cross-device sync uses your iCloud.</li>
         <li>No ads, no tracking, and no analytics. Personal data is not collected for marketing.</li>
       </ul>
     </div>
@@ -128,10 +128,9 @@
     </div>
 
     <div class="panel">
-      <h2>Sign-in and sync</h2>
-      <p>No CheckMoney account is required: you can use the app without signing in. Data always stays on the device as well.</p>
-      <p>Sign in with Apple is optional. The user identifier is stored in the device Keychain; name and email (when Apple provides them on first authorization) stay local too. The developer does not receive or verify tokens on a server. Signing out does not delete your ledger and does not turn off iCloud sync.</p>
-      <p>Ledger sync across your devices uses your Apple iCloud account (CloudKit private database, container <code>iCloud.com.jdemchenko.CheckMoney</code>). No extra CheckMoney login is needed for sync. Sign in to iCloud on the device and keep iCloud Drive / iCloud enabled for the app. Without iCloud, or if CloudKit cannot open, the ledger stays on this device only - the app still works offline.</p>
+      <h2>iCloud sync</h2>
+      <p>No CheckMoney account is required. Data always stays on the device as well.</p>
+      <p>Ledger sync across your devices uses your Apple iCloud account (CloudKit private database, container <code>iCloud.com.jdemchenko.CheckMoney</code>). Sign in to iCloud on the device and keep iCloud Drive / iCloud enabled for the app. Without iCloud, or if CloudKit cannot open, the ledger stays on this device only - the app still works offline.</p>
       <p>The developer cannot read your private CloudKit database and does not host your ledger. Apple Watch exchange uses WatchConnectivity with the paired iPhone. Family sharing of the book and invite-based shared spaces are not promised in this version.</p>
     </div>
 
