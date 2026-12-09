@@ -401,11 +401,25 @@ a:focus:not(:focus-visible) {
 }
 
 .hero-copy .lede {
-  margin: 0 0 var(--space-cta-before);
+  margin: 0;
   max-width: 34rem;
   color: var(--muted);
   font-size: clamp(1.05rem, 2.3vw, 1.22rem);
   line-height: 1.5;
+}
+
+.hero-actions {
+  display: grid;
+  gap: 0;
+  min-width: 0;
+}
+
+.hero-actions .cta-row {
+  margin: 0;
+}
+
+.hero-actions .stats {
+  margin-top: var(--space-cta-before);
 }
 
 .badge-row {
@@ -1209,7 +1223,8 @@ a.footer-brand:hover { color: var(--accent-ink); }
   }
 
   .hero {
-    gap: var(--space-5);
+    /* copy → stage → actions so mic animation sits right under the lede */
+    gap: var(--space-cta-before);
     padding: 1.25rem 0 0.5rem;
   }
 
@@ -1221,8 +1236,11 @@ a.footer-brand:hover { color: var(--accent-ink); }
 
   .hero-copy .lede {
     font-size: 1.02rem;
-    margin-bottom: var(--space-cta-before);
     max-width: 36rem;
+  }
+
+  .hero-actions .stats {
+    margin-top: var(--space-cta-before);
   }
 
   .badge-row {
@@ -1443,9 +1461,25 @@ a.footer-brand:hover { color: var(--accent-ink); }
 
   .hero {
     grid-template-columns: 1.1fr 0.9fr;
-    gap: 2.2rem;
+    grid-template-areas:
+      "copy stage"
+      "actions stage";
+    column-gap: 2.2rem;
+    row-gap: var(--space-cta-before);
     padding-top: 2.8rem;
     min-height: min(78vh, 44rem);
+    align-items: start;
+  }
+
+  .hero-copy { grid-area: copy; }
+  .hero-stage-wrap {
+    grid-area: stage;
+    align-self: center;
+  }
+  .hero-actions { grid-area: actions; }
+
+  .hero-actions .stats {
+    margin-top: 1.1rem;
   }
 
   .steps,
