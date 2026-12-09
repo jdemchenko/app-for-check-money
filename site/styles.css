@@ -1479,16 +1479,26 @@ a.footer-brand:hover { color: var(--accent-ink); }
     align-items: flex-start;
   }
 
-  .footer-meta {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem 0.65rem;
-  }
-
-  .footer-meta a {
+  /* All footer anchors ≥44px tall (brand, credit, email, meta) */
+  .site-footer a {
     min-height: 44px;
     display: inline-flex;
     align-items: center;
+  }
+
+  .footer-brand {
+    display: inline-flex; /* was inline-block; keep tap height */
+  }
+
+  .footer-credit {
+    margin-top: 0; /* stacked 44px rows; avoid extra air */
+  }
+
+  .footer-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.15rem 0.65rem;
   }
 
   .page-main {
