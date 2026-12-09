@@ -252,7 +252,7 @@
 "icloud.status.off" = "выкл.";
 "icloud.status.line" = "Сінхранізацыя iCloud: %@";
 "icloud.status.lastSynced" = "Апошні сінк: %@";
-"icloud.status.waitingFirst" = "Чакаем першы сінк";
+"icloud.status.waitingFirst" = "Чакаем даныя з iCloud (першы імпорт)";
 "icloud.status.syncing" = "Сінхранізацыя";
 "icloud.status.noAccount" = "Увайдзіце у iCloud у Наладах, каб сінк паміж прыладамі зарабіу.";
 "icloud.status.restricted" = "iCloud абмежаваны на гэтай прыладзе (Экранны час або MDM).";

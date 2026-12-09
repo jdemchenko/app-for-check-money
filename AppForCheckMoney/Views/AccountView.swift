@@ -127,6 +127,14 @@ struct AccountView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if syncMonitor.isImportingOrExporting || syncMonitor.waitingForCloudData {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(L10n.string("icloud.status.syncing"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
             if syncMonitor.needsICloudSignIn {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
                     Link(L10n.string("icloud.openSystemSettings"), destination: url)

@@ -368,7 +368,7 @@ struct SettingsView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-            if syncMonitor.isImportingOrExporting {
+            if syncMonitor.isImportingOrExporting || syncMonitor.waitingForCloudData {
                 HStack(spacing: 8) {
                     ProgressView()
                     Text(L10n.string("icloud.status.syncing"))

@@ -11,6 +11,9 @@ import CoreData
 final class CloudKitSyncMonitor: ObservableObject {
     static let shared = CloudKitSyncMonitor()
 
+    /// Posted when seed may run: first CloudKit import finished, wait timed out, or iCloud unavailable.
+    static let cloudStoreSettledNotification = Notification.Name("checkmoney.cloudStoreSettled")
+
     enum ContainerMode: String {
         case cloudKit
         case localFallback
@@ -18,6 +21,9 @@ final class CloudKitSyncMonitor: ObservableObject {
     }
 
     private static let lastSyncKey = "icloud.sync.lastSuccess"
+    private static let completedImportKey = "icloud.sync.completedImportOnce"
+    /// How long a second device waits for CloudKit import before seeding a local cash account.
+    private static let seedWaitNanoseconds: UInt64 = 20_000_000_000
 
     private struct Snapshot: Equatable {
         var containerMode: ContainerMode = .unknown
@@ -26,11 +32,15 @@ final class CloudKitSyncMonitor: ObservableObject {
         var lastEventError: String?
         var openErrorDescription: String?
         var isImportingOrExporting = false
+        var hasCompletedImportOnce = false
+        var seedWaitTimedOut = false
+        var isImporting = false
     }
 
     private let lock = NSLock()
     private var snapshot = Snapshot()
     private var didStart = false
+    private var seedWaitStarted = false
 
     @Published private(set) var containerMode: ContainerMode = .unknown
     @Published private(set) var accountStatus: CKAccountStatus = .couldNotDetermine
@@ -38,16 +48,27 @@ final class CloudKitSyncMonitor: ObservableObject {
     @Published private(set) var lastEventError: String?
     @Published private(set) var openErrorDescription: String?
     @Published private(set) var isImportingOrExporting = false
+    @Published private(set) var hasCompletedImportOnce = false
+    @Published private(set) var seedWaitTimedOut = false
+    @Published private(set) var isImporting = false
 
     private init() {
         // All stored properties already have defaults; only seed lastSync under the lock
         // (avoid instance helpers that hop to main while `shared` is still constructing).
+        let completedImport = UserDefaults.standard.bool(forKey: Self.completedImportKey)
         if let ts = UserDefaults.standard.object(forKey: Self.lastSyncKey) as? TimeInterval, ts > 0 {
             let date = Date(timeIntervalSince1970: ts)
             lock.lock()
             snapshot.lastSyncAt = date
+            snapshot.hasCompletedImportOnce = completedImport
             lock.unlock()
             lastSyncAt = date
+            hasCompletedImportOnce = completedImport
+        } else if completedImport {
+            lock.lock()
+            snapshot.hasCompletedImportOnce = true
+            lock.unlock()
+            hasCompletedImportOnce = true
         }
     }
 
@@ -55,9 +76,17 @@ final class CloudKitSyncMonitor: ObservableObject {
         mutateSnapshot { snap in
             snap.containerMode = mode
             snap.openErrorDescription = openErrorDescription
+            if mode == .localFallback {
+                snap.seedWaitTimedOut = true
+            }
         }
         startIfNeeded()
         refreshAccountStatus()
+        if mode == .cloudKit {
+            startSeedWaitIfNeeded()
+        } else if mode == .localFallback {
+            postSettled()
+        }
     }
 
     func startIfNeeded() {
@@ -89,11 +118,20 @@ final class CloudKitSyncMonitor: ObservableObject {
     func refreshAccountStatus() {
         let container = CKContainer(identifier: DataStore.cloudKitContainerID)
         container.accountStatus { [weak self] status, error in
-            self?.mutateSnapshot { snap in
+            guard let self else { return }
+            var shouldSettle = false
+            self.mutateSnapshot { snap in
                 snap.accountStatus = status
                 if let error {
                     snap.lastEventError = error.localizedDescription
                 }
+                if status == .noAccount || status == .restricted {
+                    snap.seedWaitTimedOut = true
+                    shouldSettle = true
+                }
+            }
+            if shouldSettle {
+                self.postSettled()
             }
         }
     }
@@ -105,8 +143,12 @@ final class CloudKitSyncMonitor: ObservableObject {
     }
 
     /// Last successful sync line only (no “sync: on/off” duplicate of the status row).
+    /// Prefer an honest waiting/importing line over a last-export timestamp on a fresh device.
     var lastSyncLine: String {
         let snap = currentSnapshot()
+        if Self.isWaitingForInitialImport(snap) || snap.isImporting {
+            return L10n.string("icloud.status.waitingFirst")
+        }
         if let lastSyncAt = snap.lastSyncAt {
             return String(
                 format: L10n.string("icloud.status.lastSynced"),
@@ -144,6 +186,16 @@ final class CloudKitSyncMonitor: ObservableObject {
     var needsICloudSignIn: Bool {
         let snap = currentSnapshot()
         return snap.containerMode != .localFallback && snap.accountStatus == .noAccount
+    }
+
+    /// True while a second device should not insert the default cash account yet.
+    var shouldDeferLedgerSeed: Bool {
+        Self.shouldDeferLedgerSeed(currentSnapshot())
+    }
+
+    /// True while CloudKit may still be pulling the first remote ledger (blocks Initial Balance).
+    var waitingForCloudData: Bool {
+        Self.isWaitingForInitialImport(currentSnapshot()) || currentSnapshot().isImporting
     }
 
     /// Pull account status again (and ensure event observers are running).
@@ -189,6 +241,15 @@ final class CloudKitSyncMonitor: ObservableObject {
             if self.isImportingOrExporting != snap.isImportingOrExporting {
                 self.isImportingOrExporting = snap.isImportingOrExporting
             }
+            if self.hasCompletedImportOnce != snap.hasCompletedImportOnce {
+                self.hasCompletedImportOnce = snap.hasCompletedImportOnce
+            }
+            if self.seedWaitTimedOut != snap.seedWaitTimedOut {
+                self.seedWaitTimedOut = snap.seedWaitTimedOut
+            }
+            if self.isImporting != snap.isImporting {
+                self.isImporting = snap.isImporting
+            }
         }
         if Thread.isMainThread {
             apply()
@@ -203,13 +264,28 @@ final class CloudKitSyncMonitor: ObservableObject {
                 as? NSPersistentCloudKitContainer.Event
         else { return }
 
+        var settledImport = false
         mutateSnapshot { snap in
             switch event.type {
             case .setup:
                 snap.isImportingOrExporting = event.endDate == nil
-            case .import, .export:
+            case .import:
+                snap.isImporting = event.endDate == nil
                 snap.isImportingOrExporting = event.endDate == nil
                 if let end = event.endDate, event.succeeded {
+                    snap.lastSyncAt = end
+                    UserDefaults.standard.set(end.timeIntervalSince1970, forKey: Self.lastSyncKey)
+                    snap.lastEventError = nil
+                    if !snap.hasCompletedImportOnce {
+                        snap.hasCompletedImportOnce = true
+                        UserDefaults.standard.set(true, forKey: Self.completedImportKey)
+                        settledImport = true
+                    }
+                }
+            case .export:
+                snap.isImportingOrExporting = event.endDate == nil || snap.isImporting
+                if let end = event.endDate, event.succeeded {
+                    // Export success alone is not proof the remote ledger was pulled.
                     snap.lastSyncAt = end
                     UserDefaults.standard.set(end.timeIntervalSince1970, forKey: Self.lastSyncKey)
                     snap.lastEventError = nil
@@ -221,6 +297,59 @@ final class CloudKitSyncMonitor: ObservableObject {
                 snap.lastEventError = error.localizedDescription
             }
         }
+        if settledImport {
+            postSettled()
+        }
+    }
+
+    private func startSeedWaitIfNeeded() {
+        lock.lock()
+        let already = seedWaitStarted || snapshot.hasCompletedImportOnce || snapshot.seedWaitTimedOut
+        if !already { seedWaitStarted = true }
+        lock.unlock()
+        guard !already else { return }
+
+        Task { [weak self] in
+            try? await Task.sleep(nanoseconds: Self.seedWaitNanoseconds)
+            guard let self else { return }
+            var shouldPost = false
+            self.mutateSnapshot { snap in
+                guard !snap.hasCompletedImportOnce, !snap.seedWaitTimedOut else { return }
+                snap.seedWaitTimedOut = true
+                shouldPost = true
+            }
+            if shouldPost {
+                self.postSettled()
+            }
+        }
+    }
+
+    private func postSettled() {
+        let post = {
+            NotificationCenter.default.post(name: Self.cloudStoreSettledNotification, object: nil)
+        }
+        if Thread.isMainThread {
+            post()
+        } else {
+            DispatchQueue.main.async(execute: post)
+        }
+    }
+
+    private static func shouldDeferLedgerSeed(_ snap: Snapshot) -> Bool {
+        guard snap.containerMode == .cloudKit else { return false }
+        if snap.hasCompletedImportOnce || snap.seedWaitTimedOut { return false }
+        switch snap.accountStatus {
+        case .noAccount, .restricted:
+            return false
+        case .available, .couldNotDetermine, .temporarilyUnavailable:
+            return true
+        @unknown default:
+            return true
+        }
+    }
+
+    private static func isWaitingForInitialImport(_ snap: Snapshot) -> Bool {
+        shouldDeferLedgerSeed(snap)
     }
 
     private static func makeStatusSummary(from snap: Snapshot) -> String {
@@ -237,7 +366,9 @@ final class CloudKitSyncMonitor: ObservableObject {
             String(format: L10n.string("icloud.status.line"), syncLabel)
         ]
 
-        if let lastSyncAt = snap.lastSyncAt {
+        if isWaitingForInitialImport(snap) || snap.isImporting {
+            parts.append(L10n.string("icloud.status.waitingFirst"))
+        } else if let lastSyncAt = snap.lastSyncAt {
             parts.append(
                 String(
                     format: L10n.string("icloud.status.lastSynced"),
