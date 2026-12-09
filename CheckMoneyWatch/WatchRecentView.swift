@@ -33,11 +33,17 @@ struct WatchRecentView: View {
             } header: {
                 Text(isRussian ? "Недавние" : "Recent")
             } footer: {
-                let today = SharedMoneyFormat.currency(
-                    store.snapshot.todayExpense,
-                    code: store.snapshot.displayCurrency
-                )
-                Text(isRussian ? "Сегодня −\(today)" : "Today −\(today)")
+                HStack(spacing: 4) {
+                    Text(isRussian ? "Сегодня −" : "Today −")
+                    BynText(
+                        SharedMoneyFormat.currency(
+                            store.snapshot.todayExpense,
+                            code: store.snapshot.displayCurrency
+                        ),
+                        style: .caption2,
+                        monospacedDigit: true
+                    )
+                }
             }
         }
     }

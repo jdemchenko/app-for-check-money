@@ -267,9 +267,15 @@ private struct WatchBatchConfirmView: View {
                           ? "Сохранить \(drafts.count)?"
                           : "Save \(drafts.count)?")
                 } footer: {
-                    let total = SharedMoneyFormat.currency(batchTotal, code: displayCurrency)
-                    Text(isRussian ? "Всего −\(total)" : "Total −\(total)")
-                        .font(.caption2)
+                    HStack(spacing: 4) {
+                        Text(isRussian ? "Всего −" : "Total −")
+                            .font(.caption2)
+                        BynText(
+                            SharedMoneyFormat.currency(batchTotal, code: displayCurrency),
+                            style: .caption2,
+                            monospacedDigit: true
+                        )
+                    }
                 }
             }
             .toolbar {

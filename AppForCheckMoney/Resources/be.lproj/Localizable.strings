@@ -483,6 +483,12 @@
 "account.signedIn.emailPrivate" = "Email схаваны наладамі Apple або ўжо быў выдадзены раней.";
 "account.signOut" = "Выйсці";
 "account.signOut.hint" = "Выйсці з акаўнта Apple. Дадзеныя на прыладзе застануцца.";
+"account.delete" = "Выдаліць акаўнт";
+"account.delete.hint" = "Выдаліць прывязку Sign in with Apple на гэтай прыладзе.";
+"account.delete.footer" = "Выдаленне акаўнта знімае прывязку Apple. Кніга выдаткаў застаецца на прыладзе, пакуль вы не выдаліце праграму або не заменіце даныя імпартам.";
+"account.delete.confirmTitle" = "Выдаліць акаўнт Apple?";
+"account.delete.confirmBody" = "Прывязка Sign in with Apple будзе выдаленая з гэтай прылады. Аперацыі, рахункі і налады застануцца.";
+"account.delete.confirm" = "Выдаліць акаўнт";
 "account.sync.section" = "Сінхранізацыя з iCloud";
 "account.sync.hint" = "Налады на будучыню: рэальная сінхранізацыя яшчэ не падключана.";
 "account.sync.toggle" = "Сінхранізацыя з iCloud";
@@ -577,7 +583,7 @@
 "docs.security.s4.body" = "Выходныя запыты абмежаваныя курсамі валют (НБРБ / currency-api / ExchangeRate-API). Кніга і профіль не перадаюцца. Бэкенда распрацоўшчыка для сінку кнігі ў гэтай зборцы няма.";
 
 "docs.security.s5.title" = "Што не ўключана";
-"docs.security.s5.body" = "Няма CloudKit у гэтай зборцы, няма Sign in with Apple, няма сервернага акаўнта, няма асобнага пароля карыстальніка для шыфравання базы звыш абароны прылады iOS.";
+"docs.security.s5.body" = "Няма CloudKit у гэтай зборцы і няма сервернага акаўнта распрацоўшчыка. Апцыянальны Sign in with Apple працуе толькі лакальна (Keychain). Няма асобнага пароля карыстальніка для шыфравання базы звыш абароны прылады iOS.";
 
 "docs.security.s6.title" = "Як выдаліць даныя";
 "docs.security.s6.body" = "Экспартуйце CSV пры патрэбе, затым выдаліце праграму - знікне кантэйнер і лакальныя даныя CheckMoney.";

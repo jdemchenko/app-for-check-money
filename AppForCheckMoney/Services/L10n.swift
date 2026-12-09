@@ -139,7 +139,7 @@ enum L10n {
         return String(format: string("accounts.countFormat"), count)
     }
 
-    /// Category delete: «1 операция перейдёт…» / «2 операции перейдут…».
+    /// Category delete: «1 операция перейдет…» / «2 операции перейдут…».
     static func deleteReassignCount(_ count: Int) -> String {
         if isRussian {
             let n = abs(count)
@@ -154,7 +154,7 @@ enum L10n {
                 switch mod10 {
                 case 1:
                     noun = "операция"
-                    verb = "перейдёт"
+                    verb = "перейдет"
                 case 2, 3, 4:
                     noun = "операции"
                     verb = "перейдут"

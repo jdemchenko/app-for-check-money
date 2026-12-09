@@ -201,11 +201,11 @@ enum SeedData {
     private static let defaults: [DefaultCategory] = [
         .init(
             id: "housing",
-            nameRu: "Жильё",
+            nameRu: "Жилье",
             nameEn: "Housing",
             kind: .expense,
             keywords: [
-                "жильё", "жилье", "housing", "аренда", "rent", "квартира",
+                "жилье", "housing", "аренда", "rent", "квартира",
                 "apartment", "коммуналка", "utilities", "свет", "electricity",
                 "вода", "water", "ипотека", "mortgage", "жкх", "газ",
                 "интернет дома", "квартплата",
@@ -385,7 +385,7 @@ enum SeedData {
             kind: .expense,
             keywords: [
                 "накопления", "savings", "отложил", "отложить", "копилк",
-                "вклад", "deposit", "кредит", "credit", "ипотечный платёж",
+                "вклад", "deposit", "кредит", "credit", "ипотечный платеж",
             ],
             colorHex: "8E8E93",
             symbolName: "banknote.fill"

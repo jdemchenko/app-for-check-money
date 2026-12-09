@@ -228,6 +228,17 @@ final class AccountStore: ObservableObject {
         signInErrorMessage = nil
     }
 
+    /// App Store account-deletion path for Sign in with Apple (Guideline 5.1.1(v)).
+    /// Clears the local Apple link (Keychain + cached name/email). Ledger stays unless the
+    /// user also deletes the app or replaces data via import.
+    func deleteAppleAccountLink() {
+        AppleSignInKeychain.clearUserIdentifier()
+        appleFullName = ""
+        appleEmail = ""
+        state = .guest
+        signInErrorMessage = nil
+    }
+
     func completeFirstAccountGate() {
         guard !firstAccountGateDone else { return }
         firstAccountGateDone = true

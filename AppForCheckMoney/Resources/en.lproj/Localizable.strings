@@ -486,6 +486,12 @@
 "account.signedIn.emailPrivate" = "Email is hidden by Apple settings or was already provided earlier.";
 "account.signOut" = "Sign out";
 "account.signOut.hint" = "Sign out of Apple. Data on this device stays.";
+"account.delete" = "Delete Account";
+"account.delete.hint" = "Remove the Sign in with Apple link on this device.";
+"account.delete.footer" = "Deleting the account removes the Apple link. Your ledger stays on this device until you delete the app or replace data via import.";
+"account.delete.confirmTitle" = "Delete Apple account?";
+"account.delete.confirmBody" = "The Sign in with Apple link will be removed from this device. Transactions, accounts, and settings stay.";
+"account.delete.confirm" = "Delete Account";
 "account.sync.section" = "iCloud sync";
 "account.sync.hint" = "Future settings: real sync is not connected yet.";
 "account.sync.toggle" = "Sync with iCloud";
@@ -580,7 +586,7 @@
 "docs.security.s4.body" = "Outbound requests are limited to exchange-rate fetches from NBRB / currency-api / ExchangeRate-API. Ledger and profile data are not included. This build has no developer backend for ledger sync.";
 
 "docs.security.s5.title" = "What is not included";
-"docs.security.s5.body" = "No CloudKit in this build, no Sign in with Apple, no server account, and no separate user password that encrypts the database beyond iOS device protection and the App Store sandbox.";
+"docs.security.s5.body" = "No CloudKit in this build and no developer server account. Optional Sign in with Apple is local-only (Keychain). There is no separate user password that encrypts the database beyond iOS device protection and the App Store sandbox.";
 
 "docs.security.s6.title" = "How to delete data";
 "docs.security.s6.body" = "Export CSV if needed, then delete the app. That removes the app container and CheckMoney local data on the device.";

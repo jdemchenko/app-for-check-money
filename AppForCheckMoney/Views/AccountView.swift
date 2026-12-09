@@ -7,6 +7,7 @@ struct AccountView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @EnvironmentObject private var settings: AppSettingsStore
+    @State private var confirmDeleteAccount = false
 
     var body: some View {
         NavigationStack {
@@ -29,10 +30,15 @@ struct AccountView: View {
                             account.signOut()
                         }
                         .accessibilityHint(L10n.string("account.signOut.hint"))
+
+                        Button(L10n.string("account.delete"), role: .destructive) {
+                            confirmDeleteAccount = true
+                        }
+                        .accessibilityHint(L10n.string("account.delete.hint"))
                     } header: {
                         Text(L10n.string("account.signedIn.section"))
                     } footer: {
-                        Text(L10n.string("account.signedIn.hint"))
+                        Text(L10n.string("account.signedIn.hint") + "\n" + L10n.string("account.delete.footer"))
                     }
                 } else {
                     Section {
@@ -75,6 +81,18 @@ struct AccountView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.close")) { dismiss() }
                 }
+            }
+            .confirmationDialog(
+                L10n.string("account.delete.confirmTitle"),
+                isPresented: $confirmDeleteAccount,
+                titleVisibility: .visible
+            ) {
+                Button(L10n.string("account.delete.confirm"), role: .destructive) {
+                    account.deleteAppleAccountLink()
+                }
+                Button(L10n.string("common.cancel"), role: .cancel) {}
+            } message: {
+                Text(L10n.string("account.delete.confirmBody"))
             }
         }
         .checkMoneyAppearance(settings)
