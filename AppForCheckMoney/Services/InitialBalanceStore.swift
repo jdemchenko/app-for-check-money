@@ -76,9 +76,15 @@ enum InitialBalanceStore {
         )
     }
 
+    /// Settings «Delete all data» — show the opening-balance prompt again after reseeding.
+    static func clearShownFlag() {
+        UserDefaults.standard.removeObject(forKey: shownKey)
+        UbiquitousSettingsMirror.pushUserDefaultsKey(shownKey)
+    }
+
     #if DEBUG
     static func resetForTesting() {
-        UserDefaults.standard.removeObject(forKey: shownKey)
+        clearShownFlag()
     }
 
     static func debugSelfCheck() -> [String] {

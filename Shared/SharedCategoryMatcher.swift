@@ -291,6 +291,15 @@ enum SharedCategoryLearning {
         if changed { saveUnlocked(table) }
     }
 
+    /// Settings «Delete all data» — wipe learned weights and allow history re-bootstrap.
+    static func clearAll() {
+        lock.lock()
+        defer { lock.unlock() }
+        saveUnlocked(.empty)
+        UserDefaults.standard.removeObject(forKey: bootstrapKey)
+        try? FileManager.default.removeItem(at: fileURL())
+    }
+
     static func replaceAll(_ weights: SharedLearnedCategoryWeights) {
         lock.lock()
         defer { lock.unlock() }

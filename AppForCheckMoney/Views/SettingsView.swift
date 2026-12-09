@@ -7,6 +7,7 @@ struct SettingsView: View {
     @ObservedObject private var rates = ExchangeRateStore.shared
     @ObservedObject private var syncMonitor = CloudKitSyncMonitor.shared
     @EnvironmentObject private var settings: AppSettingsStore
+    @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
 
@@ -17,6 +18,9 @@ struct SettingsView: View {
     @State private var openDocument: AppDocument?
     @State private var budgetText: String = ""
     @State private var categoryBudgetTexts: [String: String] = [:]
+    @State private var confirmDeleteAllData = false
+    @State private var deleteAllError: String?
+    @State private var didDeleteAllData = false
     @FocusState private var budgetFocused: Bool
 
     var body: some View {
@@ -31,6 +35,7 @@ struct SettingsView: View {
                 limitNoticesSection
                 securitySection
                 iCloudSyncSection
+                dataResetSection
                 siriSection
                 applePaySection
                 recurringSection
@@ -47,6 +52,26 @@ struct SettingsView: View {
             .task { rates.refreshIfNeeded() }
             .onAppear { bootstrapBudgetFields() }
             .checkMoneyAppearance(settings)
+            .confirmationDialog(
+                L10n.string("settings.deleteAllData.confirmTitle"),
+                isPresented: $confirmDeleteAllData,
+                titleVisibility: .visible
+            ) {
+                Button(L10n.string("settings.deleteAllData.confirm"), role: .destructive) {
+                    performDeleteAllData()
+                }
+                Button(L10n.string("common.cancel"), role: .cancel) {}
+            } message: {
+                Text(L10n.string("settings.deleteAllData.confirmBody"))
+            }
+            .alert(
+                L10n.string("settings.deleteAllData"),
+                isPresented: $didDeleteAllData
+            ) {
+                Button(L10n.string("common.ok"), role: .cancel) {}
+            } message: {
+                Text(L10n.string("settings.deleteAllData.done"))
+            }
             .sheet(isPresented: $showRecurring) {
                 RecurringListView()
                     .presentationDetents([.large])
@@ -357,6 +382,37 @@ struct SettingsView: View {
         }
         .onAppear {
             syncMonitor.retry()
+        }
+    }
+
+    private var dataResetSection: some View {
+        Section {
+            Button(L10n.string("settings.deleteAllData"), role: .destructive) {
+                deleteAllError = nil
+                confirmDeleteAllData = true
+            }
+            if let errorMessage = deleteAllError {
+                Text(errorMessage)
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.expense)
+            }
+        } header: {
+            Text(L10n.string("settings.dataSection"))
+        } footer: {
+            Text(L10n.string("settings.deleteAllData.footer"))
+        }
+    }
+
+    private func performDeleteAllData() {
+        do {
+            try LedgerDataReset.wipeAll(in: modelContext, settings: settings)
+            budgetText = ""
+            categoryBudgetTexts = [:]
+            bootstrapBudgetFields()
+            deleteAllError = nil
+            didDeleteAllData = true
+        } catch {
+            deleteAllError = L10n.string("store.saveFailed")
         }
     }
 

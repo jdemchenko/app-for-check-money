@@ -139,6 +139,11 @@ enum SharedWidgetSnapshotStore {
         return nil
     }
 
+    static func clear() {
+        UserDefaults.standard.removeObject(forKey: defaultsKey)
+        SecItemDelete(baseQuery() as CFDictionary)
+    }
+
     // MARK: - Keychain
 
     private static func keychainWrite(_ data: Data) {

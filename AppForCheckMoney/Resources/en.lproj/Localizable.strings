@@ -540,7 +540,7 @@
 "docs.privacy.s9.body" = "Ledger sync across your devices uses your Apple iCloud account (CloudKit private database). There is no separate CheckMoney account or login. Sign in to iCloud on the device and keep iCloud enabled for the app. Without iCloud, or if CloudKit cannot open, the ledger stays on this device only - the app still works offline. Family sharing of the book is not promised in v1.";
 
 "docs.privacy.s10.title" = "Retention and deletion";
-"docs.privacy.s10.body" = "Data stays on the device while the app is installed. To delete CheckMoney local data, delete the app (and related data if iOS offers that). Export CSV first if you want a copy. There is no in-app erase-all button in this version. The developer cannot remotely delete your ledger because it is not stored on developer servers.";
+"docs.privacy.s10.body" = "Data stays on the device while the app is installed and can sync through your private iCloud. Export CSV first if you want a copy. In Settings you can use Delete all data to erase the ledger on this device and the synced iCloud copy. You can also delete the app. The developer cannot remotely delete your ledger because it is not stored on developer servers.";
 
 "docs.privacy.s11.title" = "Children";
 "docs.privacy.s11.body" = "CheckMoney is not directed at children under 13 and does not collect data for advertising. The App Store age rating follows the questionnaire (expected 4+). Parents who believe a child shared exported files with third parties should use iOS Screen Time / Family controls.";
@@ -575,7 +575,7 @@
 "docs.security.s5.body" = "Ledger sync uses Apple CloudKit private database on your iCloud account; the developer has no server that holds your book. There is no separate user password that encrypts the database beyond iOS device protection and the App Store sandbox.";
 
 "docs.security.s6.title" = "How to delete data";
-"docs.security.s6.body" = "Export CSV if needed, then delete the app. That removes the app container and CheckMoney local data on the device.";
+"docs.security.s6.body" = "Export CSV if needed, then use Delete all data in Settings (clears this device and the synced iCloud copy) or delete the app to remove the app container.";
 
 "docs.security.s7.title" = "Report a concern";
 "docs.security.s7.body" = "Email checkmoney@mellowapps.app if you find a vulnerability or an inaccuracy in this overview.";
@@ -626,6 +626,14 @@
 "onboarding.v2.start.body" = "You are set. Settings, profile, and documents stay a tap away from Home.";
 "settings.languageAndTheme" = "App language and theme";
 "settings.languageAndThemeHint" = "Interface language and appearance. Voice parsing stays Russian-first.";
+
+"settings.dataSection" = "Data";
+"settings.deleteAllData" = "Delete all data";
+"settings.deleteAllData.confirmTitle" = "Delete all data?";
+"settings.deleteAllData.confirm" = "Delete all";
+"settings.deleteAllData.confirmBody" = "This deletes transactions, accounts, goals, debts, categories, recurring rules, and budgets on this device and in iCloud on all your devices. This cannot be undone.";
+"settings.deleteAllData.footer" = "Full reset of local ledger data and the synced iCloud copy.";
+"settings.deleteAllData.done" = "All data deleted. Defaults were restored.";
 "onboarding.pageFormat" = "Page %d of %d";
 "onboarding.v2.capture.lead" = "Three short steps.";
 "onboarding.v2.capture.step1" = "Hold the mic on Home and say an amount and category.";

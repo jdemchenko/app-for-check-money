@@ -12,6 +12,11 @@ enum ApplePayOfferStore {
         UserDefaults.standard.set(true, forKey: key)
     }
 
+    /// Settings «Delete all data» — allow the first-run Apple Pay tip again.
+    static func clearForDataReset() {
+        UserDefaults.standard.removeObject(forKey: key)
+    }
+
     /// After onboarding + splash; not stacked over other first-run sheets.
     static func shouldOffer(
         onboardingDone: Bool,

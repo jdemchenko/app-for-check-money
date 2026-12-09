@@ -204,6 +204,15 @@ enum AccountLimitService {
         log.debug("cleared fire state account=\(accountId, privacy: .public)")
     }
 
+    static func clearAllFireStates(defaults: UserDefaults = .standard) {
+        migrateFireStateIfNeeded(defaults: defaults)
+        defaults.removeObject(forKey: fireStateKey)
+        for key in legacyFireKeys {
+            defaults.removeObject(forKey: key)
+        }
+        log.debug("cleared all limit fire states")
+    }
+
     @MainActor
     static func evaluateAndNotify(
         account: MoneyAccount,

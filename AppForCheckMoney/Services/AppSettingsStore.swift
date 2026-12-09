@@ -227,6 +227,17 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// Settings «Delete all data» — clear budgets / limits (mirrored to iCloud KVS).
+    /// Keeps language, theme, lock, and reminder prefs on this device.
+    func resetLedgerRelatedPreferences() {
+        budgetEnabled = false
+        budgetAmount = 0
+        categoryBudgets = [:]
+        accountBudgets = [:]
+        accountLimits = [:]
+        reminderDeniedBanner = false
+    }
+
     /// Reload mirrored budget / limit prefs after KVS pull (keeps UI in sync).
     func reloadMirroredFromUserDefaults() {
         let snapshot = Self.readMirroredSnapshot(from: defaults)
