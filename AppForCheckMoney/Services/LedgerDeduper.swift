@@ -20,7 +20,8 @@ enum LedgerDeduper {
             if keep.nameEn.isEmpty { keep.nameEn = drop.nameEn }
         }
         removed += mergeByBusinessId(MoneyAccount.self, in: context) { keep, drop in
-            if abs(keep.openingBalance) < 0.000_05, abs(drop.openingBalance) > 0.000_05 {
+            // Prefer the richer opening (seeded zero must not win over a synced balance).
+            if abs(drop.openingBalance) > abs(keep.openingBalance) {
                 keep.openingBalance = drop.openingBalance
             }
             if drop.isPrimary { keep.isPrimary = true }

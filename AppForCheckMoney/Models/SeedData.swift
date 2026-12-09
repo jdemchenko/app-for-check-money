@@ -67,6 +67,12 @@ enum SeedData {
 
         var accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
         if accounts.first(where: { $0.id == AccountIDs.cashBYN }) == nil {
+            // Second device: wait for CloudKit import before inserting a zero-balance cash
+            // account that would race / export empties and confuse Home totals.
+            if CloudKitSyncMonitor.shared.shouldDeferLedgerSeed {
+                AccountCatalog.ensurePrimary(in: accounts)
+                return
+            }
             // New installs only — never rename an existing seeded account (user may have edited it).
             context.insert(MoneyAccount(
                 id: AccountIDs.cashBYN,

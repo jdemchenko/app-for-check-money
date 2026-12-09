@@ -256,7 +256,8 @@
 "icloud.status.off" = "выкл.";
 "icloud.status.line" = "Синхронизация iCloud: %@";
 "icloud.status.lastSynced" = "Последний синк: %@";
-"icloud.status.waitingFirst" = "Ждем первый синк";
+"icloud.status.waitingFirst" = "Ждем данные из iCloud (первый импорт)";
+"icloud.status.macWaitingHint" = "На Mac держите приложение открытым - импорт iCloud часто идет только когда окно на экране.";
 "icloud.status.syncing" = "Синхронизация";
 "icloud.status.noAccount" = "Войдите в iCloud в Настройках, чтобы синк между устройствами заработал.";
 "icloud.status.restricted" = "iCloud ограничен на этом устройстве (Экранное время или MDM).";

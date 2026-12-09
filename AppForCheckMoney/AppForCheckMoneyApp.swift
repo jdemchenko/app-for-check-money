@@ -107,6 +107,7 @@ private struct AppRootHost: View {
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @ObservedObject private var launchWow = LaunchWowStore.shared
     @ObservedObject private var accountStore = AccountStore.shared
+    @ObservedObject private var syncMonitor = CloudKitSyncMonitor.shared
 
     @State private var unlocked = false
     @State private var showBareRublePrompt = false
@@ -283,8 +284,24 @@ private struct AppRootHost: View {
                 }
                 launchWow.onBecameActive(unlocked: isUnlocked, reduceMotion: reduceMotion)
                 publishWidget()
+                considerInitialBalancePrompt()
             default:
                 break
+            }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: CloudKitSyncMonitor.cloudStoreSettledNotification)) { _ in
+            settleCloudKitLedger()
+        }
+        .onChange(of: syncMonitor.hasCompletedImportOnce) { _, done in
+            if done { settleCloudKitLedger() }
+        }
+        .onChange(of: syncMonitor.seedWaitTimedOut) { _, timedOut in
+            if timedOut { settleCloudKitLedger() }
+        }
+        .onChange(of: syncMonitor.isImporting) { _, importing in
+            if !importing {
+                _ = LedgerDeduper.mergeDuplicates(in: modelContext)
+                considerInitialBalancePrompt()
             }
         }
         .onChange(of: recurringRules.count) { _, _ in
@@ -368,12 +385,27 @@ private struct AppRootHost: View {
             showInitialBalancePrompt = false
             return
         }
+        // Second device: wait for CloudKit import so we do not offer a zero-balance prompt
+        // (or write a local opening) before remote accounts/txs arrive.
+        guard !syncMonitor.waitingForCloudData else {
+            showInitialBalancePrompt = false
+            return
+        }
         showInitialBalancePrompt = InitialBalanceStore.shouldOffer(
             onboardingDone: settings.onboardingDone,
             needsAccountGate: accountStore.needsFirstAccountGate,
             transactionCount: transactions.count,
             accounts: accounts
         )
+    }
+
+    /// Re-seed / dedupe after CloudKit import settles (or seed-wait times out).
+    private func settleCloudKitLedger() {
+        SeedData.ensureDefaults(in: modelContext)
+        _ = LedgerDeduper.mergeDuplicates(in: modelContext)
+        considerInitialBalancePrompt()
+        considerApplePayOffer()
+        publishWidget()
     }
 
     /// Soft one-shot after other first-run sheets — never blocks Home.
