@@ -20,6 +20,7 @@
 		A86000000000000000000012 /* CurrencyAmountFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = B86000000000000000000001 /* CurrencyAmountFormat.swift */; };
 		A86000000000000000000013 /* CurrencyAmountFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = B86000000000000000000001 /* CurrencyAmountFormat.swift */; };
 		A86000000000000000000014 /* CurrencyAmountFormat.swift in Sources */ = {isa = PBXBuildFile; fileRef = B86000000000000000000001 /* CurrencyAmountFormat.swift */; };
+		IT00000000000000000011 /* IntentTransactionParsing.swift in Sources */ = {isa = PBXBuildFile; fileRef = IT00000000000000000001 /* IntentTransactionParsing.swift */; };
 		A10000000000000000000001 /* AppForCheckMoneyApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000001 /* AppForCheckMoneyApp.swift */; };
 		A10000000000000000000002 /* MoneyCategory.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000002 /* MoneyCategory.swift */; };
 		A10000000000000000000003 /* MoneyTransaction.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000003 /* MoneyTransaction.swift */; };
@@ -219,6 +220,7 @@
 		B85000000000000000000001 /* CheckMoneyBYN.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = CheckMoneyBYN.ttf; sourceTree = "<group>"; };
 		B85000000000000000000002 /* BynCurrencySymbol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BynCurrencySymbol.swift; sourceTree = "<group>"; };
 		B86000000000000000000001 /* CurrencyAmountFormat.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyAmountFormat.swift; sourceTree = "<group>"; };
+		IT00000000000000000001 /* IntentTransactionParsing.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentTransactionParsing.swift; sourceTree = "<group>"; };
 		B10000000000000000000001 /* AppForCheckMoneyApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppForCheckMoneyApp.swift; sourceTree = "<group>"; };
 		B10000000000000000000002 /* MoneyCategory.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyCategory.swift; sourceTree = "<group>"; };
 		B10000000000000000000003 /* MoneyTransaction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MoneyTransaction.swift; sourceTree = "<group>"; };
@@ -567,6 +569,7 @@
 				B71000000000000000000012 /* WidgetHomeIntents.swift */,
 				B85000000000000000000002 /* BynCurrencySymbol.swift */,
 				B86000000000000000000001 /* CurrencyAmountFormat.swift */,
+				IT00000000000000000001 /* IntentTransactionParsing.swift */,
 				E85000000000000000000001 /* Fonts */,
 			);
 			path = Shared;
@@ -912,6 +915,7 @@
 				IB00000000000000000011 /* InitialBalanceStore.swift in Sources */,
 				IB00000000000000000012 /* InitialBalancePromptSheet.swift in Sources */,
 				A85000000000000000000011 /* BynCurrencySymbol.swift in Sources */,
+				IT00000000000000000011 /* IntentTransactionParsing.swift in Sources */,
 				A86000000000000000000011 /* CurrencyAmountFormat.swift in Sources */,
 				AC00000000000000000001 /* AccountStore.swift in Sources */,
 				AC00000000000000000004 /* AppleSignInKeychain.swift in Sources */,
@@ -1074,7 +1078,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 87;
+				CURRENT_PROJECT_VERSION = 88;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1109,7 +1113,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 87;
+				CURRENT_PROJECT_VERSION = 88;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1142,7 +1146,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 87;
+				CURRENT_PROJECT_VERSION = 88;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1179,7 +1183,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 87;
+				CURRENT_PROJECT_VERSION = 88;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1216,7 +1220,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 87;
+				CURRENT_PROJECT_VERSION = 88;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1247,7 +1251,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 87;
+				CURRENT_PROJECT_VERSION = 88;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1279,7 +1283,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 87;
+				CURRENT_PROJECT_VERSION = 88;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1311,7 +1315,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 87;
+				CURRENT_PROJECT_VERSION = 88;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;

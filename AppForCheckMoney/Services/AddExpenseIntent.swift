@@ -172,7 +172,12 @@ enum IntentAppCurrency: String, AppEnum {
 }
 
 /// Silent “record expense” for Apple Pay / Wallet Shortcuts Transaction automation.
-/// Merchant text goes through the same CategoryMatcher as voice; account defaults to cash BYN.
+/// Merchant text goes through the same CategoryMatcher as voice; card/account defaults to primary.
+///
+/// Amount / currency / merchant / card are **String** so Shortcuts can bind Wallet Transaction
+/// variables (Amount often arrives as `"17,00 Br"` / `"$3.00"`, not a bare Double).
+/// `requestValueDialog` is only used as a last-resort fallback when the mapped value is empty
+/// or unparseable - not when the automation already passed Transaction fields.
 ///
 /// Duplicate policy: if the same amount + currency + merchant was already saved
 /// (voice or Apple Pay) within the last 5 minutes, skip a second insert and return success.
@@ -185,7 +190,7 @@ struct RecordExpenseIntent: AppIntent {
     static var description: IntentDescription {
         IntentDescription(.init(
             "intent.record.description",
-            defaultValue: "Silently log an Apple Pay / Wallet expense (amount, currency, merchant, account)."
+            defaultValue: "Silently log an Apple Pay / Wallet expense (amount, currency, merchant, card)."
         ))
     }
 
@@ -195,19 +200,25 @@ struct RecordExpenseIntent: AppIntent {
     /// Soft-dedupe window shared with a possible voice entry of the same payment.
     static let duplicateWindowSeconds: TimeInterval = 5 * 60
 
-    /// Required for Shortcuts automations; Siri prompts when invoked without amount.
-    @Parameter(title: "Amount", requestValueDialog: IntentDialog("What amount?"))
-    var amount: Double
+    /// Wallet Transaction → Amount (accepts currency text). Empty → ask once.
+    @Parameter(
+        title: "Amount",
+        default: "",
+        requestValueDialog: IntentDialog("What amount?")
+    )
+    var amount: String
 
-    /// Prefer Wallet «Currency Code» from the signed shortcut; AppEnum still needs a static default.
-    @Parameter(title: "Currency", default: .byn)
-    var currency: IntentAppCurrency
+    /// Wallet Transaction → Amount → Currency Code (or ISO / `Br`). Empty → app entry currency.
+    @Parameter(title: "Currency", default: "")
+    var currency: String
 
+    /// Wallet Transaction → Merchant.
     @Parameter(title: "Merchant", default: "")
     var merchant: String
 
-    /// Optional. Empty → primary account in the ledger (not a required field).
-    @Parameter(title: "Account", default: "")
+    /// Wallet Transaction → Card or Pass (optional). Empty → primary account.
+    /// Property name stays `account` so existing shortcuts keep working.
+    @Parameter(title: "Card", default: "")
     var account: String
 
     static var parameterSummary: some ParameterSummary {
@@ -218,9 +229,7 @@ struct RecordExpenseIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
-        guard amount > 0 else {
-            throw AddExpenseIntentError.invalidAmount
-        }
+        let resolved = try await resolveAmountAndCurrency()
         guard await AppLockService.authorizeWriteIfNeeded() else {
             throw AddExpenseIntentError.locked
         }
@@ -233,9 +242,8 @@ struct RecordExpenseIntent: AppIntent {
         let categories = (try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? []
         let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
 
-        let roundedAmount = (amount * 100).rounded() / 100
-        // Signed shortcut maps Wallet Currency Code into `currency`; Account may stay empty.
-        let appCurrency = currency.appCurrency
+        let roundedAmount = resolved.amount
+        let appCurrency = resolved.currency.appCurrency
         let merchantNote = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
         let accountId = resolveAccountId(account, accounts: accounts)
 
@@ -302,6 +310,31 @@ struct RecordExpenseIntent: AppIntent {
         return .result(dialog: IntentDialog(stringLiteral: label))
     }
 
+    /// Bind Wallet / Shortcuts text; ask only when empty or unparseable.
+    private func resolveAmountAndCurrency() async throws -> (amount: Double, currency: IntentAppCurrency) {
+        var amountRaw = amount.trimmingCharacters(in: .whitespacesAndNewlines)
+        if amountRaw.isEmpty {
+            amountRaw = try await $amount.requestValue()
+            amountRaw = amountRaw.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        var parsed = IntentTransactionParsing.parseAmount(amountRaw)
+        if parsed.map({ $0.value > 0 }) != true {
+            amountRaw = try await $amount.requestValue()
+            amountRaw = amountRaw.trimmingCharacters(in: .whitespacesAndNewlines)
+            parsed = IntentTransactionParsing.parseAmount(amountRaw)
+        }
+        guard let parsed, parsed.value > 0 else {
+            throw AddExpenseIntentError.invalidAmount
+        }
+
+        let currencyRaw = currency.trimmingCharacters(in: .whitespacesAndNewlines)
+        let fromField = IntentTransactionParsing.normalizeCurrencyCode(currencyRaw)
+        let fromAmount = parsed.currencyHint
+        let resolved = IntentAppCurrency.parse(fromField ?? fromAmount)
+        return (parsed.value, resolved)
+    }
+
     private func resolveAccountId(_ raw: String, accounts: [MoneyAccount]) -> String {
         let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
         if trimmed.isEmpty { return AccountCatalog.primaryId(in: accounts) }
@@ -313,6 +346,20 @@ struct RecordExpenseIntent: AppIntent {
                 && TextNormalizer.normalize($0.name) == TextNormalizer.normalize(trimmed)
         }) {
             return byName.id
+        }
+        // Card or Pass display name may include last digits / network - try contains match.
+        let needle = TextNormalizer.normalize(trimmed)
+        if !needle.isEmpty,
+           let loose = accounts.first(where: {
+               !$0.isArchived && TextNormalizer.normalize($0.name).contains(needle)
+           }) {
+            return loose.id
+        }
+        if !needle.isEmpty,
+           let reverse = accounts.first(where: {
+               !$0.isArchived && needle.contains(TextNormalizer.normalize($0.name))
+           }) {
+            return reverse.id
         }
         return AccountCatalog.primaryId(in: accounts)
     }

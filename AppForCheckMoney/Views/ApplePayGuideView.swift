@@ -2,6 +2,8 @@ import SwiftUI
 import UIKit
 
 /// Short Apple Pay setup: add «CheckMoney Apple Pay» → Wallet automation → Run Shortcut.
+/// Guide copy tells users to map Transaction Amount / Merchant / Currency Code / Card
+/// into Record expense so the automation never shows «What amount?» on a real terminal pay.
 /// Real phone screenshots only where we have them; other steps are text + empty slots.
 struct ApplePayGuideView: View {
     @EnvironmentObject private var settings: AppSettingsStore
