@@ -1,5 +1,6 @@
 import Foundation
 import WatchConnectivity
+import WidgetKit
 
 /// Watch-side store: Documents cache + WatchConnectivity. Phone SwiftData is source of truth.
 @MainActor
@@ -8,10 +9,15 @@ final class WatchStore: NSObject, ObservableObject {
 
     @Published private(set) var snapshot: WatchSnapshot = .empty
     @Published private(set) var isReachable = false
-    @Published private(set) var lastSavedSummary: String?
+    /// One line per saved draft, e.g. «−30 Продукты», «−15 Такси».
+    @Published private(set) var lastSavedLines: [String] = []
     @Published var lastError: String?
 
     private var session: WCSession?
+
+    var lastSavedSummary: String? {
+        lastSavedLines.isEmpty ? nil : lastSavedLines.joined(separator: "\n")
+    }
 
     private override init() {
         super.init()
@@ -44,6 +50,8 @@ final class WatchStore: NSObject, ObservableObject {
     func saveDrafts(_ drafts: [SharedVoiceDraft], defaultCurrency: SharedCurrencyCode) -> Int {
         var savedCount = 0
         var summaryParts: [String] = []
+        let isRussian = Locale.preferredLanguages.contains { $0.hasPrefix("ru") }
+            || Locale.current.language.languageCode?.identifier.hasPrefix("ru") == true
 
         for draft in drafts {
             guard let amount = draft.amount, amount > 0, amount.isFinite else { continue }
@@ -69,18 +77,29 @@ final class WatchStore: NSObject, ObservableObject {
             applyPendingLocally(pending)
             sendPendingToPhone(pending)
 
-            let code = SharedCurrencyCode(rawValue: currencyRaw) ?? .byn
-            let sign = typeRaw == "income" ? "+" : "−"
-            summaryParts.append(sign + SharedMoneyFormat.currency(amount, code: code))
+            summaryParts.append(
+                WatchExpenseLine.format(
+                    amount: amount,
+                    typeRaw: typeRaw,
+                    currencyRaw: currencyRaw,
+                    defaultCurrency: defaultCurrency,
+                    categoryId: categoryId,
+                    note: note,
+                    categories: snapshot.categories,
+                    isRussian: isRussian
+                )
+            )
             savedCount += 1
         }
 
         if savedCount == 0 {
             lastError = "no-amount"
+            lastSavedLines = []
             return 0
         }
-        lastSavedSummary = summaryParts.joined(separator: " · ")
+        lastSavedLines = summaryParts
         lastError = nil
+        WidgetCenter.shared.reloadAllTimelines()
         return savedCount
     }
 
@@ -120,6 +139,7 @@ final class WatchStore: NSObject, ObservableObject {
             snap.updatedAt = .now
             snapshot = snap
             try LocalSyncStore.writeSnapshot(snap)
+            WidgetCenter.shared.reloadAllTimelines()
         } catch {
             lastError = error.localizedDescription
         }
@@ -218,6 +238,64 @@ extension WatchStore: WCSessionDelegate {
                 applySnapshotData(b64)
             }
         }
+    }
+}
+
+/// Shared Watch line formatter: «−30 Продукты» (amount first, then note/category).
+enum WatchExpenseLine {
+    static func format(
+        amount: Double,
+        typeRaw: String,
+        currencyRaw: String?,
+        defaultCurrency: SharedCurrencyCode,
+        categoryId: String?,
+        note: String?,
+        categories: [SharedCategoryDTO],
+        isRussian: Bool
+    ) -> String {
+        let code = SharedCurrencyCode(rawValue: currencyRaw ?? defaultCurrency.rawValue)
+            ?? defaultCurrency
+        let sign = typeRaw == "income" ? "+" : "−"
+        let money = SharedMoneyFormat.currency(amount, code: code)
+        let label = displayLabel(
+            categoryId: categoryId,
+            note: note,
+            categories: categories,
+            isRussian: isRussian
+        )
+        if label.isEmpty { return "\(sign)\(money)" }
+        return "\(sign)\(money) \(label)"
+    }
+
+    static func format(tx: SharedTransactionDTO, categories: [SharedCategoryDTO], isRussian: Bool) -> String {
+        format(
+            amount: tx.amount,
+            typeRaw: tx.typeRaw,
+            currencyRaw: tx.currencyRaw,
+            defaultCurrency: tx.currency,
+            categoryId: tx.categoryId,
+            note: tx.note,
+            categories: categories,
+            isRussian: isRussian
+        )
+    }
+
+    /// Prefer spoken object/note («продукты») over generic category title when it is specific.
+    static func displayLabel(
+        categoryId: String?,
+        note: String?,
+        categories: [SharedCategoryDTO],
+        isRussian: Bool
+    ) -> String {
+        let trimmedNote = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        let catName = categories.first { $0.id == categoryId }?.displayName(isRussian: isRussian) ?? ""
+        if !trimmedNote.isEmpty {
+            // Capitalize first letter for glance rows.
+            let first = trimmedNote.prefix(1).uppercased()
+            let rest = trimmedNote.dropFirst()
+            return first + rest
+        }
+        return catName
     }
 }
 

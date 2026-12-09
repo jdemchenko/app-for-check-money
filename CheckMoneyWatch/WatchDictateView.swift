@@ -24,8 +24,15 @@ struct WatchDictateView: View {
             : store.snapshot.categories
     }
 
+    /// Idle recent rows under the mic (up to 3) — multi-item saves stay visible as separate lines.
+    private var recentPreviewLines: [String] {
+        Array(store.snapshot.recent.prefix(3)).map { tx in
+            WatchExpenseLine.format(tx: tx, categories: categories, isRussian: isRussian)
+        }
+    }
+
     var body: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             Text("CheckMoney")
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
@@ -36,13 +43,17 @@ struct WatchDictateView: View {
 
             Spacer(minLength: 2)
 
-            if flashSaved, let summary = store.lastSavedSummary {
-                BynText(summary, style: .caption, weight: .semibold, monospacedDigit: true)
-                    .foregroundStyle(.green)
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .multilineTextAlignment(.center)
-                    .transition(.opacity)
+            if flashSaved, !store.lastSavedLines.isEmpty {
+                VStack(spacing: 2) {
+                    ForEach(Array(store.lastSavedLines.enumerated()), id: \.offset) { _, line in
+                        BynText(line, style: .caption, weight: .semibold, monospacedDigit: true)
+                            .foregroundStyle(.green)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
+                }
+                .transition(.opacity)
             } else if !statusLine.isEmpty {
                 Text(statusLine)
                     .font(.caption2)
@@ -50,11 +61,16 @@ struct WatchDictateView: View {
                     .multilineTextAlignment(.center)
                     .lineLimit(3)
                     .minimumScaleFactor(0.85)
-            } else if let last = store.snapshot.recent.first {
-                BynText(lastLine(for: last), style: .caption2, monospacedDigit: true)
-                    .foregroundStyle(.tertiary)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
+            } else if !recentPreviewLines.isEmpty {
+                VStack(spacing: 1) {
+                    ForEach(Array(recentPreviewLines.enumerated()), id: \.offset) { _, line in
+                        BynText(line, style: .caption2, monospacedDigit: true)
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
+                }
             }
         }
         .padding(.horizontal, 4)
@@ -201,22 +217,13 @@ struct WatchDictateView: View {
         flashSaved = true
         statusLine = ""
         Task {
-            try? await Task.sleep(nanoseconds: 2_400_000_000)
+            try? await Task.sleep(nanoseconds: 2_800_000_000)
             flashSaved = false
         }
     }
-
-    private func lastLine(for tx: SharedTransactionDTO) -> String {
-        let name = store.snapshot.categories.first { $0.id == tx.categoryId }?
-            .displayName(isRussian: isRussian) ?? ""
-        let sign = tx.isExpense ? "−" : "+"
-        let money = SharedMoneyFormat.currency(tx.amount, code: tx.currency)
-        if name.isEmpty { return "\(sign)\(money)" }
-        return "\(name) \(sign)\(money)"
-    }
 }
 
-/// Compact multi-row confirm — mirrors iPhone batch confirm, sized for Watch.
+/// Compact multi-row confirm — one list row per draft (amount first).
 private struct WatchBatchConfirmView: View {
     let drafts: [SharedVoiceDraft]
     let categories: [SharedCategoryDTO]
@@ -224,6 +231,13 @@ private struct WatchBatchConfirmView: View {
     let isRussian: Bool
     let onConfirm: ([SharedVoiceDraft]) -> Void
     let onCancel: () -> Void
+
+    private var batchTotal: Double {
+        drafts.reduce(0) { partial, draft in
+            let amount = draft.amount ?? 0
+            return partial + ((draft.typeRaw ?? "expense") == "income" ? amount : amount)
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -233,18 +247,25 @@ private struct WatchBatchConfirmView: View {
                         VStack(alignment: .leading, spacing: 2) {
                             Text(rowTitle(for: draft))
                                 .font(.headline)
-                            if !draft.note.isEmpty {
-                                Text(draft.note)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.8)
+                            if !secondaryNote(for: draft).isEmpty {
+                                Text(secondaryNote(for: draft))
                                     .font(.caption2)
                                     .foregroundStyle(.secondary)
                                     .lineLimit(2)
                             }
                         }
+                        .accessibilityLabel(rowTitle(for: draft))
                     }
                 } header: {
                     Text(isRussian
                           ? "Сохранить \(drafts.count)?"
                           : "Save \(drafts.count)?")
+                } footer: {
+                    let total = SharedMoneyFormat.currency(batchTotal, code: displayCurrency)
+                    Text(isRussian ? "Всего −\(total)" : "Total −\(total)")
+                        .font(.caption2)
                 }
             }
             .toolbar {
@@ -261,16 +282,32 @@ private struct WatchBatchConfirmView: View {
     }
 
     private func rowTitle(for draft: SharedVoiceDraft) -> String {
-        let amount = draft.amount ?? 0
-        let code = SharedCurrencyCode(rawValue: draft.currencyRaw ?? displayCurrency.rawValue)
-            ?? displayCurrency
-        let money = SharedMoneyFormat.currency(amount, code: code)
-        let sign = (draft.typeRaw ?? "expense") == "income" ? "+" : "−"
-        let cat = categories.first { $0.id == draft.categoryId }?
-            .displayName(isRussian: isRussian)
-        if let cat, !cat.isEmpty {
-            return "\(cat) \(sign)\(money)"
+        WatchExpenseLine.format(
+            amount: draft.amount ?? 0,
+            typeRaw: draft.typeRaw ?? "expense",
+            currencyRaw: draft.currencyRaw,
+            defaultCurrency: displayCurrency,
+            categoryId: draft.categoryId,
+            note: draft.note,
+            categories: categories,
+            isRussian: isRussian
+        )
+    }
+
+    /// Extra note only when the title already used the category name (note empty / same).
+    private func secondaryNote(for draft: SharedVoiceDraft) -> String {
+        let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !note.isEmpty else { return "" }
+        let label = WatchExpenseLine.displayLabel(
+            categoryId: draft.categoryId,
+            note: note,
+            categories: categories,
+            isRussian: isRussian
+        )
+        // Title already includes the note — skip duplicate subtitle.
+        if rowTitle(for: draft).localizedCaseInsensitiveContains(label) {
+            return ""
         }
-        return "\(sign)\(money)"
+        return note
     }
 }

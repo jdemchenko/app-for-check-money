@@ -2235,6 +2235,44 @@ extension SharedVoiceParser {
             failures.append("watch parity card account: \(watchDrafts)")
         }
 
+        // Amount-first multi: «30 продукты, 15 такси» → two rows (Watch confirm + pending).
+        let amountFirst = parseMany(rawText: "30 продукты, 15 такси", categories: categories)
+        if amountFirst.count != 2 {
+            failures.append("watch multi amount-first count: \(amountFirst.count)")
+        } else {
+            if amountFirst[0].amount != 30 || amountFirst[0].categoryId != "food" {
+                failures.append("watch multi[0] products: \(amountFirst[0])")
+            }
+            if amountFirst[1].amount != 15 || amountFirst[1].categoryId != "transport" {
+                failures.append("watch multi[1] taxi: \(amountFirst[1])")
+            }
+            // Pending-add shape: unique ids, category+date preserved per row.
+            let pending = amountFirst.map { draft -> WatchPendingAdd in
+                WatchPendingAdd(
+                    amount: draft.amount ?? 0,
+                    categoryId: draft.categoryId ?? "other-expense",
+                    note: draft.note.isEmpty ? nil : draft.note,
+                    currencyRaw: draft.currencyRaw ?? "byn",
+                    typeRaw: draft.typeRaw ?? "expense",
+                    date: draft.resolvedTransactionDate(),
+                    accountId: draft.accountId ?? ""
+                )
+            }
+            if Set(pending.map(\.id)).count != 2 {
+                failures.append("watch multi pending ids not unique")
+            }
+            if pending.map(\.amount) != [30, 15] {
+                failures.append("watch multi pending amounts: \(pending.map(\.amount))")
+            }
+            if pending.map(\.categoryId) != ["food", "transport"] {
+                failures.append("watch multi pending cats: \(pending.map(\.categoryId))")
+            }
+            let todayTotal = pending.reduce(0.0) { $0 + $1.amount }
+            if todayTotal != 45 {
+                failures.append("watch multi today total \(todayTotal) expected 45")
+            }
+        }
+
         return failures
     }
 }

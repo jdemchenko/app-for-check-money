@@ -1,8 +1,44 @@
 import SwiftUI
 
-/// Recent list removed from primary UX — last item shows under the mic.
+/// Glance list of the latest Watch / phone-synced expenses (separate rows for multi-add).
 struct WatchRecentView: View {
+    @EnvironmentObject private var store: WatchStore
+
+    private var isRussian: Bool {
+        Locale.preferredLanguages.contains { $0.hasPrefix("ru") }
+            || Locale.current.language.languageCode?.identifier.hasPrefix("ru") == true
+    }
+
     var body: some View {
-        EmptyView()
+        List {
+            Section {
+                if store.snapshot.recent.isEmpty {
+                    Text(isRussian ? "Пока пусто" : "Nothing yet")
+                        .foregroundStyle(.secondary)
+                } else {
+                    ForEach(store.snapshot.recent.prefix(12), id: \.id) { tx in
+                        BynText(
+                            WatchExpenseLine.format(
+                                tx: tx,
+                                categories: store.snapshot.categories,
+                                isRussian: isRussian
+                            ),
+                            style: .caption,
+                            monospacedDigit: true
+                        )
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                    }
+                }
+            } header: {
+                Text(isRussian ? "Недавние" : "Recent")
+            } footer: {
+                let today = SharedMoneyFormat.currency(
+                    store.snapshot.todayExpense,
+                    code: store.snapshot.displayCurrency
+                )
+                Text(isRussian ? "Сегодня −\(today)" : "Today −\(today)")
+            }
+        }
     }
 }
