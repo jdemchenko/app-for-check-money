@@ -406,7 +406,7 @@
 "intent.logText.title" = "Log from text";
 "intent.logText.description" = "Parse a phrase like “coffee 5” and save it in the background.";
 "intent.record.title" = "Record expense";
-"intent.record.description" = "Silently log an Apple Pay / Wallet expense (amount, currency, merchant, account).";
+"intent.record.description" = "Silently log an Apple Pay / Wallet expense (amount, currency, merchant, card).";
 "intent.spoken.title" = "Log spoken expense";
 "intent.spoken.description" = "Parse a phrase like “coffee 5” and save it without opening the app.";
 "intent.spoken.phrase" = "Phrase";
@@ -430,9 +430,9 @@
 "applePay.slot.transaction" = "Screenshot slot: choose Transaction";
 "applePay.slot.automationTab" = "Screenshot slot: Automation → plus";
 "applePay.slot.addCommand" = "Screenshot slot: Add shortcut / share sheet";
-"applePay.verifyCurrency" = "It asks for currency - pick the one you need (BYN / RUB / …).";
-"applePay.verifyAmount" = "It asks What amount? - enter any number, e.g. 10, tap Done.";
-"applePay.verifyIntro" = "In Shortcuts open the automation and tap Play, or open «CheckMoney Apple Pay» and run it. Without Wallet input it asks for amount and currency - that is expected. Or pay at a terminal.";
+"applePay.verifyCurrency" = "Dry-run only: if Currency is empty, the app uses your entry currency (BYN-first). On a real terminal pay, map Currency Code from Transaction.";
+"applePay.verifyAmount" = "Dry-run only: Play without Wallet may ask What amount? - enter 10, tap Done. A real terminal pay must use Transaction Amount automatically - if it still asks, remap Amount / Merchant / Card.";
+"applePay.verifyIntro" = "Best check: pay at a terminal - the expense should appear with no What amount? dialog. Play without Wallet input is only a dry-run and may ask for Amount.";
 "applePay.verifySection" = "Check";
 "applePay.step9" = "Save the automation.";
 "applePay.step8" = "If prompted to allow one shortcut to run another - tap Allow.";
@@ -455,12 +455,12 @@
 "applePay.quickStep3" = "Add Action → Run Shortcut → choose exactly «CheckMoney Apple Pay» (not checkmoney-add-payment or numbered copies).";
 "applePay.quickStep4" = "Turn off Ask Before Running, save.";
 "applePay.fallbackTitle" = "If that did not work";
-"applePay.fallbackIntro" = "Build the automation by hand with Record expense.";
+"applePay.fallbackIntro" = "Build the automation by hand with Record expense and map Transaction variables.";
 "applePay.fallbackStep1" = "Automation → plus → Transaction → card → Next.";
-"applePay.fallbackStep2" = "Add Action → Record expense.";
-"applePay.fallbackStep3" = "Amount and Merchant from Shortcut Input; Currency - Currency Code; leave Account empty.";
+"applePay.fallbackStep2" = "Add Action → search CheckMoney → Record expense.";
+"applePay.fallbackStep3" = "Map from Shortcut Input (Transaction): Amount → Amount (or Amount → Currency Amount); Merchant → Merchant; Amount → Currency Code → Currency; Card or Pass → Card. Leave unmapped fields empty.";
 "applePay.fallbackStep4" = "Turn off Ask Before Running and Show When Run, then save.";
-"applePay.fallbackStep5" = "Check: pay with your phone - the expense appears in CheckMoney.";
+"applePay.fallbackStep5" = "Check: pay at a terminal - the expense appears with no amount prompt.";
 "applePay.duplicateNote" = "If the same payment was already logged by voice in the last 5 minutes, a second row is not created.";
 "applePay.openShortcuts" = "Open Shortcuts";
 "applePay.showSteps" = "Step-by-step guide";
@@ -474,9 +474,9 @@
 "applePay.guideIntro" = "Short setup: the shortcut is named «CheckMoney Apple Pay». In Shortcuts it uses a generic teal card glyph - there is no CheckMoney logo.";
 "applePay.guideStep1" = "Shortcuts → Automation → plus. Choose Wallet (\"When I tap my Wallet card or pay...\" / Transaction).";
 "applePay.guideStep2" = "Pick a card (or all cards), tap Next. You get a new automation with a Wallet trigger.";
-"applePay.guideStep3" = "Add Action → search CheckMoney → Record expense. For Amount and Merchant, choose Shortcut Input variables Amount and Merchant. Currency - Currency Code from the same input (or leave the currency you use). Account can stay empty.";
+"applePay.guideStep3" = "Add Action → search CheckMoney → Record expense. Map Transaction variables: Amount → Amount, Merchant → Merchant, Amount → Currency Code → Currency, Card or Pass → Card. Do not leave Amount on Ask Each Time.";
 "applePay.guideStep4" = "Turn off Ask Before Running on the automation and Show When Run on Record expense, then save.";
-"applePay.guideStep5" = "Check: pay with your phone - the expense appears in CheckMoney without extra prompts.";
+"applePay.guideStep5" = "Check: pay at a terminal - the expense appears in CheckMoney with no What amount? dialog.";
 
 "applePay.offer.title" = "Auto-log payments";
 "applePay.offer.body" = "Add «CheckMoney Apple Pay» (generic teal card icon, not a brand logo) and link it to Wallet. Delete old checkmoney-add-payment copies first if you have them.";

@@ -405,7 +405,7 @@
 "intent.logText.title" = "Запись из текста";
 "intent.logText.description" = "Разобрать фразу вроде «кофе 5» и сохранить в фоне.";
 "intent.record.title" = "Запись расхода";
-"intent.record.description" = "Тихо записать расход Apple Pay / Wallet (сумма, валюта, магазин, счет).";
+"intent.record.description" = "Тихо записать расход Apple Pay / Wallet (сумма, валюта, магазин, карта).";
 "intent.spoken.title" = "Записать фразу";
 "intent.spoken.description" = "Разобрать фразу вроде «кофе 5» и сохранить без открытия приложения.";
 "intent.spoken.phrase" = "Фраза";
@@ -429,9 +429,9 @@
 "applePay.slot.transaction" = "Слот для скрина: выбор «Транзакция»";
 "applePay.slot.automationTab" = "Слот для скрина: Автоматизация → плюс";
 "applePay.slot.addCommand" = "Слот для скрина: кнопка «Добавить команду» / шаринг файла";
-"applePay.verifyCurrency" = "Спросит валюту - выберите нужную (BYN / RUB / …).";
-"applePay.verifyAmount" = "Спросит сумму (What amount?) - введите любое число, например 10, нажмите Готово.";
-"applePay.verifyIntro" = "В Командах откройте автоматизацию и нажмите Play, либо откройте «CheckMoney Apple Pay» и запустите вручную. Без входа Wallet команда спросит сумму и валюту - так и должно быть. Либо сделайте оплату на терминале.";
+"applePay.verifyCurrency" = "Только проверка вручную: если Currency пустой, приложение берет валюту ввода (сначала BYN). При оплате на терминале привяжите Currency Code из Транзакции.";
+"applePay.verifyAmount" = "Только проверка вручную: Play без Wallet может спросить What amount? - введите 10, нажмите Готово. При реальной оплате на терминале сумма должна подставиться сама - если снова спрашивает, заново привяжите Amount / Merchant / Card.";
+"applePay.verifyIntro" = "Лучшая проверка: оплата на терминале - трата появляется без окна What amount?. Play без входа Wallet - только сухой прогон и может спросить сумму.";
 "applePay.verifySection" = "Проверка";
 "applePay.step9" = "Сохраните автоматизацию.";
 "applePay.step8" = "Если появится запрос «Разрешить… запустить другую быструю команду» - нажмите «Разрешить».";
@@ -454,12 +454,12 @@
 "applePay.quickStep3" = "Добавить действие → Запустить команду → выберите именно «CheckMoney Apple Pay» (не checkmoney-add-payment и не копии с цифрой).";
 "applePay.quickStep4" = "Выключите «Подтверждение перед запуском», сохраните.";
 "applePay.fallbackTitle" = "Если не получилось";
-"applePay.fallbackIntro" = "Соберите автоматизацию вручную через действие Record expense.";
+"applePay.fallbackIntro" = "Соберите автоматизацию вручную через Record expense и привяжите переменные Транзакции.";
 "applePay.fallbackStep1" = "Автоматизация → плюс → Транзакция → карта → Далее.";
-"applePay.fallbackStep2" = "Добавить действие → Record expense.";
-"applePay.fallbackStep3" = "Amount и Merchant - из Входа команды; Currency - Currency Code; Account пустой.";
+"applePay.fallbackStep2" = "Добавить действие → поиск CheckMoney → Record expense.";
+"applePay.fallbackStep3" = "Из Входа команды (Транзакция): Amount → Amount (или Amount → Currency Amount); Merchant → Merchant; Amount → Currency Code → Currency; Card or Pass → Card. Остальные поля можно пустыми.";
 "applePay.fallbackStep4" = "Выключите подтверждение и «Показать при запуске», сохраните.";
-"applePay.fallbackStep5" = "Проверка: оплатите телефоном - трата появится в CheckMoney.";
+"applePay.fallbackStep5" = "Проверка: оплатите на терминале - трата появится без запроса суммы.";
 "applePay.duplicateNote" = "Если ту же оплату уже внесли голосом за последние 5 минут, вторая запись не создается.";
 "applePay.openShortcuts" = "Открыть Команды";
 "applePay.showSteps" = "Пошаговая инструкция";
@@ -473,9 +473,9 @@
 "applePay.guideIntro" = "Короткая настройка: команда называется «CheckMoney Apple Pay». В Командах у нее обычная бирюзовая иконка карты - логотипа CheckMoney нет.";
 "applePay.guideStep1" = "Команды → Автоматизация → плюс. Выберите Wallet («Когда я подношу карту Wallet или платеж...» / Транзакция).";
 "applePay.guideStep2" = "Выберите карту (или все карты), нажмите Далее. Откроется новая автоматизация с триггером Wallet.";
-"applePay.guideStep3" = "Добавить действие → поиск CheckMoney → Record expense. В Amount (Сумма) и Merchant (Продавец) выберите переменные из Входа команды: Amount и Merchant. Currency - Currency Code из того же входа (или оставьте нужную валюту). Account можно пустым.";
+"applePay.guideStep3" = "Добавить действие → поиск CheckMoney → Record expense. Привяжите переменные Транзакции: Amount → Amount, Merchant → Merchant, Amount → Currency Code → Currency, Card or Pass → Card. Не оставляйте Amount как «Спрашивать каждый раз».";
 "applePay.guideStep4" = "Выключите «Подтверждение перед запуском» у автоматизации и «Показать при запуске» у действия Record expense, сохраните.";
-"applePay.guideStep5" = "Проверка: оплатите телефоном - трата появится в CheckMoney без лишних окон.";
+"applePay.guideStep5" = "Проверка: оплатите на терминале - трата появится в CheckMoney без окна What amount?.";
 
 "applePay.offer.title" = "Автозапись оплат";
 "applePay.offer.body" = "Добавьте «CheckMoney Apple Pay» (иконка - обычная бирюзовая карта, не логотип) и привяжите к Wallet. Если есть старые checkmoney-add-payment - удалите их сначала.";
