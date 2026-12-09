@@ -15,7 +15,7 @@
     body{margin:0;background-color:inherit}
   </style>
   <title>Privacy - CheckMoney</title>
-  <meta name="description" content="CheckMoney privacy policy: data on device, no account and no developer servers; on-device speech; FX from NBRB, currency-api, and open.er-api.com; no analytics.">
+  <meta name="description" content="CheckMoney privacy policy: data on device and sync via your private iCloud; no developer servers; Apple on-device speech; FX from NBRB, currency-api, and open.er-api.com; no analytics.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/en/privacy/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/privacy/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/privacy/">
@@ -25,7 +25,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://checkmoney.mellowapps.app/en/privacy/">
   <meta property="og:title" content="Privacy - CheckMoney">
-  <meta property="og:description" content="Data on device, no account and no developer servers; on-device speech; NBRB and fallback FX sources; no analytics.">
+  <meta property="og:description" content="Data on device and sync via your private iCloud; no developer servers; on-device speech; NBRB FX; no analytics.">
   <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="../../styles.css">
@@ -91,8 +91,8 @@
     <div class="panel">
       <h2>Summary</h2>
       <ul>
-        <li>Your ledger stays on the device. You can use the app without signing in, with no account and no developer servers.</li>
-        <li>Sign in with Apple is optional and local on the device only. This version does not sync the ledger through iCloud.</li>
+        <li>Your ledger stays on the device and, when iCloud is available, syncs across your devices through the CloudKit private database on your iCloud account. The developer cannot access that data and runs no servers.</li>
+        <li>You can use CheckMoney without signing in. Sign in with Apple is optional and local on the device only.</li>
         <li>No ads, no tracking, and no analytics. Personal data is not collected for marketing.</li>
       </ul>
     </div>
@@ -107,13 +107,13 @@
       <h2>Voice and microphone</h2>
       <p>On iPhone, CheckMoney uses the microphone and system speech recognition only to draft an expense. Recognition is set to run on device. If it is unavailable, use manual entry - audio is not sent away.</p>
       <p>Drafts enter your book only after confirmation or a confident in-app parse. Audio is not kept for upload.</p>
-      <p>On Apple Watch, dictation is also for an expense draft. Snapshots and drafts move between the paired Watch and iPhone over WatchConnectivity - not through developer servers and not through iCloud.</p>
+      <p>On Apple Watch, dictation is also for an expense draft. Snapshots and drafts move between the paired Watch and iPhone over WatchConnectivity - not through developer servers and not through iCloud CloudKit.</p>
     </div>
 
     <div class="panel">
       <h2>Network</h2>
-      <p>The routine network call fetches exchange rates for display totals. Chain: <code>api.nbrb.by</code> (NBRB), then currency-api (jsDelivr / Cloudflare Pages mirrors), then <code>open.er-api.com</code> (Rates by ExchangeRate-API.com). That request does not include your transactions or book contents.</p>
-      <p>If the network is unavailable, the app uses a device cache or built-in fallback rates. Saved transaction amounts are never rewritten when rates refresh.</p>
+      <p>Routine network use: exchange rates for display totals and, when you are signed into iCloud, ledger sync through Apple's CloudKit private database. FX chain: <code>api.nbrb.by</code> (NBRB), then currency-api (jsDelivr / Cloudflare Pages mirrors), then <code>open.er-api.com</code> (Rates by ExchangeRate-API.com). The FX request does not include your transactions or book contents.</p>
+      <p>If the network is unavailable, the app keeps working offline with data on the device; FX uses a device cache or built-in fallback rates. Saved transaction amounts are never rewritten when rates refresh.</p>
       <p>There are no developer servers for storing or syncing the ledger. The app includes no analytics, ads, or tracking SDKs.</p>
     </div>
 
@@ -129,10 +129,10 @@
 
     <div class="panel">
       <h2>Sign-in and sync</h2>
-      <p>Without signing in, no account is required: data stays on the device.</p>
-      <p>Sign in with Apple is optional. The user identifier is stored in the device Keychain; name and email (when Apple provides them on first authorization) stay local too. The developer does not receive or verify tokens on a server. Signing out does not delete your ledger.</p>
-      <p>CloudKit and iCloud ledger sync are not enabled in this version. Any iCloud toggles in the UI prepare for a future release; they are not a working sync service today.</p>
-      <p>Apple Watch exchange uses WatchConnectivity between paired devices. Family sharing of the book and invite-based shared spaces are not promised in this version.</p>
+      <p>No CheckMoney account is required: you can use the app without signing in. Data always stays on the device as well.</p>
+      <p>Sign in with Apple is optional. The user identifier is stored in the device Keychain; name and email (when Apple provides them on first authorization) stay local too. The developer does not receive or verify tokens on a server. Signing out does not delete your ledger and does not turn off iCloud sync.</p>
+      <p>Ledger sync across your devices uses your Apple iCloud account (CloudKit private database, container <code>iCloud.com.jdemchenko.CheckMoney</code>). No extra CheckMoney login is needed for sync. Sign in to iCloud on the device and keep iCloud Drive / iCloud enabled for the app. Without iCloud, or if CloudKit cannot open, the ledger stays on this device only - the app still works offline.</p>
+      <p>The developer cannot read your private CloudKit database and does not host your ledger. Apple Watch exchange uses WatchConnectivity with the paired iPhone. Family sharing of the book and invite-based shared spaces are not promised in this version.</p>
     </div>
 
     <div class="panel">
