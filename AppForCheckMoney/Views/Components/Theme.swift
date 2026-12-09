@@ -514,12 +514,51 @@ private struct CheckMoneyDecimalKeyboardDismiss: ViewModifier {
 }
 
 /// Previous / Next / Done toolbar driven by `@FocusState` field order.
+/// Uses `@FocusState.Binding` (not a stored `FocusState.Binding` value) so the
+/// type checker stays happy under Release `wholemodule` builds.
 private struct CheckMoneyFormKeyboardModifier<Field: Hashable>: ViewModifier {
-    var focus: FocusState<Field?>.Binding
+    @FocusState.Binding var focus: Field?
     let orderedFields: [Field]
 
+    func body(content: Content) -> some View {
+        content
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Button {
+                        moveFocus(delta: -1)
+                    } label: {
+                        Image(systemName: "chevron.up")
+                    }
+                    .disabled(!canGoPrevious)
+                    .accessibilityLabel(L10n.string("keyboard.previous"))
+
+                    Button {
+                        moveFocus(delta: 1)
+                    } label: {
+                        Image(systemName: "chevron.down")
+                    }
+                    .disabled(!canGoNext)
+                    .accessibilityLabel(L10n.string("keyboard.next"))
+
+                    Spacer()
+
+                    if canGoNext {
+                        Button(L10n.string("keyboard.next")) {
+                            moveFocus(delta: 1)
+                        }
+                    }
+
+                    Button(L10n.string("common.done")) {
+                        focus = nil
+                        CheckMoneyKeyboard.dismiss()
+                    }
+                }
+            }
+    }
+
     private var currentIndex: Int? {
-        guard let current = focus.wrappedValue else { return nil }
+        guard let current = focus else { return nil }
         return orderedFields.firstIndex(of: current)
     }
 
@@ -533,41 +572,15 @@ private struct CheckMoneyFormKeyboardModifier<Field: Hashable>: ViewModifier {
         return index + 1 < orderedFields.count
     }
 
-    func body(content: Content) -> some View {
-        content
-            .scrollDismissesKeyboard(.interactively)
-            .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Button {
-                        CheckMoneyKeyboard.moveFocus(focus, orderedFields: orderedFields, delta: -1)
-                    } label: {
-                        Image(systemName: "chevron.up")
-                    }
-                    .disabled(!canGoPrevious)
-                    .accessibilityLabel(L10n.string("keyboard.previous"))
-
-                    Button {
-                        CheckMoneyKeyboard.moveFocus(focus, orderedFields: orderedFields, delta: 1)
-                    } label: {
-                        Image(systemName: "chevron.down")
-                    }
-                    .disabled(!canGoNext)
-                    .accessibilityLabel(L10n.string("keyboard.next"))
-
-                    Spacer()
-
-                    if canGoNext {
-                        Button(L10n.string("keyboard.next")) {
-                            CheckMoneyKeyboard.moveFocus(focus, orderedFields: orderedFields, delta: 1)
-                        }
-                    }
-
-                    Button(L10n.string("common.done")) {
-                        focus.wrappedValue = nil
-                        CheckMoneyKeyboard.dismiss()
-                    }
-                }
-            }
+    private func moveFocus(delta: Int) {
+        focus = CheckMoneyKeyboard.advancedFocus(
+            current: focus,
+            orderedFields: orderedFields,
+            delta: delta
+        )
+        if focus == nil {
+            CheckMoneyKeyboard.dismiss()
+        }
     }
 }
 
@@ -583,40 +596,36 @@ enum CheckMoneyKeyboard {
         )
     }
 
-    /// Advance or retreat `@FocusState` along `orderedFields`.
-    @MainActor
-    static func moveFocus<Field: Hashable>(
-        _ focus: FocusState<Field?>.Binding,
+    /// Pure focus-chain step — avoids passing `FocusState.Binding` into helpers
+    /// (that pattern blows up SwiftUI type checking on large views / Release).
+    static func advancedFocus<Field: Hashable>(
+        current: Field?,
         orderedFields: [Field],
         delta: Int
-    ) {
-        guard !orderedFields.isEmpty else {
-            focus.wrappedValue = nil
-            dismiss()
-            return
-        }
-        guard let current = focus.wrappedValue,
+    ) -> Field? {
+        guard !orderedFields.isEmpty else { return nil }
+        guard let current,
               let index = orderedFields.firstIndex(of: current)
         else {
-            focus.wrappedValue = orderedFields.first
-            return
+            return delta >= 0 ? orderedFields.first : orderedFields.last
         }
         let next = index + delta
-        if orderedFields.indices.contains(next) {
-            focus.wrappedValue = orderedFields[next]
-        } else {
-            focus.wrappedValue = nil
-            dismiss()
-        }
+        guard orderedFields.indices.contains(next) else { return nil }
+        return orderedFields[next]
     }
 
     /// `onSubmit` helper: jump to the next field, or dismiss on the last one.
     @MainActor
     static func submitMoveNext<Field: Hashable>(
-        _ focus: FocusState<Field?>.Binding,
-        orderedFields: [Field]
+        current: Field?,
+        orderedFields: [Field],
+        set: (Field?) -> Void
     ) {
-        moveFocus(focus, orderedFields: orderedFields, delta: 1)
+        let next = advancedFocus(current: current, orderedFields: orderedFields, delta: 1)
+        set(next)
+        if next == nil {
+            dismiss()
+        }
     }
 }
 

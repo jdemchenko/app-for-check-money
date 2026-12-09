@@ -50,8 +50,9 @@ struct GoalsView: View {
                         .focused($createFocus, equals: .name)
                         .onSubmit {
                             CheckMoneyKeyboard.submitMoveNext(
-                                $createFocus,
-                                orderedFields: createFields
+                                current: createFocus,
+                                orderedFields: createFields,
+                                set: { createFocus = $0 }
                             )
                         }
                     TextField(L10n.string("goals.target"), text: $targetText)
@@ -346,7 +347,11 @@ private struct GoalEditSheet: View {
                         .submitLabel(.next)
                         .focused($focus, equals: .name)
                         .onSubmit {
-                            CheckMoneyKeyboard.submitMoveNext($focus, orderedFields: fields)
+                            CheckMoneyKeyboard.submitMoveNext(
+                                current: focus,
+                                orderedFields: fields,
+                                set: { focus = $0 }
+                            )
                         }
                     TextField(L10n.string("goals.target"), text: $targetText)
                         .keyboardType(.decimalPad)

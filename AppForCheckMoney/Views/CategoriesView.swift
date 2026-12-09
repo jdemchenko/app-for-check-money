@@ -245,14 +245,12 @@ struct CategoryEditorSheet: View {
                             field(
                                 L10n.string("categories.nameRu"),
                                 text: $nameRu,
-                                equals: .nameRu,
-                                submit: .next
+                                equals: .nameRu
                             )
                             field(
                                 L10n.string("categories.nameEn"),
                                 text: $nameEn,
-                                equals: .nameEn,
-                                submit: .next
+                                equals: .nameEn
                             )
                         }
                     }
@@ -275,7 +273,11 @@ struct CategoryEditorSheet: View {
                                 .submitLabel(.next)
                                 .focused($focus, equals: .keywords)
                                 .onSubmit {
-                                    CheckMoneyKeyboard.submitMoveNext($focus, orderedFields: fields)
+                                    CheckMoneyKeyboard.submitMoveNext(
+                                        current: focus,
+                                        orderedFields: fields,
+                                        set: { focus = $0 }
+                                    )
                                 }
                             Text(L10n.string("categories.keywordsAuto"))
                                 .font(.caption2)
@@ -290,7 +292,11 @@ struct CategoryEditorSheet: View {
                                     .submitLabel(.next)
                                     .focused($focus, equals: .colorHex)
                                     .onSubmit {
-                                        CheckMoneyKeyboard.submitMoveNext($focus, orderedFields: fields)
+                                        CheckMoneyKeyboard.submitMoveNext(
+                                        current: focus,
+                                        orderedFields: fields,
+                                        set: { focus = $0 }
+                                    )
                                     }
                                 TextField(L10n.string("categories.symbol"), text: $symbolName)
                                     .submitLabel(.done)
@@ -394,19 +400,22 @@ struct CategoryEditorSheet: View {
     private func field(
         _ title: String,
         text: Binding<String>,
-        equals: FocusField,
-        submit: SubmitLabel
+        equals: FocusField
     ) -> some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             TextField(title, text: text)
-                .submitLabel(submit)
+                .submitLabel(.next)
                 .focused($focus, equals: equals)
                 .onSubmit {
                     applySuggest(immediate: true)
-                    CheckMoneyKeyboard.submitMoveNext($focus, orderedFields: fields)
+                    CheckMoneyKeyboard.submitMoveNext(
+                        current: focus,
+                        orderedFields: fields,
+                        set: { focus = $0 }
+                    )
                 }
         }
     }
