@@ -461,7 +461,7 @@
 "applePay.downloadSection" = "Signed shortcut";
 "applePay.automationSection" = "Step 2 - automation";
 "applePay.guideIntro" = "Short setup: the shortcut is named «CheckMoney Apple Pay». In Shortcuts it uses a generic teal card glyph - there is no CheckMoney logo.";
-"applePay.guideStep1" = "Shortcuts → Automation → plus. Choose Wallet ("When I tap my Wallet card or pay..." / Transaction).";
+"applePay.guideStep1" = "Shortcuts → Automation → plus. Choose Wallet (\"When I tap my Wallet card or pay...\" / Transaction).";
 "applePay.guideStep2" = "Pick a card (or all cards), tap Next. You get a new automation with a Wallet trigger.";
 "applePay.guideStep3" = "Add Action → search CheckMoney → Record expense. For Amount and Merchant, choose Shortcut Input variables Amount and Merchant. Currency - Currency Code from the same input (or leave the currency you use). Account can stay empty.";
 "applePay.guideStep4" = "Turn off Ask Before Running on the automation and Show When Run on Record expense, then save.";
