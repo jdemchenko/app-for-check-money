@@ -127,6 +127,12 @@ struct AccountView: View {
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+            if let macHint = syncMonitor.macSyncHint {
+                Text(macHint)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
             if syncMonitor.isImportingOrExporting || syncMonitor.waitingForCloudData {
                 HStack(spacing: 8) {
                     ProgressView()

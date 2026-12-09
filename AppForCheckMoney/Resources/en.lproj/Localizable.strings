@@ -257,6 +257,7 @@
 "icloud.status.line" = "iCloud sync: %@";
 "icloud.status.lastSynced" = "Last synced: %@";
 "icloud.status.waitingFirst" = "Waiting for iCloud data (first import)";
+"icloud.status.macWaitingHint" = "On Mac, keep the app open a bit - iCloud import often needs the window in front.";
 "icloud.status.syncing" = "Syncing";
 "icloud.status.noAccount" = "Sign in to iCloud in Settings to sync across devices.";
 "icloud.status.restricted" = "iCloud is restricted on this device (Screen Time or MDM).";

@@ -23,7 +23,13 @@ final class CloudKitSyncMonitor: ObservableObject {
     private static let lastSyncKey = "icloud.sync.lastSuccess"
     private static let completedImportKey = "icloud.sync.completedImportOnce"
     /// How long a second device waits for CloudKit import before seeding a local cash account.
-    private static let seedWaitNanoseconds: UInt64 = 20_000_000_000
+    /// iOS-on-Mac gets a longer window: silent push / background import is weaker there.
+    private static var seedWaitNanoseconds: UInt64 {
+        #if os(iOS)
+        if ProcessInfo.processInfo.isiOSAppOnMac { return 45_000_000_000 }
+        #endif
+        return 20_000_000_000
+    }
 
     private struct Snapshot: Equatable {
         var containerMode: ContainerMode = .unknown
@@ -196,6 +202,16 @@ final class CloudKitSyncMonitor: ObservableObject {
     /// True while CloudKit may still be pulling the first remote ledger (blocks Initial Balance).
     var waitingForCloudData: Bool {
         Self.isWaitingForInitialImport(currentSnapshot()) || currentSnapshot().isImporting
+    }
+
+    /// Extra Mac (Designed for iPhone) hint when waiting - push-driven import is less reliable.
+    var macSyncHint: String? {
+        #if os(iOS)
+        guard ProcessInfo.processInfo.isiOSAppOnMac, waitingForCloudData else { return nil }
+        return L10n.string("icloud.status.macWaitingHint")
+        #else
+        return nil
+        #endif
     }
 
     /// Pull account status again (and ensure event observers are running).
