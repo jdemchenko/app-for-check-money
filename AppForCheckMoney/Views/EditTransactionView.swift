@@ -110,7 +110,8 @@ struct EditTransactionView: View {
                 }
                 .padding(20)
             }
-                        .navigationTitle(L10n.string("common.edit"))
+            .checkMoneyDecimalKeyboardDismiss()
+            .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

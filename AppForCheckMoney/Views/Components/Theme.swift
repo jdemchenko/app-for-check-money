@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 // MARK: - Design tokens (HIG / quiet Liquid Glass)
 // Durable spec: docs/hig-redesign.md (Clarity · Depth · Fluidity)
@@ -476,6 +477,41 @@ extension View {
 
     func themeTertiary() -> some View {
         modifier(ThemeTertiaryForeground())
+    }
+
+    /// Decimal / number pads have no Return key. Adds interactive scroll-dismiss
+    /// plus a keyboard toolbar «Готово» / Done / Гатова (`common.done`).
+    func checkMoneyDecimalKeyboardDismiss() -> some View {
+        modifier(CheckMoneyDecimalKeyboardDismiss())
+    }
+}
+
+/// Shared dismiss for `.decimalPad` forms (Accounts, Add expense, Goals, Debts, …).
+private struct CheckMoneyDecimalKeyboardDismiss: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Spacer()
+                    Button(L10n.string("common.done")) {
+                        CheckMoneyKeyboard.dismiss()
+                    }
+                }
+            }
+    }
+}
+
+enum CheckMoneyKeyboard {
+    /// Hide the decimal/number pad (no Return key on those keyboards).
+    @MainActor
+    static func dismiss() {
+        UIApplication.shared.sendAction(
+            #selector(UIResponder.resignFirstResponder),
+            to: nil,
+            from: nil,
+            for: nil
+        )
     }
 }
 

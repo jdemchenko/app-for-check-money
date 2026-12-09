@@ -37,6 +37,7 @@ struct SettingsView: View {
                 recurringSection
                 ratesSection
             }
+            .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("settings.title"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {

@@ -45,6 +45,7 @@ struct CategoryBudgetsView: View {
                 Text(L10n.string("settings.categoryBudgetsHint"))
             }
         }
+        .checkMoneyDecimalKeyboardDismiss()
         .navigationTitle(L10n.string("settings.categoryBudgets"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { bootstrapMissingTexts() }

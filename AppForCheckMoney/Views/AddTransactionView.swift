@@ -56,6 +56,7 @@ struct AddTransactionView: View {
             .padding(.bottom, 24)
         }
         .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .checkMoneyDecimalKeyboardDismiss()
         .navigationTitle(L10n.string("tab.add"))
         .navigationBarTitleDisplayMode(embeddedInSheet ? .inline : .large)
         .toolbar {

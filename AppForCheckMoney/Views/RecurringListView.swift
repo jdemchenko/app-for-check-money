@@ -155,6 +155,7 @@ struct RecurringEditorSheet: View {
                         .disabled(Double(amountText.replacingOccurrences(of: ",", with: ".")) == nil || categoryId.isEmpty)
                 }
             }
+            .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("recurring.add"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

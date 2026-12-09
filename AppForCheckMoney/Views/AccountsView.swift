@@ -19,7 +19,10 @@ struct AccountsView: View {
     @State private var limitCustomThreshold = ""
     @State private var limitCountTransfers = true
     @State private var limitAlertsEnabled = true
-    @State private var editing: MoneyAccount?
+    /// Edit by business id — never hold a SwiftData model in `@State`
+    /// (CloudKit replace after balance save can delete the stale reference and
+    /// make the row vanish from `ForEach(id: \.id)`).
+    @State private var editingId: String?
     @State private var saveError: String?
     @State private var limitPermissionDenied = false
     @EnvironmentObject private var settings: AppSettingsStore
@@ -40,7 +43,8 @@ struct AccountsView: View {
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
                     } else {
-                        ForEach(activeAccounts, id: \.id) { account in
+                        // Track store identity, not the mutable business `id` string.
+                        ForEach(activeAccounts, id: \.persistentModelID) { account in
                             accountRow(account)
                         }
                     }
@@ -89,6 +93,7 @@ struct AccountsView: View {
                     }
                 }
             }
+            .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("accounts.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -97,11 +102,16 @@ struct AccountsView: View {
                 }
             }
             .sheet(isPresented: Binding(
-                get: { editing != nil },
-                set: { if !$0 { editing = nil } }
+                get: { editingId != nil },
+                set: { if !$0 { editingId = nil } }
             )) {
-                if let editing {
-                    AccountEditSheet(account: editing, accounts: accounts, transactions: transactions)
+                if let editingId,
+                   let account = accounts.first(where: { $0.id == editingId && !$0.isDeleted }) {
+                    AccountEditSheet(
+                        account: account,
+                        accounts: accounts,
+                        transactions: transactions
+                    )
                 }
             }
             .onAppear {
@@ -156,7 +166,7 @@ struct AccountsView: View {
             .frame(minHeight: AppTheme.touchMin)
 
             HStack(spacing: 12) {
-                Button(L10n.string("common.edit")) { editing = account }
+                Button(L10n.string("common.edit")) { editingId = account.id }
                 Spacer()
                 if !account.isPrimary {
                     Button(L10n.string("accounts.setPrimary")) { setPrimary(account) }
@@ -311,7 +321,8 @@ private struct AccountEditSheet: View {
 
     @State private var name: String = ""
     @State private var currency: AppCurrency = .byn
-    @State private var openingText: String = ""
+    /// Desired **current** ledger balance (opening + signed txs), not raw opening.
+    @State private var balanceText: String = ""
     @State private var includeInHome = true
     @State private var makePrimary = false
     @State private var limitEnabled = false
@@ -321,6 +332,12 @@ private struct AccountEditSheet: View {
     @State private var limitCountTransfers = true
     @State private var limitAlertsEnabled = true
     @State private var limitPermissionDenied = false
+    @State private var saveError: String?
+    @State private var didLoad = false
+
+    private var canSave: Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
 
     var body: some View {
         NavigationStack {
@@ -332,7 +349,9 @@ private struct AccountEditSheet: View {
                             Text(code.code).tag(code)
                         }
                     }
-                    TextField(L10n.string("accounts.opening"), text: $openingText)
+                    // Same copy as create («Начальный баланс») — value is the
+                    // current wallet total the user sees in the list.
+                    TextField(L10n.string("accounts.opening"), text: $balanceText)
                         .keyboardType(.decimalPad)
                     Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
                     Toggle(L10n.string("accounts.makePrimary"), isOn: $makePrimary)
@@ -352,12 +371,13 @@ private struct AccountEditSheet: View {
                             ReminderService.openSystemSettings()
                         }
                     }
+                    if let saveError {
+                        Text(saveError).foregroundStyle(AppTheme.expense)
+                    }
                 }
-                Section {
-                    Button(L10n.string("common.save")) { save() }
-                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-                }
+                // Single Save in the nav bar (HIG). Do not add a bottom row duplicate.
             }
+            .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -367,42 +387,74 @@ private struct AccountEditSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.save")) { save() }
                         .fontWeight(.semibold)
-                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                        .disabled(!canSave)
                 }
             }
             .onAppear {
-                name = account.name
-                currency = account.currency
-                openingText = account.openingBalance == 0
-                    ? ""
-                    : String(format: "%g", account.openingBalance)
-                includeInHome = account.includeInHome
-                makePrimary = account.isPrimary
-                AccountLimitFields.apply(
-                    prefs: settings.accountLimit(for: account.id),
-                    enabled: &limitEnabled,
-                    amountText: &limitAmountText,
-                    usePresetThreshold: &limitUsePreset,
-                    customThresholdText: &limitCustomThreshold,
-                    countTransfers: &limitCountTransfers,
-                    alertsEnabled: &limitAlertsEnabled
-                )
+                guard !didLoad else { return }
+                didLoad = true
+                loadFromAccount()
             }
         }
+    }
+
+    private func loadFromAccount() {
+        name = account.name
+        currency = account.currency
+        let current = AccountLedger.balance(account: account, transactions: transactions)
+        balanceText = abs(current) < 0.000_05 ? "" : String(format: "%g", current)
+        includeInHome = account.includeInHome
+        makePrimary = account.isPrimary
+        AccountLimitFields.apply(
+            prefs: settings.accountLimit(for: account.id),
+            enabled: &limitEnabled,
+            amountText: &limitAmountText,
+            usePresetThreshold: &limitUsePreset,
+            customThresholdText: &limitCustomThreshold,
+            countTransfers: &limitCountTransfers,
+            alertsEnabled: &limitAlertsEnabled
+        )
     }
 
     private func save() {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
+        guard !account.isDeleted else {
+            saveError = L10n.string("store.saveFailed")
+            return
+        }
+
+        // Capture identity before mutations — balance save must never regenerate id
+        // or delete/reinsert the model (that made the row vanish from the list).
+        let businessId = account.id
+        guard !businessId.isEmpty else {
+            saveError = L10n.string("store.saveFailed")
+            return
+        }
+
+        let desired = Double(
+            balanceText
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                .replacingOccurrences(of: ",", with: ".")
+        ) ?? 0
+
         account.name = trimmed
         account.currency = currency
-        account.openingBalance = Double(openingText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        _ = AccountLedger.applyDesiredCurrentBalance(
+            desired,
+            to: account,
+            transactions: transactions
+        )
         account.includeInHome = includeInHome
+        if account.id != businessId {
+            account.id = businessId
+        }
+
         if makePrimary {
-            AccountCatalog.setPrimary(id: account.id, in: accounts)
+            AccountCatalog.setPrimary(id: businessId, in: accounts)
         } else if account.isPrimary && !makePrimary {
             // Keep at least one primary — ignore uncheck unless another primary exists.
-            if accounts.contains(where: { $0.id != account.id && $0.isPrimary && !$0.isArchived }) {
+            if accounts.contains(where: { $0.id != businessId && $0.isPrimary && !$0.isArchived }) {
                 account.isPrimary = false
             }
         }
@@ -415,19 +467,41 @@ private struct AccountEditSheet: View {
             countTransfers: limitCountTransfers,
             alertsEnabled: limitAlertsEnabled
         )
-        settings.setAccountLimit(resolvedLimit, for: account.id)
-        try? modelContext.save()
+        settings.setAccountLimit(resolvedLimit, for: businessId)
+
+        do {
+            try modelContext.save()
+            saveError = nil
+        } catch {
+            saveError = L10n.string("store.saveFailed")
+            return
+        }
+
+        // Post-save: account must still resolve by business id (no delete/reinsert).
+        let stillThere = accounts.contains { $0.id == businessId && !$0.isDeleted }
+            || ((try? modelContext.fetch(FetchDescriptor<MoneyAccount>())) ?? [])
+                .contains { $0.id == businessId && !$0.isDeleted }
+        guard stillThere else {
+            saveError = L10n.string("store.saveFailed")
+            return
+        }
+
         PhoneWatchSync.shared.pushSnapshot()
         if let resolvedLimit, resolvedLimit.alertsEnabled {
             Task { @MainActor in
                 let granted = await ReminderService.requestAuthorization()
                 if granted {
                     limitPermissionDenied = false
-                    await AccountLimitService.evaluateAndNotify(
-                        account: account,
-                        transactions: transactions,
-                        settings: settings
-                    )
+                    // Re-resolve after await — CloudKit may have replaced the model object.
+                    let live = accounts.first(where: { $0.id == businessId && !$0.isDeleted })
+                        ?? account
+                    if !live.isDeleted {
+                        await AccountLimitService.evaluateAndNotify(
+                            account: live,
+                            transactions: transactions,
+                            settings: settings
+                        )
+                    }
                     dismiss()
                 } else {
                     limitPermissionDenied = true

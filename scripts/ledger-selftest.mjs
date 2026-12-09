@@ -16,16 +16,33 @@ function round2(n) {
   return Math.round(n * 100) / 100;
 }
 
-function balance(account, txs) {
+function signedTransactionSum(account, txs) {
   const mine = txs.filter((tx) => {
     if (tx.accountId) return tx.accountId === account.id;
     return account.id === "account-cash-byn";
   });
-  const signed = mine.reduce(
+  return mine.reduce(
     (s, tx) => s + convert(tx.signed, tx.currency, account.currency),
     0
   );
-  return round2(account.opening + signed);
+}
+
+function balance(account, txs) {
+  return round2(account.opening + signedTransactionSum(account, txs));
+}
+
+/** Mirrors AccountLedger.openingBalanceForDesiredCurrent — adjust opening only. */
+function openingBalanceForDesiredCurrent(desiredCurrent, signedSum) {
+  return round2(round2(desiredCurrent) - round2(signedSum));
+}
+
+function applyDesiredCurrentBalance(account, txs, desiredCurrent) {
+  const businessId = account.id;
+  const signed = signedTransactionSum(account, txs);
+  account.opening = openingBalanceForDesiredCurrent(desiredCurrent, signed);
+  // Identity must survive balance edits (no delete/reinsert / id regen).
+  if (account.id !== businessId) account.id = businessId;
+  return account;
 }
 
 function totals(accounts, txs, display, includeInHomeOnly = false) {
@@ -509,6 +526,27 @@ check(
   "piggy funds leave Home total",
   homeAfterPiggy === round2(homeBeforePiggy - 30),
   `got ${homeAfterPiggy}`
+);
+
+// Edit current balance via opening adjust — account identity preserved
+const editAcc = {
+  id: "account-edit-1",
+  currency: "byn",
+  opening: 100,
+  archived: false,
+  includeInHome: true,
+  isPrimary: true,
+};
+const editTxs = [{ accountId: "account-edit-1", currency: "byn", signed: -25 }];
+check("pre-edit balance", balance(editAcc, editTxs) === 75);
+const beforeId = editAcc.id;
+applyDesiredCurrentBalance(editAcc, editTxs, 200);
+check("edit balance keeps business id", editAcc.id === beforeId);
+check("edit balance opening adjusted", editAcc.opening === 225, `got ${editAcc.opening}`);
+check("edit balance current applied", balance(editAcc, editTxs) === 200, `got ${balance(editAcc, editTxs)}`);
+check(
+  "openingForDesired pure",
+  openingBalanceForDesiredCurrent(200, -40) === 240
 );
 
 console.log("---");

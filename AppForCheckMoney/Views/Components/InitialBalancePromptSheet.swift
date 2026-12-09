@@ -71,6 +71,7 @@ struct InitialBalancePromptSheet: View {
                     Text(L10n.string("initialBalance.hint"))
                 }
             }
+            .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("initialBalance.title"))
             .navigationBarTitleDisplayMode(.inline)
             .interactiveDismissDisabled(true)
