@@ -34,15 +34,50 @@ enum AccountLedger {
         account: MoneyAccount,
         transactions: [MoneyTransaction]
     ) -> Double {
-        let mine = transactions.filter { tx in
-            if !tx.accountId.isEmpty { return tx.accountId == account.id }
-            // Legacy rows without accountId land on the default cash BYN wallet.
-            return account.id == AccountIDs.cashBYN
-        }
-        let signed = mine.reduce(0.0) { partial, tx in
-            partial + CurrencyConverter.convert(tx.signedAmount, from: tx.currency, to: account.currency)
-        }
+        let signed = signedTransactionSum(account: account, transactions: transactions)
         return ((account.openingBalance + signed) * 100).rounded() / 100
+    }
+
+    /// Signed FX sum of this account's transactions in account currency (no opening).
+    static func signedTransactionSum(
+        account: MoneyAccount,
+        transactions: [MoneyTransaction]
+    ) -> Double {
+        signedSum(account: account, transactions: transactions)
+    }
+
+    /// Opening that makes ledger `balance` equal `desiredCurrent` (same currency).
+    /// Pure math — never deletes/reinserts the account or regenerates its business id.
+    static func openingBalanceForDesiredCurrent(
+        desiredCurrent: Double,
+        signedTransactionSum: Double
+    ) -> Double {
+        let desired = (desiredCurrent * 100).rounded() / 100
+        let signed = (signedTransactionSum * 100).rounded() / 100
+        return ((desired - signed) * 100).rounded() / 100
+    }
+
+    /// Apply a user-edited **current** balance by adjusting `openingBalance` only.
+    /// Preserves `account.id` and every other flag; does not insert or delete models.
+    @discardableResult
+    static func applyDesiredCurrentBalance(
+        _ desiredCurrent: Double,
+        to account: MoneyAccount,
+        transactions: [MoneyTransaction]
+    ) -> Double {
+        let businessId = account.id
+        let signed = signedTransactionSum(account: account, transactions: transactions)
+        let opening = openingBalanceForDesiredCurrent(
+            desiredCurrent: desiredCurrent,
+            signedTransactionSum: signed
+        )
+        account.openingBalance = opening
+        // SwiftData/CloudKit updates must not silently clear the business id
+        // (empty id breaks ForEach + seed/dedupe and makes the row vanish).
+        if account.id != businessId {
+            account.id = businessId
+        }
+        return opening
     }
 
     /// - Parameter includeInHomeOnly: when true (Home / widget), only flagged accounts.
@@ -246,4 +281,50 @@ enum AccountLedger {
             linkId: debt.id
         )
     }
+
+    #if DEBUG
+    /// Pure-math gate for balance edit (opening adjust, identity preserved).
+    static func debugSelfCheck() -> [String] {
+        var failures: [String] = []
+
+        let opening = openingBalanceForDesiredCurrent(
+            desiredCurrent: 200,
+            signedTransactionSum: -40
+        )
+        if opening != 240 {
+            failures.append("opening for desired 200 with −40 spend → \(opening)")
+        }
+        let after = ((opening + -40) * 100).rounded() / 100
+        if after != 200 {
+            failures.append("recomputed balance \(after)")
+        }
+
+        // Zero txs: desired current == opening.
+        let flat = openingBalanceForDesiredCurrent(
+            desiredCurrent: 50.5,
+            signedTransactionSum: 0
+        )
+        if flat != 50.5 {
+            failures.append("flat opening \(flat)")
+        }
+
+        // Identity: applyDesired must not clear a non-empty business id.
+        let account = MoneyAccount(
+            id: "account-selfcheck-1",
+            name: "Selfcheck",
+            currency: .byn,
+            openingBalance: 100
+        )
+        let beforeId = account.id
+        _ = applyDesiredCurrentBalance(80, to: account, transactions: [])
+        if account.id != beforeId {
+            failures.append("business id changed \(beforeId) → \(account.id)")
+        }
+        if abs(account.openingBalance - 80) > 0.001 {
+            failures.append("opening after apply \(account.openingBalance)")
+        }
+
+        return failures
+    }
+    #endif
 }

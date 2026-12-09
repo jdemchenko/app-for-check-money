@@ -184,6 +184,10 @@ struct HomeView: View {
                 if !balanceFails.isEmpty {
                     print("⚠️ InitialBalanceStore self-check failed (\(balanceFails.count)): \(balanceFails.joined(separator: " | "))")
                 }
+                let ledgerFails = AccountLedger.debugSelfCheck()
+                if !ledgerFails.isEmpty {
+                    print("⚠️ AccountLedger self-check failed (\(ledgerFails.count)): \(ledgerFails.joined(separator: " | "))")
+                }
                 #endif
             }
             .sheet(item: Binding(

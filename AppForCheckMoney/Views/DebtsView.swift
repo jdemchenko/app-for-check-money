@@ -106,6 +106,7 @@ struct DebtsView: View {
                     }
                 }
             }
+            .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("debt.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -262,7 +263,8 @@ struct DebtsView: View {
                 Spacer()
             }
             .padding(20)
-                        .navigationTitle(L10n.string("debt.partialSettle"))
+            .checkMoneyDecimalKeyboardDismiss()
+            .navigationTitle(L10n.string("debt.partialSettle"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -406,7 +408,8 @@ private struct DebtEditSheet: View {
                 Spacer()
             }
             .padding(20)
-                        .navigationTitle(L10n.string("common.edit"))
+            .checkMoneyDecimalKeyboardDismiss()
+            .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

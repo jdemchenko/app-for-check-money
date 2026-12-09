@@ -59,6 +59,7 @@ struct GoalsView: View {
                     }
                 }
             }
+            .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("goals.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -174,7 +175,8 @@ struct GoalsView: View {
                 Spacer()
             }
             .padding(20)
-                        .navigationTitle(L10n.string("goals.topUp"))
+            .checkMoneyDecimalKeyboardDismiss()
+            .navigationTitle(L10n.string("goals.topUp"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -287,7 +289,8 @@ private struct GoalEditSheet: View {
                 Spacer()
             }
             .padding(20)
-                        .navigationTitle(L10n.string("common.edit"))
+            .checkMoneyDecimalKeyboardDismiss()
+            .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
