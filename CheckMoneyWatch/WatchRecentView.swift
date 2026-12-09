@@ -9,14 +9,23 @@ struct WatchRecentView: View {
             || Locale.current.language.languageCode?.identifier.hasPrefix("ru") == true
     }
 
+    /// Newest first; phone snapshot is already ordered, local pending inserts at front.
+    private var recentRows: [SharedTransactionDTO] {
+        Array(
+            store.snapshot.recent
+                .sorted { $0.createdAt > $1.createdAt }
+                .prefix(12)
+        )
+    }
+
     var body: some View {
         List {
             Section {
-                if store.snapshot.recent.isEmpty {
+                if recentRows.isEmpty {
                     Text(isRussian ? "Пока пусто" : "Nothing yet")
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(store.snapshot.recent.prefix(12), id: \.id) { tx in
+                    ForEach(recentRows, id: \.id) { tx in
                         BynText(
                             WatchExpenseLine.format(
                                 tx: tx,
@@ -34,7 +43,9 @@ struct WatchRecentView: View {
                 Text(isRussian ? "Недавние" : "Recent")
             } footer: {
                 HStack(spacing: 4) {
-                    Text(isRussian ? "Сегодня −" : "Today −")
+                    Text(isRussian ? "Сегодня -" : "Today -")
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                     BynText(
                         SharedMoneyFormat.currency(
                             store.snapshot.todayExpense,
@@ -43,6 +54,8 @@ struct WatchRecentView: View {
                         style: .caption2,
                         monospacedDigit: true
                     )
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
                 }
             }
         }

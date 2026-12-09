@@ -3,16 +3,17 @@ import SwiftData
 
 @Model
 final class MoneyTransaction {
-    @Attribute(.unique) var id: String
-    var amount: Double
+    /// Business id (not CloudKit-unique — CloudKit forbids unique constraints).
+    var id: String = ""
+    var amount: Double = 0
     /// "expense" | "income"
-    var typeRaw: String
-    var categoryId: String
+    var typeRaw: String = TransactionType.expense.rawValue
+    var categoryId: String = ""
     var note: String?
-    var date: Date
-    var createdAt: Date
+    var date: Date = Date()
+    var createdAt: Date = Date()
     /// "manual" | "voice" | "applePay"
-    var sourceRaw: String
+    var sourceRaw: String = EntrySource.manual.rawValue
     /// ISO-ish code stored per transaction: byn | rub | usd | eur.
     /// Missing/empty on legacy rows → treated as BYN (never rewritten in bulk).
     var currencyRaw: String = AppCurrency.byn.rawValue

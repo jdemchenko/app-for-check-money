@@ -71,6 +71,11 @@ struct WatchDictateView: View {
                             .frame(maxWidth: .infinity, alignment: .center)
                     }
                 }
+            } else {
+                Text(isRussian ? "Пока пусто" : "Nothing yet")
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
             }
         }
         .padding(.horizontal, 4)
@@ -271,13 +276,17 @@ private struct WatchBatchConfirmView: View {
                           : "Save \(drafts.count)?")
                 } footer: {
                     HStack(spacing: 4) {
-                        Text(isRussian ? "Всего −" : "Total −")
+                        Text(isRussian ? "Всего -" : "Total -")
                             .font(.caption2)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.85)
                         BynText(
                             SharedMoneyFormat.currency(batchTotal, code: displayCurrency),
                             style: .caption2,
                             monospacedDigit: true
                         )
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
                     }
                 }
             }

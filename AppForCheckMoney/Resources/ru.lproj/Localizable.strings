@@ -245,11 +245,24 @@
 "reminder.notificationBody" = "Залогировать сегодня? Удержите микрофон или добавьте вручную.";
 
 "icloud.title" = "Синхронизация iCloud";
-"icloud.off" = "Только на этом iPhone - синк между устройствами выключен.";
+"icloud.off" = "Только на этом устройстве - синк между устройствами выключен.";
 "icloud.prefer" = "Предпочитать iCloud, если доступен";
-"icloud.personalTeamNote" = "CloudKit нужен платный Apple Developer и capability iCloud. На Personal Team данные остаются на этом iPhone (переключатель готовит будущий платный team; после включения перезапустите приложение).";
-"icloud.restartNote" = "Настройка сохраняется для будущей сборки с платной командой. На Personal Team книга всегда локальная - пустой CloudKit-склад не создается.";
-"icloud.experimentalGate" = "Эксперимент - только предпочтение. Синк выключен, пока нет платной команды Developer и iCloud.";
+"icloud.personalTeamNote" = "Войдите в iCloud на этом устройстве, чтобы синхронизировать книгу между iPhone и iPad.";
+"icloud.restartNote" = "Синхронизация книги идет через ваш Apple iCloud. Отдельный вход в CheckMoney не нужен.";
+"icloud.experimentalGate" = "Синк использует частную базу CloudKit в вашем iCloud.";
+"icloud.status.on" = "вкл.";
+"icloud.status.off" = "выкл.";
+"icloud.status.line" = "Синхронизация iCloud: %@";
+"icloud.status.lastSynced" = "Последний синк: %@";
+"icloud.status.waitingFirst" = "Ждем первый синк";
+"icloud.status.syncing" = "Синхронизация";
+"icloud.status.noAccount" = "Войдите в iCloud в Настройках, чтобы синк между устройствами заработал.";
+"icloud.status.restricted" = "iCloud ограничен на этом устройстве (Экранное время или MDM).";
+"icloud.status.temporary" = "iCloud временно недоступен. Книга остается на этом устройстве.";
+"icloud.status.unknown" = "Пока не удалось проверить статус iCloud.";
+"icloud.status.fallbackReason" = "Только локальное хранилище (%@).";
+"icloud.status.fallbackGeneric" = "Только локальное хранилище - CloudKit не открылся.";
+"icloud.footer" = "Книга синхронизируется через ваш iCloud, когда вы в нем. Работает офлайн; синк продолжается сам. Блокировка приложения и напоминания остаются на этом устройстве.";
 
 "home.monthCashflow" = "Доходы минус расходы за месяц";
 

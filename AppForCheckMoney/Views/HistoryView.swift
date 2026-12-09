@@ -606,6 +606,8 @@ struct HistoryView: View {
             Spacer(minLength: 8)
             if daySpend > 0 {
                 BynText("−" + MoneyFormat.currency(daySpend, code: currencySettings.displayCurrency), style: .caption, weight: .semibold, monospacedDigit: true)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
         .font(.subheadline.weight(.semibold))

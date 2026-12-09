@@ -143,9 +143,13 @@ struct AccountsView: View {
                 Spacer()
                 VStack(alignment: .trailing, spacing: 2) {
                     BynText(MoneyFormat.currency(native, code: account.currency), style: .body, weight: .semibold, monospacedDigit: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     if account.currency != currencySettings.displayCurrency {
                         BynText(MoneyFormat.currency(display, code: currencySettings.displayCurrency), style: .caption2, monospacedDigit: true)
                             .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
                 }
             }

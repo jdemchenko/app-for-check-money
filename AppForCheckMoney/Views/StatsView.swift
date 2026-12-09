@@ -155,12 +155,16 @@ struct StatsView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     BynText(MoneyFormat.currency(snapshot.income, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.string("home.expense"))
                         .font(.caption)
                         .foregroundStyle(.secondary)
                     BynText(MoneyFormat.currency(snapshot.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
                 Spacer(minLength: 0)
             }
@@ -172,6 +176,8 @@ struct StatsView: View {
                 let sign = delta > 0 ? "+" : ""
                 BynText("\(priorLabel) \(sign)\(MoneyFormat.currency(delta, code: snapshot.displayCurrency))", style: .caption, monospacedDigit: true)
                     .foregroundStyle(delta > 0 ? AppTheme.expense : AppTheme.income)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
             }
         }
         .padding(.vertical, 4)

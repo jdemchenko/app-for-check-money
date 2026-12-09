@@ -145,11 +145,15 @@ struct DebtsView: View {
                     Text(L10n.string("debt.iOwe"))
                     Spacer()
                     BynText(MoneyFormat.currency(summaryIOwe, code: currencySettings.displayCurrency), style: .subheadline, monospacedDigit: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
                 HStack {
                     Text(L10n.string("debt.owedToMe"))
                     Spacer()
                     BynText(MoneyFormat.currency(summaryOwedToMe, code: currencySettings.displayCurrency), style: .subheadline, monospacedDigit: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
             }
         }
@@ -171,13 +175,19 @@ struct DebtsView: View {
                     }
                     Spacer()
                     BynText(MoneyFormat.currency(prog.remaining, code: debt.currency), style: .subheadline, weight: .semibold, monospacedDigit: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                 }
                 ProgressView(value: prog.ratio)
                     .tint(.primary)
                 HStack {
                     BynText(MoneyFormat.currency(prog.paid, code: debt.currency), style: .caption, monospacedDigit: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Text("/")
                     BynText(MoneyFormat.currency(debt.amount, code: debt.currency), style: .caption, monospacedDigit: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Spacer()
                     Text("\(Int((prog.ratio * 100).rounded()))%")
                         .font(.caption)

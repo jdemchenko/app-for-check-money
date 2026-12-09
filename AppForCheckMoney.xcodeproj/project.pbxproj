@@ -113,6 +113,9 @@
 		A60000000000000000000005 /* AppLockService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B60000000000000000000005 /* AppLockService.swift */; };
 		A60000000000000000000006 /* WidgetSnapshotStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B60000000000000000000006 /* WidgetSnapshotStore.swift */; };
 		A60000000000000000000007 /* DataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B60000000000000000000007 /* DataStore.swift */; };
+		CK00000000000000000011 /* CloudKitSyncMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CK00000000000000000001 /* CloudKitSyncMonitor.swift */; };
+		CK00000000000000000012 /* LedgerDeduper.swift in Sources */ = {isa = PBXBuildFile; fileRef = CK00000000000000000002 /* LedgerDeduper.swift */; };
+		CK00000000000000000013 /* UbiquitousSettingsMirror.swift in Sources */ = {isa = PBXBuildFile; fileRef = CK00000000000000000003 /* UbiquitousSettingsMirror.swift */; };
 		A60000000000000000000008 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B60000000000000000000008 /* OnboardingView.swift */; };
 		A60000000000000000000009 /* RecurringListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B60000000000000000000009 /* RecurringListView.swift */; };
 		A6000000000000000000000A /* AppLockGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6000000000000000000000A /* AppLockGate.swift */; };
@@ -309,6 +312,9 @@
 		B60000000000000000000005 /* AppLockService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockService.swift; sourceTree = "<group>"; };
 		B60000000000000000000006 /* WidgetSnapshotStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetSnapshotStore.swift; sourceTree = "<group>"; };
 		B60000000000000000000007 /* DataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStore.swift; sourceTree = "<group>"; };
+		CK00000000000000000001 /* CloudKitSyncMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitSyncMonitor.swift; sourceTree = "<group>"; };
+		CK00000000000000000002 /* LedgerDeduper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerDeduper.swift; sourceTree = "<group>"; };
+		CK00000000000000000003 /* UbiquitousSettingsMirror.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UbiquitousSettingsMirror.swift; sourceTree = "<group>"; };
 		B60000000000000000000008 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		B60000000000000000000009 /* RecurringListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringListView.swift; sourceTree = "<group>"; };
 		B6000000000000000000000A /* AppLockGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockGate.swift; sourceTree = "<group>"; };
@@ -463,6 +469,9 @@
 				B90000000000000000000004 /* AddExpenseIntent.swift */,
 				B60000000000000000000006 /* WidgetSnapshotStore.swift */,
 				B60000000000000000000007 /* DataStore.swift */,
+				CK00000000000000000001 /* CloudKitSyncMonitor.swift */,
+				CK00000000000000000002 /* LedgerDeduper.swift */,
+				CK00000000000000000003 /* UbiquitousSettingsMirror.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -709,6 +718,12 @@
 							com.apple.SignIn = {
 								enabled = 1;
 							};
+							com.apple.iCloud = {
+								enabled = 1;
+							};
+							com.apple.Push = {
+								enabled = 1;
+							};
 						};
 					};
 					F10000000000000000000002 = {
@@ -847,6 +862,9 @@
 				A90000000000000000000004 /* AddExpenseIntent.swift in Sources */,
 				A60000000000000000000006 /* WidgetSnapshotStore.swift in Sources */,
 				A60000000000000000000007 /* DataStore.swift in Sources */,
+				CK00000000000000000011 /* CloudKitSyncMonitor.swift in Sources */,
+				CK00000000000000000012 /* LedgerDeduper.swift in Sources */,
+				CK00000000000000000013 /* UbiquitousSettingsMirror.swift in Sources */,
 				A60000000000000000000008 /* OnboardingView.swift in Sources */,
 				A60000000000000000000009 /* RecurringListView.swift in Sources */,
 				A6000000000000000000000A /* AppLockGate.swift in Sources */,
@@ -1056,7 +1074,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 81;
+				CURRENT_PROJECT_VERSION = 83;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1091,7 +1109,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 81;
+				CURRENT_PROJECT_VERSION = 83;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1124,7 +1142,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 81;
+				CURRENT_PROJECT_VERSION = 83;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1161,7 +1179,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 81;
+				CURRENT_PROJECT_VERSION = 83;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1198,7 +1216,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 81;
+				CURRENT_PROJECT_VERSION = 83;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1229,7 +1247,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 81;
+				CURRENT_PROJECT_VERSION = 83;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1261,7 +1279,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 81;
+				CURRENT_PROJECT_VERSION = 83;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1293,7 +1311,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 81;
+				CURRENT_PROJECT_VERSION = 83;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;

@@ -243,6 +243,7 @@ struct RecordExpenseIntent: AppIntent {
             amount: roundedAmount,
             currency: appCurrency,
             merchant: merchantNote,
+            accountId: accountId,
             within: Self.duplicateWindowSeconds
         ) {
             let label = MoneyFormat.plainCurrency(existing.amount, code: existing.currency)
@@ -316,14 +317,18 @@ struct RecordExpenseIntent: AppIntent {
     }
 
     /// Same payment already logged (voice or Apple Pay) within the window → keep first, skip insert.
+    /// Requires amount + currency + account + non-empty merchant note (matches LedgerDeduper).
     static func findDuplicate(
         in context: ModelContext,
         amount: Double,
         currency: AppCurrency,
         merchant: String,
+        accountId: String,
         within window: TimeInterval,
         now: Date = .now
     ) -> MoneyTransaction? {
+        let merchantNorm = TextNormalizer.normalize(merchant)
+        guard !merchantNorm.isEmpty else { return nil }
         let cutoff = now.addingTimeInterval(-window)
         let descriptor = FetchDescriptor<MoneyTransaction>(
             predicate: #Predicate<MoneyTransaction> { tx in
@@ -332,11 +337,15 @@ struct RecordExpenseIntent: AppIntent {
             sortBy: [SortDescriptor(\.date, order: .reverse)]
         )
         let recent = (try? context.fetch(descriptor)) ?? []
-        let merchantNorm = TextNormalizer.normalize(merchant)
+        let resolvedAccount = LedgerDeduper.resolvedAccountId(accountId)
         return recent.first { tx in
-            abs(tx.amount - amount) < 0.005
-                && tx.currency == currency
-                && TextNormalizer.normalize(tx.note ?? "") == merchantNorm
+            LedgerDeduper.isSoftPaymentDuplicate(
+                tx,
+                amount: amount,
+                currencyRaw: currency.rawValue,
+                accountId: resolvedAccount,
+                noteNorm: merchantNorm
+            )
         }
     }
 }

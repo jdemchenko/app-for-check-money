@@ -2,10 +2,13 @@ import Foundation
 import SwiftData
 
 enum DataStore {
-    /// Builds the SwiftData container.
-    /// CloudKit (`.automatic`) needs a **paid** Apple Developer team + iCloud capability.
-    /// Personal Team launch always stays **local-only** so a prefer-flag never orphans the ledger
-    /// into an empty CloudKit store. The preference is stored for a future paid-team build.
+    /// iCloud container — must match entitlements / developer portal.
+    static let cloudKitContainerID = "iCloud.com.jdemchenko.CheckMoney"
+
+    /// Builds the SwiftData container with CloudKit private DB when possible.
+    /// Same configuration path always (no prefer-flag store switch) so local ledger
+    /// is not orphaned into a second empty store. If CloudKit configuration fails
+    /// (missing entitlement / schema), falls back to local-only without crashing.
     static func makeContainer() throws -> ModelContainer {
         let schema = Schema([
             MoneyTransaction.self,
@@ -17,26 +20,32 @@ enum DataStore {
             MoneySpace.self,
         ])
 
-        // Personal Team: never open CloudKit — prefer flag is aspirational until paid team.
-        let local = ModelConfiguration(
-            schema: schema,
-            isStoredInMemoryOnly: false,
-            cloudKitDatabase: .none
-        )
-        return try ModelContainer(for: schema, configurations: [local])
-    }
-
-    /// Honest status for Settings UI.
-    static var iCloudStatusMessage: String {
-        let prefer = UserDefaults.standard.bool(forKey: "settings.icloud.prefer")
-        if !prefer {
-            return L10n.string("icloud.off")
+        do {
+            let cloud = ModelConfiguration(
+                schema: schema,
+                isStoredInMemoryOnly: false,
+                cloudKitDatabase: .private(cloudKitContainerID)
+            )
+            let container = try ModelContainer(for: schema, configurations: [cloud])
+            CloudKitSyncMonitor.shared.noteContainerMode(.cloudKit)
+            return container
+        } catch {
+            let local = ModelConfiguration(
+                schema: schema,
+                isStoredInMemoryOnly: false,
+                cloudKitDatabase: .none
+            )
+            let container = try ModelContainer(for: schema, configurations: [local])
+            CloudKitSyncMonitor.shared.noteContainerMode(
+                .localFallback,
+                openErrorDescription: error.localizedDescription
+            )
+            return container
         }
-        return L10n.string("icloud.personalTeamNote")
     }
 
-    /// True when the prefer flag is on but CloudKit is gated (Personal Team).
-    static var iCloudPreferGated: Bool {
-        UserDefaults.standard.bool(forKey: "settings.icloud.prefer")
+    /// Honest one-line status for Settings (prefer monitor for live UI).
+    static var iCloudStatusMessage: String {
+        CloudKitSyncMonitor.shared.statusSummary
     }
 }

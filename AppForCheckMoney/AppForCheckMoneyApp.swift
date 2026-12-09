@@ -28,12 +28,15 @@ struct AppForCheckMoneyApp: App {
         }
         #endif
         ReminderService.installNotificationDelegate()
+        UbiquitousSettingsMirror.start()
+        CloudKitSyncMonitor.shared.startIfNeeded()
         do {
             let built = try DataStore.makeContainer()
             container = built
             containerError = nil
             SeedData.ensureDefaults(in: built.mainContext)
             _ = RecurringEngine.applyDue(in: built.mainContext)
+            _ = LedgerDeduper.mergeDuplicates(in: built.mainContext)
         } catch {
             container = nil
             containerError = error.localizedDescription
@@ -265,7 +268,9 @@ private struct AppRootHost: View {
             case .active:
                 // Re-resolve System after background (device theme may have changed).
                 settings.refreshResolvedColorScheme()
+                CloudKitSyncMonitor.shared.refreshAccountStatus()
                 _ = RecurringEngine.applyDue(in: modelContext)
+                _ = LedgerDeduper.mergeDuplicates(in: modelContext)
                 PhoneWatchSync.shared.refreshAfterForeground()
                 AccountStore.shared.refreshCredentialStateIfNeeded()
                 Task {

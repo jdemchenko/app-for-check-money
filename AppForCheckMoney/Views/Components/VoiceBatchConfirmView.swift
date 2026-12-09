@@ -248,6 +248,8 @@ struct VoiceBatchConfirmView: View {
             )
         , style: .subheadline, weight: .semibold, monospacedDigit: true)
         .foregroundStyle(.primary)
+        .lineLimit(2)
+        .minimumScaleFactor(0.7)
         .padding(.top, 2)
     }
 
@@ -346,9 +348,13 @@ struct VoiceBatchConfirmView: View {
                     VStack(alignment: .trailing, spacing: 2) {
                         BynText(MoneyFormat.signed(displayAmount, type: type, code: displayCurrency), style: .body, weight: .semibold, monospacedDigit: true)
                             .foregroundStyle(type == .income ? AppTheme.income : Color.primary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                         if nativeCode != displayCurrency {
                             BynText(MoneyFormat.signed(native, type: type, code: nativeCode), style: .caption2, monospacedDigit: true)
                                 .themeTertiary()
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
                         }
                     }
                 }

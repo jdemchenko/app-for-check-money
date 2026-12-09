@@ -80,6 +80,8 @@ struct RecurringListView: View {
             }
             Spacer(minLength: 0)
             BynText(MoneyFormat.signed(rule.amount, type: rule.type, code: rule.currency), style: .subheadline, weight: .semibold, monospacedDigit: true)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
             Toggle("", isOn: Binding(
                 get: { rule.isActive },
                 set: {

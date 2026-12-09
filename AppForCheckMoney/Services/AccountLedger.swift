@@ -186,8 +186,8 @@ enum AccountLedger {
         insert: (MoneyTransaction) -> Void
     ) -> Int {
         guard !seeds.isEmpty else { return 0 }
-        let goalsById = Dictionary(uniqueKeysWithValues: goals.map { ($0.id, $0) })
-        let accountsById = Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0) })
+        let goalsById = Dictionary(goals.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
+        let accountsById = Dictionary(accounts.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         var applied = 0
         for seed in seeds {
             guard let goal = goalsById[seed.goalId],

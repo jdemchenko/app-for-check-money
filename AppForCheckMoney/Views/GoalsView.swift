@@ -109,8 +109,12 @@ struct GoalsView: View {
                     .tint(.primary)
                 HStack {
                     BynText(MoneyFormat.currency(progress.current, code: goal.currency), style: .caption, monospacedDigit: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Text("/")
                     BynText(MoneyFormat.currency(goal.targetAmount, code: goal.currency), style: .caption, monospacedDigit: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
                     Spacer()
                     Text("\(Int((progress.ratio * 100).rounded()))%")
                         .font(.caption)
