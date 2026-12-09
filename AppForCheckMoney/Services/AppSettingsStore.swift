@@ -3,7 +3,8 @@ import Combine
 import SwiftUI
 import UIKit
 
-/// Lightweight preferences (budget, lock, onboarding). Not CloudKit-synced on Personal Team.
+/// Lightweight preferences (budget, lock, onboarding).
+/// Budget / limit keys mirror to iCloud KVS; lock / reminder / appearance stay device-local.
 @MainActor
 final class AppSettingsStore: ObservableObject {
     static let shared = AppSettingsStore()
@@ -27,16 +28,28 @@ final class AppSettingsStore: ObservableObject {
     }
 
     @Published var budgetEnabled: Bool {
-        didSet { defaults.set(budgetEnabled, forKey: Key.budgetEnabled) }
+        didSet {
+            defaults.set(budgetEnabled, forKey: Key.budgetEnabled)
+            guard !suppressMirrorPush else { return }
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.budgetEnabled)
+        }
     }
 
     /// Monthly spend limit in `budgetCurrency` (display-side comparison uses conversion).
     @Published var budgetAmount: Double {
-        didSet { defaults.set(budgetAmount, forKey: Key.budgetAmount) }
+        didSet {
+            defaults.set(budgetAmount, forKey: Key.budgetAmount)
+            guard !suppressMirrorPush else { return }
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.budgetAmount)
+        }
     }
 
     @Published var budgetCurrency: AppCurrency {
-        didSet { defaults.set(budgetCurrency.rawValue, forKey: Key.budgetCurrency) }
+        didSet {
+            defaults.set(budgetCurrency.rawValue, forKey: Key.budgetCurrency)
+            guard !suppressMirrorPush else { return }
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.budgetCurrency)
+        }
     }
 
     /// Optional per-category monthly limits (same currency as `budgetCurrency`).
@@ -56,7 +69,11 @@ final class AppSettingsStore: ObservableObject {
 
     /// Master switch for remaining-limit local notifications (Settings).
     @Published var limitNoticesEnabled: Bool {
-        didSet { defaults.set(limitNoticesEnabled, forKey: Key.limitNoticesEnabled) }
+        didSet {
+            defaults.set(limitNoticesEnabled, forKey: Key.limitNoticesEnabled)
+            guard !suppressMirrorPush else { return }
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.limitNoticesEnabled)
+        }
     }
 
     @Published var lockEnabled: Bool {
@@ -67,9 +84,13 @@ final class AppSettingsStore: ObservableObject {
         didSet { defaults.set(onboardingDone, forKey: Key.onboardingDone) }
     }
 
-    /// User wants CloudKit when available (paid team). Default off for Personal Team safety.
+    /// Kept for upgrades; CloudKit private DB is always attempted at container open.
     @Published var preferiCloudSync: Bool {
-        didSet { defaults.set(preferiCloudSync, forKey: Key.iCloudPrefer) }
+        didSet {
+            defaults.set(preferiCloudSync, forKey: Key.iCloudPrefer)
+            guard !suppressMirrorPush else { return }
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.iCloudPrefer)
+        }
     }
 
     @Published var reminderEnabled: Bool {
@@ -131,21 +152,100 @@ final class AppSettingsStore: ObservableObject {
 
     /// Skip window/trait work while restoring stored prefs in `init`.
     private var publishesAppearanceSideEffects = false
+    /// Skip KVS push while loading from disk / remote mirror.
+    private var suppressMirrorPush = true
 
     private init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
 
-        let enabled = defaults.bool(forKey: Key.budgetEnabled)
-        let storedAmount = defaults.double(forKey: Key.budgetAmount)
-        let amount = storedAmount > 0 ? storedAmount : 1000
-        let currency = AppCurrency.parse(defaults.string(forKey: Key.budgetCurrency))
+        let snapshot = Self.readMirroredSnapshot(from: defaults)
         let lock = defaults.bool(forKey: Key.lockEnabled)
-        let preferCloud = defaults.bool(forKey: Key.iCloudPrefer)
         let reminderOn = defaults.bool(forKey: Key.reminderEnabled)
         let hourStored = defaults.object(forKey: Key.reminderHour) as? Int
         let hour = hourStored ?? 21
         let language = AppLanguage.parse(defaults.string(forKey: Key.language))
         let appearanceValue = AppAppearance.parse(defaults.string(forKey: Key.appearance))
+
+        let done: Bool
+        if defaults.object(forKey: Key.onboardingDone) != nil {
+            done = defaults.bool(forKey: Key.onboardingDone)
+        } else {
+            // Upgrade path: users who already picked currencies skip the new one-screen intro.
+            let returningUser = defaults.object(forKey: "app.currency.display") != nil
+                || defaults.object(forKey: "app.currency.entry") != nil
+                || defaults.object(forKey: "app.currency.code") != nil
+            done = returningUser
+            defaults.set(done, forKey: Key.onboardingDone)
+        }
+
+        // Assign all stored properties only after locals are ready (Swift init ordering).
+        suppressMirrorPush = true
+        budgetEnabled = snapshot.budgetEnabled
+        budgetAmount = snapshot.budgetAmount
+        budgetCurrency = snapshot.budgetCurrency
+        categoryBudgets = snapshot.categoryBudgets
+        accountBudgets = snapshot.accountBudgets
+        accountLimits = snapshot.accountLimits
+        limitNoticesEnabled = snapshot.limitNoticesEnabled
+        lockEnabled = lock
+        preferiCloudSync = snapshot.preferiCloudSync
+        reminderEnabled = reminderOn
+        reminderHour = max(0, min(23, hour))
+        preferredLanguage = language
+        appearance = appearanceValue
+        onboardingDone = done
+        publishesAppearanceSideEffects = true
+        suppressMirrorPush = false
+        // Init assigns before scenes may exist; apply again from AppRootHost.onAppear.
+        refreshResolvedColorScheme()
+
+        NotificationCenter.default.addObserver(
+            forName: .checkMoneyUbiquitousSettingsDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                self?.reloadMirroredFromUserDefaults()
+            }
+        }
+    }
+
+    /// Reload mirrored budget / limit prefs after KVS pull (keeps UI in sync).
+    func reloadMirroredFromUserDefaults() {
+        let snapshot = Self.readMirroredSnapshot(from: defaults)
+        suppressMirrorPush = true
+        if budgetEnabled != snapshot.budgetEnabled { budgetEnabled = snapshot.budgetEnabled }
+        if budgetAmount != snapshot.budgetAmount { budgetAmount = snapshot.budgetAmount }
+        if budgetCurrency != snapshot.budgetCurrency { budgetCurrency = snapshot.budgetCurrency }
+        if categoryBudgets != snapshot.categoryBudgets { categoryBudgets = snapshot.categoryBudgets }
+        if accountBudgets != snapshot.accountBudgets { accountBudgets = snapshot.accountBudgets }
+        if accountLimits != snapshot.accountLimits { accountLimits = snapshot.accountLimits }
+        if limitNoticesEnabled != snapshot.limitNoticesEnabled {
+            limitNoticesEnabled = snapshot.limitNoticesEnabled
+        }
+        if preferiCloudSync != snapshot.preferiCloudSync {
+            preferiCloudSync = snapshot.preferiCloudSync
+        }
+        suppressMirrorPush = false
+    }
+
+    private struct MirroredSnapshot {
+        var budgetEnabled: Bool
+        var budgetAmount: Double
+        var budgetCurrency: AppCurrency
+        var categoryBudgets: [String: Double]
+        var accountBudgets: [String: Double]
+        var accountLimits: [String: AccountLimitPrefs]
+        var limitNoticesEnabled: Bool
+        var preferiCloudSync: Bool
+    }
+
+    private static func readMirroredSnapshot(from defaults: UserDefaults) -> MirroredSnapshot {
+        let enabled = defaults.bool(forKey: Key.budgetEnabled)
+        let storedAmount = defaults.double(forKey: Key.budgetAmount)
+        let amount = storedAmount > 0 ? storedAmount : 1000
+        let currency = AppCurrency.parse(defaults.string(forKey: Key.budgetCurrency))
+        let preferCloud = defaults.bool(forKey: Key.iCloudPrefer)
 
         let cats: [String: Double]
         if let data = defaults.data(forKey: Key.categoryBudgets),
@@ -169,7 +269,6 @@ final class AppSettingsStore: ObservableObject {
             limits = decoded
         } else {
             limits = [:]
-            // Migrate flat legacy caps into structured prefs (threshold default 200).
             for (id, cap) in accountCaps where cap > 0 {
                 limits[id] = AccountLimitPrefs(
                     amount: cap,
@@ -187,36 +286,16 @@ final class AppSettingsStore: ObservableObject {
             limitNotices = true
         }
 
-        let done: Bool
-        if defaults.object(forKey: Key.onboardingDone) != nil {
-            done = defaults.bool(forKey: Key.onboardingDone)
-        } else {
-            // Upgrade path: users who already picked currencies skip the new one-screen intro.
-            let returningUser = defaults.object(forKey: "app.currency.display") != nil
-                || defaults.object(forKey: "app.currency.entry") != nil
-                || defaults.object(forKey: "app.currency.code") != nil
-            done = returningUser
-            defaults.set(done, forKey: Key.onboardingDone)
-        }
-
-        // Assign all stored properties only after locals are ready (Swift init ordering).
-        budgetEnabled = enabled
-        budgetAmount = amount
-        budgetCurrency = currency
-        categoryBudgets = cats
-        accountBudgets = accountCaps
-        accountLimits = limits
-        limitNoticesEnabled = limitNotices
-        lockEnabled = lock
-        preferiCloudSync = preferCloud
-        reminderEnabled = reminderOn
-        reminderHour = max(0, min(23, hour))
-        preferredLanguage = language
-        appearance = appearanceValue
-        onboardingDone = done
-        publishesAppearanceSideEffects = true
-        // Init assigns before scenes may exist; apply again from AppRootHost.onAppear.
-        refreshResolvedColorScheme()
+        return MirroredSnapshot(
+            budgetEnabled: enabled,
+            budgetAmount: amount,
+            budgetCurrency: currency,
+            categoryBudgets: cats,
+            accountBudgets: accountCaps,
+            accountLimits: limits,
+            limitNoticesEnabled: limitNotices,
+            preferiCloudSync: preferCloud
+        )
     }
 
     /// Clear/force window UI style, then publish a concrete light/dark for SwiftUI trees
@@ -293,18 +372,24 @@ final class AppSettingsStore: ObservableObject {
     private func persistCategoryBudgets() {
         if let data = try? JSONEncoder().encode(categoryBudgets) {
             defaults.set(data, forKey: Key.categoryBudgets)
+            guard !suppressMirrorPush else { return }
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.categoryBudgets)
         }
     }
 
     private func persistAccountBudgets() {
         if let data = try? JSONEncoder().encode(accountBudgets) {
             defaults.set(data, forKey: Key.accountBudgets)
+            guard !suppressMirrorPush else { return }
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.accountBudgets)
         }
     }
 
     private func persistAccountLimits() {
         if let data = try? JSONEncoder().encode(accountLimits) {
             defaults.set(data, forKey: Key.accountLimits)
+            guard !suppressMirrorPush else { return }
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.accountLimits)
         }
     }
 }

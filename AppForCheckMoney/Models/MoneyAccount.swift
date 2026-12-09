@@ -4,16 +4,17 @@ import SwiftData
 /// Multi-currency wallet / card / cash pot. Transactions optionally belong to an account.
 @Model
 final class MoneyAccount {
-    @Attribute(.unique) var id: String
-    var name: String
-    var currencyRaw: String
-    var spaceId: String
-    var sortOrder: Int
-    var isArchived: Bool
-    var symbolName: String
+    /// Business id (deterministic for seeded cash). Not CloudKit-unique.
+    var id: String = ""
+    var name: String = ""
+    var currencyRaw: String = AppCurrency.byn.rawValue
+    var spaceId: String = SpaceIDs.privateDefault
+    var sortOrder: Int = 0
+    var isArchived: Bool = false
+    var symbolName: String = "banknote"
     /// Opening balance in account currency (can be 0).
-    var openingBalance: Double
-    var createdAt: Date
+    var openingBalance: Double = 0
+    var createdAt: Date = Date()
     /// When true, balance is included in Home / widget total (display currency).
     var includeInHome: Bool = true
     /// Default target for voice / manual / Apple Pay when the phrase does not name an account.

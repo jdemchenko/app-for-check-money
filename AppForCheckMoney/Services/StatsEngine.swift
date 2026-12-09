@@ -71,7 +71,7 @@ enum StatsEngine {
         }
 
         let totalExpense = max(expense, 0.0001)
-        let catMap = Dictionary(uniqueKeysWithValues: categories.map { ($0.id, $0) })
+        let catMap = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let breakdown: [CategorySpend] = byCategory
             .map { id, amount in
                 let cat = catMap[id]
