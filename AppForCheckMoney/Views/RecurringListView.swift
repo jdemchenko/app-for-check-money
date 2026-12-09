@@ -61,8 +61,8 @@ struct RecurringListView: View {
                 titleVisibility: .visible
             ) {
                 Button(L10n.string("common.delete"), role: .destructive) {
-                    if let pendingDelete {
-                        modelContext.delete(pendingDelete)
+                    if let rule = pendingDelete {
+                        modelContext.delete(rule)
                         try? modelContext.save()
                     }
                     pendingDelete = nil

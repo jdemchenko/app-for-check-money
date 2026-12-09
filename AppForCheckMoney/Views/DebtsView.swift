@@ -148,8 +148,8 @@ struct DebtsView: View {
                 titleVisibility: .visible
             ) {
                 Button(L10n.string("common.delete"), role: .destructive) {
-                    if let pendingDelete {
-                        deleteDebt(pendingDelete)
+                    if let debt = pendingDelete {
+                        deleteDebt(debt)
                     }
                     pendingDelete = nil
                 }
@@ -166,9 +166,12 @@ struct DebtsView: View {
                 get: { settleDebt != nil },
                 set: { if !$0 { settleDebt = nil; settleText = "" } }
             )) {
-                if let settleDebt {
+                // Do not `if let settleDebt` — shadowing @State and assigning
+                // settleDebt = nil inside nested closures crashes Swift 6.4.2
+                // (NamingPatternRequest / TypeCheckDecl).
+                if let debt = settleDebt {
                     DebtSettleSheet(
-                        debt: settleDebt,
+                        debt: debt,
                         accounts: accounts,
                         transactions: transactions,
                         settleText: $settleText,
@@ -177,7 +180,7 @@ struct DebtsView: View {
                             settleDebt = nil
                             settleText = ""
                         },
-                        onSave: { confirmSettle(settleDebt) }
+                        onSave: { confirmSettle(debt) }
                     )
                 }
             }
@@ -185,8 +188,8 @@ struct DebtsView: View {
                 get: { editingDebt != nil },
                 set: { if !$0 { editingDebt = nil } }
             )) {
-                if let editingDebt {
-                    DebtEditSheet(debt: editingDebt, accounts: accounts)
+                if let debt = editingDebt {
+                    DebtEditSheet(debt: debt, accounts: accounts)
                 }
             }
         }

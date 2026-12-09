@@ -95,8 +95,8 @@ struct GoalsView: View {
                 titleVisibility: .visible
             ) {
                 Button(L10n.string("common.delete"), role: .destructive) {
-                    if let pendingDelete {
-                        deleteGoal(pendingDelete)
+                    if let goal = pendingDelete {
+                        deleteGoal(goal)
                     }
                     pendingDelete = nil
                 }
@@ -116,16 +116,16 @@ struct GoalsView: View {
                 get: { topUpGoal != nil },
                 set: { if !$0 { topUpGoal = nil; topUpText = "" } }
             )) {
-                if let topUpGoal {
-                    topUpSheet(topUpGoal)
+                if let goal = topUpGoal {
+                    topUpSheet(goal)
                 }
             }
             .sheet(isPresented: Binding(
                 get: { editingGoal != nil },
                 set: { if !$0 { editingGoal = nil } }
             )) {
-                if let editingGoal {
-                    GoalEditSheet(goal: editingGoal, accounts: accounts)
+                if let goal = editingGoal {
+                    GoalEditSheet(goal: goal, accounts: accounts)
                 }
             }
         }
