@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// Soft first-launch offer to set up Apple Pay auto-log. Dismissible; guide stays in Settings/Home.
+/// Soft first-launch offer: open the short Apple Pay guide (add shortcut → Wallet automation).
 struct ApplePayOfferSheet: View {
     var onOpenGuide: () -> Void
     var onDismiss: () -> Void

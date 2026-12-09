@@ -148,9 +148,16 @@ enum IntentAppCurrency: String, AppEnum {
         AppCurrency.parse(rawValue)
     }
 
+    /// App entry currency when Wallet / Shortcuts omit a code (not a hard BYN).
+    static func appDefault() -> IntentAppCurrency {
+        let code = CurrencySettings.shared.entryCurrency.rawValue.lowercased()
+        return IntentAppCurrency(rawValue: code) ?? .byn
+    }
+
     static func parse(_ raw: String?) -> IntentAppCurrency {
-        guard let raw else { return .byn }
+        guard let raw else { return appDefault() }
         let code = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if code.isEmpty { return appDefault() }
         if let match = IntentAppCurrency(rawValue: code) { return match }
         switch code {
         case "br", "byn", "бел", "белруб": return .byn
@@ -158,7 +165,7 @@ enum IntentAppCurrency: String, AppEnum {
         case "$", "usd", "dollar", "dollars": return .usd
         case "€", "eur", "euro": return .eur
         case "£", "gbp", "pound": return .gbp
-        default: return .byn
+        default: return appDefault()
         }
     }
 }
@@ -191,13 +198,14 @@ struct RecordExpenseIntent: AppIntent {
     @Parameter(title: "Amount", requestValueDialog: IntentDialog("What amount?"))
     var amount: Double
 
+    /// Prefer Wallet «Currency Code» from the signed shortcut; AppEnum still needs a static default.
     @Parameter(title: "Currency", default: .byn)
     var currency: IntentAppCurrency
 
     @Parameter(title: "Merchant", default: "")
     var merchant: String
 
-    /// Account id; empty → primary cash BYN (`account-cash-byn`).
+    /// Optional. Empty → primary account in the ledger (not a required field).
     @Parameter(title: "Account", default: "")
     var account: String
 
@@ -225,6 +233,7 @@ struct RecordExpenseIntent: AppIntent {
         let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
 
         let roundedAmount = (amount * 100).rounded() / 100
+        // Signed shortcut maps Wallet Currency Code into `currency`; Account may stay empty.
         let appCurrency = currency.appCurrency
         let merchantNote = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
         let accountId = resolveAccountId(account, accounts: accounts)

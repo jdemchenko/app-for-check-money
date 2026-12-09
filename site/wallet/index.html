@@ -15,7 +15,7 @@
     body{margin:0;background-color:inherit}
   </style>
   <title>Автозапись Wallet - CheckMoney</title>
-  <meta name="description" content="Пошаговая настройка автозаписи оплат Apple Pay / Wallet в CheckMoney через Команды.">
+  <meta name="description" content="Два шага: подписанная команда CheckMoney и автоматизация Wallet.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/wallet/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/wallet/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/wallet/">
@@ -25,7 +25,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://checkmoney.mellowapps.app/wallet/">
   <meta property="og:title" content="Автозапись Wallet - CheckMoney">
-  <meta property="og:description" content="Создайте автоматизацию Wallet с действием CheckMoney Record expense.">
+  <meta property="og:description" content="Добавьте команду и привяжите ее к автоматизации Wallet.">
   <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="../styles.css">
@@ -88,30 +88,39 @@
 
   <main class="wrap page-main prose">
     <h1>Автозапись Wallet</h1>
-    <p class="lead">Готовая подписанная команда CheckMoney: сумма, продавец и валюта из транзакции Wallet уходят в Record expense. Можно скачать файл ниже или собрать автоматизацию вручную по шагам.</p>
+    <p class="lead">Минимум ручной работы: добавьте подписанную команду, затем один раз привяжите ее к оплатам Wallet. Поля Amount / Merchant / Currency уже внутри команды.</p>
 
     <div class="panel">
-      <h2>Скачать</h2>
-      <p>Подписанная команда CheckMoney (режим anyone → <code>com.jdemchenko.CheckMoney</code> Record expense):</p>
+      <h2>1. Добавить команду</h2>
       <p>
         <a class="btn btn-primary" href="../shortcuts/checkmoney-add-payment.shortcut" download="checkmoney-add-payment.shortcut">
-          checkmoney-add-payment.shortcut
+          Скачать checkmoney-add-payment.shortcut
         </a>
       </p>
-      <p>Откройте файл в Командах после скачивания, затем привяжите его к автоматизации Wallet.</p>
+      <p>Откройте файл в Командах (подписана для anyone).</p>
     </div>
 
     <div class="panel">
-      <h2>Пошагово (без файла)</h2>
+      <h2>2. Автоматизация</h2>
       <ol>
-        <li>Команды → Автоматизация → плюс. Выберите Wallet («Когда я подношу карту Wallet или платеж...» / Транзакция).</li>
-        <li>Выберите карту (или все карты), нажмите Далее.</li>
-        <li>Добавить действие → поиск CheckMoney → Record expense. В Amount (Сумма) и Merchant (Продавец) выберите переменные из Входа команды: Amount и Merchant. Currency - Currency Code из того же входа (или оставьте нужную валюту). Account можно пустым.</li>
-        <li>Выключите «Подтверждение перед запуском» у автоматизации и «Показать при запуске» у Record expense, сохраните.</li>
-        <li>Проверка: оплатите телефоном - трата появится в CheckMoney.</li>
+        <li>Команды → Автоматизация → плюс → Wallet (Транзакция).</li>
+        <li>Выберите карту или все карты → Далее.</li>
+        <li>Добавить действие → Запустить команду → выберите установленную команду CheckMoney.</li>
+        <li>Выключите «Подтверждение перед запуском», сохраните. Проверка: оплатите телефоном.</li>
       </ol>
-      <p>Те же шаги со скриншотами - в приложении: Главная (иконка карты) или Настройки → Автозапись Apple Pay.</p>
+      <p>Тот же короткий гид - в приложении: Главная (иконка карты) или Настройки → Автозапись Apple Pay.</p>
     </div>
+
+    <details class="panel">
+      <summary><strong>Если не получилось</strong></summary>
+      <p>Соберите автоматизацию вручную через действие CheckMoney Record expense:</p>
+      <ol>
+        <li>Команды → Автоматизация → плюс → Wallet.</li>
+        <li>Карта → Далее.</li>
+        <li>Добавить действие → Record expense. Amount и Merchant - из Входа команды; Currency - Currency Code; Account пустой.</li>
+        <li>Выключите подтверждение и «Показать при запуске», сохраните.</li>
+      </ol>
+    </details>
   </main>
 
   <footer class="site-footer">

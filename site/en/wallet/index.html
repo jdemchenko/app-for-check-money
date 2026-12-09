@@ -15,7 +15,7 @@
     body{margin:0;background-color:inherit}
   </style>
   <title>Wallet auto-log - CheckMoney</title>
-  <meta name="description" content="Step-by-step Shortcuts setup so Apple Pay / Wallet payments log into CheckMoney.">
+  <meta name="description" content="Two steps: signed CheckMoney shortcut and a Wallet automation.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/en/wallet/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/wallet/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/wallet/">
@@ -25,7 +25,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://checkmoney.mellowapps.app/en/wallet/">
   <meta property="og:title" content="Wallet auto-log - CheckMoney">
-  <meta property="og:description" content="Create a Wallet automation with CheckMoney Record expense.">
+  <meta property="og:description" content="Add the shortcut, then link it to a Wallet automation.">
   <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="../../styles.css">
@@ -88,30 +88,39 @@
 
   <main class="wrap page-main prose">
     <h1>Wallet auto-log</h1>
-    <p class="lead">Ready signed CheckMoney shortcut: Wallet transaction amount, merchant, and currency go into Record expense. Download the file below, or build the automation manually with the steps.</p>
+    <p class="lead">Minimal tapping: add the signed shortcut, then link it once to Wallet payments. Amount / Merchant / Currency are already inside the shortcut.</p>
 
     <div class="panel">
-      <h2>Download</h2>
-      <p>Signed CheckMoney shortcut (anyone mode → <code>com.jdemchenko.CheckMoney</code> Record expense):</p>
+      <h2>1. Add the shortcut</h2>
       <p>
         <a class="btn btn-primary" href="../../shortcuts/checkmoney-add-payment.shortcut" download="checkmoney-add-payment.shortcut">
-          checkmoney-add-payment.shortcut
+          Download checkmoney-add-payment.shortcut
         </a>
       </p>
-      <p>Open the file in Shortcuts after download, then attach it to a Wallet automation.</p>
+      <p>Open the file in Shortcuts (signed for anyone).</p>
     </div>
 
     <div class="panel">
-      <h2>Steps (without the file)</h2>
+      <h2>2. Automation</h2>
       <ol>
-        <li>Shortcuts → Automation → plus. Choose Wallet ("When I tap my Wallet card or pay..." / Transaction).</li>
-        <li>Pick a card (or all cards), tap Next.</li>
-        <li>Add Action → search CheckMoney → Record expense. For Amount and Merchant, choose Shortcut Input variables Amount and Merchant. Currency - Currency Code from the same input (or leave the currency you use). Account can stay empty.</li>
-        <li>Turn off Ask Before Running on the automation and Show When Run on Record expense, then save.</li>
-        <li>Check: pay with your phone - the expense appears in CheckMoney.</li>
+        <li>Shortcuts → Automation → plus → Wallet (Transaction).</li>
+        <li>Pick a card or all cards → Next.</li>
+        <li>Add Action → Run Shortcut → choose the installed CheckMoney shortcut.</li>
+        <li>Turn off Ask Before Running, save. Check: pay with your phone.</li>
       </ol>
-      <p>The same steps with screenshots live in the app: Home (card icon) or Settings → Apple Pay auto-log.</p>
+      <p>The same short guide lives in the app: Home (card icon) or Settings → Apple Pay auto-log.</p>
     </div>
+
+    <details class="panel">
+      <summary><strong>If that did not work</strong></summary>
+      <p>Build the automation by hand with CheckMoney Record expense:</p>
+      <ol>
+        <li>Shortcuts → Automation → plus → Wallet.</li>
+        <li>Card → Next.</li>
+        <li>Add Action → Record expense. Amount and Merchant from Shortcut Input; Currency - Currency Code; leave Account empty.</li>
+        <li>Turn off Ask Before Running and Show When Run, then save.</li>
+      </ol>
+    </details>
   </main>
 
   <footer class="site-footer">
