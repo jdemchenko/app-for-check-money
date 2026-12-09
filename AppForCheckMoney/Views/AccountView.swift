@@ -45,6 +45,7 @@ struct AccountView: View {
                     } header: {
                         Text(L10n.string("account.signedIn.section"))
                     } footer: {
+                        // Apple section must not claim CloudKit sync state - that lives in iCloudSyncSection.
                         Text(L10n.string("account.signedIn.hint") + "\n" + L10n.string("account.delete.footer"))
                     }
                 } else {
