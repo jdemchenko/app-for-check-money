@@ -3,6 +3,24 @@ import Combine
 import SwiftUI
 import UIKit
 
+/// Preference keys (outside `@MainActor` type so intents can read UserDefaults safely).
+enum AppSettingsKey {
+    static let budgetEnabled = "settings.budget.enabled"
+    static let budgetAmount = "settings.budget.amount"
+    static let budgetCurrency = "settings.budget.currency"
+    static let categoryBudgets = "settings.budget.categories"
+    static let accountBudgets = "settings.budget.accounts"
+    static let accountLimits = "settings.limit.accounts"
+    static let limitNoticesEnabled = "settings.limit.notices.enabled"
+    static let lockEnabled = "settings.lock.enabled"
+    static let onboardingDone = "settings.onboarding.done"
+    static let iCloudPrefer = "settings.icloud.prefer"
+    static let reminderEnabled = "settings.reminder.enabled"
+    static let reminderHour = "settings.reminder.hour"
+    static let language = "settings.language"
+    static let appearance = "settings.appearance"
+}
+
 /// Lightweight preferences (budget, lock, onboarding).
 /// Budget / limit keys mirror to iCloud KVS; lock / reminder / appearance stay device-local.
 @MainActor
@@ -10,21 +28,20 @@ final class AppSettingsStore: ObservableObject {
     static let shared = AppSettingsStore()
 
     private let defaults: UserDefaults
-    private enum Key {
-        static let budgetEnabled = "settings.budget.enabled"
-        static let budgetAmount = "settings.budget.amount"
-        static let budgetCurrency = "settings.budget.currency"
-        static let categoryBudgets = "settings.budget.categories"
-        static let accountBudgets = "settings.budget.accounts"
-        static let accountLimits = "settings.limit.accounts"
-        static let limitNoticesEnabled = "settings.limit.notices.enabled"
-        static let lockEnabled = "settings.lock.enabled"
-        static let onboardingDone = "settings.onboarding.done"
-        static let iCloudPrefer = "settings.icloud.prefer"
-        static let reminderEnabled = "settings.reminder.enabled"
-        static let reminderHour = "settings.reminder.hour"
-        static let language = "settings.language"
-        static let appearance = "settings.appearance"
+    typealias Key = AppSettingsKey
+
+    /// Nonisolated UserDefaults read for App Intents / background helpers.
+    nonisolated static func readPreferredLanguage(
+        defaults: UserDefaults = .standard
+    ) -> AppLanguage {
+        AppLanguage.parse(defaults.string(forKey: AppSettingsKey.language))
+    }
+
+    /// Snapshot of mirrored prefs safe to read off the main actor (UserDefaults).
+    nonisolated static func readMirroredBudgetEnabled(
+        defaults: UserDefaults = .standard
+    ) -> Bool {
+        defaults.bool(forKey: AppSettingsKey.budgetEnabled)
     }
 
     @Published var budgetEnabled: Bool {

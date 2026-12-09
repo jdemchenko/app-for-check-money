@@ -340,8 +340,11 @@ enum AccountLimitService {
     static func evaluateAccountId(
         _ accountId: String,
         in context: ModelContext,
-        settings: AppSettingsStore = .shared
+        settings: AppSettingsStore? = nil
     ) async {
+        // Resolve `.shared` inside this @MainActor body — a default-arg `.shared`
+        // is type-checked as nonisolated and warns under Swift concurrency.
+        let settings = settings ?? AppSettingsStore.shared
         let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
         let txs = (try? context.fetch(FetchDescriptor<MoneyTransaction>())) ?? []
         let resolved = accountId.isEmpty ? AccountIDs.cashBYN : accountId

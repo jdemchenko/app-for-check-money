@@ -84,14 +84,47 @@ enum CurrencyConverter {
     }
 }
 
+/// UserDefaults keys for currency prefs (outside `@MainActor` type so intents can read them).
+private enum CurrencySettingsKeys {
+    static let display = "app.currency.display"
+    static let entry = "app.currency.entry"
+    /// Legacy key from the global-currency era — migrates to both display + entry once.
+    static let legacy = "app.currency.code"
+}
+
 @MainActor
 final class CurrencySettings: ObservableObject {
     static let shared = CurrencySettings()
 
-    private static let displayKey = "app.currency.display"
-    private static let entryKey = "app.currency.entry"
-    /// Legacy key from the global-currency era — migrates to both display + entry once.
-    private static let legacyKey = "app.currency.code"
+    private static let displayKey = CurrencySettingsKeys.display
+    private static let entryKey = CurrencySettingsKeys.entry
+    private static let legacyKey = CurrencySettingsKeys.legacy
+
+    /// Nonisolated UserDefaults read for App Intents / background helpers.
+    nonisolated static func readEntryCurrency(
+        defaults: UserDefaults = .standard
+    ) -> AppCurrency {
+        if let entry = defaults.string(forKey: CurrencySettingsKeys.entry) {
+            return AppCurrency.parse(entry)
+        }
+        if let legacy = defaults.string(forKey: CurrencySettingsKeys.legacy) {
+            return AppCurrency.parse(legacy)
+        }
+        return .byn
+    }
+
+    /// Nonisolated UserDefaults read for widget / intent snapshot publishers.
+    nonisolated static func readDisplayCurrency(
+        defaults: UserDefaults = .standard
+    ) -> AppCurrency {
+        if let display = defaults.string(forKey: CurrencySettingsKeys.display) {
+            return AppCurrency.parse(display)
+        }
+        if let legacy = defaults.string(forKey: CurrencySettingsKeys.legacy) {
+            return AppCurrency.parse(legacy)
+        }
+        return .byn
+    }
 
     /// Skip Watch push while restoring defaults in `init`.
     private var publishesWatchUpdates = false
