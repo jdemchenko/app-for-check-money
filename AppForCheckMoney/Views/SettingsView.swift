@@ -92,8 +92,11 @@ struct SettingsView: View {
     private var accountSection: some View {
         Section {
             if accountStore.state == .signedIn {
-                LabeledContent(L10n.string("account.signedIn.name")) {
-                    Text(accountStore.resolvedAppleDisplayName)
+                if let name = accountStore.appleFullNameDisplay {
+                    Text(name)
+                        .font(.body.weight(.semibold))
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .accessibilityLabel(name)
                 }
                 if !accountStore.appleEmail.isEmpty {
                     LabeledContent(L10n.string("account.signedIn.email")) {
@@ -193,38 +196,33 @@ struct SettingsView: View {
                     }
                 }
             }
-            ForEach(categories.filter { $0.kind.matches(.expense) }, id: \.id) { cat in
+            NavigationLink {
+                CategoryBudgetsView(categoryBudgetTexts: $categoryBudgetTexts)
+            } label: {
                 HStack {
-                    Text(cat.displayName())
-                    Spacer(minLength: 8)
-                    TextField(
-                        L10n.string("budget.amount"),
-                        text: Binding(
-                            get: { categoryBudgetTexts[cat.id] ?? "" },
-                            set: { newValue in
-                                categoryBudgetTexts[cat.id] = newValue
-                                let normalized = newValue
-                                    .replacingOccurrences(of: ",", with: ".")
-                                    .trimmingCharacters(in: .whitespaces)
-                                if normalized.isEmpty {
-                                    settings.setCategoryBudget(nil, for: cat.id)
-                                } else if let value = Double(normalized), value > 0 {
-                                    settings.setCategoryBudget(value, for: cat.id)
-                                }
-                            }
-                        )
-                    )
-                    .keyboardType(.decimalPad)
-                    .multilineTextAlignment(.trailing)
-                    .frame(maxWidth: 120)
+                    Text(L10n.string("settings.categoryBudgets"))
+                    Spacer()
+                    Text(categoryBudgetsSummary)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
-                .frame(minHeight: AppTheme.touchMin)
             }
         } header: {
             Text(L10n.string("settings.budgetsSection"))
         } footer: {
             Text(L10n.string("settings.budgetsSectionHint"))
         }
+    }
+
+    private var categoryBudgetsSummary: String {
+        let expense = categories.filter { $0.kind.matches(.expense) }
+        let setCount = expense.reduce(0) { partial, cat in
+            partial + (settings.categoryBudget(for: cat.id) != nil ? 1 : 0)
+        }
+        if setCount == 0 {
+            return L10n.string("settings.categoryBudgetsNone")
+        }
+        return String(format: L10n.string("settings.categoryBudgetsCount"), setCount)
     }
 
     private var documentsSection: some View {
@@ -439,7 +437,7 @@ private struct CurrencyPickerForm: View {
                         if selection == code {
                             Image(systemName: "checkmark")
                                 .font(.body.weight(.semibold))
-                                .foregroundStyle(Color.accentColor)
+                                .foregroundStyle(AppTheme.accent)
                         }
                     }
                     .contentShape(Rectangle())

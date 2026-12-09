@@ -157,7 +157,7 @@ struct AddTransactionView: View {
 
                     ZStack {
                         Circle()
-                            .fill(speech.isListening ? Color.accentColor : Color(.secondarySystemFill))
+                            .fill(speech.isListening ? AppTheme.accent : Color(.secondarySystemFill))
                             .frame(width: 84, height: 84)
                         Image(systemName: speech.isListening ? "waveform" : "mic.fill")
                             .font(.system(size: 28, weight: .medium))

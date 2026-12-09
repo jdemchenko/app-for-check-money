@@ -9,7 +9,7 @@ struct GuestModeBanner: View {
             HStack(alignment: .top, spacing: 12) {
                 Image(systemName: "person.crop.circle.badge.clock")
                     .font(.body.weight(.semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(AppTheme.accent)
                     .frame(width: 28, alignment: .center)
                     .accessibilityHidden(true)
 

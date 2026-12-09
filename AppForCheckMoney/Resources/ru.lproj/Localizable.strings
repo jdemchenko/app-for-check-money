@@ -416,6 +416,15 @@
 "applePay.guideStep4" = "Выключите «Показать при запуске» и «Подтверждение перед запуском», сохраните.";
 "applePay.guideStep5" = "Проверка: оплатите телефоном - трата появится в CheckMoney.";
 
+"applePay.offer.title" = "Автозапись оплат";
+"applePay.offer.body" = "Можно один раз настроить Команды, чтобы оплаты с Apple Pay сами попадали в CheckMoney. Это не обязательно - гид всегда есть на Главной и в Настройках.";
+"applePay.offer.setup" = "Настроить";
+"applePay.offer.later" = "Позже";
+"settings.categoryBudgets" = "Лимиты по категориям";
+"settings.categoryBudgetsHint" = "Месячный потолок для каждой категории расходов. Пустое поле - без лимита.";
+"settings.categoryBudgetsNone" = "Не заданы";
+"settings.categoryBudgetsCount" = "%d задано";
+
 "insights.burnRate" = "Доля трат от дохода";
 "insights.burnRateDetail" = "%d%% дохода ушло в расходы";
 "insights.spendUp" = "Траты выросли";

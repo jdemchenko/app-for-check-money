@@ -108,6 +108,8 @@ private struct AppRootHost: View {
     @State private var unlocked = false
     @State private var showBareRublePrompt = false
     @State private var showInitialBalancePrompt = false
+    @State private var showApplePayOffer = false
+    @State private var showApplePayGuide = false
 
     private var isUnlocked: Bool { !settings.lockEnabled || unlocked }
 
@@ -160,18 +162,41 @@ private struct AppRootHost: View {
         }
         .sheet(isPresented: $showBareRublePrompt, onDismiss: {
             considerInitialBalancePrompt()
+            considerApplePayOffer()
         }) {
             BareRublePromptSheet {
                 showBareRublePrompt = false
             }
             .checkMoneyAppearance(settings)
         }
-        .sheet(isPresented: $showInitialBalancePrompt) {
+        .sheet(isPresented: $showInitialBalancePrompt, onDismiss: {
+            considerApplePayOffer()
+        }) {
             InitialBalancePromptSheet(accounts: accounts) {
                 showInitialBalancePrompt = false
             }
             .checkMoneyAppearance(settings)
             .interactiveDismissDisabled()
+        }
+        .sheet(isPresented: $showApplePayOffer) {
+            ApplePayOfferSheet(
+                onOpenGuide: {
+                    showApplePayOffer = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
+                        showApplePayGuide = true
+                    }
+                },
+                onDismiss: {
+                    showApplePayOffer = false
+                }
+            )
+            .checkMoneyAppearance(settings)
+        }
+        .sheet(isPresented: $showApplePayGuide) {
+            NavigationStack { ApplePayGuideView() }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .checkMoneyAppearance(settings)
         }
         .checkMoneyAppearance(settings)
         // Locale only — do NOT `.id(language)` here: that recreates TabView/Navigation
@@ -191,6 +216,7 @@ private struct AppRootHost: View {
             currencySettings.applyBareRubleDefaultIfNeeded()
             considerBareRublePrompt()
             considerInitialBalancePrompt()
+            considerApplePayOffer()
             Task { @MainActor in
                 // After first frame / LaunchWow path — never block cold splash.
                 AccountStore.shared.refreshCredentialStateIfNeeded()
@@ -289,6 +315,7 @@ private struct AppRootHost: View {
             if done {
                 considerBareRublePrompt()
                 considerInitialBalancePrompt()
+                considerApplePayOffer()
                 considerLaunchWowIfReady()
             }
         }
@@ -297,6 +324,7 @@ private struct AppRootHost: View {
                 considerLaunchWowIfReady()
                 considerBareRublePrompt()
                 considerInitialBalancePrompt()
+                considerApplePayOffer()
             }
         }
         .onChange(of: settings.preferredLanguage) { _, _ in
@@ -306,6 +334,7 @@ private struct AppRootHost: View {
         .onChange(of: launchWow.phase) { _, _ in
             considerBareRublePrompt()
             considerInitialBalancePrompt()
+            considerApplePayOffer()
         }
     }
 
@@ -339,6 +368,27 @@ private struct AppRootHost: View {
             needsAccountGate: accountStore.needsFirstAccountGate,
             transactionCount: transactions.count,
             accounts: accounts
+        )
+    }
+
+    /// Soft one-shot after other first-run sheets — never blocks Home.
+    private func considerApplePayOffer() {
+        guard settings.onboardingDone, !accountStore.needsFirstAccountGate else {
+            showApplePayOffer = false
+            return
+        }
+        let balancePending = InitialBalanceStore.shouldOffer(
+            onboardingDone: settings.onboardingDone,
+            needsAccountGate: accountStore.needsFirstAccountGate,
+            transactionCount: transactions.count,
+            accounts: accounts
+        )
+        showApplePayOffer = ApplePayOfferStore.shouldOffer(
+            onboardingDone: settings.onboardingDone,
+            needsAccountGate: accountStore.needsFirstAccountGate,
+            launchWowCold: launchWow.phase == .cold,
+            bareRublePending: showBareRublePrompt || currencySettings.shouldAskBareRubleMeaning,
+            initialBalancePending: showInitialBalancePrompt || balancePending
         )
     }
 

@@ -47,7 +47,7 @@ struct WatchDictateView: View {
                 VStack(spacing: 2) {
                     ForEach(Array(store.lastSavedLines.enumerated()), id: \.offset) { _, line in
                         BynText(line, style: .caption, weight: .semibold, monospacedDigit: true)
-                            .foregroundStyle(.green)
+                            .foregroundStyle(Color.accentColor)
                             .lineLimit(1)
                             .minimumScaleFactor(0.75)
                             .frame(maxWidth: .infinity, alignment: .center)

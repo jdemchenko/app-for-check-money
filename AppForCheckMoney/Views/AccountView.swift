@@ -14,14 +14,17 @@ struct AccountView: View {
             Form {
                 if account.state == .signedIn {
                     Section {
-                        LabeledContent(L10n.string("account.signedIn.name")) {
-                            Text(account.resolvedAppleDisplayName)
+                        if let name = account.appleFullNameDisplay {
+                            Text(name)
+                                .font(.title3.weight(.semibold))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .accessibilityLabel(name)
                         }
                         if !account.appleEmail.isEmpty {
                             LabeledContent(L10n.string("account.signedIn.email")) {
                                 Text(account.appleEmail)
                             }
-                        } else if account.appleFullName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                        } else if account.appleFullNameDisplay == nil {
                             Text(L10n.string("account.signedIn.emailPrivate"))
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)

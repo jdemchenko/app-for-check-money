@@ -1,0 +1,62 @@
+import SwiftUI
+import SwiftData
+
+/// Per-category expense limits — pushed from Settings summary row (keeps Settings short).
+struct CategoryBudgetsView: View {
+    @EnvironmentObject private var settings: AppSettingsStore
+    @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
+    @Binding var categoryBudgetTexts: [String: String]
+
+    private var expenseCategories: [MoneyCategory] {
+        categories.filter { $0.kind.matches(.expense) }
+    }
+
+    var body: some View {
+        Form {
+            Section {
+                ForEach(expenseCategories, id: \.id) { cat in
+                    HStack {
+                        Text(cat.displayName())
+                        Spacer(minLength: 8)
+                        TextField(
+                            L10n.string("budget.amount"),
+                            text: Binding(
+                                get: { categoryBudgetTexts[cat.id] ?? "" },
+                                set: { newValue in
+                                    categoryBudgetTexts[cat.id] = newValue
+                                    let normalized = newValue
+                                        .replacingOccurrences(of: ",", with: ".")
+                                        .trimmingCharacters(in: .whitespaces)
+                                    if normalized.isEmpty {
+                                        settings.setCategoryBudget(nil, for: cat.id)
+                                    } else if let value = Double(normalized), value > 0 {
+                                        settings.setCategoryBudget(value, for: cat.id)
+                                    }
+                                }
+                            )
+                        )
+                        .keyboardType(.decimalPad)
+                        .multilineTextAlignment(.trailing)
+                        .frame(maxWidth: 120)
+                    }
+                    .frame(minHeight: AppTheme.touchMin)
+                }
+            } footer: {
+                Text(L10n.string("settings.categoryBudgetsHint"))
+            }
+        }
+        .navigationTitle(L10n.string("settings.categoryBudgets"))
+        .navigationBarTitleDisplayMode(.inline)
+        .onAppear { bootstrapMissingTexts() }
+    }
+
+    private func bootstrapMissingTexts() {
+        for cat in expenseCategories where categoryBudgetTexts[cat.id] == nil {
+            if let limit = settings.categoryBudget(for: cat.id) {
+                categoryBudgetTexts[cat.id] = String(format: "%g", limit)
+            } else {
+                categoryBudgetTexts[cat.id] = ""
+            }
+        }
+    }
+}

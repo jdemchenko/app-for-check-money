@@ -70,8 +70,12 @@ struct InitialBalancePromptSheet: View {
                 } footer: {
                     Text(L10n.string("initialBalance.hint"))
                 }
-
-                Section {
+            }
+            .navigationTitle(L10n.string("initialBalance.title"))
+            .navigationBarTitleDisplayMode(.inline)
+            .interactiveDismissDisabled(true)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                VStack(spacing: AppTheme.spaceTight) {
                     Button {
                         save()
                     } label: {
@@ -79,26 +83,20 @@ struct InitialBalancePromptSheet: View {
                     }
                     .disabled(!canSave)
                     .buttonStyle(BrandPrimaryButtonStyle())
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                    .listRowBackground(Color.clear)
 
                     Button {
                         skip()
                     } label: {
                         Text(L10n.string("common.skip"))
-                            .frame(maxWidth: .infinity)
-                            .frame(height: AppTheme.buttonHeightPrimary)
                     }
                     .disabled(isSaving)
-                    .buttonStyle(.bordered)
-                    .tint(AppTheme.accent)
-                    .listRowInsets(EdgeInsets(top: 0, leading: 16, bottom: 8, trailing: 16))
-                    .listRowBackground(Color.clear)
+                    .buttonStyle(BrandPrimaryButtonStyle(secondary: true))
                 }
+                .padding(.horizontal, AppTheme.pageInset)
+                .padding(.top, AppTheme.spaceTight)
+                .padding(.bottom, AppTheme.spaceTight)
+                .background(.bar)
             }
-            .navigationTitle(L10n.string("initialBalance.title"))
-            .navigationBarTitleDisplayMode(.inline)
-            .interactiveDismissDisabled(true)
         }
         .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)

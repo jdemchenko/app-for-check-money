@@ -60,7 +60,7 @@ struct BareRublePromptSheet: View {
                 if selection == code {
                     Image(systemName: "checkmark")
                         .font(.body.weight(.semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(AppTheme.accent)
                 }
             }
             .contentShape(Rectangle())

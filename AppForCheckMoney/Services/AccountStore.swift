@@ -93,18 +93,21 @@ final class AccountStore: ObservableObject {
         state == .signedIn && (!iCloudSyncEnabled || syncFrequency == .off)
     }
 
-    /// Visible account label: stored full name → email local-part → neutral «Account».
-    /// Never «Guest», never the literal «Apple ID».
-    var resolvedAppleDisplayName: String {
+    /// Real SIWA full name only (never «Аккаунт» / «Apple ID» / email local-part).
+    var appleFullNameDisplay: String? {
         let name = appleFullName.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !name.isEmpty { return name }
-        let email = appleEmail.trimmingCharacters(in: .whitespacesAndNewlines)
-        if !email.isEmpty {
-            let local = email.split(separator: "@", maxSplits: 1).first.map(String.init) ?? email
-            let trimmedLocal = local.trimmingCharacters(in: .whitespacesAndNewlines)
-            if !trimmedLocal.isEmpty { return trimmedLocal }
-        }
-        return L10n.string("account.signedIn.anonymousName")
+        guard !name.isEmpty else { return nil }
+        let lowered = name.lowercased()
+        if lowered == "apple id" || lowered == "appleid" { return nil }
+        if name == L10n.string("account.signedIn.anonymousName") { return nil }
+        if name == L10n.string("account.appleIDFallback") { return nil }
+        return name
+    }
+
+    /// Visible account label when a real name exists; otherwise empty (UI hides the row).
+    /// Never «Guest», never the literal «Apple ID» / «Аккаунт».
+    var resolvedAppleDisplayName: String {
+        appleFullNameDisplay ?? ""
     }
 
     private init(defaults: UserDefaults = .standard) {

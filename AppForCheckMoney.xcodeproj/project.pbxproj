@@ -93,6 +93,9 @@
 		PD00000000000000000014 /* ProfileEditView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000004 /* ProfileEditView.swift */; };
 		PD00000000000000000015 /* DocumentDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000005 /* DocumentDetailView.swift */; };
 		AP00000000000000000011 /* ApplePayGuideView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AP00000000000000000001 /* ApplePayGuideView.swift */; };
+		AP00000000000000000021 /* ApplePayOfferSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = AP00000000000000000002 /* ApplePayOfferSheet.swift */; };
+		AP00000000000000000022 /* ApplePayOfferStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = AP00000000000000000003 /* ApplePayOfferStore.swift */; };
+		CB00000000000000000011 /* CategoryBudgetsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB00000000000000000001 /* CategoryBudgetsView.swift */; };
 		A2000000000000000000000A /* TextNormalizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000001 /* TextNormalizer.swift */; };
 		A2000000000000000000000B /* SharedCategoryMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000002 /* SharedCategoryMatcher.swift */; };
 		A2000000000000000000000C /* SharedVoiceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000003 /* SharedVoiceParser.swift */; };
@@ -294,6 +297,9 @@
 		PD00000000000000000004 /* ProfileEditView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileEditView.swift; sourceTree = "<group>"; };
 		PD00000000000000000005 /* DocumentDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentDetailView.swift; sourceTree = "<group>"; };
 		AP00000000000000000001 /* ApplePayGuideView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplePayGuideView.swift; sourceTree = "<group>"; };
+		AP00000000000000000002 /* ApplePayOfferSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplePayOfferSheet.swift; sourceTree = "<group>"; };
+		AP00000000000000000003 /* ApplePayOfferStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplePayOfferStore.swift; sourceTree = "<group>"; };
+		CB00000000000000000001 /* CategoryBudgetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryBudgetsView.swift; sourceTree = "<group>"; };
 		B40000000000000000000004 /* WatchDictateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDictateView.swift; sourceTree = "<group>"; };
 		B40000000000000000000005 /* WatchSpeechRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSpeechRecognizer.swift; sourceTree = "<group>"; };
 		B60000000000000000000001 /* AppSettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsStore.swift; sourceTree = "<group>"; };
@@ -450,6 +456,7 @@
 				B60000000000000000000005 /* AppLockService.swift */,
 				B6000000000000000000000C /* LaunchWowStore.swift */,
 				IB00000000000000000001 /* InitialBalanceStore.swift */,
+				AP00000000000000000003 /* ApplePayOfferStore.swift */,
 				B90000000000000000000002 /* ReminderService.swift */,
 				B1000000000000000000002A /* AccountLimitService.swift */,
 				B90000000000000000000003 /* IncomingDraftStore.swift */,
@@ -470,6 +477,7 @@
 				PD00000000000000000004 /* ProfileEditView.swift */,
 				PD00000000000000000005 /* DocumentDetailView.swift */,
 				AP00000000000000000001 /* ApplePayGuideView.swift */,
+				CB00000000000000000001 /* CategoryBudgetsView.swift */,
 				BC00000000000000000003 /* GuestModeBanner.swift */,
 				B1000000000000000000001B /* StatsView.swift */,
 				B1000000000000000000000B /* AddTransactionView.swift */,
@@ -518,6 +526,7 @@
 				B1000000000000000000002C /* LimitNoticeBanner.swift */,
 				B40000000000000000000007 /* BareRublePromptSheet.swift */,
 				IB00000000000000000002 /* InitialBalancePromptSheet.swift */,
+				AP00000000000000000002 /* ApplePayOfferSheet.swift */,
 				PD00000000000000000002 /* SettingsDisclosureSection.swift */,
 				PD00000000000000000006 /* SettingsMenuRow.swift */,
 				PD00000000000000000003 /* ProfileAvatarCropView.swift */,
@@ -898,6 +907,9 @@
 				PD00000000000000000014 /* ProfileEditView.swift in Sources */,
 				PD00000000000000000015 /* DocumentDetailView.swift in Sources */,
 				AP00000000000000000011 /* ApplePayGuideView.swift in Sources */,
+				AP00000000000000000021 /* ApplePayOfferSheet.swift in Sources */,
+				AP00000000000000000022 /* ApplePayOfferStore.swift in Sources */,
+				CB00000000000000000011 /* CategoryBudgetsView.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -1044,7 +1056,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 74;
+				CURRENT_PROJECT_VERSION = 75;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1079,7 +1091,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 74;
+				CURRENT_PROJECT_VERSION = 75;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1112,7 +1124,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 74;
+				CURRENT_PROJECT_VERSION = 75;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1149,7 +1161,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 74;
+				CURRENT_PROJECT_VERSION = 75;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1186,7 +1198,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 74;
+				CURRENT_PROJECT_VERSION = 75;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1217,7 +1229,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 74;
+				CURRENT_PROJECT_VERSION = 75;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1249,7 +1261,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 74;
+				CURRENT_PROJECT_VERSION = 75;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1281,7 +1293,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 74;
+				CURRENT_PROJECT_VERSION = 75;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;

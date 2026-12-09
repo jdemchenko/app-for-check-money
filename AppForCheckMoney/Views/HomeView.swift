@@ -29,6 +29,7 @@ struct HomeView: View {
     @State private var showSettings = false
     @State private var showLedger = false
     @State private var showAccount = false
+    @State private var showApplePayGuide = false
     @State private var isHoldingMic = false
     @ObservedObject private var accountStore = AccountStore.shared
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
@@ -143,6 +144,14 @@ struct HomeView: View {
                 }
                 ToolbarItem(placement: .topBarTrailing) {
                     Button {
+                        showApplePayGuide = true
+                    } label: {
+                        Image(systemName: "creditcard")
+                    }
+                    .accessibilityLabel(L10n.string("applePay.title"))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
                         showSettings = true
                     } label: {
                         Image(systemName: "gearshape")
@@ -232,6 +241,13 @@ struct HomeView: View {
             .sheet(isPresented: $showLedger) {
                 LedgerHubView()
                     .presentationDetents([.large, .medium])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(AppTheme.radiusPanel)
+                    .checkMoneyAppearance(settings)
+            }
+            .sheet(isPresented: $showApplePayGuide) {
+                NavigationStack { ApplePayGuideView() }
+                    .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
                     .presentationCornerRadius(AppTheme.radiusPanel)
                     .checkMoneyAppearance(settings)

@@ -604,7 +604,7 @@ private func republishWidgetSnapshot(context: ModelContext) {
 /// AppEntity/AppEnum parameters — **not** String (`\($phrase)`). The spoken
 /// text is collected via `requestValueDialog` after the phrase matches.
 struct CheckMoneyShortcuts: AppShortcutsProvider {
-    static var shortcutTileColor: ShortcutTileColor { .teal }
+    static var shortcutTileColor: ShortcutTileColor { .teal } // brand #539999
 
     @AppShortcutsBuilder
     static var appShortcuts: [AppShortcut] {

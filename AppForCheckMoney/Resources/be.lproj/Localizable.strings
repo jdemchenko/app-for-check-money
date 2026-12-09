@@ -410,6 +410,15 @@
 "applePay.guideStep4" = "Выключыце «Паказаць пры запуску» і «Пацверджанне перад запускам», захавайце.";
 "applePay.guideStep5" = "Праверка: аплаціце тэлефонам - выдатак з'явіцца у CheckMoney.";
 
+"applePay.offer.title" = "Аутазапіс аплат";
+"applePay.offer.body" = "Можна адзін раз наладзіць Каманды, каб аплаты з Apple Pay самі траплялі у CheckMoney. Гэта неабавязкова - гід заужды есць на Галоунай і у Наладах.";
+"applePay.offer.setup" = "Наладзіць";
+"applePay.offer.later" = "Пазней";
+"settings.categoryBudgets" = "Ліміты па катэгорыях";
+"settings.categoryBudgetsHint" = "Месячны столяк для кожнай катэгорыі выдаткау. Пустое поле - без ліміту.";
+"settings.categoryBudgetsNone" = "Не зададзены";
+"settings.categoryBudgetsCount" = "%d зададзена";
+
 "insights.burnRate" = "Доля выдаткау ад даходу";
 "insights.burnRateDetail" = "%d%% даходу пайшло у выдаткі";
 "insights.spendUp" = "Выдаткі выраслі";

@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// First-install "Mic + cards" splash intro → Home (gated by LaunchWowStore / UserDefaults).
-/// Spec: black canvas, teal #5DA7A7, studio mic + ripples at center, 8 localized expense cards (4L / 4R)
+/// Spec: black canvas, brand teal (AppTheme.accent / #539999), studio mic + ripples, 8 expense cards
 /// alternatingly pulled into the mic, ending with checkmark (~6.8s) → Home.
 /// Tap anywhere skips immediately to Home. Reduce Motion → instant Home.
 struct LaunchWowOverlay: View {
@@ -33,7 +33,7 @@ struct LaunchWowOverlay: View {
 
     private enum Palette {
         static let background = Color.black
-        static let teal = Color(hex: "5DA7A7")
+        static let teal = AppTheme.accent
         static let micIdle = Color(hex: "6E6E73")
         static let card = Color(hex: "1C1C1E")
         static let text = Color(hex: "F2F2F2")
@@ -254,7 +254,7 @@ struct LaunchWowOverlay: View {
                 micVisible = true
             }
 
-            // 1.4s: mic + circle → teal #5DA7A7, ripples begin.
+            // 1.4s: mic + circle → brand teal, ripples begin.
             guard await sleepMilliseconds(1300, sequenceID: id) else {
                 finishIfCurrent(id)
                 return
@@ -476,7 +476,7 @@ private struct StudioMicIcon: View {
                     style: StrokeStyle(lineWidth: 1.35, lineCap: .round, lineJoin: .round)
                 )
         }
-        .shadow(color: glowing ? Color(hex: "5DA7A7").opacity(0.4) : .clear, radius: 2)
+        .shadow(color: glowing ? AppTheme.accent.opacity(0.4) : .clear, radius: 2)
     }
 }
 

@@ -76,7 +76,8 @@ private struct WidgetPalette {
             default: return systemScheme == .dark
             }
         }()
-        let accent = Color(red: 58 / 255, green: 107 / 255, blue: 110 / 255)
+        // Brand teal #539999 — same as AppTheme.accent / AccentColor / mic.
+        let accent = Color(red: 83 / 255, green: 153 / 255, blue: 153 / 255)
         if dark {
             return WidgetPalette(
                 canvas: Color(red: 0.11, green: 0.13, blue: 0.14),

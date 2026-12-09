@@ -33,13 +33,14 @@ enum AppTheme {
 
     // MARK: Color — system labels + one brand accent + semantic money
 
-    /// Brand dark green — also `AccentColor` in Assets (system controls follow `.tint`).
-    static let accent = Color(hex: "1B5E4A")
-    /// Soft fill for primary CTAs (~0.20 opacity of brand green).
+    /// Single brand teal — mic teal `#5DA7A7` darkened ~9% in HSL (same hue/sat). No other green.
+    static let brandHex = "539999"
+    static let accent = Color(hex: brandHex)
+    /// Soft fill for primary CTAs (~0.20 opacity of brand teal).
     static let accentSoftFill = accent.opacity(0.20)
     static let accentSoftFillPressed = accent.opacity(0.28)
-    /// Semantic system green / red (adaptive light+dark).
-    static let income = Color.green
+    /// Semantic money colors — expense red; income uses brand teal (not system green).
+    static let income = accent
     static let expense = Color.red
     static let positive = income
     static let negative = expense
@@ -327,12 +328,12 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
             .frame(width: 112, height: 112)
             .background {
                 Circle()
-                    .fill(listening ? Color.accentColor : Color(.secondarySystemFill))
+                    .fill(listening ? AppTheme.accent : Color(.secondarySystemFill))
             }
             .overlay {
                 Circle()
                     .strokeBorder(
-                        listening ? Color.accentColor.opacity(0.55) : Color(.separator),
+                        listening ? AppTheme.accent.opacity(0.55) : Color(.separator),
                         lineWidth: AppTheme.borderWidth
                     )
             }
@@ -361,7 +362,7 @@ private struct GlassChipBackground: ViewModifier {
             .background {
                 shape.fill(
                     selected
-                        ? Color.accentColor.opacity(scheme == .dark ? 0.22 : 0.14)
+                        ? AppTheme.accent.opacity(scheme == .dark ? 0.22 : 0.14)
                         : Color(.secondarySystemFill)
                 )
             }
@@ -374,15 +375,23 @@ private struct GlassChipBackground: ViewModifier {
     }
 }
 
-/// Compact brand CTA — soft dark-green fill, green label, continuous radius (no loud blue).
+/// Compact brand CTA — soft teal fill, teal label, continuous radius (one brand shade).
 struct BrandPrimaryButtonStyle: ButtonStyle {
     var isDestructive: Bool = false
+    /// Quieter secondary (same shape/height/radius as primary).
+    var secondary: Bool = false
 
     func makeBody(configuration: Configuration) -> some View {
         let ink = isDestructive ? AppTheme.expense : AppTheme.accent
-        let fill = isDestructive
-            ? AppTheme.expense.opacity(configuration.isPressed ? 0.28 : 0.18)
-            : (configuration.isPressed ? AppTheme.accentSoftFillPressed : AppTheme.accentSoftFill)
+        let baseFill: Color = {
+            if isDestructive {
+                return AppTheme.expense.opacity(configuration.isPressed ? 0.28 : 0.18)
+            }
+            if secondary {
+                return AppTheme.accent.opacity(configuration.isPressed ? 0.14 : 0.10)
+            }
+            return configuration.isPressed ? AppTheme.accentSoftFillPressed : AppTheme.accentSoftFill
+        }()
         configuration.label
             .font(.body.weight(.semibold))
             .foregroundStyle(ink)
@@ -390,19 +399,19 @@ struct BrandPrimaryButtonStyle: ButtonStyle {
             .frame(height: AppTheme.buttonHeightPrimary)
             .background {
                 RoundedRectangle(cornerRadius: AppTheme.radiusControl, style: .continuous)
-                    .fill(fill)
+                    .fill(baseFill)
             }
             .opacity(configuration.isPressed ? 0.92 : 1)
             .animation(AppTheme.springPress, value: configuration.isPressed)
     }
 }
 
-/// Primary / secondary actions — brand green soft fill (never system blue slabs).
+/// Primary / secondary actions — brand teal soft fill (never blue / dark green).
 struct GlassActionButton: View {
     let title: String
     var systemImage: String? = nil
     var isDestructive: Bool = false
-    /// When false, uses a quieter secondary brand style.
+    /// When false, uses a quieter secondary brand style (same geometry).
     var prominent: Bool = true
     var action: () -> Void
 
@@ -416,8 +425,10 @@ struct GlassActionButton: View {
             }
             .frame(maxWidth: .infinity)
         }
-        .buttonStyle(BrandPrimaryButtonStyle(isDestructive: isDestructive))
-        .opacity(prominent ? 1 : 0.85)
+        .buttonStyle(BrandPrimaryButtonStyle(
+            isDestructive: isDestructive,
+            secondary: !prominent
+        ))
     }
 }
 

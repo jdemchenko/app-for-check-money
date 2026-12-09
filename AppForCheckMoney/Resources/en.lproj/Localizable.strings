@@ -417,6 +417,15 @@
 "applePay.guideStep4" = "Turn off Show When Run and Ask Before Running, then save.";
 "applePay.guideStep5" = "Check: pay with your phone - the expense appears in CheckMoney.";
 
+"applePay.offer.title" = "Auto-log payments";
+"applePay.offer.body" = "You can set up Shortcuts once so Apple Pay charges land in CheckMoney on their own. Optional - the guide stays on Home and in Settings.";
+"applePay.offer.setup" = "Set up";
+"applePay.offer.later" = "Later";
+"settings.categoryBudgets" = "Category limits";
+"settings.categoryBudgetsHint" = "Monthly cap per expense category. Leave blank for no limit.";
+"settings.categoryBudgetsNone" = "None set";
+"settings.categoryBudgetsCount" = "%d set";
+
 "insights.burnRate" = "Spend vs income";
 "insights.burnRateDetail" = "%d%% of income spent";
 "insights.spendUp" = "Spending up";
