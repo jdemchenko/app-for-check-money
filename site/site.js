@@ -193,7 +193,7 @@
     setInterval(tick, 2200);
   }
 
-  // Soft parallax for floating phones
+  // Soft parallax for floating phones (keep base tilt / vertical centering)
   function initParallax() {
     if (reduce) return;
     var layers = qsa("[data-parallax]");
@@ -203,8 +203,16 @@
       var y = (e.clientY / window.innerHeight - 0.5) * 2;
       layers.forEach(function (el) {
         var depth = Number(el.getAttribute("data-parallax") || "8");
+        var isBack = el.classList.contains("back");
+        var tilt = getComputedStyle(el).getPropertyValue("--tilt").trim() || "0deg";
+        var base = isBack ? "translateY(-50%) rotate(" + tilt + ")" : "";
         el.style.transform =
-          "translate3d(" + (x * depth).toFixed(2) + "px," + (y * depth).toFixed(2) + "px,0)";
+          base +
+          " translate3d(" +
+          (x * depth).toFixed(2) +
+          "px," +
+          (y * depth).toFixed(2) +
+          "px,0)";
       });
     };
     window.addEventListener("pointermove", onMove, { passive: true });

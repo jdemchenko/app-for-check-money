@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Идея 2 — Hey… wave</title>
+<style>
+  :root {
+    --bg: #050505;
+    --grey: #9a9a9e;
+    --teal: #5da7a7;
+    --muted: #6e6e73;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh; display: grid; place-items: center;
+    background: #111;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+  }
+  .phone {
+    width: min(390px, 92vw); aspect-ratio: 9/16;
+    background: var(--bg); border-radius: 28px; overflow: hidden;
+    position: relative; box-shadow: 0 30px 80px rgba(0,0,0,.55);
+  }
+  .grain {
+    position: absolute; inset: 0; pointer-events: none; opacity: .1;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .stage {
+    position: absolute; inset: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 28px;
+  }
+  .wave {
+    display: flex; align-items: center; justify-content: center;
+    gap: 5px; height: 64px;
+  }
+  .bar {
+    width: 5px; height: 10px; border-radius: 99px;
+    background: var(--grey);
+    transform-origin: center;
+    will-change: transform, background-color, opacity;
+  }
+  .label {
+    font-size: 22px; font-weight: 500; color: var(--grey);
+    letter-spacing: .02em; min-height: 1.2em;
+    opacity: 0; transform: translateY(6px);
+  }
+  .currencies {
+    position: absolute; inset: 0; pointer-events: none;
+  }
+  .cur {
+    position: absolute; left: 50%; top: 50%;
+    font-size: 18px; font-weight: 600; color: var(--teal);
+    opacity: 0; will-change: transform, opacity;
+    text-shadow: 0 0 12px rgba(93,167,167,.35);
+  }
+  .hud {
+    position: absolute; left: 0; right: 0; bottom: 18px;
+    text-align: center; font-size: 11px; color: var(--muted);
+    letter-spacing: .08em; text-transform: uppercase;
+  }
+  .replay {
+    margin-top: 16px; border: 0; border-radius: 999px;
+    padding: 10px 18px; background: #222; color: #ddd; cursor: pointer; font: inherit;
+  }
+</style>
+</head>
+<body>
+  <div>
+    <div class="phone" id="phone">
+      <div class="grain"></div>
+      <div class="currencies" id="curs"></div>
+      <div class="stage">
+        <div class="wave" id="wave"></div>
+        <div class="label" id="label">Hey...</div>
+      </div>
+      <div class="hud">Идея 2 · 7s</div>
+    </div>
+    <div style="text-align:center"><button class="replay" id="replay">↻ Replay</button></div>
+  </div>
+<script>
+const N = 15;
+const wave = document.getElementById('wave');
+const label = document.getElementById('label');
+const curs = document.getElementById('curs');
+const symbols = ['$', '€', '£', '¥', '₽', 'Br', '₩', '₹'];
+
+for (let i=0;i<N;i++){
+  const b = document.createElement('div');
+  b.className = 'bar';
+  wave.appendChild(b);
+}
+const bars = [...wave.children];
+
+let raf=null, start=0, timers=[];
+function clearTimers(){ timers.forEach(clearTimeout); timers=[]; }
+function later(fn,ms){ const t=setTimeout(fn,ms); timers.push(t); }
+
+function smoothNoise(t, i){
+  // layered sines → organic, non-jerky voice feel
+  return (
+    0.35 +
+    0.30 * Math.sin(t*2.1 + i*0.55) +
+    0.20 * Math.sin(t*3.4 + i*1.1) +
+    0.12 * Math.sin(t*5.2 + i*0.25)
+  );
+}
+
+function setBars(amp, tealMix){
+  bars.forEach((b,i)=>{
+    const center = 1 - Math.abs(i - (N-1)/2) / ((N-1)/2);
+    const h = Math.max(6, 8 + amp * (18 + center*34) * (0.55 + 0.45*smoothNoise(performance.now()/1000, i)));
+    b.style.height = h + 'px';
+    const g = Math.round(154 + tealMix*20);
+    const te = Math.round(154 + tealMix*40);
+    b.style.background = `rgb(${Math.round(154-tealMix*70)}, ${te}, ${g})`;
+  });
+}
+
+function animateLabelIn(){
+  label.animate([
+    {opacity:0, transform:'translateY(8px)'},
+    {opacity:1, transform:'translateY(0)'}
+  ], {duration:900, easing:'cubic-bezier(0.22,1,0.36,1)', fill:'forwards'});
+}
+
+function spawnCurrencies(){
+  curs.innerHTML = '';
+  symbols.forEach((s, i) => {
+    const el = document.createElement('div');
+    el.className = 'cur';
+    el.textContent = s;
+    curs.appendChild(el);
+    const angle0 = (i / symbols.length) * Math.PI * 2;
+    const radius = 110 + (i%3)*18;
+    const dur = 2800 + i*120;
+    const t0 = performance.now();
+    function tick(now){
+      const p = Math.min(1, (now-t0)/dur);
+      const e = p*p*(3-2*p); // smoothstep
+      const spin = angle0 + e * (Math.PI*2.2);
+      const r = radius * (1 - e*0.92);
+      const x = Math.cos(spin) * r;
+      const y = Math.sin(spin) * r * 0.72;
+      const o = p < 0.12 ? p/0.12 : (p > 0.82 ? (1-p)/0.18 : 1);
+      el.style.transform = `translate(${x}px, ${y - 10}px) scale(${1 - e*0.65})`;
+      el.style.opacity = Math.max(0, o);
+      if (p < 1) requestAnimationFrame(tick);
+    }
+    later(() => requestAnimationFrame(tick), 2200 + i*90);
+  });
+}
+
+function play(){
+  clearTimers();
+  if (raf) cancelAnimationFrame(raf);
+  curs.innerHTML = '';
+  label.style.opacity = 0;
+  label.textContent = 'Hey...';
+  start = performance.now();
+  animateLabelIn();
+
+  function loop(now){
+    const t = (now - start) / 1000;
+    let amp = 0.15;
+    let teal = 0;
+    if (t < 1.2) amp = 0.12 + t*0.15;
+    else if (t < 2.4) amp = 0.35 + Math.sin((t-1.2)*2)*0.08;
+    else if (t < 5.0) { amp = 0.55 + Math.sin(t*1.6)*0.12; teal = Math.min(1, (t-2.4)/1.2); }
+    else if (t < 6.2) { amp = 0.35 * (1 - (t-5)/1.2) + 0.12; teal = 1; }
+    else { amp = 0.1; teal = 0.85; }
+    setBars(amp, teal);
+    if (t < 7.2) raf = requestAnimationFrame(loop);
+  }
+  raf = requestAnimationFrame(loop);
+
+  later(spawnCurrencies, 0);
+  later(() => {
+    label.animate([
+      {opacity:1, transform:'translateY(0)'},
+      {opacity:0, transform:'translateY(-4px)'}
+    ], {duration:500, fill:'forwards', easing:'ease'});
+  }, 5600);
+  later(() => {
+    label.textContent = 'Got it';
+    label.style.color = '#5da7a7';
+    label.animate([
+      {opacity:0, transform:'translateY(6px)'},
+      {opacity:1, transform:'translateY(0)'}
+    ], {duration:700, fill:'forwards', easing:'cubic-bezier(0.22,1,0.36,1)'});
+  }, 6000);
+  later(play, 7600);
+}
+
+document.getElementById('replay').onclick = () => { clearTimers(); if(raf) cancelAnimationFrame(raf); play(); };
+play();
+</script>
+</body>
+</html>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Идея B — речь → стопка</title>
+<style>
+  :root {
+    --bg: #000;
+    --teal: #5ec4c4;
+    --muted: #8a8a8e;
+    --mic: #6e6e73;
+    --card: #1c1c1e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    min-height: 100vh;
+    display: grid;
+    place-items: center;
+    background: #111;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+    color: #f2f2f2;
+  }
+  .phone {
+    width: min(340px, 88vw);
+    aspect-ratio: 9 / 16;
+    background: var(--bg);
+    border-radius: 28px;
+    overflow: hidden;
+    position: relative;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55);
+  }
+
+  .cluster {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    width: 280px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 22px;
+  }
+
+  .speech {
+    width: 100%;
+    min-height: 22px;
+    margin-bottom: 10px;
+    text-align: center;
+    font-size: 12.5px;
+    font-weight: 500;
+    letter-spacing: -.015em;
+    white-space: nowrap;
+    overflow: hidden;
+    color: var(--muted);
+    transition: opacity .55s cubic-bezier(.22,1,.36,1),
+                transform .55s cubic-bezier(.22,1,.36,1);
+  }
+  .speech.hide {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  .speech .chunk {
+    display: inline;
+    opacity: 0;
+  }
+  .speech .chunk .val {
+    color: var(--teal);
+    font-weight: 600;
+  }
+  .speech .chunk.visible {
+    animation: chunkIn .55s cubic-bezier(.22,1,.36,1) forwards;
+  }
+
+  .mic-wrap {
+    position: relative;
+    width: 78px;
+    height: 78px;
+    opacity: 1;
+    flex-shrink: 0;
+  }
+  .mic-circle {
+    width: 78px;
+    height: 78px;
+    border-radius: 50%;
+    border: 1.5px solid var(--mic);
+    display: grid;
+    place-items: center;
+    transition: border-color .9s cubic-bezier(.22,1,.36,1),
+                box-shadow .9s cubic-bezier(.22,1,.36,1);
+  }
+  .mic-wrap.active .mic-circle {
+    border-color: var(--teal);
+    box-shadow: 0 0 18px rgba(94,196,196,.22);
+  }
+  .mic-wrap.done .mic-circle {
+    border-color: var(--mic);
+    box-shadow: none;
+  }
+  .mic-svg {
+    width: 30px;
+    height: 42px;
+    overflow: visible;
+  }
+  .mic-svg .stroke,
+  .mic-svg .grille {
+    fill: none;
+    stroke: var(--mic);
+    stroke-width: 2.3;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: stroke .9s cubic-bezier(.22,1,.36,1), filter .9s ease;
+  }
+  .mic-svg .grille { stroke-width: 1.9; }
+  .mic-wrap.active:not(.done) .mic-svg .stroke,
+  .mic-wrap.active:not(.done) .mic-svg .grille {
+    stroke: var(--teal);
+    filter: drop-shadow(0 0 4px rgba(94,196,196,.4));
+  }
+  .mic-wrap.done .mic-svg .stroke,
+  .mic-wrap.done .mic-svg .grille {
+    stroke: var(--mic);
+    filter: none;
+  }
+
+  .ripples {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .ripples span {
+    position: absolute; inset: 0;
+    border: 1.5px solid var(--teal);
+    border-radius: 50%;
+    opacity: 0;
+  }
+  .mic-wrap.active:not(.done) .ripples span {
+    animation: ringPulse 2.6s cubic-bezier(.22,.61,.36,1) infinite;
+  }
+  .mic-wrap.active:not(.done) .ripples span:nth-child(2) { animation-delay: .65s; }
+  .mic-wrap.active:not(.done) .ripples span:nth-child(3) { animation-delay: 1.3s; }
+
+  .check {
+    position: absolute;
+    right: -3px;
+    top: -1px;
+    width: 20px;
+    height: 20px;
+    opacity: 0;
+    transform: scale(.4) rotate(-12deg);
+    filter: drop-shadow(0 0 8px rgba(94,196,196,.5));
+    pointer-events: none;
+  }
+  .check.show {
+    animation: checkIn .8s cubic-bezier(.22,1,.36,1) forwards;
+  }
+  .check svg { width: 100%; height: 100%; }
+
+  .stack {
+    position: relative;
+    width: 168px;
+    height: 92px;
+    transition: opacity .55s cubic-bezier(.22,1,.36,1),
+                transform .55s cubic-bezier(.22,1,.36,1);
+  }
+  .stack.hide {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  .folder-base {
+    position: absolute;
+    left: 50%;
+    bottom: 0;
+    width: 152px;
+    height: 32px;
+    border-radius: 9px;
+    background: #141416;
+    border: 1px solid rgba(255,255,255,.04);
+    transform: translateX(-50%);
+    opacity: 0;
+  }
+  .folder-base.b2 { bottom: 4px; width: 158px; background: #18181a; }
+  .folder-base.b3 { bottom: 8px; width: 164px; background: #1c1c1e; }
+  .folder-base.show {
+    animation: baseIn .65s cubic-bezier(.22,1,.36,1) forwards;
+  }
+
+  .card {
+    position: absolute;
+    left: 50%;
+    bottom: 12px;
+    width: 160px;
+    padding: 8px 10px;
+    border-radius: 11px;
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,.06);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    box-shadow: 0 8px 20px rgba(0,0,0,.4);
+    opacity: 0;
+    transform: translate(-50%, -28px) scale(.96);
+    will-change: transform, opacity;
+    z-index: 5;
+  }
+  .card .ic {
+    width: 16px; height: 16px; color: var(--teal);
+    display: grid; place-items: center; flex-shrink: 0;
+  }
+  .card .ic svg { width: 14px; height: 14px; }
+  .card .name { flex: 1; font-size: 11px; color: var(--muted); }
+  .card .amt { font-size: 11px; font-weight: 600; color: var(--teal); }
+
+  .hud {
+    position: absolute; left: 0; right: 0; bottom: 14px;
+    text-align: center; font-size: 10px; color: #555;
+    letter-spacing: .08em; text-transform: uppercase;
+  }
+  .replay {
+    margin-top: 16px; border: 0; border-radius: 999px;
+    padding: 10px 18px; background: #222; color: #ddd; cursor: pointer;
+    font: inherit;
+  }
+
+  @keyframes chunkIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes ringPulse {
+    0% { transform: scale(1); opacity: 0; }
+    18% { opacity: .3; }
+    100% { transform: scale(1.5); opacity: 0; }
+  }
+  @keyframes checkIn {
+    0% { opacity: 0; transform: scale(.4) rotate(-12deg); }
+    60% { opacity: 1; transform: scale(1.08) rotate(0); }
+    100% { opacity: 1; transform: scale(1) rotate(0); }
+  }
+  @keyframes baseIn {
+    from { opacity: 0; transform: translateX(-50%) translateY(5px); }
+    to { opacity: 1; transform: translateX(-50%) translateY(0); }
+  }
+</style>
+</head>
+<body>
+  <div>
+    <div class="phone" id="phone">
+      <div class="cluster">
+        <div class="speech" id="speech">
+          <span class="chunk" id="chunk0">кофе <span class="val">12 Br</span></span><span class="chunk" id="chunk1">, такси <span class="val">890 ₽</span></span><span class="chunk" id="chunk2">, обед <span class="val">18 €</span></span>
+        </div>
+
+        <div class="mic-wrap" id="micWrap">
+          <div class="mic-circle">
+            <svg class="mic-svg" viewBox="0 0 54 72" aria-hidden="true">
+              <rect class="stroke" x="15" y="4" width="24" height="36" rx="12" ry="12"/>
+              <line class="grille" x1="20" y1="14" x2="34" y2="14"/>
+              <line class="grille" x1="20" y1="21" x2="34" y2="21"/>
+              <line class="grille" x1="20" y1="28" x2="34" y2="28"/>
+              <path class="stroke" d="M12 22v10c0 8.5 6.7 14 15 14s15-5.5 15-14V22"/>
+              <line class="stroke" x1="27" y1="46" x2="27" y2="60"/>
+              <path class="stroke" d="M17 64h20"/>
+              <line class="stroke" x1="27" y1="60" x2="27" y2="64"/>
+            </svg>
+          </div>
+          <div class="ripples"><span></span><span></span><span></span></div>
+          <div class="check" id="check">
+            <svg viewBox="0 0 24 24" fill="none" stroke="#5ec4c4" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 12.5l5.5 5.5L20 6"/>
+            </svg>
+          </div>
+        </div>
+
+        <div class="stack" id="stack">
+          <div class="folder-base b1" id="base1"></div>
+          <div class="folder-base b2" id="base2"></div>
+          <div class="folder-base b3" id="base3"></div>
+        </div>
+      </div>
+      <div class="hud">Идея B · ~7s</div>
+    </div>
+    <div style="text-align:center"><button class="replay" id="replay">↻ Replay</button></div>
+  </div>
+
+<script>
+const items = [
+  {
+    name: 'кофе', amt: '12 Br',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M5 9h11v5a4 4 0 01-4 4H9a4 4 0 01-4-4V9z"/><path d="M16 10h1.5a2.2 2.2 0 010 4.4H16"/><path d="M8 4c0 1 .5 2 .5 2M12 4c0 1 .5 2 .5 2"/></svg>'
+  },
+  {
+    name: 'такси', amt: '890 ₽',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 13l2-5h12l2 5"/><path d="M4 13h16v4H4z"/><circle cx="7.5" cy="17" r="1.4"/><circle cx="16.5" cy="17" r="1.4"/></svg>'
+  },
+  {
+    name: 'обед', amt: '18 €',
+    icon: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M7 3v8M10 3v8M7 11h3v10M14 3c2 2 2 5 0 7v11"/></svg>'
+  },
+];
+
+const micWrap = document.getElementById('micWrap');
+const check = document.getElementById('check');
+const stack = document.getElementById('stack');
+const speech = document.getElementById('speech');
+const chunks = [0,1,2].map(i => document.getElementById('chunk'+i));
+const bases = [base1, base2, base3];
+let timers = [];
+
+function clearTimers(){ timers.forEach(clearTimeout); timers = []; }
+function later(fn, ms){ const id = setTimeout(fn, ms); timers.push(id); return id; }
+function easeOut(t){ return 1 - Math.pow(1-t, 3); }
+
+function animate(from, to, dur, easing, onUpdate, onDone){
+  const t0 = performance.now();
+  (function frame(now){
+    const p = Math.min(1, (now - t0) / dur);
+    const e = easing(p);
+    const cur = {};
+    for (const k in to) cur[k] = from[k] + (to[k] - from[k]) * e;
+    onUpdate(cur);
+    if (p < 1) requestAnimationFrame(frame); else onDone && onDone();
+  })(performance.now());
+}
+
+function reset(){
+  micWrap.classList.remove('active', 'done');
+  check.classList.remove('show');
+  check.style.opacity = 0;
+  speech.classList.remove('hide');
+  stack.classList.remove('hide');
+  chunks.forEach(c => { c.classList.remove('visible'); c.style.opacity = ''; });
+  bases.forEach(b => b.classList.remove('show'));
+  stack.querySelectorAll('.card').forEach(n => n.remove());
+}
+
+function dropCard(item, index){
+  const el = document.createElement('div');
+  el.className = 'card';
+  el.innerHTML = `<div class="ic">${item.icon}</div><div class="name">${item.name}</div><div class="amt">${item.amt}</div>`;
+  const settleY = -index * 11;
+  const settleR = (index - 1) * 1.1;
+  stack.appendChild(el);
+
+  animate(
+    { o: 0, y: -36, s: 0.94, r: -2 },
+    { o: 1, y: settleY, s: 1, r: settleR },
+    720, easeOut,
+    (v) => {
+      el.style.opacity = v.o;
+      el.style.transform = `translate(-50%, ${v.y}px) scale(${v.s}) rotate(${v.r}deg)`;
+      el.style.zIndex = 10 + index;
+    }
+  );
+}
+
+function play(){
+  clearTimers();
+  reset();
+
+  // grey mic already visible; lights up after 1s
+  later(() => micWrap.classList.add('active'), 1000);
+
+  later(() => bases[0].classList.add('show'), 1400);
+  later(() => bases[1].classList.add('show'), 1500);
+  later(() => bases[2].classList.add('show'), 1600);
+
+  items.forEach((item, i) => {
+    later(() => {
+      chunks[i].classList.add('visible');
+      dropCard(item, i);
+    }, 1800 + i * 1000);
+  });
+
+  later(() => {
+    micWrap.classList.add('done');
+    speech.classList.add('hide');
+    stack.classList.add('hide');
+  }, 5200);
+  later(() => check.classList.add('show'), 5450);
+  later(play, 7200);
+}
+
+document.getElementById('replay').onclick = () => { clearTimers(); play(); };
+play();
+</script>
+</body>
+</html>

@@ -2,9 +2,9 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Privacy - CheckMoney</title>
-  <meta name="description" content="CheckMoney privacy policy: on-device ledger, optional iCloud sync, on-device speech, myfin.by FX, no tracking.">
+  <meta name="description" content="CheckMoney privacy policy: data on your phone; with Sign in with Apple — in your iCloud; on-device speech; myfin.by FX; no tracking.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/en/privacy/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/privacy/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/privacy/">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://checkmoney.mellowapps.app/en/privacy/">
   <meta property="og:title" content="Privacy - CheckMoney">
-  <meta property="og:description" content="On-device ledger, optional iCloud sync, on-device speech, myfin.by FX, no tracking.">
+  <meta property="og:description" content="Data on your phone; with Sign in with Apple — in your iCloud; on-device speech; myfin.by FX; no tracking.">
   <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="../../styles.css">
@@ -66,51 +66,51 @@
 
   <main class="wrap page-main prose">
     <h1>Privacy</h1>
-    <p class="lead">Where CheckMoney keeps your ledger and which network calls it makes. Updated: 7 December 2026.</p>
+    <p class="lead">Where CheckMoney keeps your data and which network requests it makes. Updated: 8 December 2026.</p>
 
     <div class="panel">
       <h2>Summary</h2>
       <ul>
-        <li>Your ledger is stored on iPhone (SwiftData). Guest mode works without sign-in.</li>
-        <li>Sign in with Apple is optional. After you sign in, data syncs through your iCloud - not developer servers.</li>
-        <li>No ads and no tracking. The developer does not collect personal data for analytics or marketing.</li>
+        <li>Data stays on your phone. You can use the app without signing in.</li>
+        <li>Sign in with Apple is available. After you sign in, data syncs and is stored in your iCloud.</li>
+        <li>No ads and no tracking. Personal data is not collected for analytics or marketing.</li>
       </ul>
     </div>
 
     <div class="panel">
-      <h2>On-device data</h2>
-      <p>Transactions, categories, budgets, goals, debts, in-app wallets (ledger accounts), settings, and a widget snapshot shared via Keychain Sharing between the app and the widget.</p>
-      <p>Optional: app lock with Face ID / Touch ID / device passcode. Biometrics are handled by iOS; face or fingerprint data is never sent to the developer.</p>
+      <h2>Data on your phone</h2>
+      <p>Transactions, categories, budgets, goals, debts, in-app wallets (accounts inside the app), settings, and a widget snapshot shared between the app and the widget via system storage.</p>
+      <p>Optional: app lock with Face ID / Touch ID / device passcode. Biometrics are handled by iOS; face or fingerprint data is not sent anywhere.</p>
     </div>
 
     <div class="panel">
       <h2>Voice and microphone</h2>
-      <p>On iPhone, CheckMoney uses the microphone and the Speech framework only to draft an expense. Recognition requests require on-device processing (<code>requiresOnDeviceRecognition</code>). If the on-device model is unavailable, recognition does not start - use manual entry; audio is not sent to Apple servers.</p>
-      <p>Drafts enter the ledger only after confirmation or a confident in-app parse. Audio is not uploaded to the developer.</p>
+      <p>On iPhone, CheckMoney uses the microphone and system speech recognition only to draft an expense. Recognition is set to run on device. If it is unavailable, use manual entry — audio is not sent away.</p>
+      <p>Drafts enter your book only after confirmation or a confident in-app parse. Audio is not kept for upload.</p>
     </div>
 
     <div class="panel">
       <h2>Network</h2>
-      <p>The routine network call to developer-facing services is fetching FX rates from <code>api.myfin.by</code> (NBRB board) for display totals. That request does not include your transactions or ledger contents.</p>
-      <p>If the network is unavailable, the app uses an on-device cache or built-in fallback rates. Saved transaction amounts are never rewritten when rates refresh.</p>
-      <p>Separately, only after Sign in with Apple: ledger sync goes through Apple iCloud (your Apple ID). That is not CheckMoney / mellowapps servers.</p>
+      <p>The app fetches exchange rates from <code>api.myfin.by</code> (NBRB board) to show totals. That request does not include your transactions or book contents.</p>
+      <p>If the network is unavailable, the app uses a phone cache or built-in fallback rates. Saved transaction amounts are never rewritten when rates refresh.</p>
+      <p>With Sign in with Apple, data syncs and is stored in your iCloud (your Apple ID).</p>
     </div>
 
     <div class="panel">
       <h2>Notifications</h2>
-      <p>Optional local reminders (daily log and day-before recurring) are scheduled on device. There is no developer push server.</p>
+      <p>Optional local reminders on your phone (daily log and day-before recurring).</p>
     </div>
 
     <div class="panel">
       <h2>Export and import</h2>
-      <p>CSV export and import run only when you ask. Files go wherever you send them via the system Share Sheet. The developer never receives those files.</p>
+      <p>CSV export and import run only when you ask. Files go wherever you send them via the system Share Sheet.</p>
     </div>
 
     <div class="panel">
       <h2>Sign-in and iCloud</h2>
-      <p>Guest mode: no account required; the ledger stays on device only.</p>
-      <p>Sign in with Apple is optional. After you sign in, the ledger can sync across your devices through Apple iCloud. The developer does not see sync contents and does not run a cloud account that holds your ledger.</p>
-      <p>Family sharing of the ledger and invite-based Spaces are not promised in this version.</p>
+      <p>Without signing in, no account is required: data stays on your phone.</p>
+      <p>Sign in with Apple is available. After you sign in, data syncs across your devices and is stored in your iCloud.</p>
+      <p>Family sharing of the book and invite-based shared spaces are not promised in this version.</p>
     </div>
 
     <div class="panel">
@@ -127,12 +127,12 @@
   <footer class="site-footer">
     <div class="wrap site-footer-inner">
       <div>
-        <div class="footer-brand">mellowapps</div>
-        <p style="margin:0.35rem 0 0;">The studio behind CheckMoney.</p>
+        <a class="footer-brand" href="https://mellowapps.app/" rel="noopener">mellowapps</a>
+        <p class="footer-credit"><a href="https://mellowapps.app/" rel="noopener">Made by Mellowapps</a></p>
       </div>
       <div>
         <p style="margin:0;"><a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
-        <p style="margin:0.35rem 0 0;"><a href="../support/">Support</a> · <a href="../../privacy/" data-set-lang="ru">Русский</a></p>
+        <p class="footer-meta"><a href="../support/">Support</a> · <a href="https://mellowapps.app/#work" rel="noopener">Other work</a> · <a href="../../privacy/" data-set-lang="ru">Русский</a></p>
       </div>
     </div>
   </footer>

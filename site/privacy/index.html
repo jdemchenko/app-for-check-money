@@ -2,9 +2,9 @@
 <html lang="ru">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Конфиденциальность - CheckMoney</title>
-  <meta name="description" content="Политика конфиденциальности CheckMoney: данные на устройстве, опциональный iCloud, on-device речь, курсы myfin.by, без трекинга.">
+  <meta name="description" content="Политика конфиденциальности CheckMoney: данные на телефоне; при входе через Apple — в вашем iCloud; речь на устройстве; курсы myfin.by; без слежения.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/privacy/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/privacy/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/privacy/">
@@ -14,7 +14,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://checkmoney.mellowapps.app/privacy/">
   <meta property="og:title" content="Конфиденциальность - CheckMoney">
-  <meta property="og:description" content="Данные на устройстве, опциональный iCloud, on-device речь, курсы myfin.by, без трекинга.">
+  <meta property="og:description" content="Данные на телефоне; при входе через Apple — в вашем iCloud; речь на устройстве; курсы myfin.by; без слежения.">
   <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="../styles.css">
@@ -66,51 +66,51 @@
 
   <main class="wrap page-main prose">
     <h1>Конфиденциальность</h1>
-    <p class="lead">Честное описание того, где живет книга CheckMoney и какие сетевые запросы есть. Обновлено: 7 декабря 2026.</p>
+    <p class="lead">Где CheckMoney хранит ваши данные и какие сетевые запросы делает. Обновлено: 8 декабря 2026.</p>
 
     <div class="panel">
       <h2>Кратко</h2>
       <ul>
-        <li>Книга хранится на iPhone (SwiftData). Гостевой режим работает без входа.</li>
-        <li>Sign in with Apple - по желанию. После входа данные синхронизируются через ваш iCloud, не через серверы разработчика.</li>
-        <li>Нет рекламы и трекинга. Разработчик не собирает персональные данные для аналитики или маркетинга.</li>
+        <li>Данные хранятся на телефоне. Можно пользоваться без входа.</li>
+        <li>Есть вход через Apple: после входа данные синхронизируются и хранятся в вашем iCloud.</li>
+        <li>Нет рекламы и слежения. Персональные данные для аналитики или маркетинга не собираются.</li>
       </ul>
     </div>
 
     <div class="panel">
-      <h2>Что хранится на устройстве</h2>
-      <p>Операции, категории, бюджеты, цели, долги, кошельки (счета внутри приложения), настройки, снимок для виджета (Keychain Sharing между приложением и виджетом).</p>
-      <p>Опционально: блокировка приложения через Face ID / Touch ID / код устройства. Биометрия обрабатывается системой iOS; отпечатки и лицо разработчику не передаются.</p>
+      <h2>Что хранится на телефоне</h2>
+      <p>Операции, категории, бюджеты, цели, долги, кошельки (счета внутри приложения), настройки и снимок для виджета (обмен между приложением и виджетом через системное хранилище).</p>
+      <p>По желанию: блокировка приложения через Face ID / Touch ID / код устройства. Биометрию обрабатывает iOS; отпечатки и лицо никуда не передаются.</p>
     </div>
 
     <div class="panel">
       <h2>Голос и микрофон</h2>
-      <p>На iPhone CheckMoney использует микрофон и Speech framework только для черновика траты. Запрос распознавания настроен на работу на устройстве (<code>requiresOnDeviceRecognition</code>). Если on-device модель недоступна, распознавание не запускается - предлагается ручной ввод, без отправки аудио на серверы Apple.</p>
-      <p>Черновик сохраняется в книгу только после подтверждения или уверенного разбора фразы в приложении. Аудиозаписи разработчику не уходят.</p>
+      <p>На iPhone CheckMoney использует микрофон и системное распознавание речи только для черновика траты. Распознавание настроено на работу на устройстве. Если оно недоступно, предлагается ручной ввод — без отправки аудио.</p>
+      <p>Черновик попадает в книгу только после подтверждения или уверенного разбора фразы в приложении. Аудиозаписи не сохраняются для передачи куда-либо.</p>
     </div>
 
     <div class="panel">
       <h2>Сеть</h2>
-      <p>Штатный сетевой запрос приложения к сервисам разработчика - получение курсов валют с <code>api.myfin.by</code> (доска НБРБ) для отображения итогов. В запрос не включаются ваши операции и содержимое книги.</p>
-      <p>Если сеть недоступна, используются кэш на устройстве или встроенные запасные курсы. Сохраненные суммы операций при обновлении курсов не меняются.</p>
-      <p>Отдельно, только после Sign in with Apple: синхронизация книги идет через iCloud Apple (ваш Apple ID). Это не серверы разработчика CheckMoney / mellowapps.</p>
+      <p>Приложение запрашивает курсы валют с <code>api.myfin.by</code> (доска НБРБ), чтобы показать итоги. В этот запрос не входят ваши операции и содержимое книги.</p>
+      <p>Если сети нет, используются кэш на телефоне или встроенные запасные курсы. Уже сохранённые суммы операций при обновлении курсов не меняются.</p>
+      <p>При входе через Apple данные синхронизируются и хранятся в вашем iCloud (ваш Apple ID).</p>
     </div>
 
     <div class="panel">
       <h2>Уведомления</h2>
-      <p>Опциональные локальные напоминания (ежедневный лог и день до регулярного платежа) планируются на устройстве. Push-сервера разработчика нет.</p>
+      <p>По желанию — локальные напоминания на телефоне (ежедневный лог и день до регулярного платежа).</p>
     </div>
 
     <div class="panel">
       <h2>Экспорт и импорт</h2>
-      <p>CSV-экспорт и импорт выполняются по вашему действию. Файлы уходят туда, куда вы их отправите через системный Share Sheet. Разработчик эти файлы не получает.</p>
+      <p>CSV-экспорт и импорт выполняются только по вашему действию. Файлы уходят туда, куда вы их отправите через системный Share Sheet.</p>
     </div>
 
     <div class="panel">
       <h2>Вход и iCloud</h2>
-      <p>Гостевой режим: аккаунт не нужен, книга только на устройстве.</p>
-      <p>Sign in with Apple - опционально. После входа книга может синхронизироваться между вашими устройствами через iCloud Apple. Разработчик не видит содержимое синхронизации и не ведет свой облачный кабинет с вашей книгой.</p>
-      <p>Семейный шаринг книги и общий Space через приглашения в этой версии не обещаются.</p>
+      <p>Без входа аккаунт не нужен: данные остаются на телефоне.</p>
+      <p>Вход через Apple доступен. После входа данные синхронизируются между вашими устройствами и хранятся в вашем iCloud.</p>
+      <p>Семейный доступ к книге и общие пространства через приглашения в этой версии не обещаются.</p>
     </div>
 
     <div class="panel">
@@ -127,12 +127,12 @@
   <footer class="site-footer">
     <div class="wrap site-footer-inner">
       <div>
-        <div class="footer-brand">mellowapps</div>
-        <p style="margin:0.35rem 0 0;">Студия за CheckMoney.</p>
+        <a class="footer-brand" href="https://mellowapps.app/" rel="noopener">mellowapps</a>
+        <p class="footer-credit"><a href="https://mellowapps.app/" rel="noopener">Сделано студией Mellowapps</a></p>
       </div>
       <div>
         <p style="margin:0;"><a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
-        <p style="margin:0.35rem 0 0;"><a href="../support/">Поддержка</a> · <a href="../en/privacy/" data-set-lang="en">English</a></p>
+        <p class="footer-meta"><a href="../support/">Поддержка</a> · <a href="https://mellowapps.app/#work" rel="noopener">Другие работы</a> · <a href="../en/privacy/" data-set-lang="en">English</a></p>
       </div>
     </div>
   </footer>
