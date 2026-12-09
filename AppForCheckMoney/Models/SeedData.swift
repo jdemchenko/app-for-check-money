@@ -26,6 +26,7 @@ enum SeedData {
             tx.categoryId = tx.type == .income ? otherIncomeId : otherExpenseId
         }
         context.delete(category)
+        SharedCategoryLearning.clearCategory(catId)
         try? context.save()
         return txs.count
     }

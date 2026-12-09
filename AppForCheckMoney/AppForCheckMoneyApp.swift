@@ -182,6 +182,7 @@ private struct AppRootHost: View {
                 launchWow.deferColdUntilUnlock()
             }
             SeedData.ensureLedgerDefaults(in: modelContext)
+            bootstrapCategoryLearningIfNeeded()
             currencySettings.applyBareRubleDefaultIfNeeded()
             considerBareRublePrompt()
             Task { @MainActor in
@@ -331,5 +332,16 @@ private struct AppRootHost: View {
             settings: settings,
             accounts: accounts
         )
+    }
+
+    /// One-shot: seed merchant/keyword → category weights from existing notes.
+    private func bootstrapCategoryLearningIfNeeded() {
+        let rows: [(note: String, categoryId: String)] = transactions.compactMap { tx in
+            guard let note = tx.note?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !note.isEmpty
+            else { return nil }
+            return (note, tx.categoryId)
+        }
+        SharedCategoryLearning.bootstrapFromHistoryIfNeeded(notesAndCategoryIds: rows)
     }
 }

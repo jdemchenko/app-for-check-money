@@ -23,6 +23,7 @@ final class WatchStore: NSObject, ObservableObject {
         if let snap = LocalSyncStore.readSnapshot() {
             snapshot = snap
             SharedBareRubleCurrency.applySynced(snap.bareRubleCurrencyRaw)
+            SharedCategoryLearning.replaceAll(snap.learnedCategoryWeights)
         } else if snapshot.categories.isEmpty {
             snapshot = .empty
         }
@@ -176,6 +177,7 @@ final class WatchStore: NSObject, ObservableObject {
         else { return }
         snapshot = snap
         SharedBareRubleCurrency.applySynced(snap.bareRubleCurrencyRaw)
+        SharedCategoryLearning.replaceAll(snap.learnedCategoryWeights)
         try? LocalSyncStore.writeSnapshot(snap)
     }
 }

@@ -84,6 +84,12 @@ final class PhoneWatchSync: NSObject, ObservableObject {
                 accountId: accountId.isEmpty ? AccountIDs.cashBYN : accountId
             )
             modelContext.insert(tx)
+            if let note = item.note, !note.isEmpty {
+                SharedCategoryLearning.rememberObservation(
+                    text: note,
+                    categoryId: item.categoryId
+                )
+            }
             mergedIds.insert(pendingId)
         }
         try? modelContext.save()
@@ -185,7 +191,8 @@ final class PhoneWatchSync: NSObject, ObservableObject {
             recent: recent,
             bareRubleCurrencyRaw: CurrencySettings.shared.bareRubleCurrency == .rub
                 ? SharedBareRubleCurrency.rub.rawValue
-                : SharedBareRubleCurrency.byn.rawValue
+                : SharedBareRubleCurrency.byn.rawValue,
+            learnedCategoryWeights: SharedCategoryLearning.exportWeights()
         )
     }
 }

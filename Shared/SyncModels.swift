@@ -95,6 +95,8 @@ struct WatchSnapshot: Codable, Hashable {
     var recent: [SharedTransactionDTO]
     /// How Watch voice maps bare «руб»/«р» (synced from phone Settings).
     var bareRubleCurrencyRaw: String
+    /// Local merchant/keyword → category weights (phone is source of truth).
+    var learnedCategoryWeights: SharedLearnedCategoryWeights
 
     var displayCurrency: SharedCurrencyCode {
         SharedCurrencyCode(rawValue: displayCurrencyRaw) ?? .byn
@@ -111,13 +113,14 @@ struct WatchSnapshot: Codable, Hashable {
             todayExpense: 0,
             categories: SharedSeed.defaultExpenseCategories,
             recent: [],
-            bareRubleCurrencyRaw: SharedBareRubleCurrency.byn.rawValue
+            bareRubleCurrencyRaw: SharedBareRubleCurrency.byn.rawValue,
+            learnedCategoryWeights: .empty
         )
     }
 
     enum CodingKeys: String, CodingKey {
         case updatedAt, displayCurrencyRaw, monthIncome, monthExpense, todayExpense
-        case categories, recent, bareRubleCurrencyRaw
+        case categories, recent, bareRubleCurrencyRaw, learnedCategoryWeights
     }
 
     init(
@@ -128,7 +131,8 @@ struct WatchSnapshot: Codable, Hashable {
         todayExpense: Double,
         categories: [SharedCategoryDTO],
         recent: [SharedTransactionDTO],
-        bareRubleCurrencyRaw: String = SharedBareRubleCurrency.byn.rawValue
+        bareRubleCurrencyRaw: String = SharedBareRubleCurrency.byn.rawValue,
+        learnedCategoryWeights: SharedLearnedCategoryWeights = .empty
     ) {
         self.updatedAt = updatedAt
         self.displayCurrencyRaw = displayCurrencyRaw
@@ -138,6 +142,7 @@ struct WatchSnapshot: Codable, Hashable {
         self.categories = categories
         self.recent = recent
         self.bareRubleCurrencyRaw = bareRubleCurrencyRaw
+        self.learnedCategoryWeights = learnedCategoryWeights
     }
 
     init(from decoder: Decoder) throws {
@@ -151,6 +156,10 @@ struct WatchSnapshot: Codable, Hashable {
         recent = try c.decode([SharedTransactionDTO].self, forKey: .recent)
         bareRubleCurrencyRaw = try c.decodeIfPresent(String.self, forKey: .bareRubleCurrencyRaw)
             ?? SharedBareRubleCurrency.byn.rawValue
+        learnedCategoryWeights = try c.decodeIfPresent(
+            SharedLearnedCategoryWeights.self,
+            forKey: .learnedCategoryWeights
+        ) ?? .empty
     }
 }
 

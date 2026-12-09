@@ -826,6 +826,12 @@ struct HomeView: View {
             modelContext.delete(tx)
             return
         }
+        rememberCategoryLearning(
+            phrase: draft.rawText,
+            note: draft.note,
+            chosenCategoryId: categoryId,
+            suggestedCategoryId: draft.categoryId
+        )
         PhoneWatchSync.shared.pushSnapshot()
         speech.clearTranscript()
         pendingDraft = nil
@@ -861,6 +867,27 @@ struct HomeView: View {
         return AccountCatalog.primaryId(in: accounts)
     }
 
+    /// QuietConfirm / batch: teach merchant→category locally (correction weighs more).
+    private func rememberCategoryLearning(
+        phrase: String,
+        note: String,
+        chosenCategoryId: String,
+        suggestedCategoryId: String?
+    ) {
+        guard chosenCategoryId != "savings" else { return }
+        let corpus = [phrase, note]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        guard !corpus.isEmpty else { return }
+        let corrected = suggestedCategoryId != chosenCategoryId
+        if corrected {
+            SharedCategoryLearning.rememberCorrection(text: corpus, categoryId: chosenCategoryId)
+        } else {
+            SharedCategoryLearning.rememberObservation(text: corpus, categoryId: chosenCategoryId)
+        }
+    }
+
     private func saveBatch(_ batch: [VoiceDraft]) {
         // Every row must carry an explicit category — never fall back to “first”.
         guard batch.allSatisfy({
@@ -870,10 +897,11 @@ struct HomeView: View {
             flash(L10n.string("confirm.pickCategory"))
             return
         }
+        let originals = pendingBatch ?? batch
         let primary = AccountCatalog.primaryId(in: accounts)
         var lastExpense: MoneyTransaction?
         var inserted: [any PersistentModel] = []
-        for draft in batch {
+        for (index, draft) in batch.enumerated() {
             guard let amount = draft.amount, amount > 0, amount.isFinite else { continue }
             guard let categoryId = draft.categoryId, !categoryId.isEmpty else { continue }
             let currency = draft.currency ?? currencySettings.entryCurrency
@@ -895,6 +923,13 @@ struct HomeView: View {
             modelContext.insert(tx)
             inserted.append(tx)
             if tx.type == .expense { lastExpense = tx }
+            let suggested = index < originals.count ? originals[index].categoryId : draft.categoryId
+            rememberCategoryLearning(
+                phrase: draft.rawText,
+                note: draft.note,
+                chosenCategoryId: categoryId,
+                suggestedCategoryId: suggested
+            )
             // Subscription clause → also draft a RecurringRule (on-device).
             if let frequency = draft.frequency {
                 let rule = RecurringRule(

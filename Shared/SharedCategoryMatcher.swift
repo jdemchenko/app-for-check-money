@@ -20,6 +20,42 @@ enum SharedCategoryMatcher {
         keywordRange(keyword, in: normalized) != nil
     }
 
+    /// Category display name spoken in the phrase («еда», «food», «развлечения»).
+    static func explicitCategory(
+        text: String,
+        categories: [SharedCategoryDTO],
+        preferredTypeRaw: String? = nil
+    ) -> SharedCategoryDTO? {
+        let normalized = TextNormalizer.normalize(text)
+        guard !normalized.isEmpty else { return nil }
+
+        var best: (category: SharedCategoryDTO, score: Double, rightmost: Int)?
+        for category in categories {
+            if let preferredTypeRaw, !category.matchesType(preferredTypeRaw) { continue }
+            var score = 0.0
+            var rightmost = -1
+            for name in [category.nameRu, category.nameEn] {
+                let n = TextNormalizer.normalize(name)
+                guard n.count >= 3 else { continue }
+                if let range = keywordRange(n, in: normalized) {
+                    score += max(3.0, Double(n.count) / 1.5)
+                    rightmost = max(
+                        rightmost,
+                        normalized.distance(from: normalized.startIndex, to: range.lowerBound)
+                    )
+                }
+            }
+            if score > 0 {
+                if best == nil
+                    || score > best!.score
+                    || (score == best!.score && rightmost > best!.rightmost) {
+                    best = (category, score, rightmost)
+                }
+            }
+        }
+        return best?.category
+    }
+
     /// Scores categories by keyword hits; returns best match for optional preferred type.
     /// On equal scores, the rightmost keyword hit wins («покупка техники» → telecom, not food).
     static func autoAssign(
@@ -84,6 +120,38 @@ enum SharedCategoryMatcher {
         return best?.category
     }
 
+    /// Explicit name → learned rule → built-in keywords. Used by Apple Pay / Shortcuts.
+    static func resolve(
+        text: String,
+        categories: [SharedCategoryDTO],
+        preferredTypeRaw: String? = nil
+    ) -> SharedCategoryDTO? {
+        if let explicit = explicitCategory(
+            text: text,
+            categories: categories,
+            preferredTypeRaw: preferredTypeRaw
+        ) {
+            return explicit
+        }
+        if let learnedId = SharedCategoryLearning.suggestCategoryId(
+            for: text,
+            categories: categories,
+            preferredTypeRaw: preferredTypeRaw
+        ),
+           let learned = categories.first(where: { $0.id == learnedId }) {
+            return learned
+        }
+        return autoAssign(
+            text: text,
+            categories: categories,
+            preferredTypeRaw: preferredTypeRaw
+        ) ?? autoAssign(
+            text: text,
+            categories: categories,
+            preferredTypeRaw: nil
+        )
+    }
+
     static func categories(
         forRaw typeRaw: String,
         in categories: [SharedCategoryDTO]
@@ -103,4 +171,208 @@ extension SharedCategoryDTO {
         default: return typeRaw == "expense"
         }
     }
+}
+
+// MARK: - Local learning (history + QuietConfirm)
+
+/// Compact weight table for local merchant / keyword → category learning.
+/// Synced phone → Watch via `WatchSnapshot`; never leaves the device.
+struct SharedLearnedCategoryWeights: Codable, Hashable {
+    /// Stemmed token → categoryId → weight.
+    var weights: [String: [String: Double]]
+
+    static let empty = SharedLearnedCategoryWeights(weights: [:])
+
+    var isEmpty: Bool { weights.isEmpty }
+}
+
+/// On-device category memory from user history + QuietConfirm corrections.
+///
+/// Storage: UserDefaults + Documents JSON (no App Groups — same Personal Team constraint
+/// as `LocalSyncStore`). Watch receives a copy inside `WatchSnapshot`.
+enum SharedCategoryLearning {
+    private static let defaultsKey = "checkmoney.categoryLearning.v1"
+    private static let fileName = "category-learning.json"
+    private static let bootstrapKey = "checkmoney.categoryLearning.bootstrapped.v1"
+
+    static let observationWeight: Double = 1
+    static let correctionWeight: Double = 3
+    static let minConfidenceWeight: Double = 2
+    static let minLeadMargin: Double = 1
+    private static let maxPairWeight: Double = 50
+
+    #if DEBUG
+    private static var testOverride: SharedLearnedCategoryWeights?
+    #endif
+
+    private static let lock = NSLock()
+
+    static func suggestCategoryId(
+        for text: String,
+        categories: [SharedCategoryDTO],
+        preferredTypeRaw: String? = nil
+    ) -> String? {
+        let table = load().weights
+        guard !table.isEmpty else { return nil }
+
+        let tokens = TextNormalizer.learnableTokens(in: text)
+        guard !tokens.isEmpty else { return nil }
+
+        let allowed: Set<String> = {
+            if let preferredTypeRaw {
+                return Set(categories.filter { $0.matchesType(preferredTypeRaw) }.map(\.id))
+            }
+            return Set(categories.map(\.id))
+        }()
+        guard !allowed.isEmpty else { return nil }
+
+        var scores: [String: Double] = [:]
+        for token in tokens {
+            if let byCategory = table[token] {
+                for (categoryId, weight) in byCategory where allowed.contains(categoryId) {
+                    scores[categoryId, default: 0] += weight
+                }
+            }
+            for (stored, byCategory) in table {
+                guard stored != token else { continue }
+                guard stored.count >= 4, token.hasPrefix(stored) || stored.hasPrefix(token) else { continue }
+                for (categoryId, weight) in byCategory where allowed.contains(categoryId) {
+                    scores[categoryId, default: 0] += weight * 0.85
+                }
+            }
+        }
+
+        let ranked = scores.sorted { $0.value > $1.value }
+        guard let best = ranked.first, best.value >= minConfidenceWeight else { return nil }
+        let second = ranked.dropFirst().first?.value ?? 0
+        guard best.value - second >= minLeadMargin else { return nil }
+        return best.key
+    }
+
+    static func rememberObservation(text: String, categoryId: String) {
+        guard !categoryId.isEmpty else { return }
+        apply(text: text, categoryId: categoryId, delta: observationWeight)
+    }
+
+    static func rememberCorrection(text: String, categoryId: String) {
+        guard !categoryId.isEmpty else { return }
+        apply(text: text, categoryId: categoryId, delta: correctionWeight)
+    }
+
+    static func clearCategory(_ categoryId: String) {
+        lock.lock()
+        defer { lock.unlock() }
+        var table = loadUnlocked()
+        var changed = false
+        for token in Array(table.weights.keys) {
+            if table.weights[token]?[categoryId] != nil {
+                table.weights[token]?.removeValue(forKey: categoryId)
+                if table.weights[token]?.isEmpty == true {
+                    table.weights.removeValue(forKey: token)
+                }
+                changed = true
+            }
+        }
+        if changed { saveUnlocked(table) }
+    }
+
+    static func replaceAll(_ weights: SharedLearnedCategoryWeights) {
+        lock.lock()
+        defer { lock.unlock() }
+        saveUnlocked(weights)
+    }
+
+    static func exportWeights() -> SharedLearnedCategoryWeights {
+        load()
+    }
+
+    static func bootstrapFromHistoryIfNeeded(
+        notesAndCategoryIds: [(note: String, categoryId: String)]
+    ) {
+        #if DEBUG
+        if testOverride != nil { return }
+        #endif
+        let defaults = UserDefaults.standard
+        guard !defaults.bool(forKey: bootstrapKey) else { return }
+        defaults.set(true, forKey: bootstrapKey)
+        for row in notesAndCategoryIds {
+            rememberObservation(text: row.note, categoryId: row.categoryId)
+        }
+    }
+
+    private static func apply(text: String, categoryId: String, delta: Double) {
+        let tokens = TextNormalizer.learnableTokens(in: text)
+        guard !tokens.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        var table = loadUnlocked()
+        for token in tokens {
+            var byCategory = table.weights[token] ?? [:]
+            let next = min(maxPairWeight, (byCategory[categoryId] ?? 0) + delta)
+            byCategory[categoryId] = next
+            table.weights[token] = byCategory
+        }
+        saveUnlocked(table)
+    }
+
+    private static func load() -> SharedLearnedCategoryWeights {
+        lock.lock()
+        defer { lock.unlock() }
+        return loadUnlocked()
+    }
+
+    private static func loadUnlocked() -> SharedLearnedCategoryWeights {
+        #if DEBUG
+        if let testOverride { return testOverride }
+        #endif
+        if let data = UserDefaults.standard.data(forKey: defaultsKey),
+           let decoded = try? JSONDecoder().decode(SharedLearnedCategoryWeights.self, from: data) {
+            return decoded
+        }
+        if let data = try? Data(contentsOf: fileURL()),
+           let decoded = try? JSONDecoder().decode(SharedLearnedCategoryWeights.self, from: data) {
+            return decoded
+        }
+        return .empty
+    }
+
+    private static func saveUnlocked(_ table: SharedLearnedCategoryWeights) {
+        #if DEBUG
+        if testOverride != nil {
+            testOverride = table
+            return
+        }
+        #endif
+        guard let data = try? JSONEncoder().encode(table) else { return }
+        UserDefaults.standard.set(data, forKey: defaultsKey)
+        try? FileManager.default.createDirectory(
+            at: LocalSyncStore.documentsURL,
+            withIntermediateDirectories: true
+        )
+        try? data.write(to: fileURL(), options: [.atomic])
+    }
+
+    private static func fileURL() -> URL {
+        LocalSyncStore.documentsURL.appendingPathComponent(fileName)
+    }
+
+    #if DEBUG
+    static func beginTestIsolation() {
+        lock.lock()
+        testOverride = .empty
+        lock.unlock()
+    }
+
+    static func endTestIsolation() {
+        lock.lock()
+        testOverride = nil
+        lock.unlock()
+    }
+
+    static func resetForTesting() {
+        lock.lock()
+        testOverride = .empty
+        lock.unlock()
+    }
+    #endif
 }

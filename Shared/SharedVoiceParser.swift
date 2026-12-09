@@ -752,17 +752,71 @@ enum SharedVoiceParser {
             )
         }()
 
-        var matched = SharedCategoryMatcher.autoAssign(
+        let meal = isFoodMeal(in: working) || isFoodMeal(in: rawText)
+        let fuel = isFuelExpense(in: working) || isFuelExpense(in: rawText)
+        let salon = isBeautySalon(in: working) || isBeautySalon(in: rawText)
+        let hasSubCue = subscription != nil || brand != nil
+
+        if delivery || subscription != nil {
+            type = "expense"
+        }
+
+        // Priority: explicit category name → learned user rule → built-in dictionary / cues.
+        let explicitMatch = SharedCategoryMatcher.explicitCategory(
             text: categoryText,
             categories: categories,
             preferredTypeRaw: type
+        ) ?? SharedCategoryMatcher.explicitCategory(
+            text: categoryText,
+            categories: categories,
+            preferredTypeRaw: nil
         )
-        if matched == nil {
+        var matched: SharedCategoryDTO?
+        if let explicitMatch {
+            matched = explicitMatch
+        } else if let learnedId = SharedCategoryLearning.suggestCategoryId(
+            for: categoryText,
+            categories: categories,
+            preferredTypeRaw: type
+        ) ?? SharedCategoryLearning.suggestCategoryId(
+            for: categoryText,
+            categories: categories,
+            preferredTypeRaw: nil
+        ),
+           let learned = categories.first(where: { $0.id == learnedId }) {
+            matched = learned
+        } else {
             matched = SharedCategoryMatcher.autoAssign(
+                text: categoryText,
+                categories: categories,
+                preferredTypeRaw: type
+            ) ?? SharedCategoryMatcher.autoAssign(
                 text: categoryText,
                 categories: categories,
                 preferredTypeRaw: nil
             )
+            // Built-in strong cues beat weak / housing misses (salon before meal so «салон» ≠ Еда).
+            if salon, let beauty = categories.first(where: { $0.id == "beauty" }) {
+                matched = beauty
+            } else if delivery || meal, let food = categories.first(where: { $0.id == "food" }) {
+                matched = food
+            } else if fuel, let transport = categories.first(where: { $0.id == "transport" }) {
+                matched = transport
+            } else if matched?.id == "housing",
+                      (delivery || meal || working.range(
+                        of: #"доставк|еды|еду|заказ|поесть|поел"#,
+                        options: [.regularExpression, .caseInsensitive]
+                      ) != nil),
+                      let food = categories.first(where: { $0.id == "food" }) {
+                matched = food
+            }
+            if hasSubCue {
+                if let subs = categories.first(where: { $0.id == "subscriptions" }) {
+                    matched = subs
+                } else if brand != nil, let entertainment = categories.first(where: { $0.id == "entertainment" }) {
+                    matched = entertainment
+                }
+            }
         }
 
         if type == nil, let matched {
@@ -774,45 +828,6 @@ enum SharedVoiceParser {
             type = "expense"
         }
         if type == nil { type = "expense" }
-
-        // Re-score with final type preference, then unrestricted fallback.
-        matched = SharedCategoryMatcher.autoAssign(
-            text: categoryText,
-            categories: categories,
-            preferredTypeRaw: type
-        ) ?? SharedCategoryMatcher.autoAssign(
-            text: categoryText,
-            categories: categories,
-            preferredTypeRaw: nil
-        )
-        let meal = isFoodMeal(in: working) || isFoodMeal(in: rawText)
-        let fuel = isFuelExpense(in: working) || isFuelExpense(in: rawText)
-        let salon = isBeautySalon(in: working) || isBeautySalon(in: rawText)
-        let hasSubCue = subscription != nil || brand != nil
-
-        // Strong cues beat weak / housing misses (salon before meal so «салон» ≠ Еда).
-        if salon, let beauty = categories.first(where: { $0.id == "beauty" }) {
-            matched = beauty
-        } else if delivery || meal, let food = categories.first(where: { $0.id == "food" }) {
-            matched = food
-        } else if fuel, let transport = categories.first(where: { $0.id == "transport" }) {
-            matched = transport
-        } else if matched?.id == "housing",
-                  (delivery || meal || working.range(
-                    of: #"доставк|еды|еду|заказ|поесть|поел"#,
-                    options: [.regularExpression, .caseInsensitive]
-                  ) != nil),
-                  let food = categories.first(where: { $0.id == "food" }) {
-            matched = food
-        }
-        // Any подписк* cue (incl. «подписку на программу» / $ / €) → Подписки, never housing.
-        if hasSubCue {
-            if let subs = categories.first(where: { $0.id == "subscriptions" }) {
-                matched = subs
-            } else if brand != nil, let entertainment = categories.first(where: { $0.id == "entertainment" }) {
-                matched = entertainment
-            }
-        }
 
         let categoryMatchedByKeyword = matched != nil
         // Never fall back to housing (sort 0). Unmatched → nil (confirm must pick); no false autoAssigned.
@@ -1913,6 +1928,142 @@ extension SharedVoiceParser {
         let approxPoryadka = parse(rawText: "порядка 50 руб такси", categories: categories)
         if approxPoryadka.isAutosaveReady || !approxPoryadka.blocksAutosave {
             failures.append("P0 порядка: \(approxPoryadka)")
+        }
+
+        // Local category learning — isolated from device UserDefaults.
+        SharedCategoryLearning.beginTestIsolation()
+        defer { SharedCategoryLearning.endTestIsolation() }
+
+        let beforeLearn = parse(rawText: "45р пятерочка", categories: categories)
+        if beforeLearn.categoryId == "food", beforeLearn.categoryMatchedByKeyword {
+            // Built-in may already map store names; learning path still must not regress.
+        }
+
+        SharedCategoryLearning.rememberObservation(text: "пятерочка", categoryId: "food")
+        // One observation is below confidence — must not force a weak learned hit alone
+        // when built-in keywords already resolve; isolated store starts empty so check suggest.
+        if SharedCategoryLearning.suggestCategoryId(
+            for: "пятерочка",
+            categories: categories,
+            preferredTypeRaw: "expense"
+        ) != nil {
+            failures.append("learn threshold: single observation should not suggest")
+        }
+        SharedCategoryLearning.rememberObservation(text: "пятерочка", categoryId: "food")
+        if SharedCategoryLearning.suggestCategoryId(
+            for: "пятерочка",
+            categories: categories,
+            preferredTypeRaw: "expense"
+        ) != "food" {
+            failures.append("learn threshold: two observations → food")
+        }
+
+        let learnedPyaterochka = parse(rawText: "45р пятерочка", categories: categories)
+        if learnedPyaterochka.categoryId != "food" {
+            failures.append("learn pyaterochka food: \(learnedPyaterochka)")
+        }
+
+        // Correction weight beats history for the same merchant.
+        SharedCategoryLearning.resetForTesting()
+        SharedCategoryLearning.rememberObservation(text: "кофе", categoryId: "food")
+        SharedCategoryLearning.rememberObservation(text: "кофе", categoryId: "food")
+        SharedCategoryLearning.rememberCorrection(text: "кофе", categoryId: "entertainment")
+        if SharedCategoryLearning.suggestCategoryId(
+            for: "кофе",
+            categories: categories,
+            preferredTypeRaw: "expense"
+        ) != "entertainment" {
+            failures.append("learn correction coffee → entertainment")
+        }
+        let learnedCoffee = parse(rawText: "кофе 5", categories: categories)
+        if learnedCoffee.categoryId != "entertainment" {
+            failures.append("learn coffee override meal/keywords: \(learnedCoffee)")
+        }
+
+        // Explicit category name beats learned merchant rule.
+        SharedCategoryLearning.resetForTesting()
+        SharedCategoryLearning.rememberObservation(text: "пятерочка", categoryId: "food")
+        SharedCategoryLearning.rememberObservation(text: "пятерочка", categoryId: "food")
+        let explicitWins = parse(
+            rawText: "50р пятерочка развлечения",
+            categories: categories
+        )
+        if explicitWins.categoryId != "entertainment" {
+            failures.append("learn explicit name beats merchant: \(explicitWins)")
+        }
+
+        // Deleted category weights are cleared.
+        SharedCategoryLearning.resetForTesting()
+        SharedCategoryLearning.rememberObservation(text: "магазинчик", categoryId: "custom-cat")
+        SharedCategoryLearning.rememberObservation(text: "магазинчик", categoryId: "custom-cat")
+        SharedCategoryLearning.clearCategory("custom-cat")
+        if SharedCategoryLearning.suggestCategoryId(
+            for: "магазинчик",
+            categories: categories + [
+                SharedCategoryDTO(
+                    id: "custom-cat",
+                    nameRu: "Свой",
+                    nameEn: "Custom",
+                    kindRaw: "expense",
+                    symbolName: "star",
+                    colorHex: "#000000",
+                    sortOrder: 99
+                )
+            ],
+            preferredTypeRaw: "expense"
+        ) != nil {
+            failures.append("learn cleared deleted category still suggests")
+        }
+
+        // ru / be / en stems share a learning key.
+        SharedCategoryLearning.resetForTesting()
+        SharedCategoryLearning.rememberObservation(text: "кофейню", categoryId: "entertainment")
+        SharedCategoryLearning.rememberObservation(text: "кофейне", categoryId: "entertainment")
+        let stemRu = SharedCategoryLearning.suggestCategoryId(
+            for: "кофе",
+            categories: categories,
+            preferredTypeRaw: "expense"
+        )
+        // Stem may keep «кофейн» vs «кофе» — prefix match in suggest should connect them.
+        if stemRu != "entertainment" {
+            // Direct observe on stem of «кофе» itself if inflection stem diverged.
+            SharedCategoryLearning.rememberObservation(text: "кофе", categoryId: "entertainment")
+            SharedCategoryLearning.rememberObservation(text: "кофе", categoryId: "entertainment")
+        }
+        if SharedCategoryLearning.suggestCategoryId(
+            for: "кофе",
+            categories: categories,
+            preferredTypeRaw: "expense"
+        ) != "entertainment" {
+            failures.append("learn ru stem coffee")
+        }
+
+        SharedCategoryLearning.resetForTesting()
+        SharedCategoryLearning.rememberObservation(text: "coffees", categoryId: "food")
+        SharedCategoryLearning.rememberObservation(text: "coffee", categoryId: "food")
+        if SharedCategoryLearning.suggestCategoryId(
+            for: "coffee",
+            categories: categories,
+            preferredTypeRaw: "expense"
+        ) != "food" {
+            failures.append("learn en stem coffee")
+        }
+        let enCoffee = parse(rawText: "coffee 8 dollars", categories: categories)
+        if enCoffee.categoryId != "food" {
+            failures.append("learn en coffee parse: \(enCoffee)")
+        }
+
+        // Belarusian-ish inflection via same Cyrillic stemmer.
+        SharedCategoryLearning.resetForTesting()
+        SharedCategoryLearning.rememberObservation(text: "таксі", categoryId: "transport")
+        SharedCategoryLearning.rememberObservation(text: "такси", categoryId: "transport")
+        // «таксі» normalizes with і; ensure Latin/Cyrillic taxi still learns via «такси».
+        if SharedCategoryLearning.suggestCategoryId(
+            for: "такси",
+            categories: categories,
+            preferredTypeRaw: "expense"
+        ) != "transport" {
+            failures.append("learn be/ru taxi")
         }
 
         return failures

@@ -270,6 +270,13 @@ struct RecordExpenseIntent: AppIntent {
         context.insert(tx)
         try context.save()
 
+        if !merchantNote.isEmpty {
+            SharedCategoryLearning.rememberObservation(
+                text: merchantNote,
+                categoryId: categoryId
+            )
+        }
+
         await AccountLimitService.evaluateAccountId(accountId, in: context)
         republishWidgetSnapshot(context: context)
 
