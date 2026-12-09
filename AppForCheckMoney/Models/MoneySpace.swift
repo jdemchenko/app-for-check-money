@@ -1,16 +1,16 @@
 import Foundation
 import SwiftData
 
-/// Ledger scope. Default is a private on-device space.
-/// Shared / family invite is a UX shell until paid Apple Developer + iCloud.
+/// Ledger scope. Default is a private space (syncs via CloudKit private DB).
+/// Shared / family invite remains a UX shell (CKShare not wired yet).
 @Model
 final class MoneySpace {
-    @Attribute(.unique) var id: String
-    var name: String
-    /// `private` | `shared` (shared is local-only placeholder on Personal Team)
-    var kindRaw: String
-    var createdAt: Date
-    /// Opaque invite token placeholder (never synced on Personal Team).
+    var id: String = ""
+    var name: String = ""
+    /// `private` | `shared` (shared is local-only placeholder; family CKShare later)
+    var kindRaw: String = SpaceKind.privateSpace.rawValue
+    var createdAt: Date = Date()
+    /// Opaque invite token placeholder (family share not wired yet).
     var inviteCode: String?
 
     init(

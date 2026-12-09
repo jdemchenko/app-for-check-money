@@ -49,6 +49,7 @@ enum InitialBalanceStore {
 
     static func markShown() {
         UserDefaults.standard.set(true, forKey: shownKey)
+        UbiquitousSettingsMirror.pushUserDefaultsKey(shownKey)
     }
 
     static func shouldOffer(

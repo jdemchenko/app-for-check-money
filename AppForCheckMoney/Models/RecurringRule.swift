@@ -17,18 +17,18 @@ enum RecurringFrequency: String, CaseIterable, Identifiable, Codable {
 
 @Model
 final class RecurringRule {
-    @Attribute(.unique) var id: String
-    var amount: Double
-    var typeRaw: String
-    var categoryId: String
+    var id: String = ""
+    var amount: Double = 0
+    var typeRaw: String = TransactionType.expense.rawValue
+    var categoryId: String = ""
     var note: String?
-    var currencyRaw: String
-    var paymentMethodRaw: String
-    var frequencyRaw: String
-    var nextFireDate: Date
-    var isActive: Bool
-    var createdAt: Date
-    var accountId: String
+    var currencyRaw: String = AppCurrency.byn.rawValue
+    var paymentMethodRaw: String = PaymentMethod.unspecified.rawValue
+    var frequencyRaw: String = RecurringFrequency.monthly.rawValue
+    var nextFireDate: Date = Date()
+    var isActive: Bool = true
+    var createdAt: Date = Date()
+    var accountId: String = AccountIDs.cashBYN
 
     init(
         id: String = UUID().uuidString,

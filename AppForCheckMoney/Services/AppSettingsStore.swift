@@ -3,7 +3,8 @@ import Combine
 import SwiftUI
 import UIKit
 
-/// Lightweight preferences (budget, lock, onboarding). Not CloudKit-synced on Personal Team.
+/// Lightweight preferences (budget, lock, onboarding).
+/// Budget / limit keys mirror to iCloud KVS; lock / reminder / appearance stay device-local.
 @MainActor
 final class AppSettingsStore: ObservableObject {
     static let shared = AppSettingsStore()
@@ -27,16 +28,25 @@ final class AppSettingsStore: ObservableObject {
     }
 
     @Published var budgetEnabled: Bool {
-        didSet { defaults.set(budgetEnabled, forKey: Key.budgetEnabled) }
+        didSet {
+            defaults.set(budgetEnabled, forKey: Key.budgetEnabled)
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.budgetEnabled)
+        }
     }
 
     /// Monthly spend limit in `budgetCurrency` (display-side comparison uses conversion).
     @Published var budgetAmount: Double {
-        didSet { defaults.set(budgetAmount, forKey: Key.budgetAmount) }
+        didSet {
+            defaults.set(budgetAmount, forKey: Key.budgetAmount)
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.budgetAmount)
+        }
     }
 
     @Published var budgetCurrency: AppCurrency {
-        didSet { defaults.set(budgetCurrency.rawValue, forKey: Key.budgetCurrency) }
+        didSet {
+            defaults.set(budgetCurrency.rawValue, forKey: Key.budgetCurrency)
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.budgetCurrency)
+        }
     }
 
     /// Optional per-category monthly limits (same currency as `budgetCurrency`).
@@ -56,7 +66,10 @@ final class AppSettingsStore: ObservableObject {
 
     /// Master switch for remaining-limit local notifications (Settings).
     @Published var limitNoticesEnabled: Bool {
-        didSet { defaults.set(limitNoticesEnabled, forKey: Key.limitNoticesEnabled) }
+        didSet {
+            defaults.set(limitNoticesEnabled, forKey: Key.limitNoticesEnabled)
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.limitNoticesEnabled)
+        }
     }
 
     @Published var lockEnabled: Bool {
@@ -67,9 +80,12 @@ final class AppSettingsStore: ObservableObject {
         didSet { defaults.set(onboardingDone, forKey: Key.onboardingDone) }
     }
 
-    /// User wants CloudKit when available (paid team). Default off for Personal Team safety.
+    /// Kept for upgrades; CloudKit private DB is always attempted at container open.
     @Published var preferiCloudSync: Bool {
-        didSet { defaults.set(preferiCloudSync, forKey: Key.iCloudPrefer) }
+        didSet {
+            defaults.set(preferiCloudSync, forKey: Key.iCloudPrefer)
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.iCloudPrefer)
+        }
     }
 
     @Published var reminderEnabled: Bool {
@@ -293,18 +309,21 @@ final class AppSettingsStore: ObservableObject {
     private func persistCategoryBudgets() {
         if let data = try? JSONEncoder().encode(categoryBudgets) {
             defaults.set(data, forKey: Key.categoryBudgets)
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.categoryBudgets)
         }
     }
 
     private func persistAccountBudgets() {
         if let data = try? JSONEncoder().encode(accountBudgets) {
             defaults.set(data, forKey: Key.accountBudgets)
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.accountBudgets)
         }
     }
 
     private func persistAccountLimits() {
         if let data = try? JSONEncoder().encode(accountLimits) {
             defaults.set(data, forKey: Key.accountLimits)
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Key.accountLimits)
         }
     }
 }

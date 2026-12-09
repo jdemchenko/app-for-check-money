@@ -239,11 +239,24 @@
 "reminder.notificationBody" = "Залагіраваць сення? Утрымлівайце мікрафон або дадайце уручную.";
 
 "icloud.title" = "Сінхранізацыя iCloud";
-"icloud.off" = "Толькі на гэтым iPhone - сінк паміж прыладамі выключаны.";
+"icloud.off" = "Толькі на гэтай прыладзе - сінк паміж прыладамі выключаны.";
 "icloud.prefer" = "Аддаваць перавагу iCloud, калі даступны";
-"icloud.personalTeamNote" = "CloudKit патрэбны платны Apple Developer і capability iCloud. На Personal Team даныя застаюцца на гэтым iPhone (пераключальнік рыхтуе будучы платны team; пасля уключэння перазапусціце прыкладанне).";
-"icloud.restartNote" = "Налада захоуваецца для будучай зборкі з платнай камандай. На Personal Team кніга зауседы лакальная - пусты CloudKit-склад не ствараецца.";
-"icloud.experimentalGate" = "Эксперымент - толькі перавага. Сінк выключаны, пакуль няма платнай каманды Developer і iCloud.";
+"icloud.personalTeamNote" = "Увайдзіце у iCloud на гэтай прыладзе, каб сінхранізаваць кнігу паміж iPhone і iPad.";
+"icloud.restartNote" = "Сінхранізацыя кнігі ідзе праз ваш Apple iCloud. Асобны уваход у CheckMoney не патрэбны.";
+"icloud.experimentalGate" = "Сінк выкарыстоувае прыватную базу CloudKit у вашым iCloud.";
+"icloud.status.on" = "укл.";
+"icloud.status.off" = "выкл.";
+"icloud.status.line" = "Сінхранізацыя iCloud: %@";
+"icloud.status.lastSynced" = "Апошні сінк: %@";
+"icloud.status.waitingFirst" = "Чакаем першы сінк...";
+"icloud.status.syncing" = "Сінхранізацыя...";
+"icloud.status.noAccount" = "Увайдзіце у iCloud у Наладах, каб сінк паміж прыладамі зарабіу.";
+"icloud.status.restricted" = "iCloud абмежаваны на гэтай прыладзе (Экранны час або MDM).";
+"icloud.status.temporary" = "iCloud часова недаступны. Кніга застаецца на гэтай прыладзе.";
+"icloud.status.unknown" = "Пакуль не удалося праверыць статус iCloud.";
+"icloud.status.fallbackReason" = "Толькі лакальнае сховішча (%@).";
+"icloud.status.fallbackGeneric" = "Толькі лакальнае сховішча - CloudKit не адкрыуся.";
+"icloud.footer" = "Аперацыі, рахункі, мэты, даугі, рэгулярныя платежы і катэгорыі сінхранізуюцца праз ваш iCloud, калі ен даступны. Блакіроука прыкладання і напаміны застаюцца на гэтай прыладзе.";
 
 "home.monthCashflow" = "Даходы мінус выдаткі за месяц";
 

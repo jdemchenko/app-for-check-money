@@ -8,7 +8,7 @@ enum CSVExport {
         from: Date?,
         to: Date?
     ) -> String {
-        let catMap = Dictionary(uniqueKeysWithValues: categories.map { ($0.id, $0) })
+        let catMap = Dictionary(categories.map { ($0.id, $0) }, uniquingKeysWith: { first, _ in first })
         let cal = Calendar.current
         let filtered = transactions.filter { tx in
             if let from {

@@ -4,14 +4,14 @@ import SwiftData
 /// Person-level debt: I owe someone, or they owe me. Progress = linked History moves.
 @Model
 final class MoneyDebt {
-    @Attribute(.unique) var id: String
-    var personName: String
-    var amount: Double
-    var currencyRaw: String
+    var id: String = ""
+    var personName: String = ""
+    var amount: Double = 0
+    var currencyRaw: String = AppCurrency.byn.rawValue
     /// `iOwe` | `owedToMe`
-    var directionRaw: String
+    var directionRaw: String = DebtDirection.iOwe.rawValue
     var note: String?
-    var createdAt: Date
+    var createdAt: Date = Date()
     var settledAt: Date?
     /// Account used for settle / receive money moves.
     var accountId: String?

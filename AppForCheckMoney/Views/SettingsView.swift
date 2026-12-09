@@ -6,6 +6,7 @@ struct SettingsView: View {
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @ObservedObject private var rates = ExchangeRateStore.shared
     @ObservedObject private var accountStore = AccountStore.shared
+    @ObservedObject private var syncMonitor = CloudKitSyncMonitor.shared
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
@@ -30,6 +31,7 @@ struct SettingsView: View {
                 ledgerSection
                 remindersSection
                 securitySection
+                iCloudSyncSection
                 siriSection
                 applePaySection
                 recurringSection
@@ -309,6 +311,31 @@ struct SettingsView: View {
             Text(L10n.string("lock.title"))
         } footer: {
             Text(L10n.string("lock.hint"))
+        }
+    }
+
+    private var iCloudSyncSection: some View {
+        Section {
+            Text(syncMonitor.statusSummary)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(syncMonitor.statusSummary)
+            if syncMonitor.isImportingOrExporting {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(L10n.string("icloud.status.syncing"))
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        } header: {
+            Text(L10n.string("icloud.title"))
+        } footer: {
+            Text(L10n.string("icloud.footer"))
+        }
+        .onAppear {
+            syncMonitor.refreshAccountStatus()
         }
     }
 

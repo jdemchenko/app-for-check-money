@@ -245,11 +245,24 @@
 "reminder.notificationBody" = "Quick log for today? Hold the mic or add manually.";
 
 "icloud.title" = "iCloud sync";
-"icloud.off" = "Local only - sync between your iPhones is off.";
+"icloud.off" = "Local only - sync between your devices is off.";
 "icloud.prefer" = "Prefer iCloud when available";
-"icloud.personalTeamNote" = "CloudKit needs a paid Apple Developer team and iCloud capability. On Personal Team, data stays on this iPhone (toggle prepares a future paid-team setup; restart after enabling).";
-"icloud.restartNote" = "Preference is saved for a future paid-team build. Personal Team always keeps a local store - no orphan empty CloudKit ledger.";
-"icloud.experimentalGate" = "Experimental - preference only. Sync stays off until a paid Developer team + iCloud entitlement.";
+"icloud.personalTeamNote" = "Sign in to iCloud on this device to sync the ledger across your iPhone and iPad.";
+"icloud.restartNote" = "Ledger sync uses your Apple iCloud account. No extra CheckMoney login.";
+"icloud.experimentalGate" = "Sync uses the CloudKit private database on your iCloud account.";
+"icloud.status.on" = "on";
+"icloud.status.off" = "off";
+"icloud.status.line" = "iCloud sync: %@";
+"icloud.status.lastSynced" = "Last synced: %@";
+"icloud.status.waitingFirst" = "Waiting for first sync...";
+"icloud.status.syncing" = "Syncing...";
+"icloud.status.noAccount" = "Sign in to iCloud in Settings to sync across devices.";
+"icloud.status.restricted" = "iCloud is restricted on this device (Screen Time or MDM).";
+"icloud.status.temporary" = "iCloud is temporarily unavailable. Your ledger stays on this device.";
+"icloud.status.unknown" = "Could not check iCloud status yet.";
+"icloud.status.fallbackReason" = "Local store only (%@).";
+"icloud.status.fallbackGeneric" = "Local store only - CloudKit could not open.";
+"icloud.footer" = "Transactions, accounts, goals, debts, recurring rules, and categories sync through your iCloud when available. App Lock and reminders stay on this device.";
 
 "home.monthCashflow" = "Income minus expenses this month";
 

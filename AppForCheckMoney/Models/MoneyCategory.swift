@@ -3,16 +3,17 @@ import SwiftData
 
 @Model
 final class MoneyCategory {
-    @Attribute(.unique) var id: String
-    var nameRu: String
-    var nameEn: String
+    /// Business id (deterministic for seed categories). Not CloudKit-unique.
+    var id: String = ""
+    var nameRu: String = ""
+    var nameEn: String = ""
     /// "expense" | "income" | "both"
-    var kindRaw: String
-    var keywordsCSV: String
-    var colorHex: String
-    var symbolName: String
-    var isDefault: Bool
-    var sortOrder: Int
+    var kindRaw: String = CategoryKind.expense.rawValue
+    var keywordsCSV: String = ""
+    var colorHex: String = "8E8E93"
+    var symbolName: String = "tag"
+    var isDefault: Bool = false
+    var sortOrder: Int = 0
 
     init(
         id: String = UUID().uuidString,

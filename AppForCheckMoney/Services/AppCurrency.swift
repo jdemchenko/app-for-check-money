@@ -100,6 +100,7 @@ final class CurrencySettings: ObservableObject {
     @Published var displayCurrency: AppCurrency {
         didSet {
             UserDefaults.standard.set(displayCurrency.rawValue, forKey: Self.displayKey)
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Self.displayKey)
             guard publishesWatchUpdates else { return }
             PhoneWatchSync.shared.pushSnapshot()
         }
@@ -107,7 +108,10 @@ final class CurrencySettings: ObservableObject {
 
     /// Default currency stamped onto new manual / voice transactions.
     @Published var entryCurrency: AppCurrency {
-        didSet { UserDefaults.standard.set(entryCurrency.rawValue, forKey: Self.entryKey) }
+        didSet {
+            UserDefaults.standard.set(entryCurrency.rawValue, forKey: Self.entryKey)
+            UbiquitousSettingsMirror.pushUserDefaultsKey(Self.entryKey)
+        }
     }
 
     /// How voice maps bare «руб» / «р» / «рублей» (BYN or RUB). Explicit qualifiers always win.
@@ -119,6 +123,7 @@ final class CurrencySettings: ObservableObject {
                 return
             }
             SharedBareRubleCurrency.set(normalized == .rub ? .rub : .byn)
+            UbiquitousSettingsMirror.pushUserDefaultsKey(SharedBareRubleCurrency.defaultsKey)
             guard publishesWatchUpdates else { return }
             PhoneWatchSync.shared.pushSnapshot()
         }
@@ -170,10 +175,12 @@ final class CurrencySettings: ObservableObject {
         }
         bareRubleCurrency = .byn
         SharedBareRubleCurrency.promptDone = true
+        UbiquitousSettingsMirror.pushUserDefaultsKey(SharedBareRubleCurrency.promptDoneKey)
     }
 
     func completeBareRublePrompt(selection: AppCurrency) {
         bareRubleCurrency = selection == .rub ? .rub : .byn
         SharedBareRubleCurrency.promptDone = true
+        UbiquitousSettingsMirror.pushUserDefaultsKey(SharedBareRubleCurrency.promptDoneKey)
     }
 }

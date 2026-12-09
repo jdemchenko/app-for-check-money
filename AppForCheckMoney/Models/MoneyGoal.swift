@@ -4,16 +4,16 @@ import SwiftData
 /// Savings piggy bank. Progress = linked History transfers, not the source account balance.
 @Model
 final class MoneyGoal {
-    @Attribute(.unique) var id: String
-    var name: String
+    var id: String = ""
+    var name: String = ""
     /// Source account for top-ups (money leaves this account).
-    var accountId: String
-    var targetAmount: Double
+    var accountId: String = ""
+    var targetAmount: Double = 0
     /// ISO currency — usually matches the linked account.
-    var currencyRaw: String
+    var currencyRaw: String = AppCurrency.byn.rawValue
     var note: String?
-    var createdAt: Date
-    var isCompleted: Bool
+    var createdAt: Date = Date()
+    var isCompleted: Bool = false
 
     init(
         id: String = UUID().uuidString,

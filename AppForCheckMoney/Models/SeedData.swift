@@ -49,6 +49,8 @@ enum SeedData {
             refreshDefaultKeywords(in: context)
         }
         ensureLedgerDefaults(in: context)
+        // Collapse CloudKit duplicates from multi-device seed / recurring races.
+        _ = LedgerDeduper.mergeDuplicates(in: context)
         try? context.save()
     }
 
@@ -131,7 +133,13 @@ enum SeedData {
     static func refreshDefaultKeywords(in context: ModelContext) {
         let descriptor = FetchDescriptor<MoneyCategory>()
         let existing = (try? context.fetch(descriptor)) ?? []
-        var byId = Dictionary(uniqueKeysWithValues: existing.map { ($0.id, $0) })
+        // First-wins: CloudKit may briefly hold duplicate business ids.
+        var byId: [String: MoneyCategory] = [:]
+        for cat in existing {
+            if byId[cat.id] == nil {
+                byId[cat.id] = cat
+            }
+        }
 
         for (index, item) in defaults.enumerated() {
             if let cat = byId[item.id] {
