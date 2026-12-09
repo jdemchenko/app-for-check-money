@@ -68,10 +68,21 @@
 
   <main class="wrap page-main prose">
     <h1>Автозапись Wallet</h1>
-    <p class="lead">Скачивать файл не нужно. В приложении Команды уже есть действие CheckMoney «Record expense». Один раз создайте автоматизацию Транзакция и сопоставьте поля из входа Wallet.</p>
+    <p class="lead">Готовая подписанная команда CheckMoney: сумма, продавец и валюта из транзакции Wallet уходят в Record expense. Можно скачать файл ниже или собрать автоматизацию вручную по шагам.</p>
 
     <div class="panel">
-      <h2>Пошагово</h2>
+      <h2>Скачать</h2>
+      <p>Подписанная команда CheckMoney (режим anyone → <code>com.jdemchenko.CheckMoney</code> Record expense):</p>
+      <p>
+        <a class="btn btn-primary" href="../shortcuts/checkmoney-add-payment.shortcut" download="checkmoney-add-payment.shortcut">
+          checkmoney-add-payment.shortcut
+        </a>
+      </p>
+      <p>Откройте файл в Командах после скачивания, затем привяжите его к автоматизации Wallet.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Пошагово (без файла)</h2>
       <ol>
         <li>Команды → Автоматизация → плюс. Выберите Wallet («Когда я подношу карту Wallet или платеж...» / Транзакция).</li>
         <li>Выберите карту (или все карты), нажмите Далее.</li>
@@ -80,11 +91,6 @@
         <li>Проверка: оплатите телефоном - трата появится в CheckMoney.</li>
       </ol>
       <p>Те же шаги со скриншотами - в приложении: Главная (иконка карты) или Настройки → Автозапись Apple Pay.</p>
-    </div>
-
-    <div class="panel">
-      <h2>Подписанная команда</h2>
-      <p>Опциональный файл для скачивания появится здесь только после подписи на Mac (<code>scripts/sign-shortcut.sh</code>). iOS не открывает неподписанные команды - поэтому кнопка скачивания сейчас скрыта.</p>
     </div>
   </main>
 

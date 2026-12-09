@@ -68,10 +68,21 @@
 
   <main class="wrap page-main prose">
     <h1>Wallet auto-log</h1>
-    <p class="lead">No file download needed. Shortcuts already lists CheckMoney «Record expense». Create a Transaction automation once and map fields from the Wallet shortcut input.</p>
+    <p class="lead">Ready signed CheckMoney shortcut: Wallet transaction amount, merchant, and currency go into Record expense. Download the file below, or build the automation manually with the steps.</p>
 
     <div class="panel">
-      <h2>Steps</h2>
+      <h2>Download</h2>
+      <p>Signed CheckMoney shortcut (anyone mode → <code>com.jdemchenko.CheckMoney</code> Record expense):</p>
+      <p>
+        <a class="btn btn-primary" href="../../shortcuts/checkmoney-add-payment.shortcut" download="checkmoney-add-payment.shortcut">
+          checkmoney-add-payment.shortcut
+        </a>
+      </p>
+      <p>Open the file in Shortcuts after download, then attach it to a Wallet automation.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Steps (without the file)</h2>
       <ol>
         <li>Shortcuts → Automation → plus. Choose Wallet ("When I tap my Wallet card or pay..." / Transaction).</li>
         <li>Pick a card (or all cards), tap Next.</li>
@@ -80,11 +91,6 @@
         <li>Check: pay with your phone - the expense appears in CheckMoney.</li>
       </ol>
       <p>The same steps with screenshots live in the app: Home (card icon) or Settings → Apple Pay auto-log.</p>
-    </div>
-
-    <div class="panel">
-      <h2>Signed shortcut</h2>
-      <p>An optional download appears here only after signing on a Mac (<code>scripts/sign-shortcut.sh</code>). iOS rejects unsigned shortcuts - so the download button is hidden for now.</p>
     </div>
   </main>
 
