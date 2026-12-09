@@ -1,0 +1,120 @@
+import SwiftUI
+import SwiftData
+
+/// Quiet hub for accounts, goals, debts, and the spaces shell.
+struct LedgerHubView: View {
+    @Environment(\.dismiss) private var dismiss
+    @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
+    @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
+    @Query(sort: \MoneyDebt.createdAt, order: .reverse) private var debts: [MoneyDebt]
+    @Query private var transactions: [MoneyTransaction]
+    @ObservedObject private var currencySettings = CurrencySettings.shared
+
+    @State private var showAccounts = false
+    @State private var showGoals = false
+    @State private var showDebts = false
+
+    private var totals: AccountLedger.Totals {
+        AccountLedger.totals(
+            accounts: accounts,
+            transactions: transactions,
+            displayCurrency: currencySettings.displayCurrency,
+            includeInHomeOnly: true
+        )
+    }
+
+    private var openDebts: Int { debts.filter { !$0.isSettled }.count }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppTheme.spaceSection) {
+                    VStack(alignment: .leading, spacing: AppTheme.spaceTight) {
+                        Text(L10n.string("ledger.totalBalance"))
+                            .font(.footnote.weight(.medium))
+                            .themeSecondary()
+                        BynText(MoneyFormat.currency(totals.totalDisplay, code: totals.displayCurrency), size: 36, weight: .semibold, design: .rounded, monospacedDigit: true)
+                            .minimumScaleFactor(0.55)
+                            .lineLimit(1)
+                        Text(L10n.string("ledger.homeTotalHint"))
+                            .font(.caption2)
+                            .themeTertiary()
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    .padding(.top, 4)
+
+                    VStack(spacing: AppTheme.spaceItem) {
+                        row(
+                            title: L10n.string("accounts.title"),
+                            subtitle: L10n.activeAccountsCount(accounts.filter { !$0.isArchived }.count),
+                            symbol: "creditcard"
+                        ) { showAccounts = true }
+
+                        row(
+                            title: L10n.string("goals.title"),
+                            subtitle: L10n.goalsCount(goals.count),
+                            symbol: "target"
+                        ) { showGoals = true }
+
+                        row(
+                            title: L10n.string("debt.title"),
+                            subtitle: L10n.openDebtsCount(openDebts),
+                            symbol: "person.2"
+                        ) { showDebts = true }
+                    }
+                }
+                .padding(.horizontal, AppTheme.pageInset)
+                .padding(.vertical, AppTheme.spaceGroup)
+            }
+                        .navigationTitle(L10n.string("ledger.title"))
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.close")) { dismiss() }
+                }
+            }
+            .sheet(isPresented: $showAccounts) { AccountsView() }
+            .sheet(isPresented: $showGoals) { GoalsView() }
+            .sheet(isPresented: $showDebts) { DebtsView() }
+        }
+    }
+
+    private func row(
+        title: String,
+        subtitle: String,
+        symbol: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: AppTheme.spaceItem) {
+                Image(systemName: symbol)
+                    .font(AppTheme.TypeScale.body.weight(.semibold))
+                    .foregroundStyle(AppTheme.accent)
+                    .frame(width: 28, alignment: .center)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(title)
+                        .font(AppTheme.TypeScale.body.weight(.medium))
+                        .foregroundStyle(.primary)
+                        .lineLimit(1)
+                    Text(subtitle)
+                        .font(AppTheme.TypeScale.caption)
+                        .themeTertiary()
+                        .lineLimit(2)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 0)
+                Image(systemName: "chevron.right")
+                    .font(.caption.weight(.semibold))
+                    .themeTertiary()
+            }
+            .padding(.horizontal, AppTheme.spaceItem)
+            .padding(.vertical, 14)
+            .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin, alignment: .leading)
+            .contentShape(Rectangle())
+            
+        }
+        .buttonStyle(.plain)
+        .quietPress()
+    }
+}

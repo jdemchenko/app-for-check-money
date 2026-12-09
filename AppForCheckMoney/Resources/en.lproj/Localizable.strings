@@ -1,0 +1,647 @@
+"app.name" = "CheckMoney";
+
+"tab.home" = "Home";
+"tab.add" = "Add";
+"tab.categories" = "Categories";
+"tab.history" = "History";
+"tab.stats" = "Stats";
+
+"home.balance" = "Balance";
+"home.income" = "Income";
+"home.expense" = "Expenses";
+"home.recent" = "Recent";
+"home.empty" = "No transactions yet";
+"home.emptyHint" = "Hold the mic or tap + to add an entry.";
+"home.quickEntry" = "Hold to talk";
+"home.quickEntryHint" = "Press and hold, speak amount and category — release to save";
+"home.quickEntryStop" = "Release to save";
+"home.quickEntryEmpty" = "Didn’t catch that. Try again.";
+"home.quickEntryNoAmount" = "Couldn’t hear an amount. Try again or use Add.";
+"home.monthIn" = "This month ·";
+"home.today" = "Today";
+"home.seeAll" = "See all";
+"home.quietFeedback" = "Today %@ · %@ %@%%";
+"home.budgetUnder" = "On track · %@ left this month";
+
+"add.mode" = "Mode";
+"add.manual" = "Manual";
+"add.voice" = "Voice";
+"add.saved" = "Saved";
+
+"settings.title" = "Settings";
+"settings.currency" = "Currency";
+"settings.displayCurrency" = "Display currency";
+"settings.displayCurrencyHint" = "Totals convert into this currency. Existing transactions keep their own currency.";
+"settings.entryCurrency" = "Default for new entries";
+"settings.entryCurrencyHint" = "Stamped onto new voice/manual ops when no currency word is spoken.";
+"settings.bareRubleTitle" = "How to read \"рубль\" and \"р\"";
+"settings.bareRubleHint" = "Bare руб / р / рублей follow this choice. Explicit BYN or RUB words always win. ₽ and RUB mean Russian ruble.";
+"settings.bareRubleByn" = "Belarusian ruble (BYN)";
+"settings.bareRubleRub" = "Russian ruble (RUB)";
+"settings.ratesHint" = "Overview conversion uses NBRB rates (with fallback sources); saved amounts stay as entered.";
+"settings.ratesTitle" = "Exchange rates";
+"settings.ratesRefresh" = "Refresh rates";
+"settings.ratesLive" = "Source: NBRB. Updated %@ · totals only - saved amounts stay as entered.";
+"settings.ratesLiveFawaz" = "Source: currency-api (fallback). Updated %@ · totals only - saved amounts stay as entered.";
+"settings.ratesLiveErApi" = "Source: ExchangeRate-API.com (fallback). Updated %@ · totals only - saved amounts stay as entered. Rates by ExchangeRate-API.com";
+"settings.ratesStaticFallback" = "Network unavailable - using built-in fallback. Totals only; saved amounts stay as entered.";
+"currency.byn" = "Belarusian ruble";
+"currency.rub" = "Russian ruble (₽)";
+"currency.usd" = "US dollar ($)";
+"currency.eur" = "Euro (€)";
+"currency.gbp" = "British pound (£)";
+"common.done" = "Done";
+
+"stats.period" = "Period";
+"stats.week" = "Week";
+"stats.month" = "Month";
+"stats.all" = "All";
+"stats.overview" = "Overview";
+"stats.byCategory" = "By category";
+"stats.top3" = "Top spending";
+"stats.avgCheck" = "Average check";
+"stats.vsLastWeek" = "vs last week";
+"stats.vsLastMonth" = "vs last month";
+"stats.empty" = "No data yet";
+"stats.emptyHint" = "Add a few expenses to see the breakdown.";
+"stats.ops" = "ops";
+
+"field.amount" = "Amount";
+"field.type" = "Type";
+"field.category" = "Category";
+"field.currency" = "Currency";
+"field.note" = "Note";
+"field.notePlaceholder" = "Optional";
+"field.date" = "Date";
+
+"type.expense" = "Expense";
+"type.income" = "Income";
+"type.both" = "Both";
+
+"category.auto" = "Auto";
+"category.unknown" = "Uncategorized";
+
+"voice.hint" = "Try: “Spent 12 on coffee” or “Got salary 3000”";
+"voice.tap" = "Tap and speak";
+"voice.listening" = "Listening…";
+"voice.start" = "Start listening";
+"voice.stop" = "Stop listening";
+"voice.draft" = "Draft";
+"voice.clear" = "Clear";
+"voice.unsupported" = "Voice input isn’t available on this device. Use manual entry.";
+"voice.onDeviceUnavailable" = "On-device speech isn’t available. Use manual entry — CheckMoney won’t send audio to Apple’s servers.";
+"voice.noCategory" = "Pick a category to save this recurring entry.";
+"voice.permissionDenied" = "Microphone or speech permission is off. Enable them in Settings, or use manual entry.";
+"voice.requestingPermission" = "Waiting for permission…";
+"voice.requestingPermissionHint" = "Allow the mic and speech recognition in the system prompt.";
+"voice.sessionFailed" = "Couldn’t start the microphone session. Tap the mic to try again. On Simulator, check System Settings → Sound and that an input device is available.";
+
+"categories.defaults" = "Defaults";
+"categories.custom" = "Custom";
+"categories.customEmpty" = "No custom categories yet.";
+"categories.add" = "New category";
+"categories.restore" = "Restore defaults";
+"categories.delete" = "Delete category";
+"categories.deleteConfirm" = "Delete “%@”?";
+"categories.deleteReassign" = "Its transactions move to Other (or Other income). Built-in categories can’t be deleted.";
+"categories.deleteReassignCount" = "%d transactions will move to Other (or Other income). Built-in categories can’t be deleted.";
+"categories.nameRu" = "Name (RU)";
+"categories.nameEn" = "Name (EN)";
+"categories.keywords" = "Keywords";
+"categories.keywordsHint" = "Comma-separated — used for auto-categorization";
+"categories.keywordsAuto" = "Suggested from the name — edit anytime";
+"categories.colorHex" = "Color hex";
+"categories.symbol" = "SF Symbol name";
+"categories.symbolSuggest" = "Suggested icons";
+
+"history.empty" = "Nothing found";
+"history.emptyHint" = "Try adjusting filters or add a transaction.";
+"history.emptyLedger" = "Nothing here yet";
+"history.emptyLedgerHint" = "Speak an amount on Home, or add a transaction manually.";
+"history.search" = "Search";
+"history.searchHint" = "Amount, note, or category";
+"history.filters" = "Filters";
+"history.reset" = "Reset";
+"history.dateRange" = "Date range";
+"history.from" = "From";
+"history.to" = "To";
+"history.useFrom" = "Filter from date";
+"history.useTo" = "Filter to date";
+"history.detail" = "Transaction";
+"history.deleteConfirm" = "Delete this transaction?";
+"history.deleteHint" = "This can’t be undone.";
+"history.deleteConfirm" = "Delete this transaction?";
+"history.deleteHint" = "This can’t be undone.";
+
+"filter.all" = "All";
+
+"date.today" = "Today";
+"date.yesterday" = "Yesterday";
+"date.dayBeforeYesterday" = "Day before yesterday";
+"date.morning" = "morning";
+"date.evening" = "evening";
+
+"common.save" = "Save";
+"common.skip" = "Skip";
+"common.cancel" = "Cancel";
+"common.confirm" = "Confirm";
+"common.delete" = "Delete";
+"common.edit" = "Edit";
+"common.ok" = "OK";
+"common.close" = "Close";
+
+"initialBalance.title" = "What amount are we starting with?";
+"initialBalance.subtitle" = "Set the account opening balance. This is not income or expense.";
+"initialBalance.amountPlaceholder" = "0";
+"initialBalance.hint" = "You can change the balance later in Accounts.";
+"initialBalance.account.general" = "General";
+"initialBalance.account.cash" = "Cash";
+"initialBalance.account.card" = "Card";
+
+"field.payment" = "Payment";
+"payment.unspecified" = "Not set";
+"payment.cash" = "Cash";
+"payment.card" = "Card";
+
+"budget.title" = "Monthly budget";
+"budget.hint" = "Quiet progress on Home for this month’s spending.";
+"budget.enabled" = "Track monthly limit";
+"budget.amount" = "Limit amount";
+"budget.categories" = "Category budgets";
+"budget.categoriesHint" = "Optional monthly limits per category (same currency as the monthly budget).";
+
+"lock.title" = "App lock";
+"lock.hint" = "Require Face ID / Touch ID or device passcode when opening CheckMoney.";
+"lock.subtitle" = "Unlock to see your balances";
+"lock.reason" = "Unlock CheckMoney";
+"lock.failed" = "Couldn’t unlock. Try again.";
+"lock.unlocking" = "Unlocking…";
+"lock.faceID" = "Unlock with Face ID";
+"lock.touchID" = "Unlock with Touch ID";
+"lock.opticID" = "Unlock with Optic ID";
+"lock.passcode" = "Unlock with Passcode";
+
+"onboarding.headline" = "Track money by voice";
+"onboarding.voiceTitle" = "Hold the mic";
+"onboarding.voiceBody" = "Say an amount and category — CheckMoney drafts the expense for you.";
+"onboarding.bynTitle" = "BYN by default";
+"onboarding.bynBody" = "Pick how bare «руб» / «р» map. Dollars and euros only when said explicitly.";
+"onboarding.continue" = "Continue";
+
+"recurring.title" = "Recurring";
+"recurring.manage" = "Manage recurring";
+"recurring.add" = "New recurring";
+"recurring.empty" = "No recurring yet";
+"recurring.emptyHint" = "Add rent, telecom, or salary so CheckMoney posts them on schedule.";
+"recurring.weekly" = "Weekly";
+"recurring.monthly" = "Monthly";
+"recurring.frequency" = "Frequency";
+"recurring.next" = "Next date";
+
+"export.share" = "Export data";
+"export.failed" = "Couldn’t create the file. Try again.";
+"export.empty" = "Nothing to export for the current filters.";
+"export.json" = "Full backup (JSON)";
+"export.csv" = "Transactions (CSV)";
+"export.pickerHint" = "JSON saves accounts, categories, transactions, debts, goals, and recurring. CSV is transactions only.";
+
+"import.title" = "Import data";
+"import.empty" = "The file is empty.";
+"import.noRows" = "No transactions found in this file.";
+"import.failed" = "Couldn’t import that file.";
+"import.successFormat" = "Imported %d transactions.";
+"import.successWithSkipFormat" = "Imported %d transactions (%d duplicates skipped).";
+"import.invalidBackup" = "The backup file is damaged or unrecognized.";
+"import.unsupportedBackup" = "This backup version is not supported. Update the app.";
+"import.modeTitle" = "How to import?";
+"import.modeHint" = "Merge adds new rows and skips matches. Replace deletes current data and loads the file.";
+"import.modeMerge" = "Merge with current data";
+"import.modeReplace" = "Replace all data";
+"import.backupSuccessFormat" = "Imported: %d accounts, %d categories, %d transactions, %d debts, %d goals, %d recurring (%d skipped).";
+
+"stats.daily" = "By day";
+"stats.dailyEmpty" = "No daily spend in this period.";
+"stats.insights" = "Insights";
+"stats.dailyAvg" = "Daily average";
+"stats.largestExpense" = "Largest expense";
+"stats.largestIncome" = "Largest income";
+
+"voice.batchTitle" = "Save these expenses?";
+"voice.batchSave" = "Save all";
+"voice.batchSummary" = "%@, %@";
+"voice.recurringTitle" = "Create recurring?";
+"voice.recurringSave" = "Create";
+"voice.recurringSaved" = "Recurring rule saved";
+
+"home.pasteDraft" = "Paste text draft";
+"home.pasteDraftHint" = "Parse the clipboard like a voice phrase";
+"home.pasteEmpty" = "Clipboard is empty";
+
+"reminder.title" = "Daily reminder";
+"reminder.hint" = "Optional local nudge to log spending. Nothing leaves the device.";
+"reminder.enabled" = "Remind me to log";
+"reminder.hourFormat" = "Around %d:00";
+"reminder.notificationTitle" = "CheckMoney";
+"reminder.notificationBody" = "Quick log for today? Hold the mic or add manually.";
+
+"icloud.title" = "iCloud sync";
+"icloud.off" = "Local only — sync between your iPhones is off.";
+"icloud.prefer" = "Prefer iCloud when available";
+"icloud.personalTeamNote" = "CloudKit needs a paid Apple Developer team and iCloud capability. On Personal Team, data stays on this iPhone (toggle prepares a future paid-team setup; restart after enabling).";
+"icloud.restartNote" = "Preference is saved for a future paid-team build. Personal Team always keeps a local store — no orphan empty CloudKit ledger.";
+"icloud.experimentalGate" = "Experimental — preference only. Sync stays off until a paid Developer team + iCloud entitlement.";
+
+"home.monthCashflow" = "Income minus expenses this month";
+
+"ledger.title" = "Accounts & goals";
+"ledger.open" = "Open accounts, goals, debts";
+"ledger.totalBalance" = "Total at exchange rates";
+"ledger.fxNote" = "Live or saved rates; offline uses a built-in fallback.";
+
+"accounts.title" = "Accounts";
+"accounts.list" = "Your accounts";
+"accounts.add" = "New account";
+"accounts.name" = "Name";
+"accounts.opening" = "Opening balance";
+"accounts.create" = "Create account";
+"accounts.countFormat" = "%d active";
+"accounts.empty" = "No accounts yet";
+"accounts.includeInHome" = "Include in Home total";
+"accounts.includeInHomeShort" = "on Home";
+"accounts.excludeFromHomeShort" = "off Home";
+"accounts.makePrimary" = "Make primary";
+"accounts.setPrimary" = "Primary";
+"accounts.primaryBadge" = "primary";
+"accounts.archive" = "Archive";
+"accounts.needOne" = "Keep at least one account";
+"field.account" = "Account";
+"ledger.homeTotalHint" = "Sum of accounts flagged for Home, in display currency.";
+"account.cashBYN" = "Cash BYN";
+"account.generalDefault" = "General account";
+
+"budget.accounts" = "Account budgets";
+"budget.accountsHint" = "Monthly spend cap per account (in the shared budget currency).";
+
+"limit.enable" = "Monthly spend limit";
+"limit.amount" = "Monthly limit";
+"limit.amountHint" = "In account currency (%@). Calendar month.";
+"limit.alertEnable" = "Notify when remaining hits threshold";
+"limit.threshold" = "Remaining threshold";
+"limit.thresholdPreset" = "Preset %@";
+"limit.thresholdCustom" = "Custom amount";
+"limit.thresholdAmount" = "Remaining to notify at";
+"limit.countTransfers" = "Count goal and debt transfers";
+"limit.countTransfersHint" = "When off, goal top-ups and debt payments stay outside the limit.";
+"limit.noticesEnabled" = "Account limit notices";
+"limit.noticeTitle" = "Account limit";
+"limit.noticeBody" = "Limit for account %@: %@ left of %@";
+"limit.reachedBody" = "Limit for account %@: reached (%@)";
+"limit.exceededBody" = "Limit for account %@: exceeded (limit %@)";
+"limit.remainingFormat" = "Limit: %@ of %@";
+"limit.permissionDenied" = "Notifications are off for CheckMoney. Turn them on in System Settings.";
+"limit.openSystemSettings" = "Open Settings";
+
+"goals.title" = "Goals";
+"goals.add" = "New goal";
+"goals.name" = "Name";
+"goals.target" = "Target amount";
+"goals.create" = "Create goal";
+"goals.countFormat" = "%d goals";
+"goals.markDone" = "Mark done";
+"goals.empty" = "No goals yet. Create a piggy bank - progress starts at 0.";
+"goals.sourceAccount" = "Source account";
+"goals.sourceFormat" = "From account: %@";
+"goals.topUp" = "Top up";
+"goals.topUpAmount" = "Top-up amount";
+"goals.topUpHint" = "Money leaves «%@» and appears in History.";
+"goals.migrationSeedNote" = "Goal progress carry-over";
+
+"debt.title" = "Debts";
+"debt.add" = "New debt";
+"debt.person" = "Person";
+"debt.amount" = "Amount";
+"debt.direction" = "Direction";
+"debt.create" = "Add";
+"debt.iOwe" = "I owe";
+"debt.owedToMe" = "Owed to me";
+"debt.settle" = "Settle";
+"debt.settled" = "Settled";
+"debt.showSettled" = "Show settled";
+"debt.openFormat" = "%d open";
+"debt.empty" = "No debts yet";
+"debt.summary" = "Open summary";
+"debt.partialSettle" = "Partial settle";
+"debt.settleAmount" = "Settle amount";
+"debt.settleAll" = "Full remaining";
+"debt.remainingFormat" = "Remaining: %@";
+"debt.accountFormat" = "Account: %@";
+
+"space.title" = "Spaces";
+"space.yours" = "Your spaces";
+"space.private" = "Private";
+"space.shared" = "Shared";
+"space.privateDefaultName" = "Private";
+"space.familyPlaceholder" = "Family (local)";
+"space.invite" = "Invite";
+"space.inviteBody" = "True family sync and invites need a paid Apple Developer account + iCloud. This is a local shell with no upload.";
+"space.createSharedPlaceholder" = "Create shared (local)";
+"space.sharedLocalOnly" = "Local draft — no CloudKit on Personal Team.";
+"space.syncTitle" = "Sync";
+"space.syncBody" = "Data stays on-device by default. Shared upload only if you opt into iCloud on a paid team.";
+"space.developerNeeded" = "Apple Developer / iCloud required for multi-device and invites.";
+
+"privacy.title" = "Privacy";
+"privacy.body" = "Honest about what is local vs optional.";
+"privacy.local" = "Your ledger lives on this iPhone (SwiftData). Voice recognition stays on-device when available; otherwise use manual entry. No ads.";
+"privacy.optionalSync" = "iCloud / family sync is opt-in and needs a paid Developer team.";
+"privacy.noAds" = "No ads or trackers. Exchange rates: NBRB, with currency-api and ExchangeRate-API.com fallbacks (Rates by ExchangeRate-API.com) for display totals only.";
+
+"store.failedTitle" = "Couldn’t open your ledger";
+"store.failedBody" = "CheckMoney won’t use a temporary in-memory store. Fix storage and relaunch so nothing is lost.";
+"store.failed" = "Persistent store unavailable.";
+"store.saveFailed" = "Couldn’t save. Check free storage and try again.";
+
+"lock.unlockToSave" = "Unlock CheckMoney to save this change.";
+
+"confirm.noCategories" = "No categories";
+"confirm.noCategoriesHint" = "Add a category in Settings, or show all types below.";
+"confirm.pickCategory" = "Choose a category to enable Save.";
+"confirm.showAllCategories" = "Show all categories";
+
+"reminder.denied" = "Notifications are off — daily reminders can’t fire. Enable them in iOS Settings.";
+"reminder.openSettings" = "Open Settings";
+
+"space.experimentalBadge" = "Local draft / experimental";
+"space.experimentalBody" = "Spaces don’t filter the ledger yet. Shared placeholders stay on this iPhone — no multi-ledger isolation.";
+
+
+"intent.voice.title" = "Voice expense";
+"intent.voice.description" = "Open CheckMoney and start voice expense entry.";
+"intent.add.title" = "Add expense";
+"intent.add.description" = "Log a CheckMoney expense by amount and optional note.";
+"intent.logText.title" = "Log from text";
+"intent.logText.description" = "Parse a phrase like “coffee 5” and save it in the background.";
+"intent.record.title" = "Record expense";
+"intent.record.description" = "Silently log an Apple Pay / Wallet expense (amount, currency, merchant, account).";
+"intent.spoken.title" = "Log spoken expense";
+"intent.spoken.description" = "Parse a phrase like “coffee 5” and save it without opening the app.";
+"intent.spoken.phrase" = "Phrase";
+"intent.spoken.ask" = "What should I log?";
+"intent.spoken.addedPrefix" = "Added:";
+"intent.spoken.addedTitle" = "Added";
+"intent.error.invalidAmount" = "Amount must be greater than zero";
+"intent.error.noCategory" = "No expense category available";
+"intent.error.locked" = "Unlock CheckMoney to add an expense";
+"intent.error.emptyPhrase" = "Say what to log, for example coffee 5";
+"intent.error.parseFailed" = "Could not find an amount in that phrase";
+
+"siri.hint.title" = "Siri";
+"siri.hint.body" = "Say to Siri: \"Log an expense\", \"Add a spend\", or \"Record expense\" - plus \"Check Money\" or \"Чек Мани\". Then answer \"What should I log?\" with, for example, \"coffee 5\".";
+
+"applePay.title" = "Apple Pay auto-log";
+"applePay.body" = "Set up Shortcuts once: after a card payment, the expense is saved quietly in CheckMoney.";
+"applePay.walletNote" = "Works only for cards added to Apple Wallet.";
+"applePay.duplicateNote" = "If the same payment was already logged by voice in the last 5 minutes, a second row is not created.";
+"applePay.openShortcuts" = "Open Shortcuts";
+"applePay.showSteps" = "Step-by-step guide";
+"applePay.downloadShortcut" = "Download ready shortcut";
+"applePay.downloadWorking" = "Opening...";
+"applePay.downloadFallbackShare" = "The site page is unreachable. Share the built-in shortcut below and open it in Shortcuts.";
+"applePay.downloadFallbackMessage" = "The site page is unreachable. Open Shortcuts and follow the steps below to create the shortcut manually.";
+"applePay.shortcutShareNote" = "Opens the CheckMoney site page to download the ready shortcut (Record expense is already inside). If the page is down, the app offers the built-in shortcut. Wallet automation is still added manually below.";
+"applePay.automationSection" = "Wallet automation";
+"applePay.guideIntro" = "Install the ready shortcut first, then create a Transaction automation once. After that, phone payments land in CheckMoney on their own.";
+"applePay.guideStep1" = "Shortcuts → Automation → tap plus. Choose Wallet (\"When I tap my Wallet card or pay...\" / Transaction).";
+"applePay.guideStep2" = "Pick a card (or all cards), tap Next.";
+"applePay.guideStep3" = "Add Action → Run Shortcut → choose the installed CheckMoney shortcut.";
+"applePay.guideStep4" = "Turn off Show When Run and Ask Before Running, then save.";
+"applePay.guideStep5" = "Check: pay with your phone - the expense appears in CheckMoney.";
+
+"insights.burnRate" = "Spend vs income";
+"insights.burnRateDetail" = "%d%% of income spent";
+"insights.spendUp" = "Spending up";
+"insights.spendDown" = "Spending down";
+"insights.spendDeltaDetail" = "%d%% · %@";
+"insights.dailyAvg" = "Daily average";
+"insights.topCategory" = "Dominant category";
+"insights.topCategoryDetail" = "%@ · %d%%";
+"insights.negativeCashflow" = "Spending exceeds income";
+
+"reminder.recurringTitle" = "Payment coming up";
+"reminder.recurringBody" = "Tomorrow: %@ · %@";
+
+"splash.skipHint" = "Tap anywhere to skip to Home";
+"splash.card.coffee.title" = "Coffee";
+"splash.card.coffee.amount" = "12.50 ";
+"splash.card.taxi.title" = "Taxi";
+"splash.card.taxi.amount" = "890 ₽";
+"splash.card.shopping.title" = "Shopping";
+"splash.card.shopping.amount" = "45 €";
+"splash.card.food.title" = "Food";
+"splash.card.food.amount" = "28.00 ";
+"splash.card.subscription.title" = "Subscription";
+"splash.card.subscription.amount" = "10.99 €";
+"splash.card.housing.title" = "Housing";
+"splash.card.housing.amount" = "4,500 ₽";
+"splash.card.groceries.title" = "Groceries";
+"splash.card.groceries.amount" = "67.30 ";
+"splash.card.investments.title" = "Investments";
+"splash.card.investments.amount" = "120 €";
+
+"settings.language" = "Language";
+"settings.languageHint" = "Interface language. Voice parsing stays Russian-first.";
+"language.system" = "System";
+"language.ru" = "Russian";
+"language.be" = "Belarusian";
+"language.en" = "English";
+
+"notification.expandHint" = "Show full text";
+"notification.collapseHint" = "Collapse";
+
+
+"account.title" = "Account";
+"account.guest.bannerTitle" = "Signed out";
+"account.guest.bannerBody" = "Data stays on this device. Sign in with Apple to link an account.";
+"account.guest.bannerHint" = "Open account screen";
+"account.signIn.section" = "Sign in";
+"account.signIn.hint" = "Sign in with Apple stores your Apple user id on this device. Your ledger is never deleted.";
+"account.signIn.apple" = "Sign in with Apple";
+"account.signIn.error" = "Couldn’t sign in with Apple. Please try again.";
+"account.gate.title" = "Sign in to CheckMoney";
+"account.gate.body" = "Sign in with Apple on this device, or continue without signing in. Data stays local.";
+"account.gate.continueGuest" = "Continue without signing in";
+"account.gate.guestHint" = "You can sign in later from Home or Settings.";
+"account.appleIDFallback" = "Account";
+"account.signedIn.anonymousName" = "Account";
+"account.signIn.working" = "Signing in...";
+"account.settings.rowSignIn" = "Sign in with Apple";
+"account.settings.rowSignInHint" = "Open the account screen and sign in with Apple.";
+"account.settings.rowSignedIn" = "Apple account";
+"account.settings.rowSignedInHint" = "Name, email, and sign out.";
+
+"account.signedIn.section" = "Apple account";
+"account.signedIn.hint" = "You’re signed in on this device. Cloud sync is not connected yet.";
+"account.signedIn.name" = "Name";
+"account.signedIn.email" = "Email";
+"account.signedIn.emailPrivate" = "Email is hidden by Apple settings or was already provided earlier.";
+"account.signOut" = "Sign out";
+"account.signOut.hint" = "Sign out of Apple. Data on this device stays.";
+"account.delete" = "Delete Account";
+"account.delete.hint" = "Remove the Sign in with Apple link on this device.";
+"account.delete.footer" = "Deleting the account removes the Apple link. Your ledger stays on this device until you delete the app or replace data via import.";
+"account.delete.confirmTitle" = "Delete Apple account?";
+"account.delete.confirmBody" = "The Sign in with Apple link will be removed from this device. Transactions, accounts, and settings stay.";
+"account.delete.confirm" = "Delete Account";
+"account.sync.section" = "iCloud sync";
+"account.sync.hint" = "Future settings: real sync is not connected yet.";
+"account.sync.toggle" = "Sync with iCloud";
+"account.sync.frequency" = "Frequency";
+"account.sync.frequency.daily" = "Daily";
+"account.sync.frequency.weekly" = "Weekly";
+"account.sync.frequency.monthly" = "Monthly";
+"account.sync.frequency.off" = "Off";
+"account.sync.localOnlyNotice" = "iCloud sync is not active yet. Signing out does not delete data on this device.";
+
+"profile.section" = "Profile";
+"profile.sectionHint" = "Sign in with Apple. Data stays on this device only.";
+"profile.localOnlyHint" = "Data stays on this device only.";
+
+"settings.budgetsSection" = "Budgets and categories";
+"settings.budgetsSectionHint" = "Monthly cap and per-category expense limits.";
+"settings.section.expanded" = "Expanded";
+"settings.section.collapsed" = "Collapsed";
+"settings.section.toggleHint" = "Double-tap to expand or collapse.";
+
+"docs.section" = "About";
+"docs.sectionHint" = "Version, developer, privacy policy, and terms.";
+"about.appName" = "CheckMoney";
+"about.versionFormat" = "Version %@ (%@)";
+"about.developerLine" = "Developer: Mellow Apps";
+"about.website" = "Website";
+"about.websiteHint" = "Open mellowapps.app";
+"docs.contact.email" = "Email checkmoney@mellowapps.app";
+"docs.privacy.title" = "Privacy Policy";
+"docs.security.title" = "Data Security";
+"docs.terms.title" = "Terms of Use";
+
+"docs.privacy.lead" = "This Privacy Policy explains how CheckMoney handles information. Developer: Ivan Demchenko (Mellow Apps). Contact: checkmoney@mellowapps.app. Effective date: 7 December 2026. It is written to match App Store Review and App Privacy expectations.";
+
+"docs.privacy.s1.title" = "Summary";
+"docs.privacy.s1.body" = "CheckMoney is a personal expense ledger for iPhone (with an Apple Watch companion). Your ledger stays on-device (SwiftData). The developer does not collect personal data from the device for analytics, marketing, or advertising. Optional Sign in with Apple stores the Apple user identifier and (on first sign-in) name/email only on this device; there is no developer backend. No ads, no cross-app tracking, and no sale of data.";
+
+"docs.privacy.s2.title" = "Data the developer collects";
+"docs.privacy.s2.body" = "The developer does not receive or store on developer servers your transactions, categories, budgets, goals, debts, accounts, Apple name/email stored locally (if provided), voice recordings, or transcripts. PrivacyInfo.xcprivacy sets NSPrivacyTracking to false and lists no collected data types. The only routine network call is fetching exchange rates (see below); that request does not include your transactions, name, or an account id.";
+
+"docs.privacy.s3.title" = "On-device data";
+"docs.privacy.s3.body" = "The device may store: transactions, categories, budgets and limits, goals, debts, in-app wallets, settings (including language and currency), a Sign in with Apple user identifier in Keychain and (on first sign-in) Apple name/email in local settings, a widget snapshot via Keychain Sharing between the app and the widget, and local sync preference toggles for a future release. Data remains on the device until you delete the app or export/import CSV by your own action.";
+
+"docs.privacy.s4.title" = "Voice, microphone, and Speech Recognition";
+"docs.privacy.s4.body" = "On iPhone, the microphone and Speech framework are used only to draft an expense. Recognition requires an on-device model (requiresOnDeviceRecognition). If on-device recognition is unavailable, recognition does not start - use manual entry; audio is not sent to Apple servers or the developer. The app does not keep audio recordings. Drafts enter the ledger only after confirmation or a confident in-app parse. On Apple Watch, dictation is also for expense drafts that sync to iPhone via WatchConnectivity.";
+
+"docs.privacy.s5.title" = "Network and third parties";
+"docs.privacy.s5.body" = "The routine network call fetches exchange rates for display totals. Chain: api.nbrb.by (NBRB), then currency-api (jsDelivr / Cloudflare Pages), then open.er-api.com (Rates by ExchangeRate-API.com). The request does not include your ledger or profile. If the network is unavailable, the app uses a cache or built-in fallback rates; saved transaction amounts are never rewritten when rates refresh. The app includes no analytics, ads, crash-reporting, or App Tracking Transparency (ATT) SDKs.";
+
+"docs.privacy.s6.title" = "Advertising, analytics, and tracking";
+"docs.privacy.s6.body" = "No ads, no advertising identifiers for tracking, no tracking of users across apps and websites owned by other companies, and no sale or brokerage of personal data. App Tracking Transparency is not used because there is no tracking.";
+
+"docs.privacy.s7.title" = "Notifications";
+"docs.privacy.s7.body" = "Optional local reminders (daily log and day-before recurring) are scheduled on-device with UserNotifications. There is no push server.";
+
+"docs.privacy.s8.title" = "Export and import";
+"docs.privacy.s8.body" = "CSV export and import run only when you ask (History). Files go wherever you send them via the system Share Sheet. The developer never receives those files.";
+
+"docs.privacy.s9.title" = "Sign in with Apple and iCloud";
+"docs.privacy.s9.body" = "Sign in with Apple works locally: the Apple user identifier is stored in the device Keychain; name and email (when Apple provides them on first authorization) are saved locally and shown on the account screen. The developer does not receive or verify tokens on a server. Signing out does not delete your ledger. This build does not open a CloudKit store; prefer-iCloud / sync-frequency toggles prepare for a future release; family sync is not active and is not promised in v1.";
+
+"docs.privacy.s10.title" = "Retention and deletion";
+"docs.privacy.s10.body" = "Data stays on the device while the app is installed. To delete CheckMoney local data, delete the app (and related data if iOS offers that). Export CSV first if you want a copy. There is no in-app erase-all button in this version. The developer cannot remotely delete your ledger because it is not stored on developer servers.";
+
+"docs.privacy.s11.title" = "Children";
+"docs.privacy.s11.body" = "CheckMoney is not directed at children under 13 and does not collect data for advertising. The App Store age rating follows the questionnaire (expected 4+). Parents who believe a child shared exported files with third parties should use iOS Screen Time / Family controls.";
+
+"docs.privacy.s12.title" = "Your rights (including GDPR / CCPA-style)";
+"docs.privacy.s12.body" = "Because the developer does not run a cloud account or collect personal data onto developer servers, access, correction, portability, or deletion requests against server copies usually do not apply - there are no such copies. You may: view and edit entries in the app; export CSV; delete the app to erase local data; email checkmoney@mellowapps.app for privacy questions. EEA/UK and California residents may use the same address; we will respond within a reasonable time. We do not sell personal information.";
+
+"docs.privacy.s13.title" = "Biometrics and app lock";
+"docs.privacy.s13.body" = "Optional app lock uses Face ID / Touch ID / device passcode via LocalAuthentication. Biometric templates stay in iOS; the developer never receives face or fingerprint data.";
+
+"docs.privacy.s14.title" = "Changes";
+"docs.privacy.s14.body" = "We may update this Policy. The effective date appears above. Material changes will appear in-app (About) and at https://checkmoney.mellowapps.app/privacy/. Continued use after an update means you have reviewed the new version.";
+
+"docs.privacy.s15.title" = "Contact";
+"docs.privacy.s15.body" = "Privacy questions: checkmoney@mellowapps.app. Web: https://checkmoney.mellowapps.app/privacy/. Bundle ID: com.jdemchenko.CheckMoney.";
+
+"docs.security.lead" = "How CheckMoney protects on-device data. This is not a security certification or a promise of absolute safety. Date: 7 December 2026.";
+
+"docs.security.s1.title" = "Local storage";
+"docs.security.s1.body" = "The ledger uses SwiftData/file storage in the app sandbox. Settings use UserDefaults. The widget reads a snapshot via Keychain Sharing (keychain-access-groups), without App Groups on Personal Team.";
+
+"docs.security.s2.title" = "Voice and audio";
+"docs.security.s2.body" = "iPhone speech recognition is on-device only. Audio is buffered for recognition and is not saved as a recording file. If the on-device model is missing, recognition does not start.";
+
+"docs.security.s3.title" = "App lock";
+"docs.security.s3.body" = "Optional lock (Face ID / Touch ID / passcode) covers the UI when returning to the app. Biometrics remain in iOS.";
+
+"docs.security.s4.title" = "Network surface";
+"docs.security.s4.body" = "Outbound requests are limited to exchange-rate fetches from NBRB / currency-api / ExchangeRate-API. Ledger and profile data are not included. This build has no developer backend for ledger sync.";
+
+"docs.security.s5.title" = "What is not included";
+"docs.security.s5.body" = "No CloudKit in this build and no developer server account. Optional Sign in with Apple is local-only (Keychain). There is no separate user password that encrypts the database beyond iOS device protection and the App Store sandbox.";
+
+"docs.security.s6.title" = "How to delete data";
+"docs.security.s6.body" = "Export CSV if needed, then delete the app. That removes the app container and CheckMoney local data on the device.";
+
+"docs.security.s7.title" = "Report a concern";
+"docs.security.s7.body" = "Email checkmoney@mellowapps.app if you find a vulnerability or an inaccuracy in this overview.";
+
+"docs.terms.lead" = "Terms of Use for CheckMoney. If the App Store product page does not attach a custom EULA, Apple's standard Licensed Application End User License Agreement also applies to the licensed application. These Terms describe the service. Date: 7 December 2026.";
+
+"docs.terms.s1.title" = "Acceptance";
+"docs.terms.s1.body" = "By installing or using CheckMoney, you agree to these Terms and the Privacy Policy. If you do not agree, do not use the app.";
+
+"docs.terms.s2.title" = "License";
+"docs.terms.s2.body" = "You receive a personal, non-exclusive, non-transferable license to use CheckMoney on Apple devices associated with your Apple ID, subject to App Store rules and Apple's standard EULA (unless a custom EULA is listed on the product page).";
+
+"docs.terms.s3.title" = "Purpose";
+"docs.terms.s3.body" = "CheckMoney is a personal expense and income tracker. It is not a bank, tax or investment advisor, or payment processor. You are responsible for the accuracy of amounts and categories you enter.";
+
+"docs.terms.s4.title" = "Your content";
+"docs.terms.s4.body" = "Entries you create stay on device. CSV export and Share Sheet transfers are at your discretion and risk. Do not use the app to store or share unlawful content.";
+
+"docs.terms.s5.title" = "Planned features";
+"docs.terms.s5.body" = "UI for Sign in with Apple and iCloud sync may appear as preparation. Until those features are enabled in code with real CloudKit/auth, do not rely on them as a working service.";
+
+"docs.terms.s6.title" = "Disclaimer and liability";
+"docs.terms.s6.body" = "The app is provided as is to the extent allowed by law. The developer does not warrant uninterrupted operation, third-party exchange-rate accuracy, or data survival after device failure, loss, or deleting the app without a backup. To the maximum extent permitted by applicable law, liability is limited to the amount you paid for the app (often zero if free).";
+
+"docs.terms.s7.title" = "Contact";
+"docs.terms.s7.body" = "Questions: checkmoney@mellowapps.app. Terms may be updated; the new version will appear in-app and on the site when needed.";
+"docs.security.s8.title" = "Permission usage strings (Info.plist)";
+"docs.security.s8.body" = "The app declares: NSMicrophoneUsageDescription - microphone only to dictate expense drafts on-device; audio is not stored or uploaded; NSSpeechRecognitionUsageDescription - on-device recognition for drafts, otherwise manual entry with no audio sent to Apple servers or the developer; NSFaceIDUsageDescription - lock the app with Face ID / Touch ID / device passcode. The Watch target sets its own microphone and speech strings for expense dictation. No other UsageDescription keys are in the iPhone Info.plist.";
+
+"settings.appearance" = "Theme";
+"settings.appearance.system" = "System";
+"settings.appearance.light" = "Light";
+"settings.appearance.dark" = "Dark";
+"settings.showOnboarding" = "Show onboarding";
+
+"onboarding.skip" = "Skip";
+"onboarding.next" = "Next";
+"onboarding.start" = "Start";
+"onboarding.v2.intro.title" = "CheckMoney";
+"onboarding.v2.intro.body" = "Personal voice expense tracking. Belarusian ruble (BYN) by default: say an amount and category - the app drafts on device.";
+"onboarding.v2.capture.title" = "How to add an expense";
+"onboarding.v2.capture.body" = "Hold the mic, add the widget, or ask Siri.";
+"onboarding.v2.applePay.title" = "Apple Pay auto-record";
+"onboarding.v2.applePay.body" = "Set up a Wallet Transaction automation in Shortcuts once - card payments can land quietly in CheckMoney. Open the step guide when ready.";
+"onboarding.v2.privacy.title" = "Privacy";
+"onboarding.v2.privacy.body" = "The ledger stays on this iPhone. After Sign in with Apple, data remains local on the device; cloud sync is for a future release. Speech recognition is on-device. No ads or tracking.";
+"onboarding.v2.start.title" = "Ready to start";
+"onboarding.v2.start.body" = "You are set. Settings, profile, and documents stay a tap away from Home.";
+"settings.languageAndTheme" = "App language and theme";
+"settings.languageAndThemeHint" = "Interface language and appearance. Voice parsing stays Russian-first.";
+"onboarding.pageFormat" = "Page %d of %d";
+"onboarding.v2.capture.lead" = "Three short steps.";
+"onboarding.v2.capture.step1" = "Hold the mic on Home and say an amount and category.";
+"onboarding.v2.capture.step2" = "Add the CheckMoney widget to Home Screen to see balance and open the app quickly.";
+"onboarding.v2.capture.step3" = "Siri: “Log an expense in Check Money” → “What should I log?” → “coffee 5”.";

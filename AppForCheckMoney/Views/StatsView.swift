@@ -1,0 +1,302 @@
+import SwiftUI
+import SwiftData
+
+struct StatsView: View {
+    @Environment(\.colorScheme) private var colorScheme
+    @Query(sort: \MoneyTransaction.date, order: .reverse)
+    private var transactions: [MoneyTransaction]
+    @Query(sort: \MoneyCategory.sortOrder)
+    private var categories: [MoneyCategory]
+
+    @ObservedObject private var currencySettings = CurrencySettings.shared
+    @State private var period: StatsPeriod = .month
+
+    private var snapshot: StatsSnapshot {
+        StatsEngine.snapshot(
+            transactions: transactions,
+            categories: categories,
+            period: period,
+            displayCurrency: currencySettings.displayCurrency
+        )
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    Picker(L10n.string("stats.period"), selection: $period) {
+                        ForEach(StatsPeriod.allCases) { p in
+                            Text(p.title).tag(p)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                }
+
+                Section {
+                    totalsCard
+                } header: {
+                    Text(L10n.string("stats.overview"))
+                }
+
+                if snapshot.expenseCount > 0 || snapshot.income > 0 {
+                    Section {
+                        insightsRows
+                    } header: {
+                        Text(L10n.string("stats.insights"))
+                    }
+                }
+
+                if snapshot.categoryBreakdown.isEmpty && snapshot.dailySpend.isEmpty {
+                    Section {
+                        ContentUnavailableView(
+                            L10n.string("stats.empty"),
+                            systemImage: "chart.bar",
+                            description: Text(L10n.string("stats.emptyHint"))
+                        )
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                    }
+                } else {
+                    if !snapshot.dailySpend.isEmpty {
+                        Section {
+                            dailyChartContent
+                        } header: {
+                            Text(L10n.string("stats.daily"))
+                        }
+                    }
+                    if !snapshot.top3.isEmpty {
+                        Section {
+                            ForEach(Array(snapshot.top3.enumerated()), id: \.element.id) { index, row in
+                                HStack(spacing: 10) {
+                                    Text("\(index + 1)")
+                                        .font(.caption.weight(.semibold).monospacedDigit())
+                                        .foregroundStyle(.tertiary)
+                                        .frame(width: 16, alignment: .trailing)
+                                    Image(systemName: row.symbolName)
+                                        .font(.footnote.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                        .frame(width: 22)
+                                    Text(row.name)
+                                        .font(.body)
+                                        .lineLimit(1)
+                                    Spacer(minLength: 8)
+                                    BynText(percentLabel(row.share), style: .caption, weight: .medium, monospacedDigit: true)
+                                        .foregroundStyle(.secondary)
+                                    BynText(MoneyFormat.currency(row.amount, code: snapshot.displayCurrency), style: .body, weight: .semibold, monospacedDigit: true)
+                                }
+                                .frame(minHeight: AppTheme.touchMin)
+                            }
+                        } header: {
+                            Text(L10n.string("stats.top3"))
+                        }
+                    }
+                    if !snapshot.categoryBreakdown.isEmpty {
+                        Section {
+                            ForEach(snapshot.categoryBreakdown.prefix(8)) { row in
+                                VStack(alignment: .leading, spacing: 6) {
+                                    HStack(spacing: 10) {
+                                        Image(systemName: row.symbolName)
+                                            .font(.footnote.weight(.semibold))
+                                            .foregroundStyle(.secondary)
+                                            .frame(width: 22)
+                                        Text(row.name)
+                                            .font(.body)
+                                            .lineLimit(1)
+                                        Spacer(minLength: 8)
+                                        BynText(percentLabel(row.share), style: .caption, weight: .medium, monospacedDigit: true)
+                                            .foregroundStyle(.secondary)
+                                        BynText(MoneyFormat.currency(row.amount, code: snapshot.displayCurrency), style: .body, weight: .semibold, monospacedDigit: true)
+                                    }
+                                    ProgressView(value: min(max(row.share, 0), 1))
+                                        .tint(AppTheme.accent)
+                                }
+                                .padding(.vertical, 4)
+                            }
+                        } header: {
+                            Text(L10n.string("stats.byCategory"))
+                        }
+                    }
+                }
+
+                Section {
+                    Text(CurrencyConverter.ratesFootnote)
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                }
+            }
+            .listStyle(.insetGrouped)
+            .navigationTitle(L10n.string("tab.stats"))
+            .navigationBarTitleDisplayMode(.large)
+            .animation(AppTheme.springFluid, value: period)
+            .id(currencySettings.displayCurrency.rawValue + period.rawValue)
+        }
+    }
+
+    private var totalsCard: some View {
+        VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                BynText(MoneyFormat.currency(snapshot.balance, code: snapshot.displayCurrency), size: 36, weight: .semibold, design: .rounded, monospacedDigit: true)
+                    .foregroundStyle(.primary)
+                    .minimumScaleFactor(0.55)
+                    .lineLimit(1)
+                    .layoutPriority(1)
+                Spacer(minLength: 8)
+                Text("\(snapshot.transactionCount) \(L10n.string("stats.ops"))")
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(.tertiary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
+
+            HStack(spacing: 16) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.string("home.income"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    BynText(MoneyFormat.currency(snapshot.income, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
+                }
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.string("home.expense"))
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    BynText(MoneyFormat.currency(snapshot.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
+                }
+                Spacer(minLength: 0)
+            }
+
+            if let delta = snapshot.expenseDelta, period != .all {
+                let priorLabel = period == .week
+                    ? L10n.string("stats.vsLastWeek")
+                    : L10n.string("stats.vsLastMonth")
+                let sign = delta > 0 ? "+" : ""
+                BynText("\(priorLabel) \(sign)\(MoneyFormat.currency(delta, code: snapshot.displayCurrency))", style: .caption, monospacedDigit: true)
+                    .foregroundStyle(delta > 0 ? AppTheme.expense : AppTheme.income)
+            }
+        }
+        .padding(.vertical, 4)
+    }
+
+    @ViewBuilder
+    private var insightsRows: some View {
+        if let delta = snapshot.expenseDelta, period != .all {
+            let priorLabel = period == .week
+                ? L10n.string("stats.vsLastWeek")
+                : L10n.string("stats.vsLastMonth")
+            let pct: String = {
+                guard let prior = snapshot.priorExpense, prior > 0 else { return "" }
+                let p = ((snapshot.expense - prior) / prior * 1000).rounded() / 10
+                let sign = p > 0 ? "+" : ""
+                return " \(sign)\(p)%"
+            }()
+            insightRow(
+                title: priorLabel,
+                value: {
+                    let sign = delta > 0 ? "+" : ""
+                    return "\(sign)\(MoneyFormat.currency(delta, code: snapshot.displayCurrency))\(pct)"
+                }(),
+                emphasizeExpense: delta > 0
+            )
+        }
+        if snapshot.dailyAverage > 0 {
+            insightRow(
+                title: L10n.string("stats.dailyAvg"),
+                value: MoneyFormat.currency(snapshot.dailyAverage, code: snapshot.displayCurrency)
+            )
+        }
+        if snapshot.averageCheck > 0 {
+            insightRow(
+                title: L10n.string("stats.avgCheck"),
+                value: MoneyFormat.currency(snapshot.averageCheck, code: snapshot.displayCurrency)
+            )
+        }
+        if let largest = snapshot.largestExpense {
+            insightRow(
+                title: L10n.string("stats.largestExpense"),
+                value: "\(largest.name) · \(MoneyFormat.currency(largest.amount, code: snapshot.displayCurrency))",
+                emphasizeExpense: true
+            )
+        }
+        if let name = snapshot.largestIncomeName,
+           let amount = snapshot.largestIncomeAmount {
+            insightRow(
+                title: L10n.string("stats.largestIncome"),
+                value: "\(name) · \(MoneyFormat.currency(amount, code: snapshot.displayCurrency))",
+                emphasizeExpense: false
+            )
+        }
+        ForEach(CashflowInsights.lines(from: snapshot)) { line in
+            insightRow(title: line.title, value: line.detail)
+        }
+    }
+
+    private var dailyChartContent: some View {
+        let days = Array(snapshot.dailySpend.suffix(14))
+        let maxExpense = max(days.map(\.expense).max() ?? 1, 1)
+        return Group {
+            if days.isEmpty {
+                Text(L10n.string("stats.dailyEmpty"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            } else if days.count == 1, let only = days.first {
+                VStack(alignment: .leading, spacing: 10) {
+                    HStack(alignment: .firstTextBaseline) {
+                        Text(only.day.formatted(date: .abbreviated, time: .omitted))
+                            .font(.subheadline.weight(.medium))
+                        Spacer(minLength: 8)
+                        BynText(MoneyFormat.currency(only.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
+                    }
+                    ProgressView(value: 0.72)
+                        .tint(AppTheme.accent)
+                }
+            } else {
+                HStack(alignment: .bottom, spacing: 4) {
+                    ForEach(days) { day in
+                        VStack(spacing: 4) {
+                            RoundedRectangle(cornerRadius: 3, style: .continuous)
+                                .fill(AppTheme.trackValue(colorScheme, emphasized: true))
+                                .frame(
+                                    width: days.count <= 4 ? 22 : nil,
+                                    height: max(4, CGFloat(day.expense / maxExpense) * 88)
+                                )
+                            Text(day.day.formatted(.dateTime.day()))
+                                .font(.caption2.monospacedDigit())
+                                .foregroundStyle(.tertiary)
+                        }
+                        .frame(maxWidth: days.count <= 4 ? 28 : .infinity)
+                    }
+                    if days.count <= 4 {
+                        Spacer(minLength: 0)
+                    }
+                }
+                .frame(height: 110, alignment: .bottom)
+                .padding(.vertical, 4)
+            }
+        }
+    }
+
+    private func insightRow(title: String, value: String, emphasizeExpense: Bool? = nil) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(title)
+                .font(.body)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 8)
+            BynText(value, style: .body, weight: .semibold, monospacedDigit: true)
+                .multilineTextAlignment(.trailing)
+                .foregroundStyle(
+                    emphasizeExpense == true
+                        ? AppTheme.expense
+                        : (emphasizeExpense == false ? AppTheme.income : Color.primary)
+                )
+        }
+        .frame(minHeight: AppTheme.touchMin)
+    }
+
+    private func percentLabel(_ share: Double) -> String {
+        let pct = (share * 1000).rounded() / 10
+        if pct.truncatingRemainder(dividingBy: 1) == 0 {
+            return "\(Int(pct))%"
+        }
+        return String(format: "%.1f%%", pct)
+    }
+}

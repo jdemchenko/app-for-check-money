@@ -1,0 +1,3 @@
+/* Visible Home Screen name stays English; spoken name is VoiceOver/Siri-only. */
+"CFBundleDisplayName" = "CheckMoney";
+"CFBundleSpokenName" = "Чек Мани";

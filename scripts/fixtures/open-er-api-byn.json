@@ -1,0 +1,14 @@
+{
+  "result": "success",
+  "provider": "https://www.exchangerate-api.com",
+  "documentation": "https://www.exchangerate-api.com/docs/free",
+  "terms_of_use": "https://www.exchangerate-api.com/terms",
+  "base_code": "BYN",
+  "rates": {
+    "BYN": 1,
+    "USD": 0.329546,
+    "EUR": 0.305093,
+    "RUB": 27.390646,
+    "GBP": 0.25451
+  }
+}

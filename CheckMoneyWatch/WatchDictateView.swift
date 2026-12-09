@@ -1,0 +1,323 @@
+import SwiftUI
+
+/// Tap mic → system dictation → SharedVoiceParser.parseMany → confirm when needed → sync.
+struct WatchDictateView: View {
+    @EnvironmentObject private var store: WatchStore
+    @StateObject private var speech = WatchSpeechRecognizer()
+
+    @State private var statusLine: String = ""
+    @State private var flashSaved = false
+    @State private var sheetText = ""
+    @State private var showFallbackSheet = false
+    @State private var pendingDrafts: [SharedVoiceDraft] = []
+    @State private var showBatchConfirm = false
+    @FocusState private var sheetFocused: Bool
+
+    private var isRussian: Bool {
+        Locale.preferredLanguages.contains { $0.hasPrefix("ru") }
+            || Locale.current.language.languageCode?.identifier.hasPrefix("ru") == true
+    }
+
+    private var categories: [SharedCategoryDTO] {
+        store.snapshot.categories.isEmpty
+            ? SharedSeed.defaultExpenseCategories
+            : store.snapshot.categories
+    }
+
+    /// Idle recent rows under the mic (up to 3) — multi-item saves stay visible as separate lines.
+    private var recentPreviewLines: [String] {
+        Array(store.snapshot.recent.prefix(3)).map { tx in
+            WatchExpenseLine.format(tx: tx, categories: categories, isRussian: isRussian)
+        }
+    }
+
+    var body: some View {
+        VStack(spacing: 6) {
+            Text("CheckMoney")
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(.secondary)
+
+            Spacer(minLength: 2)
+
+            micButton
+
+            Spacer(minLength: 2)
+
+            if flashSaved, !store.lastSavedLines.isEmpty {
+                VStack(spacing: 2) {
+                    ForEach(Array(store.lastSavedLines.enumerated()), id: \.offset) { _, line in
+                        BynText(line, style: .caption, weight: .semibold, monospacedDigit: true)
+                            .foregroundStyle(.green)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
+                }
+                .transition(.opacity)
+            } else if !statusLine.isEmpty {
+                Text(statusLine)
+                    .font(.caption2)
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(3)
+                    .minimumScaleFactor(0.85)
+            } else if !recentPreviewLines.isEmpty {
+                VStack(spacing: 1) {
+                    ForEach(Array(recentPreviewLines.enumerated()), id: \.offset) { _, line in
+                        BynText(line, style: .caption2, monospacedDigit: true)
+                            .foregroundStyle(.tertiary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.75)
+                            .frame(maxWidth: .infinity, alignment: .center)
+                    }
+                }
+            }
+        }
+        .padding(.horizontal, 4)
+        .task {
+            speech.onUtteranceFinished = { text in
+                handleFinished(text)
+            }
+            await speech.prepare()
+            #if DEBUG
+            let fails = SharedVoiceParser.debugSelfCheck(categories: categories)
+            if !fails.isEmpty {
+                assertionFailure("Watch SharedVoiceParser self-check failed: \(fails)")
+            }
+            #endif
+        }
+        .sheet(isPresented: $showFallbackSheet) {
+            NavigationStack {
+                Form {
+                    TextField(
+                        isRussian ? "Сумма и категория..." : "Amount and category...",
+                        text: $sheetText
+                    )
+                    .focused($sheetFocused)
+                    .textInputAutocapitalization(.never)
+                }
+                .navigationTitle(isRussian ? "Диктовка" : "Dictate")
+                .toolbar {
+                    ToolbarItem(placement: .confirmationAction) {
+                        Button(isRussian ? "Готово" : "Done") {
+                            let text = sheetText
+                            showFallbackSheet = false
+                            speech.complete(with: text)
+                        }
+                        .disabled(sheetText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                    }
+                }
+            }
+            .onAppear { sheetFocused = true }
+        }
+        .sheet(isPresented: $showBatchConfirm) {
+            WatchBatchConfirmView(
+                drafts: pendingDrafts,
+                categories: categories,
+                displayCurrency: store.snapshot.displayCurrency,
+                isRussian: isRussian,
+                onConfirm: { drafts in
+                    showBatchConfirm = false
+                    commitDrafts(drafts)
+                },
+                onCancel: {
+                    showBatchConfirm = false
+                    pendingDrafts = []
+                    statusLine = isRussian ? "Отменено" : "Cancelled"
+                }
+            )
+        }
+        .onChange(of: speech.presentSystemDictation) { _, presenting in
+            if presenting {
+                Task {
+                    try? await Task.sleep(nanoseconds: 400_000_000)
+                    if speech.needsSwiftUIFallback {
+                        sheetText = ""
+                        showFallbackSheet = true
+                    }
+                }
+            } else {
+                showFallbackSheet = false
+            }
+        }
+    }
+
+    private var micButton: some View {
+        ZStack {
+            Circle()
+                .fill(speech.isListening
+                      ? Color.red.opacity(0.85)
+                      : Color.accentColor.opacity(0.9))
+                .frame(width: 88, height: 88)
+                .scaleEffect(speech.isListening ? 1.06 : 1.0)
+                .animation(.easeInOut(duration: 0.15), value: speech.isListening)
+
+            Image(systemName: speech.isListening ? "waveform" : "mic.fill")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(.white)
+        }
+        .accessibilityLabel(isRussian ? "Диктовка" : "Dictate")
+        .onTapGesture {
+            guard !speech.isListening else { return }
+            flashSaved = false
+            statusLine = isRussian ? "Говорите..." : "Listening..."
+            speech.start()
+        }
+        .sensoryFeedback(.impact(weight: .medium), trigger: speech.isListening)
+    }
+
+    private func handleFinished(_ text: String) {
+        showFallbackSheet = false
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            statusLine = isRussian ? "Не расслышала, еще раз" : "Didn't catch that, retry"
+            return
+        }
+
+        // Same multi-item path as iPhone (`VoiceParser.parseMany` → SharedVoiceParser).
+        var drafts = SharedVoiceParser.parseMany(
+            rawText: trimmed,
+            categories: categories,
+            bareRubleCurrency: store.snapshot.bareRubleCurrencyRaw
+        )
+        SharedVoiceParser.applyAccountMention(
+            to: &drafts,
+            accounts: store.snapshot.accounts
+        )
+        let usable = drafts.filter { draft in
+            guard let amount = draft.amount else { return false }
+            return amount > 0 && amount.isFinite
+        }
+        guard !usable.isEmpty else {
+            statusLine = isRussian ? "Нет суммы, повторите" : "No amount, try again"
+            return
+        }
+
+        if usable.count >= 2 {
+            pendingDrafts = usable
+            showBatchConfirm = true
+            statusLine = ""
+            return
+        }
+
+        let first = usable[0]
+        if first.isAutosaveReady {
+            commitDrafts([first])
+            return
+        }
+        // Single row without a confident category — still confirm on Watch (tiny preview).
+        pendingDrafts = [first]
+        showBatchConfirm = true
+        statusLine = ""
+    }
+
+    private func commitDrafts(_ drafts: [SharedVoiceDraft]) {
+        let count = store.saveDrafts(drafts, defaultCurrency: store.snapshot.displayCurrency)
+        pendingDrafts = []
+        guard count > 0 else {
+            statusLine = isRussian ? "Нет суммы, повторите" : "No amount, try again"
+            return
+        }
+        flashSaved = true
+        statusLine = ""
+        Task {
+            try? await Task.sleep(nanoseconds: 2_800_000_000)
+            flashSaved = false
+        }
+    }
+}
+
+/// Compact multi-row confirm — one list row per draft (amount first).
+private struct WatchBatchConfirmView: View {
+    let drafts: [SharedVoiceDraft]
+    let categories: [SharedCategoryDTO]
+    let displayCurrency: SharedCurrencyCode
+    let isRussian: Bool
+    let onConfirm: ([SharedVoiceDraft]) -> Void
+    let onCancel: () -> Void
+
+    private var batchTotal: Double {
+        drafts.reduce(0) { partial, draft in
+            let amount = draft.amount ?? 0
+            return partial + ((draft.typeRaw ?? "expense") == "income" ? amount : amount)
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(Array(drafts.enumerated()), id: \.offset) { _, draft in
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(rowTitle(for: draft))
+                                .font(.headline)
+                                .lineLimit(2)
+                                .minimumScaleFactor(0.8)
+                            if !secondaryNote(for: draft).isEmpty {
+                                Text(secondaryNote(for: draft))
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                                    .lineLimit(2)
+                            }
+                        }
+                        .accessibilityLabel(rowTitle(for: draft))
+                    }
+                } header: {
+                    Text(isRussian
+                          ? "Сохранить \(drafts.count)?"
+                          : "Save \(drafts.count)?")
+                } footer: {
+                    HStack(spacing: 4) {
+                        Text(isRussian ? "Всего −" : "Total −")
+                            .font(.caption2)
+                        BynText(
+                            SharedMoneyFormat.currency(batchTotal, code: displayCurrency),
+                            style: .caption2,
+                            monospacedDigit: true
+                        )
+                    }
+                }
+            }
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(isRussian ? "Отмена" : "Cancel", action: onCancel)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(isRussian ? "Сохранить" : "Save") {
+                        onConfirm(drafts)
+                    }
+                }
+            }
+        }
+    }
+
+    private func rowTitle(for draft: SharedVoiceDraft) -> String {
+        WatchExpenseLine.format(
+            amount: draft.amount ?? 0,
+            typeRaw: draft.typeRaw ?? "expense",
+            currencyRaw: draft.currencyRaw,
+            defaultCurrency: displayCurrency,
+            categoryId: draft.categoryId,
+            note: draft.note,
+            categories: categories,
+            isRussian: isRussian
+        )
+    }
+
+    /// Extra note only when the title already used the category name (note empty / same).
+    private func secondaryNote(for draft: SharedVoiceDraft) -> String {
+        let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !note.isEmpty else { return "" }
+        let label = WatchExpenseLine.displayLabel(
+            categoryId: draft.categoryId,
+            note: note,
+            categories: categories,
+            isRussian: isRussian
+        )
+        // Title already includes the note — skip duplicate subtitle.
+        if rowTitle(for: draft).localizedCaseInsensitiveContains(label) {
+            return ""
+        }
+        return note
+    }
+}

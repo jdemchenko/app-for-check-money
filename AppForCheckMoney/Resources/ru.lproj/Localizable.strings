@@ -1,0 +1,646 @@
+"app.name" = "CheckMoney";
+
+"tab.home" = "Главная";
+"tab.add" = "Добавить";
+"tab.categories" = "Категории";
+"tab.history" = "История";
+"tab.stats" = "Статистика";
+
+"home.balance" = "Баланс";
+"home.income" = "Доходы";
+"home.expense" = "Расходы";
+"home.recent" = "Недавние";
+"home.empty" = "Пока нет операций";
+"home.emptyHint" = "Удерживайте микрофон или нажмите +, чтобы добавить.";
+"home.quickEntry" = "Удерживайте микрофон";
+"home.quickEntryHint" = "Зажмите, скажите сумму и категорию - отпустите, чтобы сохранить";
+"home.quickEntryStop" = "Отпустите, чтобы сохранить";
+"home.quickEntryEmpty" = "Не расслышала. Попробуйте еще раз.";
+"home.quickEntryNoAmount" = "Не услышала сумму. Повторите или добавьте вручную.";
+"home.monthIn" = "Этот месяц ·";
+"home.today" = "Сегодня";
+"home.seeAll" = "Все";
+"home.quietFeedback" = "Сегодня %@ · %@ %@%%";
+"home.budgetUnder" = "В рамках бюджета · осталось %@";
+
+"add.mode" = "Режим";
+"add.manual" = "Вручную";
+"add.voice" = "Голосом";
+"add.saved" = "Сохранено";
+
+"settings.title" = "Настройки";
+"settings.currency" = "Валюта";
+"settings.displayCurrency" = "Валюта отображения";
+"settings.displayCurrencyHint" = "Итоги пересчитываются в эту валюту. Уже сохраненные операции не меняются.";
+"settings.entryCurrency" = "Валюта новых записей";
+"settings.entryCurrencyHint" = "Ставится на новые голосовые/ручные операции, если валюта в речи не сказана.";
+"settings.bareRubleTitle" = "Как понимать \"рубль\" и \"р\"";
+"settings.bareRubleHint" = "Голые руб / р / рублей идут в выбранную валюту. Явные «белорусских» / «российских» всегда важнее. ₽ и RUB - российский рубль.";
+"settings.bareRubleByn" = "Белорусский рубль (BYN)";
+"settings.bareRubleRub" = "Российский рубль (RUB)";
+"settings.ratesHint" = "Пересчет для обзора по курсам НБРБ (с запасными источниками); сохраненные суммы не меняются.";
+"settings.ratesTitle" = "Курсы валют";
+"settings.ratesRefresh" = "Обновить курсы";
+"settings.ratesLive" = "Источник: НБРБ. Обновлено %@ · только итоги - сохраненные суммы не меняются.";
+"settings.ratesLiveFawaz" = "Источник: currency-api (запасной). Обновлено %@ · только итоги - сохраненные суммы не меняются.";
+"settings.ratesLiveErApi" = "Источник: ExchangeRate-API.com (запасной). Обновлено %@ · только итоги - сохраненные суммы не меняются. Rates by ExchangeRate-API.com";
+"settings.ratesStaticFallback" = "Сеть недоступна - запасные курсы. Только итоги; сохраненные суммы не меняются.";
+"currency.byn" = "Белорусский рубль";
+"currency.rub" = "Российский рубль (₽)";
+"currency.usd" = "Доллар США ($)";
+"currency.eur" = "Евро (€)";
+"currency.gbp" = "Фунт стерлингов (£)";
+"common.done" = "Готово";
+
+"stats.period" = "Период";
+"stats.week" = "Неделя";
+"stats.month" = "Месяц";
+"stats.all" = "Все";
+"stats.overview" = "Обзор";
+"stats.byCategory" = "По категориям";
+"stats.top3" = "Топ трат";
+"stats.avgCheck" = "Средний чек";
+"stats.vsLastWeek" = "к прошлой неделе";
+"stats.vsLastMonth" = "к прошлому месяцу";
+"stats.empty" = "Пока нет данных";
+"stats.emptyHint" = "Добавьте несколько расходов, чтобы увидеть разбивку.";
+"stats.ops" = "оп.";
+
+"field.amount" = "Сумма";
+"field.type" = "Тип";
+"field.category" = "Категория";
+"field.currency" = "Валюта";
+"field.note" = "Заметка";
+"field.notePlaceholder" = "Необязательно";
+"field.date" = "Дата";
+
+"type.expense" = "Расход";
+"type.income" = "Доход";
+"type.both" = "Оба";
+
+"category.auto" = "Авто";
+"category.unknown" = "Без категории";
+
+"voice.hint" = "Например: «Потратил 450 на кофе» или «Получил зарплату 80000»";
+"voice.tap" = "Нажмите и говорите";
+"voice.listening" = "Слушаю…";
+"voice.start" = "Начать запись";
+"voice.stop" = "Остановить";
+"voice.draft" = "Черновик";
+"voice.clear" = "Сбросить";
+"voice.unsupported" = "Голосовой ввод недоступен на этом устройстве. Используйте ручной ввод.";
+"voice.onDeviceUnavailable" = "Распознавание на устройстве недоступно. Используйте ручной ввод - CheckMoney не отправляет аудио на серверы Apple.";
+"voice.noCategory" = "Выберите категорию, чтобы сохранить регулярный платеж.";
+"voice.permissionDenied" = "Нет доступа к микрофону или распознаванию речи. Разрешите в Настройках или вводите вручную.";
+"voice.requestingPermission" = "Запрос доступа…";
+"voice.requestingPermissionHint" = "Разрешите микрофон и распознавание речи в системном окне.";
+"voice.sessionFailed" = "Не удалось запустить микрофон. Нажмите еще раз. В Симуляторе проверьте System Settings → Sound и наличие входного устройства.";
+
+"categories.defaults" = "Базовые";
+"categories.custom" = "Свои";
+"categories.customEmpty" = "Своих категорий пока нет.";
+"categories.add" = "Новая категория";
+"categories.restore" = "Восстановить базовые";
+"categories.delete" = "Удалить категорию";
+"categories.deleteConfirm" = "Удалить «%@»?";
+"categories.deleteReassign" = "Операции перейдут в «Другое» (или «Прочий доход»). Базовые категории удалить нельзя.";
+"categories.deleteReassignCount" = "%d операций перейдут в «Другое» (или «Прочий доход»). Базовые категории удалить нельзя.";
+"categories.nameRu" = "Название (RU)";
+"categories.nameEn" = "Название (EN)";
+"categories.keywords" = "Ключевые слова";
+"categories.keywordsHint" = "Через запятую - для авто-категоризации";
+"categories.keywordsAuto" = "Подставляются по названию - можно править";
+"categories.colorHex" = "Цвет (hex)";
+"categories.symbol" = "Имя SF Symbol";
+"categories.symbolSuggest" = "Подсказки иконок";
+
+"history.empty" = "Ничего не найдено";
+"history.emptyHint" = "Измените фильтры или добавьте операцию.";
+"history.emptyLedger" = "Пока пусто";
+"history.emptyLedgerHint" = "Скажите сумму на главном экране или добавьте операцию вручную.";
+"history.search" = "Поиск";
+"history.searchHint" = "Сумма, заметка или категория";
+"history.filters" = "Фильтры";
+"history.reset" = "Сбросить";
+"history.dateRange" = "Период";
+"history.from" = "С";
+"history.to" = "По";
+"history.useFrom" = "Фильтр с даты";
+"history.useTo" = "Фильтр по дату";
+"history.detail" = "Операция";
+"history.deleteConfirm" = "Удалить эту операцию?";
+"history.deleteHint" = "Отменить будет нельзя.";
+"history.deleteConfirm" = "Удалить эту операцию?";
+"history.deleteHint" = "Отменить будет нельзя.";
+
+"filter.all" = "Все";
+
+"date.today" = "Сегодня";
+"date.yesterday" = "Вчера";
+"date.dayBeforeYesterday" = "Позавчера";
+"date.morning" = "утром";
+"date.evening" = "вечером";
+
+"common.save" = "Сохранить";
+"common.skip" = "Пропустить";
+"common.cancel" = "Отмена";
+"common.confirm" = "Подтвердить";
+"common.delete" = "Удалить";
+"common.edit" = "Изменить";
+"common.ok" = "OK";
+"common.close" = "Закрыть";
+
+"initialBalance.title" = "С какой суммы начнем?";
+"initialBalance.subtitle" = "Укажите стартовый остаток счета. Это не доход и не расход.";
+"initialBalance.amountPlaceholder" = "0";
+"initialBalance.hint" = "Баланс можно изменить позже в разделе Счета.";
+"initialBalance.account.general" = "Общий";
+"initialBalance.account.cash" = "Наличные";
+"initialBalance.account.card" = "Карта";
+
+"field.payment" = "Оплата";
+"payment.unspecified" = "Не указано";
+"payment.cash" = "Наличные";
+"payment.card" = "Карта";
+
+"budget.title" = "Бюджет месяца";
+"budget.hint" = "Тихий прогресс на Home по тратам этого месяца.";
+"budget.enabled" = "Следить за лимитом";
+"budget.amount" = "Сумма лимита";
+"budget.categories" = "Бюджеты категорий";
+"budget.categoriesHint" = "Необязательные лимиты по категориям (та же валюта, что у бюджета месяца).";
+
+"lock.title" = "Блокировка";
+"lock.hint" = "Face ID / Touch ID или код устройства при открытии CheckMoney.";
+"lock.subtitle" = "Разблокируйте, чтобы видеть балансы";
+"lock.reason" = "Разблокировать CheckMoney";
+"lock.failed" = "Не удалось разблокировать. Попробуйте еще раз.";
+"lock.unlocking" = "Разблокировка…";
+"lock.faceID" = "Разблокировать Face ID";
+"lock.touchID" = "Разблокировать Touch ID";
+"lock.opticID" = "Разблокировать Optic ID";
+"lock.passcode" = "Разблокировать кодом";
+
+"onboarding.headline" = "Учет голосом";
+"onboarding.voiceTitle" = "Удерживайте микрофон";
+"onboarding.voiceBody" = "Скажите сумму и категорию - CheckMoney подготовит черновик.";
+"onboarding.bynTitle" = "По умолчанию BYN";
+"onboarding.bynBody" = "Выберите, как понимать голые «руб» / «р». Доллары и евро - только если сказаны явно.";
+"onboarding.continue" = "Продолжить";
+
+"recurring.title" = "Повторы";
+"recurring.manage" = "Управлять повторами";
+"recurring.add" = "Новый повтор";
+"recurring.empty" = "Повторов пока нет";
+"recurring.emptyHint" = "Добавьте аренду, связь или зарплату - CheckMoney создаст операции по расписанию.";
+"recurring.weekly" = "Еженедельно";
+"recurring.monthly" = "Ежемесячно";
+"recurring.frequency" = "Частота";
+"recurring.next" = "Следующая дата";
+
+"export.share" = "Экспорт данных";
+"export.failed" = "Не удалось создать файл. Попробуйте еще раз.";
+"export.empty" = "Нечего экспортировать по текущим фильтрам.";
+"export.json" = "Весь архив (JSON)";
+"export.csv" = "Операции (CSV)";
+"export.pickerHint" = "JSON сохраняет счета, категории, операции, долги, цели и повторы. CSV - только операции.";
+
+"import.title" = "Импорт данных";
+"import.empty" = "Файл пустой.";
+"import.noRows" = "В файле не найдено операций.";
+"import.failed" = "Не удалось импортировать файл.";
+"import.successFormat" = "Импортировано операций: %d.";
+"import.successWithSkipFormat" = "Импортировано операций: %d (пропущено дубликатов: %d).";
+"import.invalidBackup" = "Файл архива поврежден или имеет неизвестный формат.";
+"import.unsupportedBackup" = "Эта версия архива не поддерживается. Обновите приложение.";
+"import.modeTitle" = "Как импортировать?";
+"import.modeHint" = "Объединить добавит новые записи и пропустит совпадения. Заменить удалит текущие данные и загрузит файл.";
+"import.modeMerge" = "Объединить с текущими";
+"import.modeReplace" = "Заменить все данные";
+"import.backupSuccessFormat" = "Импорт: счетов %d, категорий %d, операций %d, долгов %d, целей %d, повторов %d (пропущено %d).";
+
+"stats.daily" = "По дням";
+"stats.dailyEmpty" = "Нет трат по дням за этот период.";
+"stats.insights" = "Инсайты";
+"stats.dailyAvg" = "Среднее за день";
+"stats.largestExpense" = "Крупнейший расход";
+"stats.largestIncome" = "Крупнейший доход";
+
+"voice.batchTitle" = "Сохранить эти расходы?";
+"voice.batchSave" = "Сохранить все";
+"voice.batchSummary" = "%@, %@";
+"voice.recurringTitle" = "Создать повтор?";
+"voice.recurringSave" = "Создать";
+"voice.recurringSaved" = "Повтор сохранен";
+
+"home.pasteDraft" = "Вставить текст";
+"home.pasteDraftHint" = "Разобрать буфер обмена как голосовую фразу";
+"home.pasteEmpty" = "Буфер обмена пуст";
+
+"reminder.title" = "Напоминание";
+"reminder.hint" = "Локальный тихий nudge залогировать день. Данные никуда не уходят.";
+"reminder.enabled" = "Напоминать залогировать";
+"reminder.hourFormat" = "Около %d:00";
+"reminder.notificationTitle" = "CheckMoney";
+"reminder.notificationBody" = "Залогировать сегодня? Удержите микрофон или добавьте вручную.";
+
+"icloud.title" = "Синхронизация iCloud";
+"icloud.off" = "Только на этом iPhone - синк между устройствами выключен.";
+"icloud.prefer" = "Предпочитать iCloud, если доступен";
+"icloud.personalTeamNote" = "CloudKit нужен платный Apple Developer и capability iCloud. На Personal Team данные остаются на этом iPhone (переключатель готовит будущий платный team; после включения перезапустите приложение).";
+"icloud.restartNote" = "Настройка сохраняется для будущей сборки с платной командой. На Personal Team книга всегда локальная - пустой CloudKit-склад не создается.";
+"icloud.experimentalGate" = "Эксперимент - только предпочтение. Синк выключен, пока нет платной команды Developer и iCloud.";
+
+"home.monthCashflow" = "Доходы минус расходы за месяц";
+
+"ledger.title" = "Счета и цели";
+"ledger.open" = "Открыть счета, цели, долги";
+"ledger.totalBalance" = "Всего по курсу валют";
+"ledger.fxNote" = "Актуальные или сохраненные курсы; без сети - запасной курс.";
+
+"accounts.title" = "Счета";
+"accounts.list" = "Ваши счета";
+"accounts.add" = "Новый счет";
+"accounts.name" = "Название";
+"accounts.opening" = "Начальный баланс";
+"accounts.create" = "Создать счет";
+"accounts.countFormat" = "%d активных";
+"accounts.empty" = "Пока нет счетов";
+"accounts.includeInHome" = "Учитывать в сумме на Главной";
+"accounts.includeInHomeShort" = "на Главной";
+"accounts.excludeFromHomeShort" = "не на Главной";
+"accounts.makePrimary" = "Сделать основным";
+"accounts.setPrimary" = "Основной";
+"accounts.primaryBadge" = "основной";
+"accounts.archive" = "В архив";
+"accounts.needOne" = "Нужен хотя бы один счет";
+"account.cashBYN" = "Наличные BYN";
+"account.generalDefault" = "Общий счет";
+"field.account" = "Счет";
+"ledger.homeTotalHint" = "Сумма счетов с флагом «на Главной», в валюте отображения.";
+
+"budget.accounts" = "Бюджеты по счетам";
+"budget.accountsHint" = "Месячный лимит трат со счета (в валюте общего бюджета).";
+
+"limit.enable" = "Месячный лимит трат";
+"limit.amount" = "Лимит за месяц";
+"limit.amountHint" = "В валюте счета (%@). Календарный месяц.";
+"limit.alertEnable" = "Уведомление об остатке лимита";
+"limit.threshold" = "Порог остатка";
+"limit.thresholdPreset" = "Пресет %@";
+"limit.thresholdCustom" = "Своя сумма";
+"limit.thresholdAmount" = "Остаток для уведомления";
+"limit.countTransfers" = "Считать переводы на цели и долги";
+"limit.countTransfersHint" = "Если выключить, пополнения целей и погашения долгов не входят в лимит.";
+"limit.noticesEnabled" = "Уведомления о лимитах счетов";
+"limit.noticeTitle" = "Лимит счета";
+"limit.noticeBody" = "Лимит по счету %@: осталось %@ из %@";
+"limit.reachedBody" = "Лимит по счету %@: достигнут (%@)";
+"limit.exceededBody" = "Лимит по счету %@: превышен (лимит %@)";
+"limit.remainingFormat" = "Лимит: %@ из %@";
+"limit.permissionDenied" = "Уведомления выключены для CheckMoney. Включите их в Настройках системы.";
+"limit.openSystemSettings" = "Открыть Настройки";
+
+"goals.title" = "Цели";
+"goals.add" = "Новая цель";
+"goals.name" = "Название";
+"goals.target" = "Сумма цели";
+"goals.create" = "Создать цель";
+"goals.countFormat" = "%d целей";
+"goals.markDone" = "Отметить выполненной";
+"goals.empty" = "Пока нет целей. Создайте копилку - прогресс с 0.";
+"goals.sourceAccount" = "Счет списания";
+"goals.sourceFormat" = "Со счета: %@";
+"goals.topUp" = "Пополнить";
+"goals.topUpAmount" = "Сумма пополнения";
+"goals.topUpHint" = "Деньги спишутся со счета «%@» и появятся в Истории.";
+"goals.migrationSeedNote" = "Перенос прогресса цели";
+
+"debt.title" = "Долги";
+"debt.add" = "Новый долг";
+"debt.person" = "Кто";
+"debt.amount" = "Сумма";
+"debt.direction" = "Направление";
+"debt.create" = "Добавить";
+"debt.iOwe" = "Я должен";
+"debt.owedToMe" = "Мне должны";
+"debt.settle" = "Погасить";
+"debt.settled" = "Погашено";
+"debt.showSettled" = "Показать погашенные";
+"debt.openFormat" = "%d открытых";
+"debt.empty" = "Пока нет долгов";
+"debt.summary" = "Сводка открытых";
+"debt.partialSettle" = "Погасить частично";
+"debt.settleAmount" = "Сумма погашения";
+"debt.settleAll" = "Вся оставшаяся сумма";
+"debt.remainingFormat" = "Осталось: %@";
+"debt.accountFormat" = "Счет: %@";
+
+"space.title" = "Пространства";
+"space.yours" = "Ваши пространства";
+"space.private" = "Личное";
+"space.shared" = "Общее";
+"space.privateDefaultName" = "Личное";
+"space.familyPlaceholder" = "Семья (локально)";
+"space.invite" = "Пригласить";
+"space.inviteBody" = "Настоящий семейный синк и приглашения нужны - платный Apple Developer + iCloud. Сейчас - локальная оболочка без выгрузки.";
+"space.createSharedPlaceholder" = "Создать общее (локально)";
+"space.sharedLocalOnly" = "Локальный черновик - без CloudKit на Personal Team.";
+"space.syncTitle" = "Синхронизация";
+"space.syncBody" = "Данные по умолчанию только на устройстве. Общая выгрузка - только если вы явно включите iCloud на платном team.";
+"space.developerNeeded" = "Нужен Apple Developer / iCloud для мультиустройства и инвайтов.";
+"space.experimentalBadge" = "Локальный черновик / эксперимент";
+"space.experimentalBody" = "Пространства пока не фильтруют книгу. Общие заготовки остаются на этом iPhone - без изоляции леджера.";
+
+"privacy.title" = "Конфиденциальность";
+"privacy.body" = "Честно: что локально, а что опционально.";
+"privacy.local" = "Книга расходов хранится на этом iPhone (SwiftData). Распознавание речи - на устройстве, если доступно; иначе ручной ввод. Без рекламы.";
+"privacy.optionalSync" = "iCloud / семейный синк - только по желанию и только с платным Developer team.";
+"privacy.noAds" = "Нет рекламы и трекеров. Курсы валют: НБРБ, запасные currency-api и ExchangeRate-API.com (Rates by ExchangeRate-API.com) - только для отображения сумм.";
+
+"store.failedTitle" = "Не удалось открыть книгу";
+"store.failedBody" = "CheckMoney не использует временное хранилище в памяти. Исправьте доступ к диску и перезапустите - данные не потеряются молча.";
+"store.failed" = "Постоянное хранилище недоступно.";
+"store.saveFailed" = "Не удалось сохранить. Проверьте свободное место и повторите.";
+
+"lock.unlockToSave" = "Разблокируйте CheckMoney, чтобы сохранить изменение.";
+
+"confirm.noCategories" = "Нет категорий";
+"confirm.noCategoriesHint" = "Добавьте категорию в настройках или покажите все типы ниже.";
+"confirm.pickCategory" = "Выберите категорию, чтобы сохранить.";
+"confirm.showAllCategories" = "Показать все категории";
+
+"reminder.denied" = "Уведомления выключены - ежедневные напоминания не сработают. Включите их в Настройках iOS.";
+"reminder.openSettings" = "Открыть Настройки";
+
+
+"intent.voice.title" = "Голосовой ввод";
+"intent.voice.description" = "Открыть CheckMoney и начать голосовой ввод расхода.";
+"intent.add.title" = "Добавить расход";
+"intent.add.description" = "Записать расход CheckMoney по сумме и необязательной заметке.";
+"intent.logText.title" = "Запись из текста";
+"intent.logText.description" = "Разобрать фразу вроде «кофе 5» и сохранить в фоне.";
+"intent.record.title" = "Запись расхода";
+"intent.record.description" = "Тихо записать расход Apple Pay / Wallet (сумма, валюта, магазин, счет).";
+"intent.spoken.title" = "Записать фразу";
+"intent.spoken.description" = "Разобрать фразу вроде «кофе 5» и сохранить без открытия приложения.";
+"intent.spoken.phrase" = "Фраза";
+"intent.spoken.ask" = "Что записать?";
+"intent.spoken.addedPrefix" = "Добавлено:";
+"intent.spoken.addedTitle" = "Добавлено";
+"intent.error.invalidAmount" = "Сумма должна быть больше нуля";
+"intent.error.noCategory" = "Нет категории расхода";
+"intent.error.locked" = "Разблокируйте CheckMoney, чтобы добавить расход";
+"intent.error.emptyPhrase" = "Скажите, что записать, например кофе 5";
+"intent.error.parseFailed" = "Не удалось найти сумму во фразе";
+
+"siri.hint.title" = "Siri";
+"siri.hint.body" = "Скажите Siri: \"Запиши расход\", \"Добавь трату\" или \"Внеси расход\" - и имя \"Check Money\" или \"Чек Мани\". Затем на \"Что записать?\" ответьте, например, \"кофе 5\".";
+
+"applePay.title" = "Автозапись Apple Pay";
+"applePay.body" = "Один раз настройте Команды: после оплаты картой трата тихо попадет в CheckMoney.";
+"applePay.walletNote" = "Работает только для карт, добавленных в Apple Wallet.";
+"applePay.duplicateNote" = "Если ту же оплату уже внесли голосом за последние 5 минут, вторая запись не создается.";
+"applePay.openShortcuts" = "Открыть Команды";
+"applePay.showSteps" = "Пошаговая инструкция";
+"applePay.downloadShortcut" = "Скачать готовую команду";
+"applePay.downloadWorking" = "Открываем...";
+"applePay.downloadFallbackShare" = "Страница сайта недоступна. Поделитесь встроенной командой через меню ниже и откройте ее в Командах.";
+"applePay.downloadFallbackMessage" = "Страница сайта недоступна. Откройте приложение Команды и создайте команду вручную по шагам ниже.";
+"applePay.shortcutShareNote" = "Кнопка открывает страницу CheckMoney со скачиванием готовой команды (в ней уже есть действие записи оплаты). Если страница недоступна, приложение предложит встроенную команду. Автоматизацию Wallet нужно добавить вручную ниже.";
+"applePay.automationSection" = "Автоматизация Wallet";
+"applePay.guideIntro" = "Сначала установите готовую команду, затем один раз создайте автоматизацию Транзакция. После этого оплаты с телефона сами попадут в CheckMoney.";
+"applePay.guideStep1" = "Команды → Автоматизация → нажмите плюс. Выберите Wallet («Когда я подношу карту Wallet или платеж...» / Транзакция).";
+"applePay.guideStep2" = "Выберите карту (или все карты), нажмите Далее.";
+"applePay.guideStep3" = "Добавить действие → «Запустить команду» → выберите установленную команду CheckMoney.";
+"applePay.guideStep4" = "Выключите «Показать при запуске» и «Подтверждение перед запуском», сохраните.";
+"applePay.guideStep5" = "Проверка: оплатите телефоном - трата появится в CheckMoney.";
+
+"insights.burnRate" = "Доля трат от дохода";
+"insights.burnRateDetail" = "%d%% дохода ушло в расходы";
+"insights.spendUp" = "Траты выросли";
+"insights.spendDown" = "Траты снизились";
+"insights.spendDeltaDetail" = "%d%% · %@";
+"insights.dailyAvg" = "Среднее в день";
+"insights.topCategory" = "Доминирующая категория";
+"insights.topCategoryDetail" = "%@ · %d%%";
+"insights.negativeCashflow" = "Расходы больше доходов";
+
+"reminder.recurringTitle" = "Скоро платеж";
+"reminder.recurringBody" = "Завтра: %@ · %@";
+
+"splash.skipHint" = "Нажмите в любом месте, чтобы перейти на главный экран";
+"splash.card.coffee.title" = "Кофе";
+"splash.card.coffee.amount" = "12,50 ";
+"splash.card.taxi.title" = "Такси";
+"splash.card.taxi.amount" = "890 ₽";
+"splash.card.shopping.title" = "Покупки";
+"splash.card.shopping.amount" = "45 €";
+"splash.card.food.title" = "Еда";
+"splash.card.food.amount" = "28,00 ";
+"splash.card.subscription.title" = "Подписка";
+"splash.card.subscription.amount" = "10,99 €";
+"splash.card.housing.title" = "Жилье";
+"splash.card.housing.amount" = "4 500 ₽";
+"splash.card.groceries.title" = "Продукты";
+"splash.card.groceries.amount" = "67,30 ";
+"splash.card.investments.title" = "Инвестиции";
+"splash.card.investments.amount" = "120 €";
+
+"settings.language" = "Язык";
+"settings.languageHint" = "Язык интерфейса. Голосовой разбор остается русским.";
+"language.system" = "Системный";
+"language.ru" = "Русский";
+"language.be" = "Беларуская";
+"language.en" = "English";
+
+"notification.expandHint" = "Показать полный текст";
+"notification.collapseHint" = "Свернуть";
+
+
+"account.title" = "Аккаунт";
+"account.guest.bannerTitle" = "Без входа";
+"account.guest.bannerBody" = "Данные хранятся на этом устройстве. Войдите через Apple, чтобы привязать аккаунт.";
+"account.guest.bannerHint" = "Открыть экран аккаунта";
+"account.signIn.section" = "Вход";
+"account.signIn.hint" = "Вход через Apple сохраняет идентификатор на этом устройстве. Книга расходов не удаляется.";
+"account.signIn.apple" = "Войти с Apple";
+"account.signIn.error" = "Не удалось войти через Apple. Попробуйте еще раз.";
+"account.gate.title" = "Войти в CheckMoney";
+"account.gate.body" = "Войдите через Apple на этом устройстве или продолжите без входа. Данные остаются локально.";
+"account.gate.continueGuest" = "Продолжить без входа";
+"account.gate.guestHint" = "Позже можно войти с главной или из Настроек.";
+"account.appleIDFallback" = "Аккаунт";
+"account.signedIn.anonymousName" = "Аккаунт";
+"account.signIn.working" = "Вход...";
+"account.settings.rowSignIn" = "Войти с Apple";
+"account.settings.rowSignInHint" = "Открыть экран аккаунта и войти через Apple.";
+"account.settings.rowSignedIn" = "Аккаунт Apple";
+"account.settings.rowSignedInHint" = "Имя, email и выход из аккаунта.";
+
+"account.signedIn.section" = "Аккаунт Apple";
+"account.signedIn.hint" = "Вы вошли на этом устройстве. Облачная синхронизация пока не подключена.";
+"account.signedIn.name" = "Имя";
+"account.signedIn.email" = "Email";
+"account.signedIn.emailPrivate" = "Email скрыт настройками Apple или уже был выдан ранее.";
+"account.signOut" = "Выйти";
+"account.signOut.hint" = "Выйти из аккаунта Apple. Данные на устройстве останутся.";
+"account.delete" = "Удалить аккаунт";
+"account.delete.hint" = "Удалить привязку Sign in with Apple на этом устройстве.";
+"account.delete.footer" = "Удаление аккаунта снимает привязку Apple. Книга расходов остается на устройстве, пока вы не удалите приложение или не замените данные импортом.";
+"account.delete.confirmTitle" = "Удалить аккаунт Apple?";
+"account.delete.confirmBody" = "Привязка Sign in with Apple будет удалена с этого устройства. Операции, счета и настройки останутся.";
+"account.delete.confirm" = "Удалить аккаунт";
+"account.sync.section" = "Синхронизация с iCloud";
+"account.sync.hint" = "Настройки на будущее: реальная синхронизация еще не подключена.";
+"account.sync.toggle" = "Синхронизация с iCloud";
+"account.sync.frequency" = "Частота";
+"account.sync.frequency.daily" = "Ежедневно";
+"account.sync.frequency.weekly" = "Раз в неделю";
+"account.sync.frequency.monthly" = "Раз в месяц";
+"account.sync.frequency.off" = "Выкл";
+"account.sync.localOnlyNotice" = "iCloud-синхронизация пока не активна. Выход из аккаунта не удаляет данные на устройстве.";
+
+"profile.section" = "Профиль";
+"profile.sectionHint" = "Вход через Apple. Данные хранятся только на этом устройстве.";
+"profile.localOnlyHint" = "Данные хранятся только на этом устройстве.";
+
+"settings.budgetsSection" = "Бюджеты и категории";
+"settings.budgetsSectionHint" = "Месячный лимит и лимиты по категориям расходов.";
+"settings.section.expanded" = "Развернуто";
+"settings.section.collapsed" = "Свернуто";
+"settings.section.toggleHint" = "Дважды нажмите, чтобы свернуть или развернуть.";
+
+"docs.section" = "О приложении";
+"docs.sectionHint" = "Версия, разработчик, политика конфиденциальности и условия.";
+"about.appName" = "CheckMoney";
+"about.versionFormat" = "Версия %@ (%@)";
+"about.developerLine" = "Разработчик: Mellow Apps";
+"about.website" = "Сайт";
+"about.websiteHint" = "Открыть сайт mellowapps.app";
+"docs.contact.email" = "Написать на checkmoney@mellowapps.app";
+"docs.privacy.title" = "Политика конфиденциальности";
+"docs.security.title" = "Безопасность данных";
+"docs.terms.title" = "Условия использования";
+
+"docs.privacy.lead" = "Эта Политика описывает, как CheckMoney обрабатывает информацию. Разработчик: Ivan Demchenko (Mellow Apps). Контакт: checkmoney@mellowapps.app. Дата вступления в силу: 7 декабря 2026. Политика соответствует ожиданиям App Store Review и разделу App Privacy.";
+
+"docs.privacy.s1.title" = "Кратко";
+"docs.privacy.s1.body" = "CheckMoney - личный учет расходов на iPhone (и сопутствующий Apple Watch). Книга хранится локально на устройстве (SwiftData). Разработчик не собирает персональные данные с устройства для аналитики, маркетинга или рекламы. Опциональный вход через Sign in with Apple хранит идентификатор Apple и (при первом входе) имя/email только на устройстве; серверов разработчика нет. Нет рекламы, нет трекинга между приложениями, нет продажи данных.";
+
+"docs.privacy.s2.title" = "Какие данные собирает разработчик";
+"docs.privacy.s2.body" = "Разработчик не получает и не хранит на своих серверах ваши операции, категории, бюджеты, цели, долги, счета, имя Apple (если сохранено локально), голосовые записи или расшифровки. В PrivacyInfo.xcprivacy указано NSPrivacyTracking = false и пустой список собираемых типов данных. Единственный штатный сетевой запрос приложения - получение курсов валют (см. ниже); в него не включаются ваши операции, имя или идентификатор аккаунта.";
+
+"docs.privacy.s3.title" = "Что хранится на устройстве";
+"docs.privacy.s3.body" = "На устройстве могут храниться: операции, категории, бюджеты и лимиты, цели, долги, кошельки (счета внутри приложения), настройки (включая язык и валюту), идентификатор Sign in with Apple в Keychain и (при первом входе) имя/email Apple в локальных настройках, снимок для виджета через Keychain Sharing между приложением и виджетом, локальные предпочтения синхронизации (переключатели на будущее). Эти данные остаются на устройстве, пока вы не удалите приложение или не экспортируете/импортируете CSV по своему действию.";
+
+"docs.privacy.s4.title" = "Голос, микрофон и Speech Recognition";
+"docs.privacy.s4.body" = "На iPhone микрофон и Speech framework используются только для черновика траты. Распознавание требует on-device модель (requiresOnDeviceRecognition). Если on-device распознавание недоступно, сессия не запускается - предлагается ручной ввод; аудио на серверы Apple и разработчику не отправляется. Аудиозаписи не сохраняются в приложении. Черновик попадает в книгу только после подтверждения или уверенного разбора фразы. На Watch диктовка тоже для черновика траты с последующей синхронизацией на iPhone через WatchConnectivity.";
+
+"docs.privacy.s5.title" = "Сеть и третьи стороны";
+"docs.privacy.s5.body" = "Штатный сетевой запрос - курсы для отображения итогов. Цепочка: api.nbrb.by (НБРБ), затем currency-api (jsDelivr / Cloudflare Pages), затем open.er-api.com (Rates by ExchangeRate-API.com). Запрос не содержит ваших операций или профиля. Если сеть недоступна, используются кэш или встроенные запасные курсы; сохраненные суммы операций при обновлении курсов не меняются. SDK аналитики, рекламы, краш-репортов и Attribution (ATT) в приложении нет.";
+
+"docs.privacy.s6.title" = "Реклама, аналитика и трекинг";
+"docs.privacy.s6.body" = "Нет рекламы, нет рекламных идентификаторов, нет трекинга пользователей между приложениями и сайтами сторонних компаний, нет продажи или передачи персональных данных брокерам. Переключатель App Tracking Transparency не используется, потому что трекинга нет.";
+
+"docs.privacy.s7.title" = "Уведомления";
+"docs.privacy.s7.body" = "Опциональные локальные напоминания (ежедневный лог и день до регулярного платежа) планируются на устройстве через UserNotifications. Push-сервера и удаленной рассылки нет.";
+
+"docs.privacy.s8.title" = "Экспорт и импорт";
+"docs.privacy.s8.body" = "CSV-экспорт и импорт выполняются только по вашему действию (История). Файлы уходят туда, куда вы их отправите через системный Share Sheet. Разработчик эти файлы не получает.";
+
+"docs.privacy.s9.title" = "Sign in with Apple и iCloud";
+"docs.privacy.s9.body" = "Sign in with Apple работает локально: идентификатор пользователя хранится в Keychain на устройстве; имя и email Apple (если система отдала их при первом входе) сохраняются локально и показываются в аккаунте. Разработчик не получает и не проверяет токены на своем сервере. Выход из аккаунта не удаляет книгу расходов. CloudKit-хранилище в этой сборке не открывается; переключатели iCloud / частота - подготовка к будущей версии; семейный синк в v1 не обещается и не активен.";
+
+"docs.privacy.s10.title" = "Хранение и удаление";
+"docs.privacy.s10.body" = "Данные хранятся на устройстве, пока установлено приложение. Чтобы удалить локальные данные CheckMoney, удалите приложение с устройства (и связанные данные, если система предложит). Перед удалением можно экспортировать CSV. Отдельной кнопки «стереть все» в текущей версии нет. Разработчик не может удалить ваши данные удаленно, потому что не хранит их у себя.";
+
+"docs.privacy.s11.title" = "Дети";
+"docs.privacy.s11.body" = "Приложение не ориентировано на детей младше 13 лет и не собирает данные для рекламы. Возрастной рейтинг App Store задается анкетой (ожидаемо 4+). Если вы родитель и считаете, что ребенок передал данные через экспорт/Share Sheet третьим лицам, ограничьте это средствами семейного доступа iOS.";
+
+"docs.privacy.s12.title" = "Ваши права (в т.ч. GDPR / CCPA)";
+"docs.privacy.s12.body" = "Поскольку разработчик не ведет облачный профиль и не собирает персональные данные на своих серверах, запросы на доступ, исправление, перенос или удаление в отношении серверных копий обычно неприменимы - копий нет. Вы можете: просматривать и править записи в приложении; экспортировать CSV; удалить приложение для стирания локальных данных; написать на checkmoney@mellowapps.app по вопросам конфиденциальности. Жители ЕЭЗ/Великобритании и Калифорнии могут обратиться по тому же адресу; мы ответим в разумный срок. Мы не продаем персональную информацию.";
+
+"docs.privacy.s13.title" = "Биометрия и блокировка";
+"docs.privacy.s13.body" = "Опциональная блокировка приложения использует Face ID / Touch ID / код устройства через LocalAuthentication. Биометрические шаблоны обрабатывает iOS; разработчик не получает отпечатки или лицо.";
+
+"docs.privacy.s14.title" = "Изменения политики";
+"docs.privacy.s14.body" = "Мы можем обновить эту Политику. Дата вступления в силу указана в начале. Существенные изменения будут отражены в приложении (раздел О приложении) и на сайте https://checkmoney.mellowapps.app/privacy/. Продолжение использования после обновления означает, что вы ознакомились с новой редакцией.";
+
+"docs.privacy.s15.title" = "Контакт";
+"docs.privacy.s15.body" = "Вопросы о конфиденциальности: checkmoney@mellowapps.app. Сайт: https://checkmoney.mellowapps.app/privacy/. Bundle ID: com.jdemchenko.CheckMoney.";
+
+"docs.security.lead" = "Краткий обзор того, как CheckMoney защищает данные на устройстве. Это не сертификация безопасности и не обещание абсолютной защиты. Дата: 7 декабря 2026.";
+
+"docs.security.s1.title" = "Локальное хранилище";
+"docs.security.s1.body" = "Книга расходов использует SwiftData/файловое хранилище в песочнице приложения. Настройки - в UserDefaults. Виджет читает снимок через Keychain Sharing (keychain-access-groups), без App Groups на Personal Team.";
+
+"docs.security.s2.title" = "Голос и аудио";
+"docs.security.s2.body" = "Распознавание речи на iPhone настроено только on-device. Аудио буферизуется для распознавания и не сохраняется как файл записи. Если on-device модель недоступна, распознавание не стартует.";
+
+"docs.security.s3.title" = "Блокировка приложения";
+"docs.security.s3.body" = "Опциональный замок (Face ID / Touch ID / код) закрывает интерфейс при возврате в приложение. Биометрия остается в системе iOS.";
+
+"docs.security.s4.title" = "Сетевая поверхность";
+"docs.security.s4.body" = "Исходящие запросы ограничены получением курсов валют у НБРБ / currency-api / ExchangeRate-API. В запрос не попадают операции и профиль. Нет бэкенда разработчика для синхронизации книги в текущей сборке.";
+
+"docs.security.s5.title" = "Что не включено";
+"docs.security.s5.body" = "Нет CloudKit в этой сборке и нет серверного аккаунта разработчика. Опциональный Sign in with Apple работает только локально (Keychain). Нет шифрования файла базы отдельным паролем пользователя сверх защиты устройства iOS. Защита опирается на пароль/биометрию устройства и песочницу App Store.";
+
+"docs.security.s6.title" = "Как удалить данные";
+"docs.security.s6.body" = "Экспортируйте CSV при необходимости, затем удалите приложение. Это стирает контейнер приложения и связанные локальные данные CheckMoney на устройстве.";
+
+"docs.security.s7.title" = "Сообщить о проблеме";
+"docs.security.s7.body" = "Напишите на checkmoney@mellowapps.app, если заметили уязвимость или неточность в этом описании.";
+
+"docs.terms.lead" = "Условия использования CheckMoney. Если вы распространяете приложение через App Store без отдельного кастомного EULA в App Store Connect, к лицензии на приложение также применяются стандартные Licensed Application End User License Agreement Apple. Эти Условия дополняют описание сервиса. Дата: 7 декабря 2026.";
+
+"docs.terms.s1.title" = "Принятие";
+"docs.terms.s1.body" = "Устанавливая или используя CheckMoney, вы соглашаетесь с этими Условиями и с Политикой конфиденциальности. Если не согласны - не используйте приложение.";
+
+"docs.terms.s2.title" = "Лицензия";
+"docs.terms.s2.body" = "Вам предоставляется личная, неисключительная, непередаваемая лицензия на использование CheckMoney на устройствах Apple, связанных с вашим Apple ID, в соответствии с правилами App Store и стандартным EULA Apple (если в карточке приложения не указан иной кастомный EULA).";
+
+"docs.terms.s3.title" = "Назначение";
+"docs.terms.s3.body" = "CheckMoney - инструмент личного учета расходов и доходов. Это не банковский продукт, не налоговая или инвестиционная консультация и не платежный сервис. Вы отвечаете за верность введенных сумм и категорий.";
+
+"docs.terms.s4.title" = "Ваш контент";
+"docs.terms.s4.body" = "Записи, которые вы создаете, остаются на устройстве. Экспорт CSV и передача файлов через Share Sheet - на ваше усмотрение и риск. Не загружайте контент, нарушающий закон.";
+
+"docs.terms.s5.title" = "Планируемые функции";
+"docs.terms.s5.body" = "Элементы интерфейса про Sign in with Apple и iCloud sync в текущей версии могут быть показаны как подготовка. Пока они не активированы в коде с реальным бэкендом/CloudKit, на них нельзя полагаться как на работающий сервис.";
+
+"docs.terms.s6.title" = "Отказ от гарантий и ответственность";
+"docs.terms.s6.body" = "Приложение предоставляется «как есть», в пределах, допускаемых законом. Разработчик не гарантирует бесперебойную работу, точность курсов третьих сторон или сохранность данных при сбое устройства, потере iPhone или удалении приложения без резервной копии. В максимальной степени, допускаемой применимым правом, ответственность ограничивается суммой, уплаченной вами за приложение (часто ноль, если приложение бесплатно).";
+
+"docs.terms.s7.title" = "Контакт";
+"docs.terms.s7.body" = "Вопросы: checkmoney@mellowapps.app. Мы можем обновить Условия; новая редакция появится в приложении и при необходимости на сайте.";
+"docs.security.s8.title" = "Строки разрешений (Info.plist)";
+"docs.security.s8.body" = "В приложении заданы: NSMicrophoneUsageDescription - микрофон только для диктовки черновика траты на устройстве, аудио не сохраняется и не загружается; NSSpeechRecognitionUsageDescription - on-device распознавание черновиков, иначе ручной ввод без отправки аудио на серверы Apple или разработчику; NSFaceIDUsageDescription - блокировка приложения через Face ID / Touch ID / код устройства. На Watch отдельно заданы строки микрофона и речи для диктовки трат. Других UsageDescription в iPhone Info.plist нет.";
+
+"settings.appearance" = "Тема";
+"settings.appearance.system" = "Системная";
+"settings.appearance.light" = "Светлая";
+"settings.appearance.dark" = "Темная";
+"settings.showOnboarding" = "Показать онбординг";
+
+"onboarding.skip" = "Пропустить";
+"onboarding.next" = "Далее";
+"onboarding.start" = "Начать";
+"onboarding.v2.intro.title" = "CheckMoney";
+"onboarding.v2.intro.body" = "Личный учет расходов голосом. По умолчанию белорусский рубль (BYN): скажите сумму и категорию - приложение подготовит черновик на устройстве.";
+"onboarding.v2.capture.title" = "Как добавить расход";
+"onboarding.v2.capture.body" = "Удерживайте микрофон, добавьте виджет или попросите Siri.";
+"onboarding.v2.applePay.title" = "Автозапись Apple Pay";
+"onboarding.v2.applePay.body" = "Один раз настройте автоматизацию Транзакция в Командах - после оплаты картой трата тихо попадет в CheckMoney. Откройте пошаговый гид, когда будете готовы.";
+"onboarding.v2.privacy.title" = "Приватность";
+"onboarding.v2.privacy.body" = "Книга хранится на этом iPhone. После входа через Apple данные остаются локально на устройстве; облачный синк - на будущее. Распознавание речи - на устройстве. Нет рекламы и трекинга.";
+"onboarding.v2.start.title" = "Готово к старту";
+"onboarding.v2.start.body" = "Можно начинать. Настройки, профиль и документы всегда под рукой на главном экране.";
+"settings.languageAndTheme" = "Язык и тема приложения";
+"settings.languageAndThemeHint" = "Язык интерфейса и оформление. Голосовой разбор остается русским.";
+"onboarding.pageFormat" = "Страница %d из %d";
+"onboarding.v2.capture.lead" = "Три коротких шага - без лишнего.";
+"onboarding.v2.capture.step1" = "Удерживайте микрофон на главном экране и скажите сумму и категорию.";
+"onboarding.v2.capture.step2" = "Добавьте виджет CheckMoney на Home Screen, чтобы видеть баланс и быстро открыть приложение.";
+"onboarding.v2.capture.step3" = "Siri: «Запиши расход в Check Money» → «Что записать?» → «кофе 5».";

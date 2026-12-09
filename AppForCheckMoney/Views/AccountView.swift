@@ -1,0 +1,100 @@
+import SwiftUI
+import AuthenticationServices
+
+/// Account screen — Sign in with Apple (local) + future iCloud sync prefs.
+struct AccountView: View {
+    @ObservedObject private var account = AccountStore.shared
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var colorScheme
+    @EnvironmentObject private var settings: AppSettingsStore
+    @State private var confirmDeleteAccount = false
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if account.state == .signedIn {
+                    Section {
+                        LabeledContent(L10n.string("account.signedIn.name")) {
+                            Text(account.resolvedAppleDisplayName)
+                        }
+                        if !account.appleEmail.isEmpty {
+                            LabeledContent(L10n.string("account.signedIn.email")) {
+                                Text(account.appleEmail)
+                            }
+                        } else if account.appleFullName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            Text(L10n.string("account.signedIn.emailPrivate"))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        Button(L10n.string("account.signOut"), role: .destructive) {
+                            account.signOut()
+                        }
+                        .accessibilityHint(L10n.string("account.signOut.hint"))
+
+                        Button(L10n.string("account.delete"), role: .destructive) {
+                            confirmDeleteAccount = true
+                        }
+                        .accessibilityHint(L10n.string("account.delete.hint"))
+                    } header: {
+                        Text(L10n.string("account.signedIn.section"))
+                    } footer: {
+                        Text(L10n.string("account.signedIn.hint") + "\n" + L10n.string("account.delete.footer"))
+                    }
+                } else {
+                    Section {
+                        SignInWithAppleButton(.signIn) { request in
+                            request.requestedScopes = [.fullName, .email]
+                        } onCompletion: { result in
+                            account.handleAuthorizationResult(result)
+                        }
+                        .signInWithAppleButtonStyle(colorScheme == .dark ? .white : .black)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: AppTheme.buttonHeightPrimary)
+                        .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                        .listRowBackground(Color.clear)
+                        .accessibilityLabel(L10n.string("account.signIn.apple"))
+
+                        if account.isApplyingSignIn {
+                            HStack(spacing: 10) {
+                                ProgressView()
+                                Text(L10n.string("account.signIn.working"))
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+
+                        if let message = account.signInErrorMessage {
+                            Text(message)
+                                .font(.footnote)
+                                .foregroundStyle(AppTheme.expense)
+                        }
+                    } header: {
+                        Text(L10n.string("account.signIn.section"))
+                    } footer: {
+                        Text(L10n.string("profile.localOnlyHint") + "\n" + L10n.string("account.signIn.hint"))
+                    }
+                }
+            }
+            .navigationTitle(L10n.string("account.title"))
+            .navigationBarTitleDisplayMode(.large)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.close")) { dismiss() }
+                }
+            }
+            .confirmationDialog(
+                L10n.string("account.delete.confirmTitle"),
+                isPresented: $confirmDeleteAccount,
+                titleVisibility: .visible
+            ) {
+                Button(L10n.string("account.delete.confirm"), role: .destructive) {
+                    account.deleteAppleAccountLink()
+                }
+                Button(L10n.string("common.cancel"), role: .cancel) {}
+            } message: {
+                Text(L10n.string("account.delete.confirmBody"))
+            }
+        }
+        .checkMoneyAppearance(settings)
+    }
+}

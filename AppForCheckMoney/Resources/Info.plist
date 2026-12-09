@@ -1,0 +1,117 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>CheckMoney</string>
+	<!-- Helps VoiceOver / Siri pronounce the camelCase display name. -->
+	<key>CFBundleSpokenName</key>
+	<string>Check Money</string>
+	<!-- Synonyms for App Shortcut \(.applicationName). Max 3 (installd). EN "Check Money" is CFBundleSpokenName. -->
+	<key>INAlternativeAppNames</key>
+	<array>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Чек Мани</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>чек мани</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Чекмани</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>чек мани</string>
+		</dict>
+		<dict>
+			<key>INAlternativeAppName</key>
+			<string>Чек Мэни</string>
+			<key>INAlternativeAppNamePronunciationHint</key>
+			<string>чек мэни</string>
+		</dict>
+	</array>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>APPL</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<!-- Standard HTTPS only — declare for App Store Connect / export compliance. -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>CheckMoney uses the microphone only to dictate expense drafts on this device. Audio is processed on-device and is not stored or uploaded.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>CheckMoney converts speech into expense drafts with on-device recognition. If on-device speech is unavailable, use manual entry; audio is not sent to Apple servers or the developer.</string>
+	<key>NSFaceIDUsageDescription</key>
+	<string>CheckMoney can lock the app with Face ID, Touch ID, or your device passcode so only you can open your balances.</string>
+	<!-- Expanded at build: TeamID.com.jdemchenko.CheckMoney (must match keychain-access-groups). -->
+	<key>CheckMoneyKeychainAccessGroup</key>
+	<string>$(DEVELOPMENT_TEAM).com.jdemchenko.CheckMoney</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>com.jdemchenko.CheckMoney</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>checkmoney</string>
+			</array>
+		</dict>
+	</array>
+	<key>CFBundleDocumentTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleTypeName</key>
+			<string>CSV</string>
+			<key>CFBundleTypeRole</key>
+			<string>Viewer</string>
+			<key>LSHandlerRank</key>
+			<string>Alternate</string>
+			<key>LSItemContentTypes</key>
+			<array>
+				<string>public.comma-separated-values-text</string>
+				<string>public.plain-text</string>
+				<string>public.text</string>
+			</array>
+		</dict>
+	</array>
+	<key>LSSupportsOpeningDocumentsInPlace</key>
+	<true/>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UILaunchScreen</key>
+	<dict/>
+	<key>UIAppFonts</key>
+	<array>
+		<string>CheckMoneyBYN.ttf</string>
+	</array>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+	<key>UISupportedInterfaceOrientations~ipad</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+		<string>UIInterfaceOrientationPortraitUpsideDown</string>
+		<string>UIInterfaceOrientationLandscapeLeft</string>
+		<string>UIInterfaceOrientationLandscapeRight</string>
+	</array>
+</dict>
+</plist>

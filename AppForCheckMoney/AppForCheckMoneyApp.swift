@@ -1,0 +1,379 @@
+import SwiftUI
+import SwiftData
+import AppIntents
+
+@main
+struct AppForCheckMoneyApp: App {
+    private let container: ModelContainer?
+    private let containerError: String?
+
+    init() {
+        BynCurrencySymbol.registerFontIfNeeded()
+        #if DEBUG
+        CurrencyAmountFormat.runDebugSelfTest()
+        LedgerBackup.runDebugSelfTest()
+        for code in AppCurrency.allCases {
+            precondition(
+                !code.localizedTitle.contains(BynCurrencySymbol.character),
+                "localizedTitle must stay PUA-free for \(code.code)"
+            )
+            precondition(
+                !code.menuSafeTitle.contains(BynCurrencySymbol.character),
+                "menuSafeTitle must stay PUA-free for \(code.code)"
+            )
+            precondition(
+                !code.pickerLabel.contains(BynCurrencySymbol.character),
+                "pickerLabel must stay PUA-free for \(code.code)"
+            )
+        }
+        #endif
+        ReminderService.installNotificationDelegate()
+        do {
+            let built = try DataStore.makeContainer()
+            container = built
+            containerError = nil
+            SeedData.ensureDefaults(in: built.mainContext)
+            _ = RecurringEngine.applyDue(in: built.mainContext)
+        } catch {
+            container = nil
+            containerError = error.localizedDescription
+        }
+    }
+
+    var body: some Scene {
+        WindowGroup {
+            if let container {
+                AppRootHost()
+                    .environmentObject(AppSettingsStore.shared)
+                    .onOpenURL { url in
+                        guard AppLockService.allowsDataWrites else { return }
+                        if IncomingDraftStore.shared.handle(url: url) { return }
+                        IncomingDraftStore.shared.handleOpenedFile(url: url)
+                    }
+                    .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
+                        guard AppLockService.allowsDataWrites else { return }
+                        if let url = activity.webpageURL {
+                            _ = IncomingDraftStore.shared.handle(url: url)
+                        }
+                    }
+                    .modelContainer(container)
+            } else {
+                PersistentStoreFailureView(detail: containerError ?? L10n.string("store.failed"))
+            }
+        }
+    }
+}
+
+/// Blocking error — never silently fall back to an in-memory ledger.
+struct PersistentStoreFailureView: View {
+    let detail: String
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Image(systemName: "externaldrive.badge.exclamationmark")
+                .font(.system(size: 44, weight: .light))
+                .foregroundStyle(.secondary)
+            Text(L10n.string("store.failedTitle"))
+                .font(.title2.weight(.semibold))
+                .multilineTextAlignment(.center)
+            Text(L10n.string("store.failedBody"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+            Text(detail)
+                .font(.caption.monospaced())
+                .foregroundStyle(.tertiary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background(Color(.systemBackground))
+    }
+}
+
+/// Owns lock, onboarding, launch wow, WCSession, recurring catch-up, widget snapshot.
+private struct AppRootHost: View {
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @EnvironmentObject private var settings: AppSettingsStore
+
+    @Query private var transactions: [MoneyTransaction]
+    @Query private var recurringRules: [RecurringRule]
+    @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
+    @ObservedObject private var currencySettings = CurrencySettings.shared
+    @ObservedObject private var launchWow = LaunchWowStore.shared
+    @ObservedObject private var accountStore = AccountStore.shared
+
+    @State private var unlocked = false
+    @State private var showBareRublePrompt = false
+    @State private var showInitialBalancePrompt = false
+
+    private var isUnlocked: Bool { !settings.lockEnabled || unlocked }
+
+    /// After onboarding: one-shot Sign in / Guest gate, then optional LaunchWow.
+    private var canShowLaunchWow: Bool {
+        isUnlocked
+            && settings.onboardingDone
+            && !accountStore.needsFirstAccountGate
+            && launchWow.phase == .cold
+    }
+
+    var body: some View {
+        ZStack {
+            RootTabView()
+                .environment(\.launchHomePulseToken, launchWow.homePulseToken)
+
+            if settings.lockEnabled && !unlocked {
+                AppLockGate { unlocked = true }
+                    .transition(.opacity)
+                    .zIndex(2)
+            }
+
+            // First-install mic+cards splash — after onboarding + account gate.
+            // Stable id keeps SwiftUI from recreating the overlay on EnvironmentObject churn.
+            if canShowLaunchWow {
+                LaunchWowOverlay(mode: .cold) {
+                    launchWow.finishOverlay()
+                }
+                .id("launch-wow-cold")
+                .transition(.opacity)
+                .zIndex(4)
+            }
+
+            // Above LaunchWow so first-launch / Settings replay is never hidden under splash.
+            if !settings.onboardingDone {
+                OnboardingView { settings.onboardingDone = true }
+                    .transition(.opacity)
+                    .zIndex(8)
+            }
+
+            // After onboarding: Sign in with Apple or continue as guest (once per install).
+            if isUnlocked, settings.onboardingDone, accountStore.needsFirstAccountGate {
+                AccountGateView()
+                    .transition(.opacity)
+                    .zIndex(9)
+            }
+
+            LimitNoticeBannerOverlay()
+                .zIndex(7)
+        }
+        .sheet(isPresented: $showBareRublePrompt, onDismiss: {
+            considerInitialBalancePrompt()
+        }) {
+            BareRublePromptSheet {
+                showBareRublePrompt = false
+            }
+            .checkMoneyAppearance(settings)
+        }
+        .sheet(isPresented: $showInitialBalancePrompt) {
+            InitialBalancePromptSheet(accounts: accounts) {
+                showInitialBalancePrompt = false
+            }
+            .checkMoneyAppearance(settings)
+            .interactiveDismissDisabled()
+        }
+        .checkMoneyAppearance(settings)
+        // Locale only — do NOT `.id(language)` here: that recreates TabView/Navigation
+        // and drops Settings sheet + scroll/section state (resets to Home).
+        .environment(\.locale, settings.preferredLanguage.locale)
+        .onAppear {
+            settings.refreshResolvedColorScheme()
+            syncLockState()
+            if !settings.lockEnabled {
+                unlocked = true
+                considerLaunchWowIfReady()
+            } else {
+                launchWow.deferColdUntilUnlock()
+            }
+            SeedData.ensureLedgerDefaults(in: modelContext)
+            bootstrapCategoryLearningIfNeeded()
+            currencySettings.applyBareRubleDefaultIfNeeded()
+            considerBareRublePrompt()
+            considerInitialBalancePrompt()
+            Task { @MainActor in
+                // After first frame / LaunchWow path — never block cold splash.
+                AccountStore.shared.refreshCredentialStateIfNeeded()
+                PhoneWatchSync.shared.start(modelContext: modelContext)
+                let ok = await ReminderService.apply(
+                    enabled: settings.reminderEnabled,
+                    hour: settings.reminderHour
+                )
+                if settings.reminderEnabled && !ok {
+                    settings.reminderEnabled = false
+                }
+                await ReminderService.scheduleRecurringDayBefore(rules: recurringRules)
+                AccountLimitService.migrateFireStateIfNeeded()
+                await AccountLimitService.evaluateAllAndNotify(
+                    accounts: accounts,
+                    transactions: transactions,
+                    settings: settings
+                )
+            }
+            publishWidget()
+            // Refresh Siri / Spotlight phrase bindings after install or locale changes.
+            CheckMoneyShortcuts.updateAppShortcutParameters()
+        }
+        .onChange(of: unlocked) { _, isOn in
+            syncLockState()
+            if isOn {
+                // Do not start LaunchWow while onboarding / account gate still owns the screen.
+                considerLaunchWowIfReady()
+            }
+        }
+        .onChange(of: settings.appearance) { _, _ in
+            // Appearance raw only — resolvedColorScheme equality-guard avoids publish storms.
+            settings.refreshResolvedColorScheme()
+            // Skip widget republish while cold splash owns the screen (Keychain + timeline reload).
+            if launchWow.phase != .cold {
+                publishWidget()
+            }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background:
+                if settings.lockEnabled { unlocked = false }
+                syncLockState()
+                launchWow.onBackground()
+                publishWidget()
+            case .active:
+                // Re-resolve System after background (device theme may have changed).
+                settings.refreshResolvedColorScheme()
+                _ = RecurringEngine.applyDue(in: modelContext)
+                PhoneWatchSync.shared.refreshAfterForeground()
+                AccountStore.shared.refreshCredentialStateIfNeeded()
+                Task {
+                    await ReminderService.scheduleRecurringDayBefore(rules: recurringRules)
+                    await AccountLimitService.evaluateAllAndNotify(
+                        accounts: accounts,
+                        transactions: transactions,
+                        settings: settings
+                    )
+                }
+                launchWow.onBecameActive(unlocked: isUnlocked, reduceMotion: reduceMotion)
+                publishWidget()
+            default:
+                break
+            }
+        }
+        .onChange(of: recurringRules.count) { _, _ in
+            Task { await ReminderService.scheduleRecurringDayBefore(rules: recurringRules) }
+        }
+        .onChange(of: settings.lockEnabled) { _, enabled in
+            unlocked = !enabled
+            syncLockState()
+            if !enabled {
+                considerLaunchWowIfReady()
+            }
+        }
+        .onChange(of: transactions.count) { _, _ in
+            publishWidget()
+        }
+        .onChange(of: transactions.map {
+            "\($0.id):\($0.amount):\($0.type.rawValue):\($0.accountId):\($0.currency.rawValue):\($0.date.timeIntervalSince1970)"
+        }) { _, _ in
+            publishWidget()
+        }
+        .onChange(of: accounts.count) { _, _ in
+            publishWidget()
+        }
+        .onChange(of: accounts.map {
+            "\($0.id):\($0.includeInHome):\($0.isArchived):\($0.openingBalance):\($0.currency.rawValue)"
+        }) { _, _ in
+            publishWidget()
+        }
+        .onChange(of: currencySettings.displayCurrency) { _, _ in
+            publishWidget()
+        }
+        .onChange(of: settings.onboardingDone) { _, done in
+            if done {
+                considerBareRublePrompt()
+                considerInitialBalancePrompt()
+                considerLaunchWowIfReady()
+            }
+        }
+        .onChange(of: accountStore.needsFirstAccountGate) { _, needsGate in
+            if !needsGate {
+                considerLaunchWowIfReady()
+                considerBareRublePrompt()
+                considerInitialBalancePrompt()
+            }
+        }
+        .onChange(of: settings.preferredLanguage) { _, _ in
+            publishWidget()
+            CheckMoneyShortcuts.updateAppShortcutParameters()
+        }
+        .onChange(of: launchWow.phase) { _, _ in
+            considerBareRublePrompt()
+            considerInitialBalancePrompt()
+        }
+    }
+
+    private func considerBareRublePrompt() {
+        guard settings.onboardingDone, !accountStore.needsFirstAccountGate else {
+            showBareRublePrompt = false
+            return
+        }
+        currencySettings.applyBareRubleDefaultIfNeeded()
+        showBareRublePrompt = currencySettings.shouldAskBareRubleMeaning
+            && launchWow.phase != .cold
+    }
+
+    /// After AccountGate + LaunchWow (and after BareRuble if both apply). Opening balance only.
+    private func considerInitialBalancePrompt() {
+        guard settings.onboardingDone, !accountStore.needsFirstAccountGate else {
+            showInitialBalancePrompt = false
+            return
+        }
+        guard launchWow.phase != .cold else {
+            showInitialBalancePrompt = false
+            return
+        }
+        // Do not stack over BareRuble — show after it dismisses.
+        guard !showBareRublePrompt, !currencySettings.shouldAskBareRubleMeaning else {
+            showInitialBalancePrompt = false
+            return
+        }
+        showInitialBalancePrompt = InitialBalanceStore.shouldOffer(
+            onboardingDone: settings.onboardingDone,
+            needsAccountGate: accountStore.needsFirstAccountGate,
+            transactionCount: transactions.count,
+            accounts: accounts
+        )
+    }
+
+    /// Cold splash waits until onboarding + first account gate are done.
+    private func considerLaunchWowIfReady() {
+        guard isUnlocked, settings.onboardingDone, !accountStore.needsFirstAccountGate else { return }
+        // Consume Face ID–deferred cold, then ensure cold launch if nothing was pending.
+        launchWow.onUnlocked(reduceMotion: reduceMotion)
+        launchWow.considerColdLaunch(reduceMotion: reduceMotion)
+        if reduceMotion {
+            launchWow.notifyHomeReadyIfNeeded()
+        }
+    }
+
+    private func syncLockState() {
+        AppLockService.isSessionUnlocked = isUnlocked
+    }
+
+    private func publishWidget() {
+        WidgetSnapshotStore.publish(
+            transactions: transactions,
+            displayCurrency: currencySettings.displayCurrency,
+            settings: settings,
+            accounts: accounts
+        )
+    }
+
+    /// One-shot: seed merchant/keyword → category weights from existing notes.
+    private func bootstrapCategoryLearningIfNeeded() {
+        let rows: [(note: String, categoryId: String)] = transactions.compactMap { tx in
+            guard let note = tx.note?.trimmingCharacters(in: .whitespacesAndNewlines),
+                  !note.isEmpty
+            else { return nil }
+            return (note, tx.categoryId)
+        }
+        SharedCategoryLearning.bootstrapFromHistoryIfNeeded(notesAndCategoryIds: rows)
+    }
+}

@@ -1,0 +1,1259 @@
+import SwiftUI
+import SwiftData
+import UIKit
+
+struct HomeView: View {
+    @Binding var selectedTab: AppTab
+
+    @Environment(\.modelContext) private var modelContext
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.launchHomePulseToken) private var launchHomePulseToken
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Query(sort: \MoneyTransaction.createdAt, order: .reverse)
+    private var transactions: [MoneyTransaction]
+    @Query(sort: \MoneyCategory.sortOrder)
+    private var categories: [MoneyCategory]
+
+    @ObservedObject private var currencySettings = CurrencySettings.shared
+    @EnvironmentObject private var settings: AppSettingsStore
+    @StateObject private var speech = SpeechRecognizer()
+    @State private var pendingDraft: VoiceDraft?
+    @State private var pendingBatch: [VoiceDraft]?
+    @State private var pendingBatchPhrase: String = ""
+    @State private var pendingRecurring: VoiceDraft?
+    @State private var overrideCategoryId: String?
+    @State private var overrideAccountId: String?
+    @State private var statusMessage: String?
+    @State private var showStatus = false
+    @State private var showManualAdd = false
+    @State private var showSettings = false
+    @State private var showLedger = false
+    @State private var showAccount = false
+    @State private var isHoldingMic = false
+    @ObservedObject private var accountStore = AccountStore.shared
+    @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
+    @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
+    /// Soft day-total / category % after save (DeepSeek-style, no toast).
+    @State private var quietFeedback: String?
+    @State private var quietFeedbackTask: Task<Void, Never>?
+    @ObservedObject private var incoming = IncomingDraftStore.shared
+    /// One-shot hero reveal / mic pulse after first-install LaunchWow handoff only.
+    @State private var balanceReveal: Double = 1
+    @State private var displayedBalance: Double = 0
+    @State private var balanceBlur: CGFloat = 0
+    @State private var micLaunchPulse = false
+    @State private var heroAppeared = false
+    /// Soft under-budget cue — once per process, not confetti spam.
+    @State private var budgetCelebrateShown = false
+    @State private var budgetUnderGlow = false
+
+    private var monthTransactions: [MoneyTransaction] {
+        let cal = Calendar.current
+        let now = Date.now
+        guard let start = cal.date(from: cal.dateComponents([.year, .month], from: now)),
+              let end = cal.date(byAdding: DateComponents(month: 1, day: -1), to: start)
+        else { return transactions }
+        let endOfDay = cal.date(bySettingHour: 23, minute: 59, second: 59, of: end) ?? end
+        return transactions.filter { $0.date >= start && $0.date <= endOfDay }
+    }
+
+    private var displayCurrency: AppCurrency { currencySettings.displayCurrency }
+
+    private var income: Double {
+        monthTransactions
+            .filter { $0.type == .income }
+            .reduce(0) { $0 + $1.amountIn(displayCurrency) }
+    }
+
+    private var expense: Double {
+        monthTransactions
+            .filter { $0.type == .expense }
+            .reduce(0) { $0 + $1.amountIn(displayCurrency) }
+    }
+
+    /// Month cashflow (income − expense) in display currency.
+    private var monthCashflow: Double { income - expense }
+
+    /// Home total = sum of accounts flagged «include in Home», in display currency.
+    private var ledgerTotal: Double {
+        AccountLedger.totals(
+            accounts: accounts,
+            transactions: transactions,
+            displayCurrency: displayCurrency,
+            includeInHomeOnly: true
+        ).totalDisplay
+    }
+
+    private var balance: Double { ledgerTotal }
+
+    private var todayExpense: Double {
+        let cal = Calendar.current
+        let start = cal.startOfDay(for: .now)
+        return transactions
+            .filter { $0.type == .expense && $0.date >= start }
+            .reduce(0) { $0 + $1.amountIn(displayCurrency) }
+    }
+
+    private var recent: [MoneyTransaction] {
+        Array(transactions.prefix(6))
+    }
+
+    private func category(for tx: MoneyTransaction) -> MoneyCategory? {
+        categories.first { $0.id == tx.categoryId }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(spacing: AppTheme.spaceSection) {
+                    if accountStore.showsGuestBanner {
+                        GuestModeBanner { showAccount = true }
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+                    // First viewport: brand + balance + one CTA (hold-to-talk). No dashboard dump.
+                    firstViewport
+                    if let quietFeedback {
+                        ExpandableText(text: quietFeedback, collapsedLines: 2)
+                            .padding(.horizontal, 4)
+                            .transition(.opacity.combined(with: .move(edge: .top)))
+                    }
+                    secondaryGlance
+                    recentBlock
+                }
+                .animation(AppTheme.springFluid, value: quietFeedback)
+                .animation(AppTheme.springFluid, value: accountStore.showsGuestBanner)
+                .padding(.horizontal, AppTheme.pageInset)
+                .padding(.top, 8)
+                .padding(.bottom, 48)
+            }
+            .liquidScreen()
+            // Brand lives in the first viewport hero — keep nav chrome quiet.
+            // No custom toolbarBackground: it fights Liquid Glass and draws a hard gray strip.
+            .navigationTitle("")
+            .navigationBarTitleDisplayMode(.inline)
+            .quietTopScrollEdge()
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showLedger = true
+                    } label: {
+                        Image(systemName: "wallet.pass")
+                    }
+                    .accessibilityLabel(L10n.string("ledger.title"))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel(L10n.string("settings.title"))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showManualAdd = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(L10n.string("tab.add"))
+                }
+            }
+            .onAppear {
+                speech.allowsSilenceFinish = false
+                speech.onUtteranceFinished = { text in
+                    handleUtterance(text)
+                }
+                Task { await speech.prepare() }
+                #if DEBUG
+                let fails = VoiceParser.debugSelfCheck(categories: categories)
+                if !fails.isEmpty {
+                    assertionFailure("VoiceParser self-check failed: \(fails)")
+                }
+                let balanceFails = InitialBalanceStore.debugSelfCheck()
+                if !balanceFails.isEmpty {
+                    assertionFailure("InitialBalanceStore self-check failed: \(balanceFails)")
+                }
+                #endif
+            }
+            .sheet(item: Binding(
+                get: { pendingDraft.map { PendingDraftBox(draft: $0) } },
+                set: { pendingDraft = $0?.draft }
+            )) { box in
+                ConfirmDraftSheet(
+                    draft: box.draft,
+                    categories: categories,
+                    accounts: accounts,
+                    categoryId: Binding(
+                        get: { overrideCategoryId ?? box.draft.categoryId ?? "" },
+                        set: { overrideCategoryId = $0 }
+                    ),
+                    accountId: Binding(
+                        get: {
+                            overrideAccountId
+                                ?? box.draft.accountId
+                                ?? AccountCatalog.primaryId(in: accounts)
+                        },
+                        set: { overrideAccountId = $0 }
+                    ),
+                    onCancel: {
+                        pendingDraft = nil
+                        overrideAccountId = nil
+                    },
+                    onSave: { categoryId, accountId in
+                        save(box.draft, categoryId: categoryId, accountId: accountId)
+                    }
+                )
+                .presentationDetents(categories.count > 6 ? [.large, .medium] : [.medium, .large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(AppTheme.radiusPanel)
+            }
+            .sheet(isPresented: $showManualAdd) {
+                NavigationStack {
+                    AddTransactionView(embeddedInSheet: true)
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(AppTheme.radiusPanel)
+            }
+            .sheet(isPresented: $showSettings) {
+                SettingsView()
+                    .presentationDetents([.large, .medium])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(AppTheme.radiusPanel)
+                    .checkMoneyAppearance(settings)
+            }
+            .sheet(isPresented: $showAccount) {
+                AccountView()
+                    .presentationDetents([.large, .medium])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(AppTheme.radiusPanel)
+                    .checkMoneyAppearance(settings)
+            }
+            .sheet(isPresented: $showLedger) {
+                LedgerHubView()
+                    .presentationDetents([.large, .medium])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(AppTheme.radiusPanel)
+                    .checkMoneyAppearance(settings)
+            }
+            .alert(L10n.string("app.name"), isPresented: $showStatus) {
+                Button(L10n.string("common.ok"), role: .cancel) {}
+            } message: {
+                Text(statusMessage ?? "")
+            }
+            .overlay {
+                if let batch = pendingBatch {
+                    batchConfirmOverlay(batch)
+                } else if let recurring = pendingRecurring {
+                    recurringConfirmOverlay(recurring)
+                }
+            }
+            .animation(AppTheme.springFluid, value: pendingBatch?.count)
+            .animation(AppTheme.springFluid, value: pendingRecurring?.rawText)
+            .onChange(of: incoming.pendingText) { _, _ in
+                consumeIncomingDraft()
+            }
+            .onAppear {
+                consumeIncomingDraft()
+                consumeWidgetQuickAction()
+                if !heroAppeared, launchHomePulseToken == 0 {
+                    displayedBalance = balance
+                    balanceBlur = 0
+                    balanceReveal = 1
+                }
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
+                consumeWidgetQuickAction()
+            }
+            .onChange(of: launchHomePulseToken) { _, token in
+                guard token > 0 else { return }
+                runHeroReveal()
+            }
+            .onChange(of: balance) { _, newValue in
+                guard heroAppeared, !reduceMotion else {
+                    displayedBalance = newValue
+                    return
+                }
+                withAnimation(AppTheme.springFluid) {
+                    displayedBalance = newValue
+                }
+            }
+            .id(currencySettings.displayCurrency.rawValue)
+        }
+    }
+
+    /// Count-up + blur→sharp + one mic glass pulse (cold handoff or return open).
+    private func runHeroReveal() {
+        heroAppeared = true
+        if reduceMotion {
+            displayedBalance = balance
+            balanceBlur = 0
+            balanceReveal = 1
+            micLaunchPulse = false
+            return
+        }
+        displayedBalance = 0
+        balanceBlur = 12
+        balanceReveal = 0.4
+        micLaunchPulse = false
+        withAnimation(AppTheme.springFluid) {
+            displayedBalance = balance
+            balanceBlur = 0
+            balanceReveal = 1
+        }
+        withAnimation(AppTheme.springPress) {
+            micLaunchPulse = true
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.65) {
+            withAnimation(AppTheme.springFluid) {
+                micLaunchPulse = false
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func batchConfirmOverlay(_ batch: [VoiceDraft]) -> some View {
+        VoiceBatchConfirmView(
+            phrase: pendingBatchPhrase.isEmpty
+                ? batch.map(\.rawText).joined(separator: " · ")
+                : pendingBatchPhrase,
+            drafts: batch,
+            categories: categories,
+            accounts: accounts,
+            displayCurrency: displayCurrency,
+            entryCurrency: currencySettings.entryCurrency,
+            onConfirm: { resolved in saveBatch(resolved) },
+            onCancel: {
+                pendingBatch = nil
+                pendingBatchPhrase = ""
+            }
+        )
+        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+        .zIndex(10)
+    }
+
+    @ViewBuilder
+    private func recurringConfirmOverlay(_ draft: VoiceDraft) -> some View {
+        let amount = MoneyFormat.currency(
+            draft.amount ?? 0,
+            code: draft.currency ?? currencySettings.entryCurrency
+        )
+        let freq = draft.frequency?.title ?? L10n.string("recurring.monthly")
+        let cat = categories.first { $0.id == draft.categoryId }?.displayName() ?? "—"
+        let detail = [amount, freq, cat, draft.note].filter { !$0.isEmpty }.joined(separator: " · ")
+
+        ZStack {
+            Color.black.opacity(0.28)
+                .ignoresSafeArea()
+                .onTapGesture { pendingRecurring = nil }
+            QuietConfirmPanel(
+                title: L10n.string("voice.recurringTitle"),
+                message: detail,
+                confirmTitle: L10n.string("voice.recurringSave"),
+                confirmDestructive: false,
+                onConfirm: { saveRecurring(draft) },
+                onCancel: { pendingRecurring = nil }
+            )
+        }
+        .transition(.opacity.combined(with: .scale(scale: 0.98)))
+        .zIndex(10)
+    }
+
+    // MARK: - Sections
+
+    /// Brand-forward balance + hold-to-talk. No card chrome in the hero.
+    private var firstViewport: some View {
+        VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
+            Text(L10n.string("app.name"))
+                .font(AppTheme.TypeScale.largeTitle)
+                .foregroundStyle(.primary)
+                .accessibilityAddTraits(.isHeader)
+
+            AnimatedCurrencyLabel(amount: displayedBalance, code: displayCurrency)
+                .foregroundStyle(.primary)
+                .minimumScaleFactor(0.5)
+                .lineLimit(1)
+                .blur(radius: balanceBlur)
+                .opacity(balanceReveal)
+                .offset(y: (1 - balanceReveal) * 10)
+
+            BynText(
+                L10n.string("home.monthCashflow")
+                    + " · "
+                    + MoneyFormat.currency(monthCashflow, code: displayCurrency),
+                style: .subheadline
+            )
+            .themeTertiary()
+
+            quickMic
+                .frame(maxWidth: .infinity)
+                .padding(.top, AppTheme.spaceTight)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.top, 8)
+        .padding(.bottom, 12)
+    }
+
+    /// Below-fold glance: income/expense, today, budgets — one quiet panel, not hero clutter.
+    private var secondaryGlance: some View {
+        Group {
+            VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
+                HStack(spacing: 20) {
+                    Label {
+                        BynText(MoneyFormat.currency(income, code: displayCurrency), style: .subheadline, weight: .medium, monospacedDigit: true)
+                    } icon: {
+                        Image(systemName: "arrow.down.left")
+                    }
+                    .foregroundStyle(AppTheme.income)
+
+                    Label {
+                        BynText(MoneyFormat.currency(expense, code: displayCurrency), style: .subheadline, weight: .medium, monospacedDigit: true)
+                    } icon: {
+                        Image(systemName: "arrow.up.right")
+                    }
+                    .foregroundStyle(AppTheme.expense)
+
+                    Spacer(minLength: 0)
+                }
+                .font(.footnote)
+
+                if todayExpense > 0 {
+                    HStack {
+                        Text(L10n.string("home.today"))
+                            .font(.caption.weight(.medium))
+                            .themeSecondary()
+                        Spacer(minLength: 8)
+                        BynText("−" + MoneyFormat.currency(todayExpense, code: displayCurrency), style: .caption, weight: .semibold, monospacedDigit: true)
+                            .foregroundStyle(AppTheme.expense)
+                    }
+                    .accessibilityElement(children: .combine)
+                }
+
+                if settings.budgetEnabled, settings.budgetAmount > 0 {
+                    let spent = monthBudgetSpent
+                    let limit = settings.budgetAmount
+                    let progress = min(1, max(0, spent / limit))
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Text(L10n.string("budget.title"))
+                                .font(.caption.weight(.medium))
+                                .themeSecondary()
+                            Spacer(minLength: 8)
+                            BynText(
+                                MoneyFormat.currency(spent, code: settings.budgetCurrency)
+                                    + " / "
+                                    + MoneyFormat.currency(limit, code: settings.budgetCurrency)
+                            , style: .caption, weight: .semibold, monospacedDigit: true)
+                            .foregroundStyle(
+                                progress >= 1 ? AppTheme.expense : AppTheme.labelSecondary(colorScheme)
+                            )
+                        }
+                        GeometryReader { geo in
+                            ZStack(alignment: .leading) {
+                                AppTheme.continuousRect(3)
+                                    .fill(AppTheme.trackFill(colorScheme))
+                                AppTheme.continuousRect(3)
+                                    .fill(AppTheme.trackValue(colorScheme, emphasized: progress >= 1))
+                                    .frame(width: max(4, geo.size.width * progress))
+                            }
+                        }
+                        .frame(height: 4)
+                        .clipShape(AppTheme.continuousRect(3))
+                        .accessibilityLabel(L10n.string("budget.title"))
+                        .accessibilityValue("\(Int((progress * 100).rounded()))%")
+                    }
+                }
+
+                if !activeCategoryBudgetRows.isEmpty {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Text(L10n.string("budget.categories"))
+                            .font(.caption.weight(.medium))
+                            .themeSecondary()
+                        ForEach(activeCategoryBudgetRows.prefix(3), id: \.id) { row in
+                            HStack {
+                                Text(row.name)
+                                    .font(.caption)
+                                    .themeSecondary()
+                                    .lineLimit(1)
+                                Spacer(minLength: 8)
+                                BynText(
+                                    MoneyFormat.currency(row.spent, code: settings.budgetCurrency)
+                                        + " / "
+                                        + MoneyFormat.currency(row.limit, code: settings.budgetCurrency)
+                                , style: .caption, weight: .semibold, monospacedDigit: true)
+                                .foregroundStyle(
+                                    row.progress >= 1 ? AppTheme.expense : AppTheme.labelSecondary(colorScheme)
+                                )
+                            }
+                            GeometryReader { geo in
+                                ZStack(alignment: .leading) {
+                                    AppTheme.continuousRect(2)
+                                        .fill(AppTheme.trackFill(colorScheme))
+                                    AppTheme.continuousRect(2)
+                                        .fill(AppTheme.trackValue(colorScheme, emphasized: row.progress >= 1))
+                                        .frame(width: max(4, geo.size.width * row.progress))
+                                }
+                            }
+                            .frame(height: 3)
+                            .clipShape(AppTheme.continuousRect(2))
+                        }
+                    }
+                }
+            }
+            .padding(16)
+        }
+        .background {
+            RoundedRectangle(cornerRadius: AppTheme.radiusGroup, style: .continuous)
+                .fill(Color(.secondarySystemGroupedBackground))
+        }
+        .overlay {
+            AppTheme.continuousRect(AppTheme.radiusGroup)
+                .strokeBorder(
+                    AppTheme.income.opacity(budgetUnderGlow ? 0.45 : 0),
+                    lineWidth: AppTheme.borderWidth
+                )
+                .animation(AppTheme.springFluid, value: budgetUnderGlow)
+                .allowsHitTesting(false)
+        }
+    }
+
+    private struct CategoryBudgetRow {
+        let id: String
+        let name: String
+        let spent: Double
+        let limit: Double
+        var progress: Double { min(1, max(0, spent / max(limit, 0.0001))) }
+    }
+
+    private var activeCategoryBudgetRows: [CategoryBudgetRow] {
+        settings.categoryBudgets.keys.compactMap { id -> CategoryBudgetRow? in
+            guard let limit = settings.categoryBudget(for: id) else { return nil }
+            let cat = categories.first { $0.id == id }
+            let spent = monthTransactions
+                .filter { $0.type == .expense && $0.categoryId == id }
+                .reduce(0.0) { $0 + $1.amountIn(settings.budgetCurrency) }
+            return CategoryBudgetRow(
+                id: id,
+                name: cat?.displayName() ?? L10n.string("category.unknown"),
+                spent: spent,
+                limit: limit
+            )
+        }
+        .sorted { $0.progress > $1.progress }
+    }
+
+    private var monthBudgetSpent: Double {
+        monthTransactions
+            .filter { $0.type == .expense }
+            .reduce(0) { $0 + $1.amountIn(settings.budgetCurrency) }
+    }
+
+    /// Hold to talk — the single primary CTA in the first viewport.
+    private var micGestureDisabled: Bool {
+        switch speech.status {
+        case .unavailable, .failed, .requestingPermission:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private var isRequestingMicPermission: Bool {
+        if case .requestingPermission = speech.status { return true }
+        return false
+    }
+
+    private var quickMic: some View {
+        VStack(spacing: 12) {
+            Image(systemName: speech.isListening ? "waveform" : "mic.fill")
+                .font(.system(size: 34, weight: .medium))
+                .foregroundStyle(speech.isListening ? AppTheme.accent : Color.primary)
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.pulse, isActive: speech.isListening)
+                .quietInteractiveGlassCircle(listening: speech.isListening || micLaunchPulse)
+                .scaleEffect(
+                    isHoldingMic || speech.isListening || micLaunchPulse ? 1.05 : 1.0
+                )
+                .opacity(isRequestingMicPermission ? 0.55 : 1)
+                .animation(AppTheme.springSnappy, value: isHoldingMic)
+                .animation(AppTheme.springSnappy, value: speech.isListening)
+                .animation(AppTheme.springSnappy, value: micLaunchPulse)
+                .animation(AppTheme.springSnappy, value: isRequestingMicPermission)
+                // Use weight-based impact (iOS 17+). Avoid `.impact(flexibility:)` /
+                // `SensoryFeedback.Flexibility` — those require a newer SDK than iOS 18.
+                .sensoryFeedback(.impact(weight: .medium, intensity: 0.8), trigger: isHoldingMic)
+                .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
+                .contentShape(Circle())
+                .gesture(holdToTalkGesture)
+                .disabled(micGestureDisabled)
+                .accessibilityLabel(L10n.string("home.quickEntry"))
+                .accessibilityHint(
+                    isRequestingMicPermission
+                        ? L10n.string("voice.requestingPermission")
+                        : L10n.string("home.quickEntryHint")
+                )
+
+            Text(
+                isRequestingMicPermission
+                    ? L10n.string("voice.requestingPermission")
+                    : speech.isListening
+                        ? L10n.string("voice.listening")
+                        : L10n.string("home.quickEntry")
+            )
+            .font(AppTheme.TypeScale.subheadline.weight(.semibold))
+
+            Text(
+                isRequestingMicPermission
+                    ? L10n.string("voice.requestingPermissionHint")
+                    : speech.isListening
+                        ? L10n.string("home.quickEntryStop")
+                        : L10n.string("home.quickEntryHint")
+            )
+            .font(AppTheme.TypeScale.footnote)
+            .themeTertiary()
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: 280)
+
+            if case .unavailable(let message) = speech.status {
+                Text(message)
+                    .font(.caption)
+                    .themeTertiary()
+                    .multilineTextAlignment(.center)
+            } else if case .failed(let message) = speech.status {
+                Text(message)
+                    .font(.caption)
+                    .themeTertiary()
+            } else if speech.isListening, !speech.transcript.isEmpty {
+                Text("“\(speech.transcript)”")
+                    .font(.footnote)
+                    .themeSecondary()
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 10)
+                    .background {
+                        AppTheme.continuousRect(AppTheme.radiusControl)
+                            .fill(.ultraThinMaterial)
+                            .overlay {
+                                AppTheme.continuousRect(AppTheme.radiusControl)
+                                    .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
+                            }
+                    }
+            }
+
+            Button {
+                pasteClipboardDraft()
+            } label: {
+                Text(L10n.string("home.pasteDraft"))
+                    .font(.caption.weight(.medium))
+                    .themeTertiary()
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(L10n.string("home.pasteDraftHint"))
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 8)
+    }
+
+    private var holdToTalkGesture: some Gesture {
+        DragGesture(minimumDistance: 0)
+            .onChanged { _ in
+                guard !isHoldingMic else { return }
+                isHoldingMic = true
+                if !speech.isListening {
+                    speech.start()
+                }
+            }
+            .onEnded { _ in
+                isHoldingMic = false
+                if speech.isListening {
+                    speech.stop()
+                }
+            }
+    }
+
+    private var recentBlock: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                QuietSectionLabel(text: L10n.string("home.recent"))
+                Spacer(minLength: 8)
+                if !recent.isEmpty {
+                    Button(L10n.string("home.seeAll")) {
+                        selectedTab = .history
+                    }
+                    .font(AppTheme.TypeScale.subheadline.weight(.medium))
+                    .foregroundStyle(AppTheme.accent)
+                    .frame(minHeight: AppTheme.touchMin)
+                    .contentShape(Rectangle())
+                    .quietPress(scale: 0.98)
+                }
+            }
+
+            if recent.isEmpty {
+                QuietEmptyPanel(
+                    title: L10n.string("home.empty"),
+                    systemImage: "mic.fill",
+                    description: L10n.string("home.emptyHint")
+                )
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(recent, id: \.id) { tx in
+                        TransactionRowView(
+                            transaction: tx,
+                            category: category(for: tx),
+                            displayCurrency: displayCurrency
+                        )
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 4)
+                        .frame(minHeight: AppTheme.touchMin)
+                        if tx.id != recent.last?.id {
+                            Divider().opacity(0.25).padding(.leading, 54)
+                        }
+                    }
+                }
+                .padding(.vertical, 4)
+                .background {
+                    RoundedRectangle(cornerRadius: AppTheme.radiusGroup, style: .continuous)
+                        .fill(Color(.secondarySystemGroupedBackground))
+                }
+            }
+        }
+    }
+
+    // MARK: - Actions
+
+    private func handleUtterance(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else {
+            flash(L10n.string("home.quickEntryEmpty"))
+            return
+        }
+        let drafts = VoiceParser.parseMany(
+            rawText: trimmed,
+            categories: categories,
+            accounts: accounts,
+            goals: goals
+        )
+        guard let first = drafts.first else {
+            flash(L10n.string("home.quickEntryNoAmount"))
+            return
+        }
+
+        if drafts.count >= 2 {
+            pendingBatchPhrase = trimmed
+            pendingBatch = drafts
+            speech.clearTranscript()
+            return
+        }
+
+        if first.isRecurring, first.amount != nil {
+            pendingRecurring = first
+            speech.clearTranscript()
+            return
+        }
+
+        if first.isAutosaveReady {
+            save(
+                first,
+                categoryId: first.categoryId!,
+                accountId: first.accountId ?? AccountCatalog.primaryId(in: accounts)
+            )
+            return
+        }
+        if first.amount != nil {
+            // Keep keyword matches; empty string leaves confirm unselected (no housing / soft default).
+            overrideCategoryId = first.categoryMatchedByKeyword ? first.categoryId : ""
+            overrideAccountId = first.accountId ?? AccountCatalog.primaryId(in: accounts)
+            pendingDraft = first
+        } else {
+            flash(L10n.string("home.quickEntryNoAmount"))
+        }
+    }
+
+    private func consumeIncomingDraft() {
+        guard AppLockService.allowsDataWrites else { return }
+        guard let text = incoming.consume() else { return }
+        handleUtterance(text)
+    }
+
+    /// Home Screen widget buttons stash a one-shot action (voice / text) then open the app.
+    private func consumeWidgetQuickAction() {
+        guard AppLockService.allowsDataWrites else { return }
+        guard let action = SharedWidgetQuickActionStore.consume() else { return }
+        selectedTab = .home
+        switch action {
+        case .voice:
+            showManualAdd = false
+            if !micGestureDisabled {
+                speech.start()
+            }
+        case .text:
+            showManualAdd = true
+        }
+    }
+
+    private func pasteClipboardDraft() {
+        guard let text = UIPasteboard.general.string?
+            .trimmingCharacters(in: .whitespacesAndNewlines),
+              !text.isEmpty
+        else {
+            flash(L10n.string("home.pasteEmpty"))
+            return
+        }
+        handleUtterance(text)
+    }
+
+    private func persistOrFlash() -> Bool {
+        do {
+            try modelContext.save()
+            return true
+        } catch {
+            flash(L10n.string("store.saveFailed"))
+            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            return false
+        }
+    }
+
+    private func save(_ draft: VoiceDraft, categoryId: String, accountId: String? = nil) {
+        guard let amount = draft.amount, amount > 0, amount.isFinite else { return }
+        let resolvedAccount = resolvedAccountId(
+            draft.accountId ?? accountId
+        )
+        let linkKind: TransactionLinkKind = draft.goalId == nil ? .none : .goal
+        let linkId = draft.goalId ?? ""
+        let tx = MoneyTransaction(
+            amount: amount,
+            type: draft.type ?? .expense,
+            categoryId: draft.goalId == nil ? categoryId : "savings",
+            note: draft.note.isEmpty ? nil : draft.note,
+            date: draft.resolvedDate(),
+            source: .voice,
+            currency: draft.currency ?? currencySettings.entryCurrency,
+            accountId: resolvedAccount,
+            linkKind: linkKind,
+            linkId: linkId
+        )
+        modelContext.insert(tx)
+        guard persistOrFlash() else {
+            modelContext.delete(tx)
+            return
+        }
+        rememberCategoryLearning(
+            phrase: draft.rawText,
+            note: draft.note,
+            chosenCategoryId: categoryId,
+            suggestedCategoryId: draft.categoryId
+        )
+        PhoneWatchSync.shared.pushSnapshot()
+        speech.clearTranscript()
+        pendingDraft = nil
+        overrideAccountId = nil
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        evaluateAccountLimit(for: resolvedAccount)
+        // No «Готово» toast — optional quiet day / category % (DeepSeek metrics, ADA-quiet).
+        if (draft.type ?? .expense) == .expense {
+            presentQuietFeedback(for: tx)
+        } else {
+            quietFeedback = nil
+            maybeCelebrateBudgetUnderLimit()
+        }
+    }
+
+    private func evaluateAccountLimit(for accountId: String) {
+        guard let account = accounts.first(where: { $0.id == accountId }) else { return }
+        let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions
+        Task {
+            await AccountLimitService.evaluateAndNotify(
+                account: account,
+                transactions: all,
+                settings: settings
+            )
+        }
+    }
+
+    private func resolvedAccountId(_ preferred: String?) -> String {
+        if let preferred,
+           accounts.contains(where: { $0.id == preferred && !$0.isArchived }) {
+            return preferred
+        }
+        return AccountCatalog.primaryId(in: accounts)
+    }
+
+    /// QuietConfirm / batch: teach merchant→category locally (correction weighs more).
+    private func rememberCategoryLearning(
+        phrase: String,
+        note: String,
+        chosenCategoryId: String,
+        suggestedCategoryId: String?
+    ) {
+        guard chosenCategoryId != "savings" else { return }
+        let corpus = [phrase, note]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        guard !corpus.isEmpty else { return }
+        let allowed = Set(categories.map(\.id))
+        let corrected = suggestedCategoryId != chosenCategoryId
+        if corrected {
+            SharedCategoryLearning.rememberCorrection(
+                text: corpus,
+                categoryId: chosenCategoryId,
+                allowedCategoryIds: allowed
+            )
+        } else {
+            SharedCategoryLearning.rememberObservation(
+                text: corpus,
+                categoryId: chosenCategoryId,
+                allowedCategoryIds: allowed
+            )
+        }
+    }
+
+    private func saveBatch(_ batch: [VoiceDraft]) {
+        // Every row must carry an explicit category — never fall back to “first”.
+        guard batch.allSatisfy({
+            guard let id = $0.categoryId, !id.isEmpty else { return false }
+            return true
+        }) else {
+            flash(L10n.string("confirm.pickCategory"))
+            return
+        }
+        let originals = pendingBatch ?? batch
+        let primary = AccountCatalog.primaryId(in: accounts)
+        var lastExpense: MoneyTransaction?
+        var inserted: [any PersistentModel] = []
+        for (index, draft) in batch.enumerated() {
+            guard let amount = draft.amount, amount > 0, amount.isFinite else { continue }
+            guard let categoryId = draft.categoryId, !categoryId.isEmpty else { continue }
+            let currency = draft.currency ?? currencySettings.entryCurrency
+            let accountId = resolvedAccountId(draft.accountId ?? primary)
+            let linkKind: TransactionLinkKind = draft.goalId == nil ? .none : .goal
+            let linkId = draft.goalId ?? ""
+            let tx = MoneyTransaction(
+                amount: amount,
+                type: draft.type ?? .expense,
+                categoryId: draft.goalId == nil ? categoryId : "savings",
+                note: draft.note.isEmpty ? nil : draft.note,
+                date: draft.resolvedDate(),
+                source: .voice,
+                currency: currency,
+                accountId: accountId,
+                linkKind: linkKind,
+                linkId: linkId
+            )
+            modelContext.insert(tx)
+            inserted.append(tx)
+            if tx.type == .expense { lastExpense = tx }
+            let suggested = index < originals.count ? originals[index].categoryId : draft.categoryId
+            rememberCategoryLearning(
+                phrase: draft.rawText,
+                note: draft.note,
+                chosenCategoryId: categoryId,
+                suggestedCategoryId: suggested
+            )
+            // Subscription clause → also draft a RecurringRule (on-device).
+            if let frequency = draft.frequency {
+                let rule = RecurringRule(
+                    amount: amount,
+                    type: draft.type ?? .expense,
+                    categoryId: categoryId,
+                    note: draft.note.isEmpty ? nil : draft.note,
+                    currency: currency,
+                    frequency: frequency,
+                    nextFireDate: Calendar.current.date(
+                        byAdding: frequency == .weekly ? .day : .month,
+                        value: 1,
+                        to: draft.resolvedDate()
+                    ) ?? draft.resolvedDate(),
+                    accountId: accountId
+                )
+                modelContext.insert(rule)
+                inserted.append(rule)
+            }
+        }
+        guard persistOrFlash() else {
+            for item in inserted { modelContext.delete(item) }
+            return
+        }
+        PhoneWatchSync.shared.pushSnapshot()
+        pendingBatch = nil
+        pendingBatchPhrase = ""
+        speech.clearTranscript()
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        let touched = Set(batch.compactMap { resolvedAccountId($0.accountId) })
+        for id in touched { evaluateAccountLimit(for: id) }
+        if let lastExpense {
+            presentQuietFeedback(for: lastExpense)
+        } else {
+            maybeCelebrateBudgetUnderLimit()
+        }
+    }
+
+    private func saveRecurring(_ draft: VoiceDraft) {
+        guard let amount = draft.amount, amount > 0,
+              let frequency = draft.frequency
+        else {
+            pendingRecurring = nil
+            return
+        }
+        let categoryId = draft.categoryId
+            ?? CategoryMatcher.categories(for: draft.type ?? .expense, in: categories).first?.id
+        guard let categoryId else {
+            pendingRecurring = nil
+            flash(L10n.string("voice.noCategory"))
+            return
+        }
+        let rule = RecurringRule(
+            amount: amount,
+            type: draft.type ?? .expense,
+            categoryId: categoryId,
+            note: draft.note.isEmpty ? nil : draft.note,
+            currency: draft.currency ?? currencySettings.entryCurrency,
+            frequency: frequency,
+            nextFireDate: .now,
+            accountId: resolvedAccountId(draft.accountId)
+        )
+        modelContext.insert(rule)
+        _ = RecurringEngine.applyDue(in: modelContext)
+        guard persistOrFlash() else {
+            modelContext.delete(rule)
+            return
+        }
+        PhoneWatchSync.shared.pushSnapshot()
+        pendingRecurring = nil
+        quietFeedback = L10n.string("voice.recurringSaved")
+        quietFeedbackTask?.cancel()
+        quietFeedbackTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(.easeOut(duration: 0.35)) { quietFeedback = nil }
+        }
+    }
+
+    private func presentQuietFeedback(for tx: MoneyTransaction) {
+        let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions
+        let tip = StatsEngine.quietFeedback(
+            after: tx,
+            all: all,
+            categories: categories,
+            displayCurrency: displayCurrency
+        )
+        let total = MoneyFormat.currency(tip.dayTotal, code: displayCurrency)
+        let pct = tip.categoryPercent.truncatingRemainder(dividingBy: 1) == 0
+            ? String(Int(tip.categoryPercent))
+            : String(format: "%.1f", tip.categoryPercent)
+        quietFeedback = String(
+            format: L10n.string("home.quietFeedback"),
+            total,
+            tip.categoryName,
+            pct
+        )
+        maybeCelebrateBudgetUnderLimit()
+        quietFeedbackTask?.cancel()
+        quietFeedbackTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 4_500_000_000)
+            guard !Task.isCancelled else { return }
+            withAnimation(AppTheme.springFluid) {
+                quietFeedback = nil
+                budgetUnderGlow = false
+            }
+        }
+    }
+
+    /// Subtle under-budget celebration — once per process, no confetti.
+    private func maybeCelebrateBudgetUnderLimit() {
+        guard settings.budgetEnabled, settings.budgetAmount > 0 else { return }
+        guard !budgetCelebrateShown else { return }
+        let spent = monthBudgetSpent
+        guard spent > 0, spent < settings.budgetAmount else { return }
+        budgetCelebrateShown = true
+        budgetUnderGlow = true
+        let remaining = settings.budgetAmount - spent
+        let line = String(
+            format: L10n.string("home.budgetUnder"),
+            MoneyFormat.currency(remaining, code: settings.budgetCurrency)
+        )
+        if let existing = quietFeedback, !existing.isEmpty {
+            quietFeedback = existing + " · " + line
+        } else {
+            quietFeedback = line
+        }
+        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.7)
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
+            withAnimation(AppTheme.springFluid) {
+                budgetUnderGlow = false
+            }
+        }
+    }
+
+    private func flash(_ message: String) {
+        statusMessage = message
+        showStatus = true
+    }
+}
+
+// MARK: - Confirm sheet
+
+struct ConfirmDraftSheet: View {
+    let draft: VoiceDraft
+    let categories: [MoneyCategory]
+    let accounts: [MoneyAccount]
+    @Binding var categoryId: String
+    @Binding var accountId: String
+    var onCancel: () -> Void
+    var onSave: (_ categoryId: String, _ accountId: String) -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var revealed = false
+    @State private var showAllCategories = false
+
+    private var typedCats: [MoneyCategory] {
+        CategoryMatcher.categories(for: draft.type ?? .expense, in: categories)
+    }
+
+    private var cats: [MoneyCategory] {
+        if showAllCategories || typedCats.isEmpty { return categories }
+        return typedCats
+    }
+
+    private var canSave: Bool { !categoryId.isEmpty && !cats.isEmpty && !accountId.isEmpty }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
+                    Group {
+                        VStack(alignment: .leading, spacing: 8) {
+                            BynText(
+                                MoneyFormat.currency(
+                                    draft.amount ?? 0,
+                                    code: draft.currency ?? CurrencySettings.shared.entryCurrency
+                                )
+                            , style: .title, weight: .semibold, design: .rounded, monospacedDigit: true)
+                            Text(draft.rawText)
+                                .font(AppTheme.TypeScale.footnote)
+                                .foregroundStyle(.secondary)
+                            if !draft.note.isEmpty {
+                                Text(draft.note)
+                                    .font(AppTheme.TypeScale.subheadline.weight(.medium))
+                            }
+                        }
+                    }
+                    .opacity(revealed || reduceMotion ? 1 : 0)
+                    .offset(y: revealed || reduceMotion ? 0 : 10)
+
+                    AccountPickerField(accounts: accounts, selectedId: $accountId)
+                        .opacity(revealed || reduceMotion ? 1 : 0)
+
+                    QuietSectionLabel(text: L10n.string("field.category"))
+                        .opacity(revealed || reduceMotion ? 1 : 0)
+
+                    if cats.isEmpty {
+                        ContentUnavailableView(
+                            L10n.string("confirm.noCategories"),
+                            systemImage: "folder.badge.questionmark",
+                            description: Text(L10n.string("confirm.noCategoriesHint"))
+                        )
+                        .frame(minHeight: 120)
+                    } else {
+                        if categoryId.isEmpty {
+                            Text(L10n.string("confirm.pickCategory"))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        LazyVGrid(
+                            columns: [GridItem(.flexible()), GridItem(.flexible())],
+                            spacing: 10
+                        ) {
+                            ForEach(Array(cats.enumerated()), id: \.element.id) { index, cat in
+                                Button {
+                                    categoryId = cat.id
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        CategoryGlyph(
+                                            symbolName: cat.symbolName,
+                                            colorHex: cat.colorHex,
+                                            size: 28
+                                        )
+                                        Text(cat.displayName())
+                                            .font(AppTheme.TypeScale.subheadline.weight(.medium))
+                                            .lineLimit(1)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .padding(10)
+                                    .glassChip(selected: categoryId == cat.id)
+                                }
+                                .quietPress()
+                                .opacity(chipVisible(index) ? 1 : 0)
+                                .offset(y: chipVisible(index) ? 0 : 12)
+                                .animation(
+                                    AppTheme.springFluid.delay(reduceMotion ? 0 : 0.05 + Double(index) * 0.045),
+                                    value: revealed
+                                )
+                            }
+                        }
+                        if !showAllCategories, typedCats.count < categories.count {
+                            Button(L10n.string("confirm.showAllCategories")) {
+                                showAllCategories = true
+                            }
+                            .font(.caption.weight(.semibold))
+                        }
+                    }
+
+                    Button {
+                        guard canSave else { return }
+                        onSave(categoryId, accountId)
+                    } label: {
+                        Text(L10n.string("common.save"))
+                            .font(.body.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 14)
+                            .foregroundStyle(.white)
+                            .background(AppTheme.accent, in: Capsule())
+                    }
+                    .disabled(!canSave)
+                    .opacity(canSave ? 1 : 0.45)
+                    .accessibilityLabel(L10n.string("common.save"))
+                }
+                .padding(20)
+                .animation(AppTheme.springFluid, value: revealed)
+            }
+            .liquidScreen()
+            .navigationTitle(L10n.string("common.confirm"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel"), action: onCancel)
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) {
+                        guard canSave else { return }
+                        onSave(categoryId, accountId)
+                    }
+                    .disabled(!canSave)
+                    .fontWeight(.semibold)
+                }
+            }
+            .onAppear {
+                if typedCats.isEmpty { showAllCategories = true }
+                if reduceMotion {
+                    revealed = true
+                } else {
+                    revealed = false
+                    DispatchQueue.main.async {
+                        withAnimation(AppTheme.springFluid) { revealed = true }
+                    }
+                }
+            }
+        }
+    }
+
+    private func chipVisible(_ index: Int) -> Bool {
+        reduceMotion || revealed
+    }
+}
+
+private struct PendingDraftBox: Identifiable {
+    let draft: VoiceDraft
+    var id: String { draft.rawText + String(draft.amount ?? -1) }
+}
+
+/// Soft top scroll edge — Liquid Glass soft fade on iOS 26+, quiet canvas veil earlier.
