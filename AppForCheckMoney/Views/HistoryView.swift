@@ -163,10 +163,9 @@ struct HistoryView: View {
                         }
                     }
                     .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
                 }
             }
-            .liquidScreen()
+            .background(Color(.systemGroupedBackground).ignoresSafeArea())
             .navigationTitle(L10n.string("tab.history"))
             .navigationBarTitleDisplayMode(.large)
             // Pinned top search stays above the keyboard on small phones (not .searchable under tab bar).
@@ -489,7 +488,7 @@ struct HistoryView: View {
                     }
                     .pickerStyle(.segmented)
 
-                    GlassPanel {
+                    Group {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(L10n.string("field.category"))
                                 .font(.footnote)
@@ -504,7 +503,7 @@ struct HistoryView: View {
                         }
                     }
 
-                    GlassPanel {
+                    Group {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(L10n.string("accounts.title"))
                                 .font(.footnote)
@@ -519,7 +518,7 @@ struct HistoryView: View {
                         }
                     }
 
-                    GlassPanel {
+                    Group {
                         VStack(alignment: .leading, spacing: 12) {
                             QuietSectionLabel(text: L10n.string("history.dateRange"))
                             Toggle(isOn: Binding(
@@ -563,8 +562,7 @@ struct HistoryView: View {
                 }
                 .padding(AppTheme.pageInset)
             }
-            .liquidScreen()
-            .navigationTitle(L10n.string("history.filters"))
+                        .navigationTitle(L10n.string("history.filters"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -586,7 +584,7 @@ struct HistoryView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    GlassPanel {
+                    Group {
                         VStack(alignment: .leading, spacing: 8) {
                             TransactionRowView(
                                 transaction: tx,
@@ -604,7 +602,7 @@ struct HistoryView: View {
                             .foregroundStyle(.secondary)
                     }
                     if let note = tx.note, !note.isEmpty {
-                        GlassPanel {
+                        Group {
                             VStack(alignment: .leading, spacing: 6) {
                                 Text(L10n.string("field.note"))
                                     .font(.footnote)
@@ -630,8 +628,7 @@ struct HistoryView: View {
                 }
                 .padding(AppTheme.pageInset)
             }
-            .liquidScreen()
-            .navigationTitle(L10n.string("history.detail"))
+                        .navigationTitle(L10n.string("history.detail"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

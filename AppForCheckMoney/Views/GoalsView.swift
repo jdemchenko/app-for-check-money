@@ -19,51 +19,46 @@ struct GoalsView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
+            Form {
+                Section {
                     if goals.isEmpty {
-                        QuietEmptyPanel(
-                            title: L10n.string("goals.empty"),
+                        ContentUnavailableView(
+                            L10n.string("goals.empty"),
                             systemImage: "target"
                         )
-                    }
-
-                    ForEach(goals, id: \.id) { goal in
-                        goalCard(goal)
-                    }
-
-                    QuietSectionLabel(text: L10n.string("goals.add"))
-                    GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            TextField(L10n.string("goals.name"), text: $name)
-                                .glassField()
-                            TextField(L10n.string("goals.target"), text: $targetText)
-                                .keyboardType(.decimalPad)
-                                .glassField()
-                            AccountPickerField(
-                                accounts: accounts,
-                                selectedId: $accountId,
-                                label: L10n.string("goals.sourceAccount")
-                            )
-                            Button(L10n.string("goals.create")) { createGoal() }
-                                .buttonStyle(.borderedProminent)
-                                .disabled(
-                                    name.trimmingCharacters(in: .whitespaces).isEmpty
-                                        || (Double(targetText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
-                                )
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                    } else {
+                        ForEach(goals, id: \.id) { goal in
+                            goalCard(goal)
                         }
                     }
+                }
 
-                    if let saveError {
-                        Text(saveError)
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.expense)
+                Section {
+                    TextField(L10n.string("goals.name"), text: $name)
+                    TextField(L10n.string("goals.target"), text: $targetText)
+                        .keyboardType(.decimalPad)
+                    AccountPickerField(
+                        accounts: accounts,
+                        selectedId: $accountId,
+                        label: L10n.string("goals.sourceAccount")
+                    )
+                    Button(L10n.string("goals.create")) { createGoal() }
+                        .disabled(
+                            name.trimmingCharacters(in: .whitespaces).isEmpty
+                                || (Double(targetText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
+                        )
+                } header: {
+                    Text(L10n.string("goals.add"))
+                }
+
+                if let saveError {
+                    Section {
+                        Text(saveError).foregroundStyle(AppTheme.expense)
                     }
                 }
-                .padding(.horizontal, AppTheme.pageInset)
-                .padding(.vertical, AppTheme.spaceGroup)
             }
-            .liquidScreen()
             .navigationTitle(L10n.string("goals.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -100,7 +95,7 @@ struct GoalsView: View {
             transactions: transactions
         )
         let source = accounts.first { $0.id == goal.accountId }
-        return GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
+        return Group {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Text(goal.name).font(.subheadline.weight(.semibold))
@@ -163,7 +158,7 @@ struct GoalsView: View {
                 Text(goal.name).font(.headline)
                 TextField(L10n.string("goals.topUpAmount"), text: $topUpText)
                     .keyboardType(.decimalPad)
-                    .glassField()
+                    
                 Text(
                     String(
                         format: L10n.string("goals.topUpHint"),
@@ -175,8 +170,7 @@ struct GoalsView: View {
                 Spacer()
             }
             .padding(20)
-            .liquidScreen()
-            .navigationTitle(L10n.string("goals.topUp"))
+                        .navigationTitle(L10n.string("goals.topUp"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -277,10 +271,10 @@ private struct GoalEditSheet: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
                 TextField(L10n.string("goals.name"), text: $name)
-                    .glassField()
+                    
                 TextField(L10n.string("goals.target"), text: $targetText)
                     .keyboardType(.decimalPad)
-                    .glassField()
+                    
                 AccountPickerField(
                     accounts: accounts,
                     selectedId: $accountId,
@@ -289,8 +283,7 @@ private struct GoalEditSheet: View {
                 Spacer()
             }
             .padding(20)
-            .liquidScreen()
-            .navigationTitle(L10n.string("common.edit"))
+                        .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

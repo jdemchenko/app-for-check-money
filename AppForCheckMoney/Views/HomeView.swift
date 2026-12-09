@@ -134,32 +134,28 @@ struct HomeView: View {
             .quietTopScrollEdge()
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    HStack(spacing: 12) {
-                        Button {
-                            showLedger = true
-                        } label: {
-                            Image(systemName: "wallet.pass")
-                        }
-                        .accessibilityLabel(L10n.string("ledger.title"))
-                        .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
-
-                        Button {
-                            showSettings = true
-                        } label: {
-                            Image(systemName: "gearshape")
-                        }
-                        .accessibilityLabel(L10n.string("settings.title"))
-                        .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
-
-                        Button {
-                            showManualAdd = true
-                        } label: {
-                            Image(systemName: "plus")
-                                .font(.body.weight(.semibold))
-                        }
-                        .accessibilityLabel(L10n.string("tab.add"))
-                        .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
+                    Button {
+                        showLedger = true
+                    } label: {
+                        Image(systemName: "wallet.pass")
                     }
+                    .accessibilityLabel(L10n.string("ledger.title"))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showSettings = true
+                    } label: {
+                        Image(systemName: "gearshape")
+                    }
+                    .accessibilityLabel(L10n.string("settings.title"))
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        showManualAdd = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(L10n.string("tab.add"))
                 }
             }
             .onAppear {
@@ -400,7 +396,7 @@ struct HomeView: View {
 
     /// Below-fold glance: income/expense, today, budgets — one quiet panel, not hero clutter.
     private var secondaryGlance: some View {
-        GlassPanel(padding: 16, corner: AppTheme.radiusGroup) {
+        Group {
             VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
                 HStack(spacing: 20) {
                     Label {
@@ -504,9 +500,14 @@ struct HomeView: View {
                     }
                 }
             }
+            .padding(16)
+        }
+        .background {
+            RoundedRectangle(cornerRadius: AppTheme.radiusGroup, style: .continuous)
+                .fill(Color(.secondarySystemGroupedBackground))
         }
         .overlay {
-            AppTheme.continuousRect(AppTheme.radiusPanel)
+            AppTheme.continuousRect(AppTheme.radiusGroup)
                 .strokeBorder(
                     AppTheme.income.opacity(budgetUnderGlow ? 0.45 : 0),
                     lineWidth: AppTheme.borderWidth
@@ -1119,7 +1120,7 @@ struct ConfirmDraftSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
-                    GlassPanel {
+                    Group {
                         VStack(alignment: .leading, spacing: 8) {
                             BynText(
                                 MoneyFormat.currency(

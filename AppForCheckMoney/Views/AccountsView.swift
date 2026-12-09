@@ -30,67 +30,65 @@ struct AccountsView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
-                    QuietSectionLabel(text: L10n.string("accounts.list"))
+            Form {
+                Section {
                     if activeAccounts.isEmpty {
-                        QuietEmptyPanel(
-                            title: L10n.string("accounts.empty"),
+                        ContentUnavailableView(
+                            L10n.string("accounts.empty"),
                             systemImage: "creditcard"
                         )
-                    }
-                    ForEach(activeAccounts, id: \.id) { account in
-                        accountCard(account)
-                    }
-
-                    QuietSectionLabel(text: L10n.string("accounts.add"))
-                    GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            TextField(L10n.string("accounts.name"), text: $name)
-                                .glassField()
-                            Text(L10n.string("field.currency"))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                            CurrencyChipPicker(selection: $currency)
-                            TextField(L10n.string("accounts.opening"), text: $openingText)
-                                .keyboardType(.decimalPad)
-                                .glassField()
-                            Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
-                            Toggle(L10n.string("accounts.makePrimary"), isOn: $makePrimary)
-                            AccountLimitFields(
-                                enabled: $limitEnabled,
-                                amountText: $limitAmountText,
-                                usePresetThreshold: $limitUsePreset,
-                                customThresholdText: $limitCustomThreshold,
-                                countTransfers: $limitCountTransfers,
-                                alertsEnabled: $limitAlertsEnabled,
-                                currency: currency
-                            )
-                            Button(L10n.string("accounts.create")) { createAccount() }
-                                .buttonStyle(.borderedProminent)
-                                .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                    } else {
+                        ForEach(activeAccounts, id: \.id) { account in
+                            accountRow(account)
                         }
                     }
+                } header: {
+                    Text(L10n.string("accounts.list"))
+                }
 
-                    if let saveError {
-                        Text(saveError)
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.expense)
+                Section {
+                    TextField(L10n.string("accounts.name"), text: $name)
+                    Picker(L10n.string("field.currency"), selection: $currency) {
+                        ForEach(AppCurrency.allCases) { code in
+                            Text(code.code).tag(code)
+                        }
                     }
-                    if limitPermissionDenied {
+                    TextField(L10n.string("accounts.opening"), text: $openingText)
+                        .keyboardType(.decimalPad)
+                    Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
+                    Toggle(L10n.string("accounts.makePrimary"), isOn: $makePrimary)
+                    AccountLimitFields(
+                        enabled: $limitEnabled,
+                        amountText: $limitAmountText,
+                        usePresetThreshold: $limitUsePreset,
+                        customThresholdText: $limitCustomThreshold,
+                        countTransfers: $limitCountTransfers,
+                        alertsEnabled: $limitAlertsEnabled,
+                        currency: currency
+                    )
+                    Button(L10n.string("accounts.create")) { createAccount() }
+                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                } header: {
+                    Text(L10n.string("accounts.add"))
+                }
+
+                if let saveError {
+                    Section {
+                        Text(saveError).foregroundStyle(AppTheme.expense)
+                    }
+                }
+                if limitPermissionDenied {
+                    Section {
                         Text(L10n.string("limit.permissionDenied"))
-                            .font(.footnote)
                             .foregroundStyle(.orange)
                         Button(L10n.string("limit.openSystemSettings")) {
                             ReminderService.openSystemSettings()
                         }
-                        .font(.caption.weight(.semibold))
                     }
                 }
-                .padding(.horizontal, AppTheme.pageInset)
-                .padding(.vertical, AppTheme.spaceGroup)
             }
-            .liquidScreen()
             .navigationTitle(L10n.string("accounts.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -113,71 +111,59 @@ struct AccountsView: View {
         }
     }
 
-    private func accountCard(_ account: MoneyAccount) -> some View {
+    private func accountRow(_ account: MoneyAccount) -> some View {
         let native = AccountLedger.balance(account: account, transactions: transactions)
         let display = CurrencyConverter.convert(
             native,
             from: account.currency,
             to: currencySettings.displayCurrency
         )
-        return GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-            VStack(alignment: .leading, spacing: 10) {
-                HStack(spacing: 12) {
-                    Image(systemName: account.symbolName)
-                        .font(.title3)
-                        .themeSecondary()
-                    VStack(alignment: .leading, spacing: 2) {
-                        HStack(spacing: 6) {
-                            Text(account.name).font(.subheadline.weight(.semibold))
-                            if account.isPrimary {
-                                Text(L10n.string("accounts.primaryBadge"))
-                                    .font(.caption2.weight(.semibold))
-                                    .padding(.horizontal, 6)
-                                    .padding(.vertical, 2)
-                                    .background(.thinMaterial, in: Capsule())
-                                    .themeSecondary()
-                            }
-                        }
-                        Text(flagsLine(account))
-                            .font(.caption2)
-                            .themeTertiary()
-                        if let limitLine = limitLine(account) {
-                            BynText(limitLine, style: .caption2, monospacedDigit: true)
-                                .themeSecondary()
+        return VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 12) {
+                Image(systemName: account.symbolName)
+                    .font(.title3)
+                    .foregroundStyle(.secondary)
+                VStack(alignment: .leading, spacing: 2) {
+                    HStack(spacing: 6) {
+                        Text(account.name).font(.body.weight(.semibold))
+                        if account.isPrimary {
+                            Text(L10n.string("accounts.primaryBadge"))
+                                .font(.caption2.weight(.semibold))
+                                .foregroundStyle(.secondary)
                         }
                     }
-                    Spacer()
-                    VStack(alignment: .trailing, spacing: 2) {
-                        BynText(MoneyFormat.currency(native, code: account.currency), style: .subheadline, weight: .semibold, monospacedDigit: true)
-                        if account.currency != currencySettings.displayCurrency {
-                            BynText(MoneyFormat.currency(display, code: currencySettings.displayCurrency), style: .caption2, monospacedDigit: true)
-                                .themeTertiary()
-                        }
+                    Text(flagsLine(account))
+                        .font(.caption)
+                        .foregroundStyle(.tertiary)
+                    if let limitLine = limitLine(account) {
+                        BynText(limitLine, style: .caption2, monospacedDigit: true)
+                            .foregroundStyle(.secondary)
                     }
                 }
-
-                HStack(spacing: 10) {
-                    Button(L10n.string("common.edit")) { editing = account }
-                        .font(.caption.weight(.semibold))
-                    Spacer()
-                    if !account.isPrimary {
-                        Button(L10n.string("accounts.setPrimary")) {
-                            setPrimary(account)
-                        }
-                        .font(.caption.weight(.semibold))
+                Spacer()
+                VStack(alignment: .trailing, spacing: 2) {
+                    BynText(MoneyFormat.currency(native, code: account.currency), style: .body, weight: .semibold, monospacedDigit: true)
+                    if account.currency != currencySettings.displayCurrency {
+                        BynText(MoneyFormat.currency(display, code: currencySettings.displayCurrency), style: .caption2, monospacedDigit: true)
+                            .foregroundStyle(.tertiary)
                     }
-                    Button(L10n.string("accounts.archive")) {
-                        archive(account)
-                    }
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    Button(L10n.string("common.delete"), role: .destructive) {
-                        delete(account)
-                    }
-                    .font(.caption.weight(.semibold))
                 }
             }
+            .frame(minHeight: AppTheme.touchMin)
+
+            HStack(spacing: 12) {
+                Button(L10n.string("common.edit")) { editing = account }
+                Spacer()
+                if !account.isPrimary {
+                    Button(L10n.string("accounts.setPrimary")) { setPrimary(account) }
+                }
+                Button(L10n.string("accounts.archive")) { archive(account) }
+                    .foregroundStyle(.secondary)
+                Button(L10n.string("common.delete"), role: .destructive) { delete(account) }
+            }
+            .font(.subheadline.weight(.semibold))
         }
+        .padding(.vertical, 4)
     }
 
     private func flagsLine(_ account: MoneyAccount) -> String {
@@ -334,17 +320,16 @@ private struct AccountEditSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 12) {
+            Form {
+                Section {
                     TextField(L10n.string("accounts.name"), text: $name)
-                        .glassField()
-                    Text(L10n.string("field.currency"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                    CurrencyChipPicker(selection: $currency)
+                    Picker(L10n.string("field.currency"), selection: $currency) {
+                        ForEach(AppCurrency.allCases) { code in
+                            Text(code.code).tag(code)
+                        }
+                    }
                     TextField(L10n.string("accounts.opening"), text: $openingText)
                         .keyboardType(.decimalPad)
-                        .glassField()
                     Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
                     Toggle(L10n.string("accounts.makePrimary"), isOn: $makePrimary)
                     AccountLimitFields(
@@ -358,26 +343,27 @@ private struct AccountEditSheet: View {
                     )
                     if limitPermissionDenied {
                         Text(L10n.string("limit.permissionDenied"))
-                            .font(.footnote)
                             .foregroundStyle(.orange)
                         Button(L10n.string("limit.openSystemSettings")) {
                             ReminderService.openSystemSettings()
                         }
-                        .font(.caption.weight(.semibold))
                     }
-                    GlassActionButton(title: L10n.string("common.save")) {
-                        save()
-                    }
-                    .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
-                .padding(20)
+                Section {
+                    Button(L10n.string("common.save")) { save() }
+                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+                }
             }
-            .liquidScreen()
             .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L10n.string("common.cancel")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) { save() }
+                        .fontWeight(.semibold)
+                        .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
                 }
             }
             .onAppear {

@@ -77,8 +77,7 @@ struct ApplePayGuideView: View {
             .padding(.vertical, AppTheme.spaceGroup)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
-        .liquidScreen()
-        .navigationTitle(L10n.string("applePay.title"))
+                .navigationTitle(L10n.string("applePay.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             ToolbarItem(placement: .cancellationAction) {
@@ -88,7 +87,7 @@ struct ApplePayGuideView: View {
     }
 
     private func guideStep(number: Int, assetName: String?) -> some View {
-        GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
+        Group {
             VStack(alignment: .leading, spacing: 10) {
                 HStack(alignment: .top, spacing: 10) {
                     Text("\(number)")

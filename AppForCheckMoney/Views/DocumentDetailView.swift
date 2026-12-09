@@ -68,8 +68,7 @@ struct DocumentDetailView: View {
                 .padding(.vertical, AppTheme.spaceGroup)
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .liquidScreen()
-            .navigationTitle(L10n.string(document.titleKey))
+                        .navigationTitle(L10n.string(document.titleKey))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

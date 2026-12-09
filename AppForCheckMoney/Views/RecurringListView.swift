@@ -25,7 +25,6 @@ struct RecurringListView: View {
                     List {
                         ForEach(rules, id: \.id) { rule in
                             recurringRow(rule)
-                                .listRowBackground(ListRowGlassBackground())
                                 .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                     Button(role: .destructive) {
                                         modelContext.delete(rule)
@@ -37,10 +36,9 @@ struct RecurringListView: View {
                         }
                     }
                     .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
                 }
             }
-            .liquidScreen()
+            .background(Color(.systemGroupedBackground).ignoresSafeArea())
             .navigationTitle(L10n.string("recurring.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -117,12 +115,10 @@ struct RecurringEditorSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 16) {
+            Form {
+                Section {
                     TextField(L10n.string("field.amount"), text: $amountText)
                         .keyboardType(.decimalPad)
-                        .glassField()
-
                     Picker(L10n.string("field.type"), selection: $type) {
                         Text(L10n.string("type.expense")).tag(TransactionType.expense)
                         Text(L10n.string("type.income")).tag(TransactionType.income)
@@ -131,47 +127,42 @@ struct RecurringEditorSheet: View {
                     .onChange(of: type) { _, _ in
                         categoryId = available.first?.id ?? ""
                     }
-
                     Picker(L10n.string("field.category"), selection: $categoryId) {
                         ForEach(available, id: \.id) { cat in
                             Text(cat.displayName()).tag(cat.id)
                         }
                     }
-
                     Picker(L10n.string("recurring.frequency"), selection: $frequency) {
                         ForEach(RecurringFrequency.allCases) { f in
                             Text(f.title).tag(f)
                         }
                     }
                     .pickerStyle(.segmented)
-
                     DatePicker(L10n.string("recurring.next"), selection: $nextFire, displayedComponents: .date)
-
                     Picker(L10n.string("field.payment"), selection: $paymentMethod) {
                         ForEach(PaymentMethod.allCases) { m in
                             Text(m.title).tag(m)
                         }
                     }
                     .pickerStyle(.segmented)
-
                     AccountPickerField(accounts: accounts, selectedId: $accountId)
-
                     TextField(L10n.string("field.notePlaceholder"), text: $note)
-                        .glassField()
-
-                    GlassActionButton(title: L10n.string("common.save")) {
-                        save()
-                    }
-                    .disabled(Double(amountText.replacingOccurrences(of: ",", with: ".")) == nil || categoryId.isEmpty)
                 }
-                .padding(20)
+                Section {
+                    Button(L10n.string("common.save")) { save() }
+                        .disabled(Double(amountText.replacingOccurrences(of: ",", with: ".")) == nil || categoryId.isEmpty)
+                }
             }
-            .liquidScreen()
             .navigationTitle(L10n.string("recurring.add"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(L10n.string("common.cancel")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) { save() }
+                        .fontWeight(.semibold)
+                        .disabled(Double(amountText.replacingOccurrences(of: ",", with: ".")) == nil || categoryId.isEmpty)
                 }
             }
             .onAppear {

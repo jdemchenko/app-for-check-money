@@ -16,7 +16,7 @@ struct AccountLimitFields: View {
             if enabled {
                 TextField(L10n.string("limit.amount"), text: $amountText)
                     .keyboardType(.decimalPad)
-                    .glassField()
+                    
                 Text(
                     String(
                         format: L10n.string("limit.amountHint"),
@@ -46,7 +46,7 @@ struct AccountLimitFields: View {
                     if !usePresetThreshold {
                         TextField(L10n.string("limit.thresholdAmount"), text: $customThresholdText)
                             .keyboardType(.decimalPad)
-                            .glassField()
+                            
                     }
                 }
 

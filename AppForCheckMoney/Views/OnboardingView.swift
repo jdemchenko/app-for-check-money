@@ -230,12 +230,8 @@ struct OnboardingView: View {
         .padding(.vertical, 22)
         .frame(maxWidth: 420)
         .background {
-            AppTheme.continuousRect(AppTheme.radiusPanel)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    AppTheme.continuousRect(AppTheme.radiusPanel)
-                        .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
-                }
+            AppTheme.continuousRect(AppTheme.radiusGroup)
+                .fill(Color(.secondarySystemGroupedBackground))
         }
         .padding(.horizontal, AppTheme.pageInset)
         .padding(.vertical, 12)
@@ -247,7 +243,7 @@ struct OnboardingView: View {
             .foregroundStyle(AppTheme.accent)
             .frame(width: 68, height: 68)
             .background {
-                Circle().fill(.ultraThinMaterial)
+                Circle().fill(Color(.secondarySystemFill))
             }
             .accessibilityHidden(true)
     }

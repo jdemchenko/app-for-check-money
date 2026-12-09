@@ -217,69 +217,34 @@ struct AtmosphereBackground: View {
 
 // MARK: - Glass surfaces (iOS 26 Liquid Glass + dual-path)
 
+/// Grouped-section surface (system secondary fill). Prefer Form/List when possible.
 struct GlassPanel<Content: View>: View {
     var padding: CGFloat = 16
     /// Prefer `radiusGroup` (16) to match system insetGrouped sections.
     var corner: CGFloat = AppTheme.radiusGroup
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @ViewBuilder var content: Content
 
     var body: some View {
         let shape = AppTheme.continuousRect(corner)
-        let padded = content
+        content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
-
-        if #available(iOS 26.0, *), !reduceTransparency {
-            padded
-                .glassEffect(.regular, in: shape)
-        } else {
-            padded
-                .background {
-                    shape
-                        .fill(panelFill)
-                        .overlay {
-                            shape.strokeBorder(
-                                AppTheme.hairline(scheme),
-                                lineWidth: AppTheme.borderWidth
-                            )
-                        }
-                        // No heavy drop shadow - hairline only.
-                }
-        }
-    }
-
-    private var panelFill: AnyShapeStyle {
-        if scheme == .dark {
-            AnyShapeStyle(.ultraThinMaterial)
-        } else {
-            AnyShapeStyle(AppTheme.elevatedFill(scheme))
-        }
+            .background {
+                shape.fill(Color(.secondarySystemGroupedBackground))
+            }
     }
 }
 
 struct GlassFieldBackground: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     func body(content: Content) -> some View {
-        let shape = AppTheme.continuousRect(AppTheme.radiusControl)
-        let field = content
-            .padding(.horizontal, 14)
-            .padding(.vertical, 12)
-
-        if #available(iOS 26.0, *), !reduceTransparency {
-            field.glassEffect(.regular, in: shape)
-        } else {
-            field.background {
-                shape
-                    .fill(scheme == .dark ? AnyShapeStyle(.thinMaterial) : AnyShapeStyle(Color.white))
-                    .overlay {
-                        shape.strokeBorder(AppTheme.hairline(scheme), lineWidth: AppTheme.borderWidth)
-                    }
+        content
+            .padding(.horizontal, 12)
+            .padding(.vertical, 10)
+            .frame(minHeight: AppTheme.touchMin)
+            .background {
+                AppTheme.continuousRect(AppTheme.radiusControl)
+                    .fill(Color(.tertiarySystemFill))
             }
-        }
     }
 }
 
@@ -288,42 +253,25 @@ extension View {
         modifier(GlassFieldBackground())
     }
 
+    /// System grouped canvas — standard Settings/Health look (no custom atmosphere).
     func liquidScreen() -> some View {
-        background { AtmosphereBackground() }
+        background(Color(.systemGroupedBackground).ignoresSafeArea())
             .scrollContentBackground(.hidden)
     }
 
-    /// Soft top edge under nav chrome (iOS 26 soft scroll edge; quiet canvas veil earlier).
+    /// Keep system nav bar visible (HIG); soft edge only on iOS 26+.
     func quietTopScrollEdge() -> some View {
         modifier(QuietTopScrollEdge())
     }
 }
 
-/// Soft top scroll edge — Liquid Glass soft fade on iOS 26+, quiet canvas veil earlier.
+/// Soft top scroll edge on iOS 26+; earlier OS keeps the standard navigation bar.
 struct QuietTopScrollEdge: ViewModifier {
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
     func body(content: Content) -> some View {
         if #available(iOS 26.0, *) {
             content.scrollEdgeEffectStyle(.soft, for: .top)
         } else {
-            content
-                .toolbarBackground(.hidden, for: .navigationBar)
-                .overlay(alignment: .top) {
-                    LinearGradient(
-                        colors: [
-                            AppTheme.canvas(scheme).opacity(reduceTransparency ? 0.97 : 0.86),
-                            AppTheme.canvas(scheme).opacity(0.42),
-                            AppTheme.canvas(scheme).opacity(0)
-                        ],
-                        startPoint: .top,
-                        endPoint: .bottom
-                    )
-                    .frame(height: 108)
-                    .ignoresSafeArea(edges: .top)
-                    .allowsHitTesting(false)
-                }
+            content.toolbarBackground(.visible, for: .navigationBar)
         }
     }
 }
@@ -370,74 +318,32 @@ extension View {
 
 private struct QuietInteractiveGlassCircle: ViewModifier {
     var listening: Bool
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
-        if #available(iOS 26.0, *), !reduceTransparency {
-            content
-                .frame(width: 112, height: 112)
-                .glassEffect(.regular.interactive(), in: Circle())
-                .overlay {
-                    Circle()
-                        .fill(AppTheme.accent.opacity(listening ? 0.14 : 0.04))
-                }
-                .overlay {
-                    Circle()
-                        .strokeBorder(
-                            listening
-                                ? AppTheme.accent.opacity(0.45)
-                                : AppTheme.hairline(scheme),
-                            lineWidth: AppTheme.borderWidth
-                        )
-                }
-        } else {
-            content
-                .background {
-                    Circle()
-                        .fill(.ultraThinMaterial)
-                        .frame(width: 112, height: 112)
-                        .overlay {
-                            Circle()
-                                .fill(AppTheme.accent.opacity(listening ? 0.14 : 0.05))
-                        }
-                        .overlay {
-                            Circle()
-                                .strokeBorder(
-                                    listening
-                                        ? AppTheme.accent.opacity(0.40)
-                                        : AppTheme.hairline(scheme),
-                                    lineWidth: AppTheme.borderWidth
-                                )
-                        }
-                }
-                .frame(width: 112, height: 112)
-        }
+        content
+            .frame(width: 112, height: 112)
+            .background {
+                Circle()
+                    .fill(listening ? Color.accentColor : Color(.secondarySystemFill))
+            }
+            .overlay {
+                Circle()
+                    .strokeBorder(
+                        listening ? Color.accentColor.opacity(0.55) : Color(.separator),
+                        lineWidth: AppTheme.borderWidth
+                    )
+            }
     }
 }
 
 private struct QuietGlassSurface: ViewModifier {
     var corner: CGFloat
     var interactive: Bool
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         let shape = AppTheme.continuousRect(corner)
-        if #available(iOS 26.0, *), !reduceTransparency {
-            if interactive {
-                content.glassEffect(.regular.interactive(), in: shape)
-            } else {
-                content.glassEffect(.regular, in: shape)
-            }
-        } else {
-            content.background {
-                shape
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        shape.strokeBorder(AppTheme.hairline(scheme), lineWidth: AppTheme.borderWidth)
-                    }
-            }
+        content.background {
+            shape.fill(Color(.secondarySystemGroupedBackground))
         }
     }
 }
@@ -445,52 +351,23 @@ private struct QuietGlassSurface: ViewModifier {
 private struct GlassChipBackground: ViewModifier {
     var selected: Bool
     @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
 
     func body(content: Content) -> some View {
         let shape = AppTheme.continuousRect(AppTheme.radiusControl)
-        if #available(iOS 26.0, *), !reduceTransparency {
-            content
-                .glassEffect(
-                    selected ? .regular.interactive() : .regular,
-                    in: shape
+        content
+            .background {
+                shape.fill(
+                    selected
+                        ? Color.accentColor.opacity(scheme == .dark ? 0.22 : 0.14)
+                        : Color(.secondarySystemFill)
                 )
-                .overlay {
-                    shape.strokeBorder(
-                        selected ? AppTheme.selectionStroke(scheme) : Color.clear,
-                        lineWidth: selected ? AppTheme.borderWidth : 0
-                    )
-                }
-        } else {
-            content
-                .background {
-                    shape
-                        .fill(chipFill)
-                        .overlay {
-                            shape.strokeBorder(
-                                selected
-                                    ? AppTheme.selectionStroke(scheme)
-                                    : AppTheme.hairline(scheme),
-                                lineWidth: AppTheme.borderWidth
-                            )
-                        }
-                        .overlay {
-                            shape.fill(
-                                selected
-                                    ? AppTheme.accent.opacity(scheme == .dark ? 0.12 : 0.08)
-                                    : Color.clear
-                            )
-                        }
-                }
-        }
-    }
-
-    private var chipFill: AnyShapeStyle {
-        if scheme == .dark {
-            AnyShapeStyle(.thinMaterial)
-        } else {
-            AnyShapeStyle(Color.white.opacity(selected ? 1 : 0.90))
-        }
+            }
+            .overlay {
+                shape.strokeBorder(
+                    selected ? AppTheme.selectionStroke(scheme) : Color.clear,
+                    lineWidth: selected ? AppTheme.borderWidth : 0
+                )
+            }
     }
 }
 
@@ -535,22 +412,15 @@ struct CategoryGlyph: View {
     let symbolName: String
     let colorHex: String
     var size: CGFloat = 40
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         ZStack {
             Circle()
-                .fill(scheme == .dark ? AnyShapeStyle(.ultraThinMaterial) : AnyShapeStyle(Color.white))
-                .overlay {
-                    Circle().fill(AppTheme.accent.opacity(scheme == .dark ? 0.12 : 0.10))
-                }
-                .overlay {
-                    Circle().strokeBorder(AppTheme.hairline(scheme), lineWidth: AppTheme.borderWidth)
-                }
+                .fill(Color(.secondarySystemFill))
                 .frame(width: size, height: size)
             Image(systemName: symbolName)
                 .font(.system(size: size * 0.38, weight: .semibold))
-                .foregroundStyle(Color.primary.opacity(scheme == .dark ? 0.88 : 0.92))
+                .foregroundStyle(.primary)
                 .symbolRenderingMode(.hierarchical)
         }
     }
@@ -558,31 +428,19 @@ struct CategoryGlyph: View {
 
 struct QuietSectionLabel: View {
     let text: String
-    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         Text(text)
-            .font(AppTheme.TypeScale.subheadline.weight(.semibold))
-            .foregroundStyle(AppTheme.labelSecondary(scheme))
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(.secondary)
             .textCase(nil)
-            .tracking(0.2)
     }
 }
 
 struct ListRowGlassBackground: View {
-    @Environment(\.colorScheme) private var scheme
-
     var body: some View {
         AppTheme.continuousRect(AppTheme.radiusControl)
-            .fill(
-                scheme == .dark
-                    ? AnyShapeStyle(.ultraThinMaterial)
-                    : AnyShapeStyle(Color.white.opacity(0.94))
-            )
-            .overlay {
-                AppTheme.continuousRect(AppTheme.radiusControl)
-                    .strokeBorder(AppTheme.hairline(scheme), lineWidth: AppTheme.borderWidth)
-            }
+            .fill(Color(.secondarySystemGroupedBackground))
             .padding(.vertical, 2)
     }
 }

@@ -51,8 +51,6 @@ struct CategoriesView: View {
                 }
             }
             .listStyle(.insetGrouped)
-            .scrollContentBackground(.hidden)
-            .liquidScreen()
             .navigationTitle(L10n.string("tab.categories"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -230,7 +228,7 @@ struct CategoryEditorSheet: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
-                    GlassPanel {
+                    Group {
                         VStack(alignment: .leading, spacing: 14) {
                             field(L10n.string("categories.nameRu"), text: $nameRu)
                             field(L10n.string("categories.nameEn"), text: $nameEn)
@@ -245,7 +243,7 @@ struct CategoryEditorSheet: View {
                     }
                     .pickerStyle(.segmented)
 
-                    GlassPanel {
+                    Group {
                         VStack(alignment: .leading, spacing: 8) {
                             Text(L10n.string("categories.keywords"))
                                 .font(.footnote)
@@ -258,13 +256,13 @@ struct CategoryEditorSheet: View {
                         }
                     }
 
-                    GlassPanel {
+                    Group {
                         VStack(alignment: .leading, spacing: 12) {
                             HStack {
                                 TextField(L10n.string("categories.colorHex"), text: $colorHex)
-                                    .glassField()
+                                    
                                 TextField(L10n.string("categories.symbol"), text: $symbolName)
-                                    .glassField()
+                                    
                                     .onSubmit { symbolLocked = true }
                             }
                             CategoryGlyph(symbolName: symbolName, colorHex: colorHex, size: 56)
@@ -362,7 +360,7 @@ struct CategoryEditorSheet: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             TextField(title, text: text)
-                .glassField()
+                
                 .onSubmit { applySuggest(immediate: true) }
         }
     }

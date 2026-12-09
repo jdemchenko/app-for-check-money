@@ -231,7 +231,7 @@ struct VoiceBatchConfirmView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .quietGlassSurface(corner: AppTheme.radiusControl)
+            
     }
 
     private var summaryLine: some View {

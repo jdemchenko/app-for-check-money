@@ -55,7 +55,7 @@ struct AddTransactionView: View {
             .padding(20)
             .padding(.bottom, 24)
         }
-        .liquidScreen()
+        .background(Color(.systemGroupedBackground).ignoresSafeArea())
         .navigationTitle(L10n.string("tab.add"))
         .navigationBarTitleDisplayMode(embeddedInSheet ? .inline : .large)
         .toolbar {
@@ -135,7 +135,7 @@ struct AddTransactionView: View {
     }
 
     private var voiceBlock: some View {
-        GlassPanel {
+        Group {
             VStack(spacing: 16) {
                 switch speech.status {
                 case .unavailable(let message), .failed(let message):
@@ -157,17 +157,11 @@ struct AddTransactionView: View {
 
                     ZStack {
                         Circle()
-                            .fill(.ultraThinMaterial)
+                            .fill(speech.isListening ? Color.accentColor : Color(.secondarySystemFill))
                             .frame(width: 84, height: 84)
-                            .overlay {
-                                Circle().fill(Color.primary.opacity(speech.isListening ? 0.12 : 0.06))
-                            }
-                            .overlay {
-                                Circle().strokeBorder(AppTheme.glassStroke(colorScheme), lineWidth: 1)
-                            }
                         Image(systemName: speech.isListening ? "waveform" : "mic.fill")
                             .font(.system(size: 28, weight: .medium))
-                            .foregroundStyle(.primary)
+                            .foregroundStyle(speech.isListening ? Color.white : Color.primary)
                     }
                     .gesture(
                         DragGesture(minimumDistance: 0)
@@ -206,7 +200,7 @@ struct AddTransactionView: View {
     }
 
     private var formBlock: some View {
-        GlassPanel {
+        Group {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(L10n.string("field.amount"))
@@ -215,7 +209,7 @@ struct AddTransactionView: View {
                     TextField("0", text: $amountText)
                         .keyboardType(.decimalPad)
                         .font(.system(size: 34, weight: .bold, design: .rounded))
-                        .glassField()
+                        
                 }
 
                 VStack(alignment: .leading, spacing: 6) {
@@ -295,7 +289,7 @@ struct AddTransactionView: View {
                         .foregroundStyle(.secondary)
                     TextField(L10n.string("field.notePlaceholder"), text: $note, axis: .vertical)
                         .lineLimit(2...4)
-                        .glassField()
+                        
                 }
 
                 DatePicker(

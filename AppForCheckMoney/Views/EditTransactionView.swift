@@ -28,7 +28,7 @@ struct EditTransactionView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 18) {
-                    GlassPanel {
+                    Group {
                         VStack(alignment: .leading, spacing: 10) {
                             Text(L10n.string("field.amount"))
                                 .font(.footnote)
@@ -36,7 +36,7 @@ struct EditTransactionView: View {
                             TextField("0", text: $amountText)
                                 .keyboardType(.decimalPad)
                                 .font(BynCurrencySymbol.font(.title2, weight: .semibold).monospacedDigit())
-                                .glassField()
+                                
                         }
                     }
 
@@ -98,7 +98,7 @@ struct EditTransactionView: View {
                             .foregroundStyle(.secondary)
                         TextField(L10n.string("field.notePlaceholder"), text: $note, axis: .vertical)
                             .lineLimit(2...4)
-                            .glassField()
+                            
                     }
 
                     DatePicker(L10n.string("field.date"), selection: $date, displayedComponents: .date)
@@ -110,8 +110,7 @@ struct EditTransactionView: View {
                 }
                 .padding(20)
             }
-            .liquidScreen()
-            .navigationTitle(L10n.string("common.edit"))
+                        .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

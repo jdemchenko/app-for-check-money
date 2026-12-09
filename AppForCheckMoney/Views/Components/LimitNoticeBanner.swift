@@ -73,7 +73,7 @@ struct LimitNoticeBannerOverlay: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 12)
-                .quietGlassSurface(corner: AppTheme.cornerMedium)
+                
                 .padding(.horizontal, AppTheme.pageInset)
                 .padding(.top, 10)
                 .transition(.move(edge: .top).combined(with: .opacity))

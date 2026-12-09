@@ -17,8 +17,7 @@ struct SpacesView: View {
                     .padding(.horizontal, AppTheme.pageInset)
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .liquidScreen()
-            .navigationTitle(L10n.string("space.title"))
+                        .navigationTitle(L10n.string("space.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {

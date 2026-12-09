@@ -53,65 +53,59 @@ struct DebtsView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
+            Form {
+                Section {
                     summaryBlock
-
                     Toggle(L10n.string("debt.showSettled"), isOn: $showSettled)
-                        .font(.subheadline)
-                        .frame(minHeight: AppTheme.touchMin)
+                }
 
+                Section {
                     if visible.isEmpty {
-                        QuietEmptyPanel(
-                            title: L10n.string("debt.empty"),
+                        ContentUnavailableView(
+                            L10n.string("debt.empty"),
                             systemImage: "person.2"
                         )
-                    }
-
-                    ForEach(visible, id: \.id) { debt in
-                        debtCard(debt)
-                    }
-
-                    QuietSectionLabel(text: L10n.string("debt.add"))
-                    GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
-                        VStack(alignment: .leading, spacing: 10) {
-                            TextField(L10n.string("debt.person"), text: $person)
-                                .glassField()
-                            TextField(L10n.string("debt.amount"), text: $amountText)
-                                .keyboardType(.decimalPad)
-                                .glassField()
-                            Picker(L10n.string("debt.direction"), selection: $direction) {
-                                ForEach(DebtDirection.allCases) { d in
-                                    Text(d.title).tag(d)
-                                }
-                            }
-                            .pickerStyle(.segmented)
-                            Text(L10n.string("field.currency"))
-                                .font(.footnote)
-                                .foregroundStyle(.secondary)
-                            CurrencyChipPicker(selection: $currency)
-                            AccountPickerField(accounts: accounts, selectedId: $accountId)
-                            TextField(L10n.string("field.note"), text: $note)
-                                .glassField()
-                            Button(L10n.string("debt.create")) { createDebt() }
-                                .buttonStyle(.borderedProminent)
-                                .disabled(
-                                    person.trimmingCharacters(in: .whitespaces).isEmpty
-                                        || (Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
-                                )
+                        .frame(maxWidth: .infinity)
+                        .listRowBackground(Color.clear)
+                    } else {
+                        ForEach(visible, id: \.id) { debt in
+                            debtCard(debt)
                         }
                     }
+                }
 
-                    if let saveError {
-                        Text(saveError)
-                            .font(.footnote)
-                            .foregroundStyle(AppTheme.expense)
+                Section {
+                    TextField(L10n.string("debt.person"), text: $person)
+                    TextField(L10n.string("debt.amount"), text: $amountText)
+                        .keyboardType(.decimalPad)
+                    Picker(L10n.string("debt.direction"), selection: $direction) {
+                        ForEach(DebtDirection.allCases) { d in
+                            Text(d.title).tag(d)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    Picker(L10n.string("field.currency"), selection: $currency) {
+                        ForEach(AppCurrency.allCases) { code in
+                            Text(code.code).tag(code)
+                        }
+                    }
+                    AccountPickerField(accounts: accounts, selectedId: $accountId)
+                    TextField(L10n.string("field.note"), text: $note)
+                    Button(L10n.string("debt.create")) { createDebt() }
+                        .disabled(
+                            person.trimmingCharacters(in: .whitespaces).isEmpty
+                                || (Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
+                        )
+                } header: {
+                    Text(L10n.string("debt.add"))
+                }
+
+                if let saveError {
+                    Section {
+                        Text(saveError).foregroundStyle(AppTheme.expense)
                     }
                 }
-                .padding(.horizontal, AppTheme.pageInset)
-                .padding(.vertical, AppTheme.spaceGroup)
             }
-            .liquidScreen()
             .navigationTitle(L10n.string("debt.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -142,7 +136,7 @@ struct DebtsView: View {
     }
 
     private var summaryBlock: some View {
-        GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
+        Group {
             VStack(alignment: .leading, spacing: 6) {
                 Text(L10n.string("debt.summary"))
                     .font(.footnote.weight(.semibold))
@@ -166,7 +160,7 @@ struct DebtsView: View {
         let source = accounts.first {
             $0.id == (debt.accountId ?? AccountCatalog.primaryId(in: accounts))
         }
-        return GlassPanel(padding: 14, corner: AppTheme.cornerMedium) {
+        return Group {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
@@ -249,7 +243,7 @@ struct DebtsView: View {
                 .themeSecondary()
                 TextField(L10n.string("debt.settleAmount"), text: $settleText)
                     .keyboardType(.decimalPad)
-                    .glassField()
+                    
                 AccountPickerField(accounts: accounts, selectedId: $settleAccountId)
                 Button(L10n.string("debt.settleAll")) {
                     settleText = String(format: "%g", prog.remaining)
@@ -258,8 +252,7 @@ struct DebtsView: View {
                 Spacer()
             }
             .padding(20)
-            .liquidScreen()
-            .navigationTitle(L10n.string("debt.partialSettle"))
+                        .navigationTitle(L10n.string("debt.partialSettle"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -383,10 +376,10 @@ private struct DebtEditSheet: View {
         NavigationStack {
             VStack(alignment: .leading, spacing: 12) {
                 TextField(L10n.string("debt.person"), text: $person)
-                    .glassField()
+                    
                 TextField(L10n.string("debt.amount"), text: $amountText)
                     .keyboardType(.decimalPad)
-                    .glassField()
+                    
                 Picker(L10n.string("debt.direction"), selection: $direction) {
                     ForEach(DebtDirection.allCases) { d in
                         Text(d.title).tag(d)
@@ -399,12 +392,11 @@ private struct DebtEditSheet: View {
                 CurrencyChipPicker(selection: $currency)
                 AccountPickerField(accounts: accounts, selectedId: $accountId)
                 TextField(L10n.string("field.note"), text: $note)
-                    .glassField()
+                    
                 Spacer()
             }
             .padding(20)
-            .liquidScreen()
-            .navigationTitle(L10n.string("common.edit"))
+                        .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
