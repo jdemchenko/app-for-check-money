@@ -880,11 +880,20 @@ struct HomeView: View {
             .filter { !$0.isEmpty }
             .joined(separator: " ")
         guard !corpus.isEmpty else { return }
+        let allowed = Set(categories.map(\.id))
         let corrected = suggestedCategoryId != chosenCategoryId
         if corrected {
-            SharedCategoryLearning.rememberCorrection(text: corpus, categoryId: chosenCategoryId)
+            SharedCategoryLearning.rememberCorrection(
+                text: corpus,
+                categoryId: chosenCategoryId,
+                allowedCategoryIds: allowed
+            )
         } else {
-            SharedCategoryLearning.rememberObservation(text: corpus, categoryId: chosenCategoryId)
+            SharedCategoryLearning.rememberObservation(
+                text: corpus,
+                categoryId: chosenCategoryId,
+                allowedCategoryIds: allowed
+            )
         }
     }
 

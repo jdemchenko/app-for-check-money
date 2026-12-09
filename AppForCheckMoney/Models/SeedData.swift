@@ -230,7 +230,8 @@ enum SeedData {
                 "delivery", "food delivery", "food order", "заказ еды",
                 "магазин", "покупк", "покупки",
                 "поесть", "поел", "поела", "пообедал", "пообедала", "поужинал", "поужинала",
-                "пятерочка",
+                "пятерочка", "магнит", "евроопт", "соседи", "green", "простор",
+                "кафе", "ресторан", "доставка",
             ],
             colorHex: "8E8E93",
             symbolName: "fork.knife"
@@ -245,7 +246,7 @@ enum SeedData {
                 "автобус", "bus", "бензин", "gas", "fuel", "топливо", "заправка",
                 "заправил", "заправила", "заправ", "машину", "машина",
                 "азс", "azs", "gas station", "petrol", "diesel", "дизель",
-                "uber", "яндекс такси", "яндекс го", "yandex go", "yandex taxi",
+                "uber", "яндекс такси", "яндекс го", "яндекс go", "yandex go", "yandex taxi",
                 "парковка", "parking", "поезд", "train",
                 "трамвай", "tram", "самокат", "scooter", "каршеринг", "carshare", "carsharing",
                 "проезд", "fare",
@@ -275,7 +276,8 @@ enum SeedData {
             keywords: [
                 "одежда", "clothing", "clothes", "обувь", "shoes", "куртка",
                 "джинсы", "магазин одежды", "wildberries", "wb", "ozon",
-                "вещи", "покупки одежды", "шопинг",
+                "вайлдберриз", "вайлдбериз", "озон", "маркетплейс", "маркетплейсы",
+                "вещи", "покупки одежды", "шопинг", "покупки",
             ],
             colorHex: "8E8E93",
             symbolName: "tshirt.fill"
@@ -321,6 +323,7 @@ enum SeedData {
                 "гаджет", "gadget",
                 "закинул на телефон", "пополнил телефон", "sim", "сим",
                 "apple", "samsung", "ноутбук", "laptop", "наушники",
+                "мтс", "а1", "life", "лайф",
             ],
             colorHex: "8E8E93",
             symbolName: "iphone"
@@ -335,7 +338,7 @@ enum SeedData {
                 "помада", "lipstick", "крем", "cream", "шампунь", "shampoo",
                 "маникюр", "manicure", "педикюр", "pedicure", "салон", "salon",
                 "парикмахер", "hairdresser", "стрижка", "haircut", "парфюм",
-                "perfume", "духи", "ногти", "nails", "spa",
+                "perfume", "духи", "ногти", "nails", "spa", "барбер", "барбершоп",
             ],
             colorHex: "AEAEB2",
             symbolName: "sparkles"
@@ -350,6 +353,30 @@ enum SeedData {
             ],
             colorHex: "8E8E93",
             symbolName: "gift.fill"
+        ),
+        .init(
+            id: "pets",
+            nameRu: "Питомцы",
+            nameEn: "Pets",
+            kind: .expense,
+            keywords: [
+                "питомцы", "питомец", "pets", "pet", "кот", "кошка", "собака",
+                "корм", "ветклиника", "вет", "зоомагазин", "гадуны",
+            ],
+            colorHex: "AEAEB2",
+            symbolName: "pawprint.fill"
+        ),
+        .init(
+            id: "education",
+            nameRu: "Образование",
+            nameEn: "Education",
+            kind: .expense,
+            keywords: [
+                "образование", "education", "школа", "school", "дети", "kids",
+                "кружок", "репетитор", "tutor", "детский сад", "университет", "курс",
+            ],
+            colorHex: "AEAEB2",
+            symbolName: "book.fill"
         ),
         .init(
             id: "savings",
@@ -369,8 +396,9 @@ enum SeedData {
             nameEn: "Other",
             kind: .expense,
             keywords: [
-                "другое", "other", "разное", "misc",
+                "другое", "other", "разное", "misc", "прочее",
                 "игрушк", "toys", "toy", "цвет", "flowers", "flower",
+                "чаевые", "tip", "tips",
             ],
             colorHex: "8E8E93",
             symbolName: "circle.fill"

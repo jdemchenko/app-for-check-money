@@ -1,0 +1,140 @@
+{
+  "version": 1,
+  "paymentMethods": [
+    {
+      "id": "cash",
+      "aliases": {
+        "ru": ["наличными", "наличные", "наличкой", "наличка", "кэшем", "налик", "с наличных"],
+        "en": ["cash", "in cash"],
+        "be": ["наличыми", "наличныя", "наличкай"]
+      }
+    },
+    {
+      "id": "card",
+      "aliases": {
+        "ru": ["с карты", "картой", "карта", "с кредитки", "кредитка", "с дебетовой", "дебетовая", "с основного счета"],
+        "en": ["by card", "card", "credit card", "debit card"],
+        "be": ["з карты", "картай", "з крэдыткі"]
+      }
+    }
+  ],
+  "dayParts": [
+    { "id": "morning", "aliases": { "ru": ["утром", "с утра"], "en": ["in the morning", "morning"], "be": ["раніцай"] } },
+    { "id": "afternoon", "aliases": { "ru": ["днем", "днём"], "en": ["in the afternoon", "afternoon", "at noon"], "be": ["днём"] } },
+    { "id": "evening", "aliases": { "ru": ["вечером", "к вечеру"], "en": ["in the evening", "evening"], "be": ["вечарам"] } },
+    { "id": "night", "aliases": { "ru": ["ночью"], "en": ["at night", "night"], "be": ["ноччу"] } }
+  ],
+  "multiConjunctions": {
+    "ru": ["и", "плюс", "также", "еще", "ещё"],
+    "en": ["and", "plus"],
+    "be": ["і", "плюс"]
+  },
+  "relativeDays": [
+    { "offset": -3, "aliases": { "ru": ["три дня назад"], "en": ["three days ago"], "be": ["тры дні таму"] } },
+    { "offset": -7, "aliases": { "ru": ["неделю назад", "на прошлой неделе"], "en": ["a week ago", "last week"], "be": ["тыдзень таму"] } },
+    { "offset": -30, "aliases": { "ru": ["месяц назад"], "en": ["a month ago"], "be": ["месяц таму"] } }
+  ],
+  "costVerbs": {
+    "ru": ["ушло", "ушли", "стоило", "стоил", "стоили", "стоит"],
+    "en": ["cost", "costs"],
+    "be": ["пайшло", "каштавала"]
+  },
+  "slangAmounts": [
+    { "value": 2, "aliases": { "ru": ["двушка", "двойка"], "en": [], "be": ["двушка"] } },
+    { "value": 5, "aliases": { "ru": ["пятак", "пятерка"], "en": ["fiver"], "be": ["пятак"] } },
+    { "value": 10, "aliases": { "ru": ["десятка"], "en": ["tenner"], "be": ["десятка"] } },
+    { "value": 25, "aliases": { "ru": ["четвертак"], "en": [], "be": [] } },
+    { "value": 50, "aliases": { "ru": ["полтинник"], "en": [], "be": [] } },
+    { "value": 100, "aliases": { "ru": ["сотка", "сотня"], "en": [], "be": ["сотка"] } },
+    { "value": 1000, "aliases": { "ru": ["тыща", "косарь", "штука"], "en": ["grand"], "be": ["тышча"] } }
+  ],
+  "speechFillers": {
+    "ru": ["ну", "короче", "типа", "эээ", "эм", "слушай", "привет", "так", "вот", "как бы", "в общем"],
+    "en": ["um", "uh", "like", "you know", "so"],
+    "be": ["ну", "карацей", "тыпу"]
+  },
+  "ignorePhrases": {
+    "ru": ["сдачу не брал", "сдачу не брала", "без сдачи", "сдачи не надо"],
+    "en": ["keep the change", "no change"],
+    "be": ["рэшту не браў"]
+  },
+  "tipAliases": {
+    "ru": ["чаевые", "чаевых", "на чай"],
+    "en": ["tip", "tips"],
+    "be": ["чайвыя"]
+  },
+  "semanticCategoryAliases": [
+    {
+      "preferredCategoryIds": ["food"],
+      "aliases": {
+        "ru": ["кафе", "кава", "евроопт", "соседи", "green", "простор", "пятерочка", "магнит", "доставка", "маркет"],
+        "en": ["cafe", "coffee shop", "groceries", "delivery"],
+        "be": ["кава", "еураопт"]
+      }
+    },
+    {
+      "preferredCategoryIds": ["shopping", "other-expense"],
+      "aliases": {
+        "ru": ["маркетплейс", "маркетплейсы", "вайлдберриз", "вайлдбериз", "вб", "озон"],
+        "en": ["marketplace", "marketplaces", "wildberries", "ozon"],
+        "be": ["маркетплейс"]
+      }
+    },
+    {
+      "preferredCategoryIds": ["housing"],
+      "aliases": {
+        "ru": ["жкх", "коммуналка", "коммунальные"],
+        "en": ["utilities", "utility bill"],
+        "be": ["жкг"]
+      }
+    },
+    {
+      "preferredCategoryIds": ["telecom"],
+      "aliases": {
+        "ru": ["мтс", "а1", "life", "лайф", "связь", "мобильная связь"],
+        "en": ["mobile plan", "carrier"],
+        "be": ["мтс", "а1"]
+      }
+    },
+    {
+      "preferredCategoryIds": ["transport"],
+      "aliases": {
+        "ru": ["яндекс го", "яндекс go", "yandex go", "каршеринг"],
+        "en": ["yandex go", "rideshare"],
+        "be": ["яндекс го"]
+      }
+    },
+    {
+      "preferredCategoryIds": ["health"],
+      "aliases": {
+        "ru": ["спортзал", "спорт", "фитнес", "абонемент в зал"],
+        "en": ["gym", "fitness"],
+        "be": ["спортзал"]
+      }
+    },
+    {
+      "preferredCategoryIds": ["beauty"],
+      "aliases": {
+        "ru": ["барбер", "барбершоп", "ногти"],
+        "en": ["barber", "barbershop"],
+        "be": ["барбер"]
+      }
+    },
+    {
+      "preferredCategoryIds": ["other-expense", "gifts"],
+      "aliases": {
+        "ru": ["питомцы", "корм для кота", "ветклиника", "дети", "школа", "кружок", "образование", "репетитор"],
+        "en": ["pets", "pet food", "kids", "school", "education", "tutor"],
+        "be": ["гадуны", "дзеці"]
+      }
+    },
+    {
+      "preferredCategoryIds": ["other-expense", "food"],
+      "aliases": {
+        "ru": ["чаевые", "на чай"],
+        "en": ["tip", "tips"],
+        "be": ["чайвыя"]
+      }
+    }
+  ]
+}

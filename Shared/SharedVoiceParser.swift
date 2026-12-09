@@ -48,8 +48,12 @@ struct SharedVoiceDraft: Equatable {
         switch dayPart {
         case "morning":
             return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: date) ?? date
+        case "afternoon":
+            return calendar.date(bySettingHour: 14, minute: 0, second: 0, of: date) ?? date
         case "evening":
             return calendar.date(bySettingHour: 20, minute: 0, second: 0, of: date) ?? date
+        case "night":
+            return calendar.date(bySettingHour: 23, minute: 0, second: 0, of: date) ?? date
         default:
             return date
         }
@@ -192,7 +196,7 @@ enum SharedVoiceParser {
 
     /// Split multi-expense utterances: digit or spelled amounts; также / ещё / and.
     private static let multiSplit = try! NSRegularExpression(
-        pattern: #"(?i)(?:,\s*|\s+и\s+|\s+and\s+|\s+также\s+|\s+а\s+ещ[её]\s+|\s+ещ[её]\s+)(?=(?:[^0-9]{0,40})?(?:\d|"# + spelledAmountLookahead + #"))"#,
+        pattern: #"(?i)(?:,\s*|\s+и\s+|\s+плюс\s+|\s+plus\s+|\s+and\s+|\s+также\s+|\s+а\s+ещ[её]\s+|\s+ещ[её]\s+)(?=(?:[^0-9]{0,40})?(?:\d|"# + spelledAmountLookahead + #"|чаевы|tip|tips))"#,
         options: []
     )
 
@@ -418,6 +422,9 @@ enum SharedVoiceParser {
         if let fromWords = AmountWords.parse(from: text) {
             return fromWords
         }
+        if let slang = VoiceLexicon.slangAmount(in: text) {
+            return slang
+        }
         var cleaned = text
         cleaned = cleaned.replacingOccurrences(
             of: #"(\d)\s+(\d{3})\b"#,
@@ -642,7 +649,9 @@ enum SharedVoiceParser {
         guard !trimmed.isEmpty else { return [] }
 
         let sessionCurrency = detectSessionCurrency(in: trimmed)
-        let cleaned = stripCompanions(trimmed)
+        let cleaned = stripCompanions(
+            VoiceLexicon.stripSpeechFillers(VoiceLexicon.stripIgnorePhrases(trimmed))
+        )
         let amountCount = countAmountMentions(in: cleaned)
 
         // Single-expense recurring («Netflix 10 every month») — keep as one draft.
@@ -761,7 +770,7 @@ enum SharedVoiceParser {
             type = "expense"
         }
 
-        // Priority: explicit category name → learned user rule → built-in dictionary / cues.
+        // Priority: explicit → learned → semantic (existing only) → built-in dictionary / cues.
         let explicitMatch = SharedCategoryMatcher.explicitCategory(
             text: categoryText,
             categories: categories,
@@ -785,6 +794,17 @@ enum SharedVoiceParser {
         ),
            let learned = categories.first(where: { $0.id == learnedId }) {
             matched = learned
+        } else if let semanticId = VoiceLexicon.semanticCategoryId(
+            in: categoryText,
+            categories: categories,
+            preferredTypeRaw: type
+        ) ?? VoiceLexicon.semanticCategoryId(
+            in: categoryText,
+            categories: categories,
+            preferredTypeRaw: nil
+        ),
+           let semantic = categories.first(where: { $0.id == semanticId }) {
+            matched = semantic
         } else {
             matched = SharedCategoryMatcher.autoAssign(
                 text: categoryText,
@@ -1051,11 +1071,17 @@ enum SharedVoiceParser {
 
     static func detectDateAnchor(in text: String) -> DateAnchor? {
         let range = NSRange(text.startIndex..., in: text)
-        var part: String? = nil
-        if dayPartMorning.firstMatch(in: text, options: [], range: range) != nil {
-            part = "morning"
-        } else if dayPartEvening.firstMatch(in: text, options: [], range: range) != nil {
-            part = "evening"
+        var part: String? = VoiceLexicon.dayPartId(in: text)
+        if part == nil {
+            if dayPartMorning.firstMatch(in: text, options: [], range: range) != nil {
+                part = "morning"
+            } else if dayPartEvening.firstMatch(in: text, options: [], range: range) != nil {
+                part = "evening"
+            }
+        }
+
+        if let relative = VoiceLexicon.relativeDayOffset(in: text) {
+            return DateAnchor(offset: relative, part: part, dayExplicit: true)
         }
 
         // «вечером вчерашнего дня» before bare «вчера» / «вечером».
@@ -1088,7 +1114,7 @@ enum SharedVoiceParser {
                 )
             }
         }
-        // Bare «утром» / «вечером» — day-part only; materialize keeps prior day when set.
+        // Bare day-part only; materialize keeps prior day when set.
         if part != nil {
             return DateAnchor(offset: 0, part: part, dayExplicit: false)
         }
@@ -1552,6 +1578,7 @@ enum SharedVoiceParser {
     )
 
     /// Attach a named account to a draft. Safe no-op when no cue / no match.
+    /// Also maps lexicon payment aliases («с карты» / «наличными») onto cash vs card-like accounts.
     /// Call after `parse` / `parseMany` — keeps currency/category NLP untouched.
     static func applyAccountMention(
         _ draft: inout SharedVoiceDraft,
@@ -1559,6 +1586,12 @@ enum SharedVoiceParser {
     ) {
         guard !accounts.isEmpty else { return }
         let haystack = draft.rawText.isEmpty ? draft.note : draft.rawText
+
+        if draft.accountId == nil,
+           let method = VoiceLexicon.paymentMethodId(in: haystack) {
+            draft.accountId = resolvePaymentMethodAccountId(method, accounts: accounts)
+        }
+
         let range = NSRange(haystack.startIndex..., in: haystack)
         guard let match = accountCue.firstMatch(in: haystack, options: [], range: range),
               match.numberOfRanges > 1,
@@ -1600,6 +1633,34 @@ enum SharedVoiceParser {
                 .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
         }
+    }
+
+    /// Prefer cash-named account for cash cues; otherwise first non-cash / primary.
+    private static func resolvePaymentMethodAccountId(
+        _ method: String,
+        accounts: [SharedAccountDTO]
+    ) -> String? {
+        let ranked = accounts.map { account -> (SharedAccountDTO, Int) in
+            let name = TextNormalizer.normalize(account.name)
+            switch method {
+            case "cash":
+                if name.contains("налич") || name.contains("cash") { return (account, 100) }
+                if account.id.contains("cash") { return (account, 90) }
+                return (account, 10)
+            case "card":
+                if name.contains("карт") || name.contains("card") || name.contains("кредит") {
+                    return (account, 100)
+                }
+                if !(name.contains("налич") || name.contains("cash") || account.id.contains("cash")) {
+                    return (account, 40)
+                }
+                return (account, 5)
+            default:
+                return (account, 0)
+            }
+        }
+        .sorted { $0.1 > $1.1 }
+        return ranked.first(where: { $0.1 >= 40 })?.0.id ?? ranked.first?.0.id
     }
 
     static func applyAccountMention(
@@ -2057,13 +2118,104 @@ extension SharedVoiceParser {
         SharedCategoryLearning.resetForTesting()
         SharedCategoryLearning.rememberObservation(text: "таксі", categoryId: "transport")
         SharedCategoryLearning.rememberObservation(text: "такси", categoryId: "transport")
-        // «таксі» normalizes with і; ensure Latin/Cyrillic taxi still learns via «такси».
         if SharedCategoryLearning.suggestCategoryId(
             for: "такси",
             categories: categories,
             preferredTypeRaw: "expense"
         ) != "transport" {
             failures.append("learn be/ru taxi")
+        }
+
+        // Semantic map to existing categories (no invented cafe/marketplace ids).
+        SharedCategoryLearning.endTestIsolation()
+        SharedCategoryLearning.beginTestIsolation()
+        if VoiceLexicon.semanticCategoryId(in: "кафе 5", categories: categories) != "food" {
+            failures.append("semantic cafe → food")
+        }
+        if VoiceLexicon.semanticCategoryId(in: "жкх 100", categories: categories) != "housing" {
+            failures.append("semantic utilities → housing")
+        }
+        if VoiceLexicon.semanticCategoryId(in: "мтс 15", categories: categories) != "telecom" {
+            failures.append("semantic mts → telecom")
+        }
+        if categories.contains(where: { $0.id == "cafe" || $0.id == "marketplaces" || $0.id == "cafes" }) {
+            failures.append("duplicate semantic categories must not exist in seed list")
+        }
+        // Pets/education only when present in the provided catalog (seeded defaults).
+        if categories.contains(where: { $0.id == "pets" }) {
+            if VoiceLexicon.semanticCategoryId(in: "корм для кота 20", categories: categories) != "pets" {
+                failures.append("semantic pets")
+            }
+        }
+        if categories.contains(where: { $0.id == "education" }) {
+            if VoiceLexicon.semanticCategoryId(in: "репетитор 40", categories: categories) != "education" {
+                failures.append("semantic education")
+            }
+        }
+
+        // Learning must not stick to unknown / deleted ids when allow-list is passed.
+        SharedCategoryLearning.resetForTesting()
+        SharedCategoryLearning.rememberObservation(
+            text: "фантомный магазин",
+            categoryId: "does-not-exist",
+            allowedCategoryIds: Set(categories.map(\.id))
+        )
+        if SharedCategoryLearning.suggestCategoryId(
+            for: "фантомный магазин",
+            categories: categories
+        ) != nil {
+            failures.append("learning must ignore unknown category ids")
+        }
+
+        // Parameterized phrase table (build 65 high-frequency + worker additions).
+        struct PhraseCase {
+            let label: String
+            let raw: String
+            let amounts: [Double]
+            let categoryIds: [String?]
+        }
+        let table: [PhraseCase] = [
+            .init(label: "s1-coffee", raw: "кофе 5", amounts: [5], categoryIds: ["food"]),
+            .init(label: "s1-taxi-before", raw: "12 такси", amounts: [12], categoryIds: ["transport"]),
+            .init(label: "s2-plus", raw: "кофе 5 плюс такси 12", amounts: [5, 12], categoryIds: ["food", "transport"]),
+            .init(label: "s2-comma", raw: "кофе 5, такси 12", amounts: [5, 12], categoryIds: ["food", "transport"]),
+            .init(label: "s7-yesterday", raw: "вчера такси 12", amounts: [12], categoryIds: ["transport"]),
+            .init(label: "s7-afternoon", raw: "днем обед 25", amounts: [25], categoryIds: ["food"]),
+            .init(label: "s23-watch", raw: "кофе 5 и такси 12", amounts: [5, 12], categoryIds: ["food", "transport"]),
+            .init(label: "w-filler", raw: "ну короче типа кофе 5", amounts: [5], categoryIds: ["food"]),
+            .init(label: "w-ignore-change", raw: "такси 12 сдачу не брал", amounts: [12], categoryIds: ["transport"]),
+            .init(label: "w-euroopt", raw: "евроопт 80", amounts: [80], categoryIds: ["food"]),
+            .init(label: "w-slang-50", raw: "такси полтинник", amounts: [50], categoryIds: ["transport"]),
+            .init(label: "w-yandex-go", raw: "яндекс го 8", amounts: [8], categoryIds: ["transport"]),
+            .init(label: "w-wb", raw: "wildberries 60", amounts: [60], categoryIds: ["shopping"]),
+        ]
+        for row in table {
+            let drafts = parseMany(rawText: row.raw, categories: categories)
+            let amounts = drafts.compactMap(\.amount)
+            if amounts != row.amounts {
+                failures.append("\(row.label) amounts: \(amounts) expected \(row.amounts)")
+            }
+            for (index, expectedCat) in row.categoryIds.enumerated() {
+                guard let expectedCat else { continue }
+                guard index < drafts.count else {
+                    failures.append("\(row.label) missing draft[\(index)]")
+                    continue
+                }
+                if drafts[index].categoryId != expectedCat {
+                    failures.append(
+                        "\(row.label) cat[\(index)]: \(String(describing: drafts[index].categoryId)) expected \(expectedCat)"
+                    )
+                }
+            }
+        }
+
+        let weekAgo = parse(rawText: "неделю назад такси 12", categories: categories)
+        if weekAgo.dayOffset != -7 || weekAgo.amount != 12 {
+            failures.append("relative week ago: \(weekAgo)")
+        }
+        let afternoon = parse(rawText: "днем обед 25", categories: categories)
+        if afternoon.dayPart != "afternoon" {
+            failures.append("afternoon dayPart: \(String(describing: afternoon.dayPart))")
         }
 
         return failures

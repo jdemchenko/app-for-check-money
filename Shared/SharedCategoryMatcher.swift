@@ -120,7 +120,8 @@ enum SharedCategoryMatcher {
         return best?.category
     }
 
-    /// Explicit name → learned rule → built-in keywords. Used by Apple Pay / Shortcuts.
+    /// Explicit name → learned → semantic alias (existing only) → built-in keywords.
+    /// Never invents category ids; caller/SeedData may add missing defaults separately.
     static func resolve(
         text: String,
         categories: [SharedCategoryDTO],
@@ -140,6 +141,18 @@ enum SharedCategoryMatcher {
         ),
            let learned = categories.first(where: { $0.id == learnedId }) {
             return learned
+        }
+        if let semanticId = VoiceLexicon.semanticCategoryId(
+            in: text,
+            categories: categories,
+            preferredTypeRaw: preferredTypeRaw
+        ) ?? VoiceLexicon.semanticCategoryId(
+            in: text,
+            categories: categories,
+            preferredTypeRaw: nil
+        ),
+           let semantic = categories.first(where: { $0.id == semanticId }) {
+            return semantic
         }
         return autoAssign(
             text: text,
@@ -249,13 +262,23 @@ enum SharedCategoryLearning {
         return best.key
     }
 
-    static func rememberObservation(text: String, categoryId: String) {
+    static func rememberObservation(
+        text: String,
+        categoryId: String,
+        allowedCategoryIds: Set<String>? = nil
+    ) {
         guard !categoryId.isEmpty else { return }
+        if let allowedCategoryIds, !allowedCategoryIds.contains(categoryId) { return }
         apply(text: text, categoryId: categoryId, delta: observationWeight)
     }
 
-    static func rememberCorrection(text: String, categoryId: String) {
+    static func rememberCorrection(
+        text: String,
+        categoryId: String,
+        allowedCategoryIds: Set<String>? = nil
+    ) {
         guard !categoryId.isEmpty else { return }
+        if let allowedCategoryIds, !allowedCategoryIds.contains(categoryId) { return }
         apply(text: text, categoryId: categoryId, delta: correctionWeight)
     }
 
