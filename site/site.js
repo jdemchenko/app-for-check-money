@@ -154,23 +154,44 @@
     if (!tabs.length || !slides.length) return;
 
     var index = 0;
+    var busy = false;
+    var exitTimer = 0;
 
     function syncCopy(slide) {
-      if (titleEl) titleEl.textContent = slide.getAttribute("data-title") || "";
-      if (caption) caption.textContent = slide.getAttribute("data-caption") || "";
-      if (!bulletsEl) return;
+      var delay = reduce ? 0 : 90;
       var parts = (slide.getAttribute("data-bullets") || "")
         .split("|")
         .map(function (s) {
           return s.trim();
         })
         .filter(Boolean);
-      bulletsEl.innerHTML = parts
-        .map(function (item, n) {
-          var hint = n === parts.length - 1 ? ' class="showcase-hint"' : "";
-          return "<li" + hint + ">" + item + "</li>";
-        })
-        .join("");
+
+      function apply() {
+        if (titleEl) titleEl.textContent = slide.getAttribute("data-title") || "";
+        if (caption) caption.textContent = slide.getAttribute("data-caption") || "";
+        if (bulletsEl) {
+          bulletsEl.innerHTML = parts
+            .map(function (item, n) {
+              var hint = n === parts.length - 1 ? ' class="showcase-hint"' : "";
+              return "<li" + hint + ">" + item + "</li>";
+            })
+            .join("");
+        }
+      }
+
+      if (!delay) {
+        apply();
+        return;
+      }
+      if (titleEl) titleEl.style.opacity = "0";
+      if (caption) caption.style.opacity = "0";
+      if (bulletsEl) bulletsEl.style.opacity = "0";
+      window.setTimeout(function () {
+        apply();
+        if (titleEl) titleEl.style.opacity = "";
+        if (caption) caption.style.opacity = "";
+        if (bulletsEl) bulletsEl.style.opacity = "";
+      }, delay);
     }
 
     function updateTabFade() {
@@ -188,7 +209,13 @@
       opts = opts || {};
       nextIndex = ((nextIndex % slides.length) + slides.length) % slides.length;
       if (nextIndex === index && !opts.force) return;
+      if (busy && !opts.force) return;
+
+      var prev = slides[index];
+      var next = slides[nextIndex];
       index = nextIndex;
+      busy = true;
+      if (exitTimer) window.clearTimeout(exitTimer);
 
       tabs.forEach(function (tab, i) {
         var on = i === index;
@@ -213,15 +240,46 @@
         }
       });
 
-      slides.forEach(function (slide, i) {
-        var on = i === index;
-        slide.classList.toggle("is-active", on);
-        slide.setAttribute("aria-hidden", on ? "false" : "true");
-        if (on) slide.removeAttribute("hidden");
-        else slide.setAttribute("hidden", "");
-      });
+      syncCopy(next);
 
-      syncCopy(slides[index]);
+      if (reduce) {
+        slides.forEach(function (slide, i) {
+          var on = i === index;
+          slide.classList.toggle("is-active", on);
+          slide.classList.remove("is-exit");
+          slide.setAttribute("aria-hidden", on ? "false" : "true");
+          if (on) slide.removeAttribute("hidden");
+          else slide.setAttribute("hidden", "");
+        });
+        busy = false;
+        updateTabFade();
+        return;
+      }
+
+      /* Crossfade: keep previous visible while next fades in */
+      prev.classList.add("is-exit");
+      prev.classList.remove("is-active");
+      prev.setAttribute("aria-hidden", "true");
+      prev.removeAttribute("hidden");
+
+      next.classList.remove("is-exit");
+      next.classList.add("is-active");
+      next.setAttribute("aria-hidden", "false");
+      next.removeAttribute("hidden");
+
+      exitTimer = window.setTimeout(function () {
+        prev.classList.remove("is-exit");
+        prev.setAttribute("hidden", "");
+        slides.forEach(function (slide, i) {
+          if (i === index) return;
+          if (!slide.classList.contains("is-exit")) {
+            slide.setAttribute("hidden", "");
+            slide.classList.remove("is-active");
+          }
+        });
+        busy = false;
+      }, 440);
+
       updateTabFade();
     }
 
