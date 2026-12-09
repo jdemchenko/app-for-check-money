@@ -1328,7 +1328,7 @@ html.js [data-reveal].is-in {
   padding: 0 0.9rem;
   border-radius: var(--radius-pill);
   border: 1px solid color-mix(in srgb, var(--line) 90%, transparent);
-  background: color-mix(in srgb, var(--bg-elev) 78%, transparent);
+  background: color-mix(in srgb, var(--bg) 55%, #fff 45%);
   color: var(--muted);
   font: inherit;
   font-size: 0.9rem;
@@ -1337,8 +1337,7 @@ html.js [data-reveal].is-in {
   white-space: nowrap;
   cursor: pointer;
   overflow: hidden; /* contain soft inner glow — no rectangular clip outside */
-  backdrop-filter: blur(14px) saturate(1.35);
-  -webkit-backdrop-filter: blur(14px) saturate(1.35);
+  /* No backdrop-filter: compositor backdrop layers read as clipped rectangles */
   box-shadow: none;
   transition:
     background 200ms var(--ease),
@@ -1405,7 +1404,7 @@ html.js [data-reveal].is-in {
 .showcase-tab:active { transform: scale(0.98); }
 
 html[data-theme="dark"] .showcase-tab:not(.is-active):not([aria-selected="true"]) {
-  background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
+  background: color-mix(in srgb, var(--bg-elev) 88%, #000 12%);
   border-color: var(--line);
 }
 
@@ -1422,7 +1421,7 @@ html[data-theme="dark"] .showcase-tab[aria-selected="true"] {
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .showcase-tab:not(.is-active):not([aria-selected="true"]) {
-    background: color-mix(in srgb, var(--bg-elev) 70%, transparent);
+    background: color-mix(in srgb, var(--bg-elev) 88%, #000 12%);
     border-color: var(--line);
   }
   html:not([data-theme="light"]) .showcase-tab.is-active,
