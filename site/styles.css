@@ -570,6 +570,22 @@ a:focus:not(:focus-visible) {
   margin: 0 0 var(--space-cta-before);
 }
 
+/* Standalone contact email row (not mid-sentence); tap ≥44px on mobile */
+.glass > .cta-lead {
+  margin-bottom: 0.35rem;
+}
+.contact-mail {
+  margin: 0 0 var(--space-cta-before);
+}
+.contact-mail a {
+  color: var(--accent-ink);
+  text-decoration: none;
+  word-break: break-word;
+}
+.contact-mail a:hover {
+  color: var(--accent);
+}
+
 /* Grid already has gap; top up so ul → buttons = --space-cta-before */
 .privacy-band > .cta-row {
   margin-top: calc(var(--space-cta-before) - var(--space-3));
@@ -1507,6 +1523,13 @@ a.footer-brand:hover { color: var(--accent-ink); }
     flex-wrap: wrap;
     align-items: center;
     gap: 0.15rem 0.65rem;
+  }
+
+  /* Contact mailto rows (App Store card, support/privacy panels) */
+  .contact-mail a {
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
   }
 
   .page-main {
