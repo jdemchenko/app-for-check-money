@@ -51,6 +51,8 @@
 "currency.eur" = "Euro (€)";
 "currency.gbp" = "British pound (£)";
 "common.done" = "Done";
+"keyboard.next" = "Next";
+"keyboard.previous" = "Previous";
 
 "stats.period" = "Period";
 "stats.week" = "Week";

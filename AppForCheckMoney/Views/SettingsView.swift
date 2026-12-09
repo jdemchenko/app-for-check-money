@@ -17,6 +17,7 @@ struct SettingsView: View {
     @State private var openDocument: AppDocument?
     @State private var budgetText: String = ""
     @State private var categoryBudgetTexts: [String: String] = [:]
+    @FocusState private var budgetFocused: Bool
 
     var body: some View {
         NavigationStack {
@@ -158,6 +159,7 @@ struct SettingsView: View {
             if settings.budgetEnabled {
                 TextField(L10n.string("budget.amount"), text: $budgetText)
                     .keyboardType(.decimalPad)
+                    .focused($budgetFocused)
                     .onChange(of: budgetText) { _, newValue in
                         let normalized = newValue
                             .replacingOccurrences(of: ",", with: ".")
@@ -168,6 +170,7 @@ struct SettingsView: View {
                             settings.budgetAmount = value
                         }
                     }
+                    .onAppear { budgetFocused = true }
                 Picker(L10n.string("field.currency"), selection: $settings.budgetCurrency) {
                     ForEach(AppCurrency.allCases) { code in
                         Text(code.code).tag(code)

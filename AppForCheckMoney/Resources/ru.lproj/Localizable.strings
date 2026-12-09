@@ -51,6 +51,8 @@
 "currency.eur" = "Евро (€)";
 "currency.gbp" = "Фунт стерлингов (£)";
 "common.done" = "Готово";
+"keyboard.next" = "Далее";
+"keyboard.previous" = "Назад";
 
 "stats.period" = "Период";
 "stats.week" = "Неделя";

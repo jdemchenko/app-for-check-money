@@ -481,8 +481,19 @@ extension View {
 
     /// Decimal / number pads have no Return key. Adds interactive scroll-dismiss
     /// plus a keyboard toolbar «Готово» / Done / Гатова (`common.done`).
+    /// Prefer `checkMoneyFormKeyboard` when the form has multiple text fields.
     func checkMoneyDecimalKeyboardDismiss() -> some View {
         modifier(CheckMoneyDecimalKeyboardDismiss())
+    }
+
+    /// Focus-chain keyboard toolbar: previous / next / «Далее» / «Готово».
+    /// Use with `@FocusState` + `.focused($focus, equals:)` on each field.
+    /// Pass `orderedFields` in tab order (name → amount → note, …).
+    func checkMoneyFormKeyboard<Field: Hashable>(
+        focus: FocusState<Field?>.Binding,
+        orderedFields: [Field]
+    ) -> some View {
+        modifier(CheckMoneyFormKeyboardModifier(focus: focus, orderedFields: orderedFields))
     }
 }
 
@@ -502,6 +513,64 @@ private struct CheckMoneyDecimalKeyboardDismiss: ViewModifier {
     }
 }
 
+/// Previous / Next / Done toolbar driven by `@FocusState` field order.
+private struct CheckMoneyFormKeyboardModifier<Field: Hashable>: ViewModifier {
+    var focus: FocusState<Field?>.Binding
+    let orderedFields: [Field]
+
+    private var currentIndex: Int? {
+        guard let current = focus.wrappedValue else { return nil }
+        return orderedFields.firstIndex(of: current)
+    }
+
+    private var canGoPrevious: Bool {
+        guard let index = currentIndex else { return false }
+        return index > 0
+    }
+
+    private var canGoNext: Bool {
+        guard let index = currentIndex else { return false }
+        return index + 1 < orderedFields.count
+    }
+
+    func body(content: Content) -> some View {
+        content
+            .scrollDismissesKeyboard(.interactively)
+            .toolbar {
+                ToolbarItemGroup(placement: .keyboard) {
+                    Button {
+                        CheckMoneyKeyboard.moveFocus(focus, orderedFields: orderedFields, delta: -1)
+                    } label: {
+                        Image(systemName: "chevron.up")
+                    }
+                    .disabled(!canGoPrevious)
+                    .accessibilityLabel(L10n.string("keyboard.previous"))
+
+                    Button {
+                        CheckMoneyKeyboard.moveFocus(focus, orderedFields: orderedFields, delta: 1)
+                    } label: {
+                        Image(systemName: "chevron.down")
+                    }
+                    .disabled(!canGoNext)
+                    .accessibilityLabel(L10n.string("keyboard.next"))
+
+                    Spacer()
+
+                    if canGoNext {
+                        Button(L10n.string("keyboard.next")) {
+                            CheckMoneyKeyboard.moveFocus(focus, orderedFields: orderedFields, delta: 1)
+                        }
+                    }
+
+                    Button(L10n.string("common.done")) {
+                        focus.wrappedValue = nil
+                        CheckMoneyKeyboard.dismiss()
+                    }
+                }
+            }
+    }
+}
+
 enum CheckMoneyKeyboard {
     /// Hide the decimal/number pad (no Return key on those keyboards).
     @MainActor
@@ -512,6 +581,42 @@ enum CheckMoneyKeyboard {
             from: nil,
             for: nil
         )
+    }
+
+    /// Advance or retreat `@FocusState` along `orderedFields`.
+    @MainActor
+    static func moveFocus<Field: Hashable>(
+        _ focus: FocusState<Field?>.Binding,
+        orderedFields: [Field],
+        delta: Int
+    ) {
+        guard !orderedFields.isEmpty else {
+            focus.wrappedValue = nil
+            dismiss()
+            return
+        }
+        guard let current = focus.wrappedValue,
+              let index = orderedFields.firstIndex(of: current)
+        else {
+            focus.wrappedValue = orderedFields.first
+            return
+        }
+        let next = index + delta
+        if orderedFields.indices.contains(next) {
+            focus.wrappedValue = orderedFields[next]
+        } else {
+            focus.wrappedValue = nil
+            dismiss()
+        }
+    }
+
+    /// `onSubmit` helper: jump to the next field, or dismiss on the last one.
+    @MainActor
+    static func submitMoveNext<Field: Hashable>(
+        _ focus: FocusState<Field?>.Binding,
+        orderedFields: [Field]
+    ) {
+        moveFocus(focus, orderedFields: orderedFields, delta: 1)
     }
 }
 
