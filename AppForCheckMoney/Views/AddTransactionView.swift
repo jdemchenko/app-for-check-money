@@ -163,6 +163,9 @@ struct AddTransactionView: View {
                             .font(.system(size: 28, weight: .medium))
                             .foregroundStyle(speech.isListening ? Color.white : Color.primary)
                     }
+                    .accessibilityLabel(L10n.string("home.quickEntry"))
+                    .accessibilityHint(L10n.string("home.quickEntryHint"))
+                    .accessibilityAddTraits(.isButton)
                     .gesture(
                         DragGesture(minimumDistance: 0)
                             .onChanged { _ in

@@ -355,7 +355,7 @@ struct HomeView: View {
             code: draft.currency ?? currencySettings.entryCurrency
         )
         let freq = draft.frequency?.title ?? L10n.string("recurring.monthly")
-        let cat = categories.first { $0.id == draft.categoryId }?.displayName() ?? "—"
+        let cat = categories.first { $0.id == draft.categoryId }?.displayName() ?? "-"
         let detail = [amount, freq, cat, draft.note].filter { !$0.isEmpty }.joined(separator: " · ")
 
         ZStack {
@@ -400,6 +400,8 @@ struct HomeView: View {
                 style: .subheadline
             )
             .themeTertiary()
+            .lineLimit(1)
+            .minimumScaleFactor(0.7)
 
             quickMic
                 .frame(maxWidth: .infinity)
@@ -417,6 +419,8 @@ struct HomeView: View {
                 HStack(spacing: 20) {
                     Label {
                         BynText(MoneyFormat.currency(income, code: displayCurrency), style: .subheadline, weight: .medium, monospacedDigit: true)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     } icon: {
                         Image(systemName: "arrow.down.left")
                     }
@@ -424,6 +428,8 @@ struct HomeView: View {
 
                     Label {
                         BynText(MoneyFormat.currency(expense, code: displayCurrency), style: .subheadline, weight: .medium, monospacedDigit: true)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     } icon: {
                         Image(systemName: "arrow.up.right")
                     }
@@ -441,6 +447,8 @@ struct HomeView: View {
                         Spacer(minLength: 8)
                         BynText("−" + MoneyFormat.currency(todayExpense, code: displayCurrency), style: .caption, weight: .semibold, monospacedDigit: true)
                             .foregroundStyle(AppTheme.expense)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                     }
                     .accessibilityElement(children: .combine)
                 }
@@ -463,6 +471,8 @@ struct HomeView: View {
                             .foregroundStyle(
                                 progress >= 1 ? AppTheme.expense : AppTheme.labelSecondary(colorScheme)
                             )
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
                         }
                         GeometryReader { geo in
                             ZStack(alignment: .leading) {
@@ -500,6 +510,8 @@ struct HomeView: View {
                                 .foregroundStyle(
                                     row.progress >= 1 ? AppTheme.expense : AppTheme.labelSecondary(colorScheme)
                                 )
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.7)
                             }
                             GeometryReader { geo in
                                 ZStack(alignment: .leading) {
@@ -766,10 +778,10 @@ struct HomeView: View {
             return
         }
 
-        if first.isAutosaveReady {
+        if first.isAutosaveReady, let categoryId = first.categoryId {
             save(
                 first,
-                categoryId: first.categoryId!,
+                categoryId: categoryId,
                 accountId: first.accountId ?? AccountCatalog.primaryId(in: accounts)
             )
             return

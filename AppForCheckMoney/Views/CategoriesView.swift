@@ -69,6 +69,7 @@ struct CategoriesView: View {
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
+                    .accessibilityLabel(L10n.isRussian ? "Меню" : "Menu")
                 }
             }
             .sheet(item: $editor, onDismiss: {
@@ -152,7 +153,7 @@ struct CategoriesView: View {
                 Text(cat.displayName())
                     .font(.body.weight(.medium))
                     .foregroundStyle(.primary)
-                Text(cat.keywords.prefix(3).joined(separator: ", ").nilIfEmpty ?? "—")
+                Text(cat.keywords.prefix(3).joined(separator: ", ").nilIfEmpty ?? "-")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)

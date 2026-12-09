@@ -13,7 +13,7 @@
 "home.empty" = "No transactions yet";
 "home.emptyHint" = "Hold the mic or tap + to add an entry.";
 "home.quickEntry" = "Hold to talk";
-"home.quickEntryHint" = "Press and hold, speak amount and category — release to save";
+"home.quickEntryHint" = "Press and hold, speak amount and category - release to save";
 "home.quickEntryStop" = "Release to save";
 "home.quickEntryEmpty" = "Didn’t catch that. Try again.";
 "home.quickEntryNoAmount" = "Couldn’t hear an amount. Try again or use Add.";
@@ -89,7 +89,7 @@
 "voice.draft" = "Draft";
 "voice.clear" = "Clear";
 "voice.unsupported" = "Voice input isn’t available on this device. Use manual entry.";
-"voice.onDeviceUnavailable" = "On-device speech isn’t available. Use manual entry — CheckMoney won’t send audio to Apple’s servers.";
+"voice.onDeviceUnavailable" = "On-device speech isn’t available. Use manual entry - CheckMoney won’t send audio to Apple’s servers.";
 "voice.noCategory" = "Pick a category to save this recurring entry.";
 "voice.permissionDenied" = "Microphone or speech permission is off. Enable them in Settings, or use manual entry.";
 "voice.requestingPermission" = "Waiting for permission…";
@@ -108,8 +108,8 @@
 "categories.nameRu" = "Name (RU)";
 "categories.nameEn" = "Name (EN)";
 "categories.keywords" = "Keywords";
-"categories.keywordsHint" = "Comma-separated — used for auto-categorization";
-"categories.keywordsAuto" = "Suggested from the name — edit anytime";
+"categories.keywordsHint" = "Comma-separated - used for auto-categorization";
+"categories.keywordsAuto" = "Suggested from the name - edit anytime";
 "categories.colorHex" = "Color hex";
 "categories.symbol" = "SF Symbol name";
 "categories.symbolSuggest" = "Suggested icons";
@@ -183,7 +183,7 @@
 
 "onboarding.headline" = "Track money by voice";
 "onboarding.voiceTitle" = "Hold the mic";
-"onboarding.voiceBody" = "Say an amount and category — CheckMoney drafts the expense for you.";
+"onboarding.voiceBody" = "Say an amount and category - CheckMoney drafts the expense for you.";
 "onboarding.bynTitle" = "BYN by default";
 "onboarding.bynBody" = "Pick how bare «руб» / «р» map. Dollars and euros only when said explicitly.";
 "onboarding.continue" = "Continue";
@@ -245,11 +245,11 @@
 "reminder.notificationBody" = "Quick log for today? Hold the mic or add manually.";
 
 "icloud.title" = "iCloud sync";
-"icloud.off" = "Local only — sync between your iPhones is off.";
+"icloud.off" = "Local only - sync between your iPhones is off.";
 "icloud.prefer" = "Prefer iCloud when available";
 "icloud.personalTeamNote" = "CloudKit needs a paid Apple Developer team and iCloud capability. On Personal Team, data stays on this iPhone (toggle prepares a future paid-team setup; restart after enabling).";
-"icloud.restartNote" = "Preference is saved for a future paid-team build. Personal Team always keeps a local store — no orphan empty CloudKit ledger.";
-"icloud.experimentalGate" = "Experimental — preference only. Sync stays off until a paid Developer team + iCloud entitlement.";
+"icloud.restartNote" = "Preference is saved for a future paid-team build. Personal Team always keeps a local store - no orphan empty CloudKit ledger.";
+"icloud.experimentalGate" = "Experimental - preference only. Sync stays off until a paid Developer team + iCloud entitlement.";
 
 "home.monthCashflow" = "Income minus expenses this month";
 
@@ -345,7 +345,7 @@
 "space.invite" = "Invite";
 "space.inviteBody" = "True family sync and invites need a paid Apple Developer account + iCloud. This is a local shell with no upload.";
 "space.createSharedPlaceholder" = "Create shared (local)";
-"space.sharedLocalOnly" = "Local draft — no CloudKit on Personal Team.";
+"space.sharedLocalOnly" = "Local draft - no CloudKit on Personal Team.";
 "space.syncTitle" = "Sync";
 "space.syncBody" = "Data stays on-device by default. Shared upload only if you opt into iCloud on a paid team.";
 "space.developerNeeded" = "Apple Developer / iCloud required for multi-device and invites.";
@@ -368,11 +368,11 @@
 "confirm.pickCategory" = "Choose a category to enable Save.";
 "confirm.showAllCategories" = "Show all categories";
 
-"reminder.denied" = "Notifications are off — daily reminders can’t fire. Enable them in iOS Settings.";
+"reminder.denied" = "Notifications are off - daily reminders can’t fire. Enable them in iOS Settings.";
 "reminder.openSettings" = "Open Settings";
 
 "space.experimentalBadge" = "Local draft / experimental";
-"space.experimentalBody" = "Spaces don’t filter the ledger yet. Shared placeholders stay on this iPhone — no multi-ledger isolation.";
+"space.experimentalBody" = "Spaces don’t filter the ledger yet. Shared placeholders stay on this iPhone - no multi-ledger isolation.";
 
 
 "intent.voice.title" = "Voice expense";
