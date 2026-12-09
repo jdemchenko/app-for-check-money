@@ -14,32 +14,42 @@ struct CategoryBudgetsView: View {
     var body: some View {
         Form {
             Section {
-                ForEach(expenseCategories, id: \.id) { cat in
-                    HStack {
-                        Text(cat.displayName())
-                        Spacer(minLength: 8)
-                        TextField(
-                            L10n.string("budget.amount"),
-                            text: Binding(
-                                get: { categoryBudgetTexts[cat.id] ?? "" },
-                                set: { newValue in
-                                    categoryBudgetTexts[cat.id] = newValue
-                                    let normalized = newValue
-                                        .replacingOccurrences(of: ",", with: ".")
-                                        .trimmingCharacters(in: .whitespaces)
-                                    if normalized.isEmpty {
-                                        settings.setCategoryBudget(nil, for: cat.id)
-                                    } else if let value = Double(normalized), value > 0 {
-                                        settings.setCategoryBudget(value, for: cat.id)
+                if expenseCategories.isEmpty {
+                    ContentUnavailableView(
+                        L10n.string("stats.empty"),
+                        systemImage: "tag",
+                        description: Text(L10n.string("settings.categoryBudgetsHint"))
+                    )
+                    .frame(maxWidth: .infinity)
+                    .listRowBackground(Color.clear)
+                } else {
+                    ForEach(expenseCategories, id: \.id) { cat in
+                        HStack {
+                            Text(cat.displayName())
+                            Spacer(minLength: 8)
+                            TextField(
+                                L10n.string("budget.amount"),
+                                text: Binding(
+                                    get: { categoryBudgetTexts[cat.id] ?? "" },
+                                    set: { newValue in
+                                        categoryBudgetTexts[cat.id] = newValue
+                                        let normalized = newValue
+                                            .replacingOccurrences(of: ",", with: ".")
+                                            .trimmingCharacters(in: .whitespaces)
+                                        if normalized.isEmpty {
+                                            settings.setCategoryBudget(nil, for: cat.id)
+                                        } else if let value = Double(normalized), value > 0 {
+                                            settings.setCategoryBudget(value, for: cat.id)
+                                        }
                                     }
-                                }
+                                )
                             )
-                        )
-                        .keyboardType(.decimalPad)
-                        .multilineTextAlignment(.trailing)
-                        .frame(maxWidth: 120)
+                            .keyboardType(.decimalPad)
+                            .multilineTextAlignment(.trailing)
+                            .frame(maxWidth: 120)
+                        }
+                        .frame(minHeight: AppTheme.touchMin)
                     }
-                    .frame(minHeight: AppTheme.touchMin)
                 }
             } footer: {
                 Text(L10n.string("settings.categoryBudgetsHint"))

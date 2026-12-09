@@ -37,7 +37,7 @@ struct AppLockGate: View {
 
                 GlassActionButton(
                     title: busy ? L10n.string("lock.unlocking") : AppLockService.biometryLabel,
-                    systemImage: "faceid"
+                    systemImage: AppLockService.biometrySymbol
                 ) {
                     Task { await unlock() }
                 }

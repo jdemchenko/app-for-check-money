@@ -7,6 +7,7 @@ struct RecurringListView: View {
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
 
     @State private var showCreate = false
+    @State private var pendingDelete: RecurringRule?
 
     var body: some View {
         NavigationStack {
@@ -25,10 +26,9 @@ struct RecurringListView: View {
                     List {
                         ForEach(rules, id: \.id) { rule in
                             recurringRow(rule)
-                                .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     Button(role: .destructive) {
-                                        modelContext.delete(rule)
-                                        try? modelContext.save()
+                                        pendingDelete = rule
                                     } label: {
                                         Label(L10n.string("common.delete"), systemImage: "trash")
                                     }
@@ -51,6 +51,27 @@ struct RecurringListView: View {
                     .accessibilityLabel(L10n.string("recurring.add"))
                     .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
                 }
+            }
+            .confirmationDialog(
+                L10n.string("recurring.deleteConfirm"),
+                isPresented: Binding(
+                    get: { pendingDelete != nil },
+                    set: { if !$0 { pendingDelete = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button(L10n.string("common.delete"), role: .destructive) {
+                    if let pendingDelete {
+                        modelContext.delete(pendingDelete)
+                        try? modelContext.save()
+                    }
+                    pendingDelete = nil
+                }
+                Button(L10n.string("common.cancel"), role: .cancel) {
+                    pendingDelete = nil
+                }
+            } message: {
+                Text(L10n.string("common.deleteHint"))
             }
             .sheet(isPresented: $showCreate) {
                 RecurringEditorSheet(categories: categories)
@@ -150,10 +171,6 @@ struct RecurringEditorSheet: View {
                     AccountPickerField(accounts: accounts, selectedId: $accountId)
                     TextField(L10n.string("field.notePlaceholder"), text: $note)
                 }
-                Section {
-                    Button(L10n.string("common.save")) { save() }
-                        .disabled(Double(amountText.replacingOccurrences(of: ",", with: ".")) == nil || categoryId.isEmpty)
-                }
             }
             .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("recurring.add"))
@@ -165,7 +182,10 @@ struct RecurringEditorSheet: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.save")) { save() }
                         .fontWeight(.semibold)
-                        .disabled(Double(amountText.replacingOccurrences(of: ",", with: ".")) == nil || categoryId.isEmpty)
+                        .disabled(
+                            (Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
+                                || categoryId.isEmpty
+                        )
                 }
             }
             .onAppear {

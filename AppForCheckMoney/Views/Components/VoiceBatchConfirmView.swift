@@ -32,6 +32,7 @@ struct VoiceBatchConfirmView: View {
         !editableDrafts.isEmpty
             && editableDrafts.allSatisfy { draft in
                 guard let id = draft.categoryId, !id.isEmpty else { return false }
+                guard let amount = draft.amount, amount > 0, amount.isFinite else { return false }
                 return true
             }
     }
@@ -74,7 +75,7 @@ struct VoiceBatchConfirmView: View {
         ZStack {
             Color.black.opacity(colorScheme == .dark ? 0.45 : 0.28)
                 .ignoresSafeArea()
-                .onTapGesture(perform: onCancel)
+                // Require Cancel — backdrop tap was too easy to dismiss a multi-row confirm.
 
             VStack(spacing: 0) {
                 ScrollView {

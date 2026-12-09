@@ -21,6 +21,7 @@ struct DebtsView: View {
     @State private var settleText = ""
     @State private var settleAccountId: String = AccountIDs.cashBYN
     @State private var editingDebt: MoneyDebt?
+    @State private var pendingDelete: MoneyDebt?
     @State private var saveError: String?
 
     private var visible: [MoneyDebt] {
@@ -113,6 +114,26 @@ struct DebtsView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.close")) { dismiss() }
                 }
+            }
+            .confirmationDialog(
+                L10n.string("debt.deleteConfirm"),
+                isPresented: Binding(
+                    get: { pendingDelete != nil },
+                    set: { if !$0 { pendingDelete = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button(L10n.string("common.delete"), role: .destructive) {
+                    if let pendingDelete {
+                        deleteDebt(pendingDelete)
+                    }
+                    pendingDelete = nil
+                }
+                Button(L10n.string("common.cancel"), role: .cancel) {
+                    pendingDelete = nil
+                }
+            } message: {
+                Text(L10n.string("common.deleteHint"))
             }
             .onAppear {
                 accountId = AccountCatalog.primaryId(in: accounts)
@@ -212,9 +233,16 @@ struct DebtsView: View {
                 }
 
                 if debt.isSettled {
-                    Text(L10n.string("debt.settled"))
-                        .font(.caption.weight(.medium))
-                        .themeTertiary()
+                    HStack(spacing: 12) {
+                        Text(L10n.string("debt.settled"))
+                            .font(.caption.weight(.medium))
+                            .themeTertiary()
+                        Spacer()
+                        Button(L10n.string("common.delete"), role: .destructive) {
+                            pendingDelete = debt
+                        }
+                        .font(.caption.weight(.semibold))
+                    }
                 } else {
                     HStack(spacing: 12) {
                         Button(L10n.string("debt.partialSettle")) {
@@ -228,7 +256,7 @@ struct DebtsView: View {
                             .font(.caption.weight(.semibold))
                         Spacer()
                         Button(L10n.string("common.delete"), role: .destructive) {
-                            deleteDebt(debt)
+                            pendingDelete = debt
                         }
                         .font(.caption.weight(.semibold))
                     }
@@ -254,7 +282,6 @@ struct DebtsView: View {
                 .themeSecondary()
                 TextField(L10n.string("debt.settleAmount"), text: $settleText)
                     .keyboardType(.decimalPad)
-                    
                 AccountPickerField(accounts: accounts, selectedId: $settleAccountId)
                 Button(L10n.string("debt.settleAll")) {
                     settleText = String(format: "%g", prog.remaining)
@@ -312,7 +339,8 @@ struct DebtsView: View {
         let amount = Double(settleText.replacingOccurrences(of: ",", with: ".")) ?? 0
         guard amount > 0 else { return }
         let prog = AccountLedger.debtProgress(debt: debt, transactions: transactions)
-        let pay = min(amount, max(prog.remaining, amount))
+        guard prog.remaining > 0 else { return }
+        let pay = min(amount, prog.remaining)
         let resolved = accounts.contains(where: { $0.id == settleAccountId && !$0.isArchived })
             ? settleAccountId
             : AccountCatalog.primaryId(in: accounts)
@@ -417,6 +445,10 @@ private struct DebtEditSheet: View {
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.save")) { save() }
+                        .disabled(
+                            person.trimmingCharacters(in: .whitespaces).isEmpty
+                                || (Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
+                        )
                 }
             }
             .onAppear {

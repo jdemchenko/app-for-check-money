@@ -15,6 +15,7 @@ struct GoalsView: View {
     @State private var topUpGoal: MoneyGoal?
     @State private var topUpText = ""
     @State private var editingGoal: MoneyGoal?
+    @State private var pendingDelete: MoneyGoal?
     @State private var saveError: String?
 
     var body: some View {
@@ -66,6 +67,26 @@ struct GoalsView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.close")) { dismiss() }
                 }
+            }
+            .confirmationDialog(
+                L10n.string("goals.deleteConfirm"),
+                isPresented: Binding(
+                    get: { pendingDelete != nil },
+                    set: { if !$0 { pendingDelete = nil } }
+                ),
+                titleVisibility: .visible
+            ) {
+                Button(L10n.string("common.delete"), role: .destructive) {
+                    if let pendingDelete {
+                        deleteGoal(pendingDelete)
+                    }
+                    pendingDelete = nil
+                }
+                Button(L10n.string("common.cancel"), role: .cancel) {
+                    pendingDelete = nil
+                }
+            } message: {
+                Text(L10n.string("common.deleteHint"))
             }
             .onAppear {
                 accountId = AccountCatalog.primaryId(in: accounts)
@@ -149,7 +170,7 @@ struct GoalsView: View {
                         .font(.caption.weight(.semibold))
                     }
                     Button(L10n.string("common.delete"), role: .destructive) {
-                        deleteGoal(goal)
+                        pendingDelete = goal
                     }
                     .font(.caption.weight(.semibold))
                 }
@@ -163,7 +184,6 @@ struct GoalsView: View {
                 Text(goal.name).font(.headline)
                 TextField(L10n.string("goals.topUpAmount"), text: $topUpText)
                     .keyboardType(.decimalPad)
-                    
                 Text(
                     String(
                         format: L10n.string("goals.topUpHint"),

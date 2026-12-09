@@ -126,6 +126,10 @@
 "history.detail" = "Аперацыя";
 "history.deleteConfirm" = "Выдаліць гэтую аперацыю?";
 "history.deleteHint" = "Адмяніць будзе нельга.";
+"goals.deleteConfirm" = "Выдаліць гэтую мэту?";
+"debt.deleteConfirm" = "Выдаліць гэты доуг?";
+"recurring.deleteConfirm" = "Выдаліць гэты паутор?";
+"common.deleteHint" = "Адмяніць будзе нельга.";
 
 "filter.all" = "Усе";
 
@@ -232,11 +236,11 @@
 "home.pasteEmpty" = "Буфер абмену пусты";
 
 "reminder.title" = "Нагадванне";
-"reminder.hint" = "Лакальнае ціхае нагадванне залагіраваць дзень. Даныя нікуды не ідуць.";
-"reminder.enabled" = "Нагадваць залагіраваць";
+"reminder.hint" = "Ціхае нагадванне на тэлефоне запісаць расходы за дзень. Даныя нікуды не адпрауляюцца.";
+"reminder.enabled" = "Нагадваць запісаць расходы";
 "reminder.hourFormat" = "Каля %d:00";
 "reminder.notificationTitle" = "CheckMoney";
-"reminder.notificationBody" = "Залагіраваць сення? Утрымлівайце мікрафон або дадайце уручную.";
+"reminder.notificationBody" = "Запісаць расходы за сення? Утрымлівайце мікрафон або дадайце уручную.";
 
 "icloud.title" = "Сінхранізацыя iCloud";
 "icloud.off" = "Толькі на гэтай прыладзе - сінк паміж прыладамі выключаны.";
@@ -255,15 +259,15 @@
 "icloud.status.temporary" = "iCloud часова недаступны. Кніга застаецца на гэтай прыладзе.";
 "icloud.status.unknown" = "Пакуль не удалося праверыць статус iCloud.";
 "icloud.status.fallbackReason" = "Толькі лакальнае сховішча (%@).";
-"icloud.status.fallbackGeneric" = "Толькі лакальнае сховішча - CloudKit не адкрыуся.";
-"icloud.footer" = "Кніга сінхранізуецца праз ваш прыватны iCloud, калі вы увайшлі у iCloud на гэтай прыладзе. Уваход з Apple неабавязковы і для сінку не патрэбны. Працуе афлайн; сінк працягваецца сам. Блакіроука прыкладання і напаміны застаюцца на гэтай прыладзе.";
-"icloud.mode.label" = "Рэжым";
+"icloud.status.fallbackGeneric" = "Толькі лакальнае сховішча - iCloud не адкрыуся.";
+"icloud.footer" = "Даныя кнігі сінхранізуюцца праз ваш iCloud. Уваход з Apple не патрэбны. Блакіроука і нагадванні застаюцца на гэтай прыладзе.";
+"icloud.mode.label" = "Статус";
 "icloud.mode.active" = "iCloud актыуны";
-"icloud.mode.local" = "Толькі лакальна";
+"icloud.mode.local" = "Толькі на прыладзе";
 "icloud.mode.checking" = "Праверка…";
 "icloud.retry" = "Праверыць зноу";
 "icloud.openSystemSettings" = "Адкрыць Налады (уваход у iCloud)";
-"icloud.hint.short" = "Сінк ідзе праз ваш Apple iCloud (прыватная база CloudKit). Асобны уваход у CheckMoney не патрэбны.";
+"icloud.hint.short" = "Даныя кнігі сінхранізуюцца праз ваш iCloud. Уваход з Apple не патрэбны.";
 
 "home.monthCashflow" = "Даходы мінус выдаткі за месяц";
 
@@ -307,6 +311,8 @@
 "limit.countTransfers" = "Лічыць пераводы на мэты і даўгі";
 "limit.countTransfersHint" = "Калі выключыць, папаўненні мэт і пагашэнні даўгоў не ўваходзяць у ліміт.";
 "limit.noticesEnabled" = "Апавяшчэнні пра ліміты рахункаў";
+"limit.noticesSection" = "Ліміты рахункаў";
+"limit.noticesHint" = "Паведамляць, калі расходы па рахунку набліжаюцца да ліміту. Можна выключыць у наладах апавяшчэнняў iOS.";
 "limit.noticeTitle" = "Ліміт рахунку";
 "limit.noticeBody" = "Ліміт па рахунку %@: засталося %@ з %@";
 "limit.reachedBody" = "Ліміт па рахунку %@: дасягнуты (%@)";
@@ -524,14 +530,14 @@
 
 "account.title" = "Акаўнт";
 "account.guest.bannerTitle" = "Без уваходу";
-"account.guest.bannerBody" = "Дадзеныя захоўваюцца на гэтай прыладзе. Увайдзіце праз Apple, каб прывязаць акаўнт.";
+"account.guest.bannerBody" = "Уваход з Apple неабавязковы. Кніга сінхранізуецца праз ваш iCloud, калі ен даступны.";
 "account.guest.bannerHint" = "Адкрыць экран акаўнта";
 "account.signIn.section" = "Уваход";
 "account.signIn.hint" = "Уваход праз Apple захоўвае ідэнтыфікатар на гэтай прыладзе. Кніга выдаткаў не выдаляецца.";
 "account.signIn.apple" = "Увайсці з Apple";
 "account.signIn.error" = "Не ўдалося ўвайсці праз Apple. Паспрабуйце яшчэ раз.";
 "account.gate.title" = "Увайсці ў CheckMoney";
-"account.gate.body" = "Увайдзіце праз Apple на гэтай прыладзе або працягніце без уваходу. Дадзеныя застаюцца лакальна.";
+"account.gate.body" = "Увайдзіце праз Apple або працягніце без уваходу. Кніга сінхранізуецца праз ваш iCloud, калі ен даступны. Уваход з Apple для сінку не патрэбны.";
 "account.gate.continueGuest" = "Працягнуць без уваходу";
 "account.gate.guestHint" = "Пазней можна ўвайсці з галоўнай або з Налад.";
 "account.appleIDFallback" = "Акаўнт";
@@ -540,11 +546,11 @@
 "account.settings.rowSignIn" = "Увайсці з Apple";
 "account.settings.rowSignInHint" = "Адкрыць экран акаўнта і ўвайсці праз Apple.";
 "account.settings.rowSignedIn" = "Акаўнт Apple";
-"account.settings.rowSignedInHint" = "Имя, email і выхад з акаўнта.";
+"account.settings.rowSignedInHint" = "Імя, email і выхад з акаўнта.";
 
 "account.signedIn.section" = "Акаўнт Apple";
 "account.signedIn.hint" = "Вы увайшлі з Apple на гэтай прыладзе. Сінхранізацыя кнігі ідзе праз ваш прыватны iCloud, калі вы увайшлі у iCloud тут - уваход з Apple неабавязковы і для сінку не патрэбны.";
-"account.signedIn.name" = "Имя";
+"account.signedIn.name" = "Імя";
 "account.signedIn.email" = "Email";
 "account.signedIn.emailPrivate" = "Email схаваны наладамі Apple або ўжо быў выдадзены раней.";
 "account.signOut" = "Выйсці";
@@ -556,7 +562,7 @@
 "account.delete.confirmBody" = "Прывязка Sign in with Apple будзе выдаленая з гэтай прылады. Аперацыі, рахункі і налады застануцца.";
 "account.delete.confirm" = "Выдаліць акаўнт";
 "account.sync.section" = "Сінхранізацыя з iCloud";
-"account.sync.hint" = "Кніга сінхранізуецца праз прыватны iCloud, калі вы увайшлі у iCloud на гэтай прыладзе. Уваход з Apple неабавязковы.";
+"account.sync.hint" = "Даныя кнігі сінхранізуюцца праз ваш iCloud. Уваход з Apple не патрэбны.";
 "account.sync.toggle" = "Сінхранізацыя з iCloud";
 "account.sync.frequency" = "Частата";
 "account.sync.frequency.daily" = "Штодня";
@@ -566,8 +572,8 @@
 "account.sync.localOnlyNotice" = "Выхад з Apple не адключае сінк iCloud і не выдаляе дадзеныя на прыладзе.";
 
 "profile.section" = "Профіль";
-"profile.sectionHint" = "Уваход з Apple неабавязковы. Сінхранізацыя кнігі ідзе праз ваш iCloud.";
-"profile.localOnlyHint" = "Уваход з Apple неабавязковы. Сінк выкарыстоувае ваш прыватны iCloud, калі ен даступны.";
+"profile.sectionHint" = "Уваход з Apple неабавязковы і захоуваецца толькі на прыладзе.";
+"profile.localOnlyHint" = "Уваход з Apple неабавязковы і захоуваецца толькі на прыладзе.";
 
 "settings.budgetsSection" = "Бюджэты і катэгорыі";
 "settings.budgetsSectionHint" = "Месячны ліміт і ліміты па катэгорыях выдаткаў.";

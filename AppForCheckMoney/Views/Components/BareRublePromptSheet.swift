@@ -69,3 +69,48 @@ struct BareRublePromptSheet: View {
         .accessibilityAddTraits(selection == code ? [.isSelected] : [])
     }
 }
+
+/// Settings destination: change bare «руб» / «р» mapping after first-run.
+struct BareRubleSettingsForm: View {
+    @ObservedObject private var currencySettings = CurrencySettings.shared
+
+    var body: some View {
+        Form {
+            Section {
+                bareRow(.byn, title: L10n.string("settings.bareRubleByn"))
+                bareRow(.rub, title: L10n.string("settings.bareRubleRub"))
+            } footer: {
+                Text(L10n.string("settings.bareRubleHint"))
+            }
+        }
+        .navigationTitle(L10n.string("settings.bareRubleTitle"))
+        .navigationBarTitleDisplayMode(.inline)
+    }
+
+    private func bareRow(_ code: AppCurrency, title: String) -> some View {
+        Button {
+            currencySettings.bareRubleCurrency = code == .rub ? .rub : .byn
+            SharedBareRubleCurrency.promptDone = true
+        } label: {
+            HStack(spacing: 12) {
+                BynText(code.displaySymbol, style: .body, weight: .semibold, design: .monospaced)
+                    .frame(width: 36, alignment: .leading)
+                    .foregroundStyle(.secondary)
+                Text(title)
+                    .font(.body)
+                    .foregroundStyle(.primary)
+                Spacer(minLength: 0)
+                if currencySettings.bareRubleCurrency == code {
+                    Image(systemName: "checkmark")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(AppTheme.accent)
+                }
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(
+            currencySettings.bareRubleCurrency == code ? [.isSelected] : []
+        )
+    }
+}

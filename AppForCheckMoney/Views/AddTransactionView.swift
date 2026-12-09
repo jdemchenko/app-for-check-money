@@ -37,6 +37,11 @@ struct AddTransactionView: View {
         CategoryMatcher.categories(for: type, in: categories)
     }
 
+    private var canSave: Bool {
+        let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        return amount > 0 && categoryId != nil
+    }
+
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
@@ -74,6 +79,7 @@ struct AddTransactionView: View {
                     save()
                 }
                 .fontWeight(.semibold)
+                .disabled(!canSave)
             }
         }
         .onAppear {

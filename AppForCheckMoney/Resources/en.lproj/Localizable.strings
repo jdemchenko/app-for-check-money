@@ -130,6 +130,10 @@
 "history.detail" = "Transaction";
 "history.deleteConfirm" = "Delete this transaction?";
 "history.deleteHint" = "This can’t be undone.";
+"goals.deleteConfirm" = "Delete this goal?";
+"debt.deleteConfirm" = "Delete this debt?";
+"recurring.deleteConfirm" = "Delete this recurring payment?";
+"common.deleteHint" = "This can’t be undone.";
 
 "filter.all" = "All";
 
@@ -236,11 +240,11 @@
 "home.pasteEmpty" = "Clipboard is empty";
 
 "reminder.title" = "Daily reminder";
-"reminder.hint" = "Optional local nudge to log spending. Nothing leaves the device.";
-"reminder.enabled" = "Remind me to log";
+"reminder.hint" = "A quiet on-device reminder to record today's spending. Nothing is sent anywhere.";
+"reminder.enabled" = "Remind me to record spending";
 "reminder.hourFormat" = "Around %d:00";
 "reminder.notificationTitle" = "CheckMoney";
-"reminder.notificationBody" = "Quick log for today? Hold the mic or add manually.";
+"reminder.notificationBody" = "Record today's spending? Hold the mic or add manually.";
 
 "icloud.title" = "iCloud sync";
 "icloud.off" = "Local only - sync between your devices is off.";
@@ -259,15 +263,15 @@
 "icloud.status.temporary" = "iCloud is temporarily unavailable. Your ledger stays on this device.";
 "icloud.status.unknown" = "Could not check iCloud status yet.";
 "icloud.status.fallbackReason" = "Local store only (%@).";
-"icloud.status.fallbackGeneric" = "Local store only - CloudKit could not open.";
-"icloud.footer" = "Ledger data syncs through your private iCloud when you are signed into iCloud on this device. Sign in with Apple is optional and not required for sync. Works offline; sync resumes automatically. App Lock and reminders stay on this device.";
-"icloud.mode.label" = "Mode";
+"icloud.status.fallbackGeneric" = "Local store only - iCloud could not open.";
+"icloud.footer" = "Your ledger syncs through your iCloud. Sign in with Apple is not required. App Lock and reminders stay on this device.";
+"icloud.mode.label" = "Status";
 "icloud.mode.active" = "iCloud active";
-"icloud.mode.local" = "Local only";
+"icloud.mode.local" = "On this device only";
 "icloud.mode.checking" = "Checking…";
 "icloud.retry" = "Check again";
 "icloud.openSystemSettings" = "Open Settings to sign in to iCloud";
-"icloud.hint.short" = "Sync uses your Apple iCloud account (private CloudKit). No CheckMoney login needed.";
+"icloud.hint.short" = "Your ledger syncs through your iCloud. Sign in with Apple is not required.";
 
 "home.monthCashflow" = "Income minus expenses this month";
 
@@ -311,6 +315,8 @@
 "limit.countTransfers" = "Count goal and debt transfers";
 "limit.countTransfersHint" = "When off, goal top-ups and debt payments stay outside the limit.";
 "limit.noticesEnabled" = "Account limit notices";
+"limit.noticesSection" = "Account limits";
+"limit.noticesHint" = "Notify when spending on an account nears its limit. You can turn this off in iOS notification settings.";
 "limit.noticeTitle" = "Account limit";
 "limit.noticeBody" = "Limit for account %@: %@ left of %@";
 "limit.reachedBody" = "Limit for account %@: reached (%@)";
@@ -525,14 +531,14 @@
 
 "account.title" = "Account";
 "account.guest.bannerTitle" = "Signed out";
-"account.guest.bannerBody" = "Data stays on this device. Sign in with Apple to link an account.";
+"account.guest.bannerBody" = "Sign in with Apple is optional. Your ledger syncs through your iCloud when available.";
 "account.guest.bannerHint" = "Open account screen";
 "account.signIn.section" = "Sign in";
 "account.signIn.hint" = "Sign in with Apple stores your Apple user id on this device. Your ledger is never deleted.";
 "account.signIn.apple" = "Sign in with Apple";
 "account.signIn.error" = "Couldn’t sign in with Apple. Please try again.";
 "account.gate.title" = "Sign in to CheckMoney";
-"account.gate.body" = "Sign in with Apple on this device, or continue without signing in. Data stays local.";
+"account.gate.body" = "Sign in with Apple or continue without signing in. Your ledger syncs through your iCloud when available. Sign in with Apple is not required for sync.";
 "account.gate.continueGuest" = "Continue without signing in";
 "account.gate.guestHint" = "You can sign in later from Home or Settings.";
 "account.appleIDFallback" = "Account";
@@ -557,7 +563,7 @@
 "account.delete.confirmBody" = "The Sign in with Apple link will be removed from this device. Transactions, accounts, and settings stay.";
 "account.delete.confirm" = "Delete Account";
 "account.sync.section" = "iCloud sync";
-"account.sync.hint" = "Your ledger syncs through private iCloud when you are signed into iCloud on this device. Sign in with Apple is optional.";
+"account.sync.hint" = "Your ledger syncs through your iCloud. Sign in with Apple is not required.";
 "account.sync.toggle" = "Sync with iCloud";
 "account.sync.frequency" = "Frequency";
 "account.sync.frequency.daily" = "Daily";
@@ -567,8 +573,8 @@
 "account.sync.localOnlyNotice" = "Signing out of Apple does not turn off iCloud sync and does not delete data on this device.";
 
 "profile.section" = "Profile";
-"profile.sectionHint" = "Sign in with Apple is optional. Ledger sync uses your iCloud account.";
-"profile.localOnlyHint" = "Sign in with Apple is optional. Sync uses your private iCloud when available.";
+"profile.sectionHint" = "Sign in with Apple is optional and stays on this device.";
+"profile.localOnlyHint" = "Sign in with Apple is optional and stays on this device.";
 
 "settings.budgetsSection" = "Budgets and categories";
 "settings.budgetsSectionHint" = "Monthly cap and per-category expense limits.";

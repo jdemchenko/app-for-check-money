@@ -371,8 +371,19 @@ struct HistoryView: View {
         pendingDelete = nil
     }
 
+    private var hasActiveFilters: Bool {
+        typeFilter != .all
+            || categoryFilter != "all"
+            || accountFilter != "all"
+            || paymentFilter != .all
+            || fromDate != nil
+            || toDate != nil
+            || !query.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+
     private func exportCSV() {
-        let source = filtered.isEmpty ? transactions : filtered
+        // Active filters with zero matches must not fall back to the whole ledger.
+        let source = hasActiveFilters ? filtered : transactions
         guard !source.isEmpty else {
             exportError = L10n.string("export.empty")
             return
@@ -380,8 +391,8 @@ struct HistoryView: View {
         let csv = CSVExport.makeCSV(
             transactions: source,
             categories: categories,
-            from: filtered.isEmpty ? nil : fromDate,
-            to: filtered.isEmpty ? nil : toDate
+            from: hasActiveFilters ? fromDate : nil,
+            to: hasActiveFilters ? toDate : nil
         )
         do {
             exportURL = try CSVExport.writeTempFile(csv: csv)
@@ -704,16 +715,21 @@ struct HistoryView: View {
                         }
                     }
 
-                    GlassActionButton(title: L10n.string("common.confirm")) {
+                    GlassActionButton(title: L10n.string("common.done")) {
                         showFilters = false
                     }
                 }
                 .padding(AppTheme.pageInset)
             }
-                        .navigationTitle(L10n.string("history.filters"))
+            .navigationTitle(L10n.string("history.filters"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.close")) {
+                        showFilters = false
+                    }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
                     Button(L10n.string("history.reset")) {
                         typeFilter = .all
                         categoryFilter = "all"
