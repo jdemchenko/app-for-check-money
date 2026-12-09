@@ -509,7 +509,7 @@
 "account.settings.rowSignedInHint" = "Name, email, and sign out.";
 
 "account.signedIn.section" = "Apple account";
-"account.signedIn.hint" = "You’re signed in with Apple on this device. Ledger sync uses your private iCloud when you are signed into iCloud here - Sign in with Apple is optional and not required for sync.";
+"account.signedIn.hint" = "You are signed in with Apple on this device.";
 "account.signedIn.name" = "Name";
 "account.signedIn.email" = "Email";
 "account.signedIn.emailPrivate" = "Email is hidden by Apple settings or was already provided earlier.";
@@ -517,7 +517,7 @@
 "account.signOut.hint" = "Sign out of Apple. Data on this device stays.";
 "account.delete" = "Delete Account";
 "account.delete.hint" = "Remove the Sign in with Apple link on this device.";
-"account.delete.footer" = "Deleting the account removes the Apple link. Your ledger stays on this device until you delete the app or replace data via import.";
+"account.delete.footer" = "Deleting the account removes the Apple link. The ledger on this device and in iCloud is not deleted.";
 "account.delete.confirmTitle" = "Delete Apple account?";
 "account.delete.confirmBody" = "The Sign in with Apple link will be removed from this device. Transactions, accounts, and settings stay.";
 "account.delete.confirm" = "Delete Account";

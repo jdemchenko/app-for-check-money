@@ -508,7 +508,7 @@
 "account.settings.rowSignedInHint" = "Імя, email і выхад з акаўнта.";
 
 "account.signedIn.section" = "Акаўнт Apple";
-"account.signedIn.hint" = "Вы увайшлі з Apple на гэтай прыладзе. Сінхранізацыя кнігі ідзе праз ваш прыватны iCloud, калі вы увайшлі у iCloud тут - уваход з Apple неабавязковы і для сінку не патрэбны.";
+"account.signedIn.hint" = "Вы увайшлі з Apple на гэтай прыладзе.";
 "account.signedIn.name" = "Імя";
 "account.signedIn.email" = "Email";
 "account.signedIn.emailPrivate" = "Email схаваны наладамі Apple або ўжо быў выдадзены раней.";
@@ -516,7 +516,7 @@
 "account.signOut.hint" = "Выйсці з акаўнта Apple. Дадзеныя на прыладзе застануцца.";
 "account.delete" = "Выдаліць акаўнт";
 "account.delete.hint" = "Выдаліць прывязку Sign in with Apple на гэтай прыладзе.";
-"account.delete.footer" = "Выдаленне акаўнта знімае прывязку Apple. Кніга выдаткаў застаецца на прыладзе, пакуль вы не выдаліце праграму або не заменіце даныя імпартам.";
+"account.delete.footer" = "Выдаленне акаўнта знімае прывязку Apple. Кніга на прыладзе і у iCloud не выдаляецца.";
 "account.delete.confirmTitle" = "Выдаліць акаўнт Apple?";
 "account.delete.confirmBody" = "Прывязка Sign in with Apple будзе выдаленая з гэтай прылады. Аперацыі, рахункі і налады застануцца.";
 "account.delete.confirm" = "Выдаліць акаўнт";

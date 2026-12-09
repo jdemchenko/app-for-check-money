@@ -508,7 +508,7 @@
 "account.settings.rowSignedInHint" = "Имя, email и выход из аккаунта.";
 
 "account.signedIn.section" = "Аккаунт Apple";
-"account.signedIn.hint" = "Вы вошли с Apple на этом устройстве. Синхронизация книги идет через ваш частный iCloud, когда вы вошли в iCloud здесь - вход с Apple необязателен и для синка не нужен.";
+"account.signedIn.hint" = "Вы вошли с Apple на этом устройстве.";
 "account.signedIn.name" = "Имя";
 "account.signedIn.email" = "Email";
 "account.signedIn.emailPrivate" = "Email скрыт настройками Apple или уже был выдан ранее.";
@@ -516,7 +516,7 @@
 "account.signOut.hint" = "Выйти из аккаунта Apple. Данные на устройстве останутся.";
 "account.delete" = "Удалить аккаунт";
 "account.delete.hint" = "Удалить привязку Sign in with Apple на этом устройстве.";
-"account.delete.footer" = "Удаление аккаунта снимает привязку Apple. Книга расходов остается на устройстве, пока вы не удалите приложение или не замените данные импортом.";
+"account.delete.footer" = "Удаление аккаунта снимает привязку Apple. Книга на устройстве и в iCloud не удаляется.";
 "account.delete.confirmTitle" = "Удалить аккаунт Apple?";
 "account.delete.confirmBody" = "Привязка Sign in with Apple будет удалена с этого устройства. Операции, счета и настройки останутся.";
 "account.delete.confirm" = "Удалить аккаунт";
