@@ -63,6 +63,12 @@ struct WatchDictateView: View {
                 handleFinished(text)
             }
             await speech.prepare()
+            #if DEBUG
+            let fails = SharedVoiceParser.debugSelfCheck(categories: categories)
+            if !fails.isEmpty {
+                assertionFailure("Watch SharedVoiceParser self-check failed: \(fails)")
+            }
+            #endif
         }
         .sheet(isPresented: $showFallbackSheet) {
             NavigationStack {
@@ -149,10 +155,14 @@ struct WatchDictateView: View {
         }
 
         // Same multi-item path as iPhone (`VoiceParser.parseMany` → SharedVoiceParser).
-        let drafts = SharedVoiceParser.parseMany(
+        var drafts = SharedVoiceParser.parseMany(
             rawText: trimmed,
             categories: categories,
             bareRubleCurrency: store.snapshot.bareRubleCurrencyRaw
+        )
+        SharedVoiceParser.applyAccountMention(
+            to: &drafts,
+            accounts: store.snapshot.accounts
         )
         let usable = drafts.filter { draft in
             guard let amount = draft.amount else { return false }

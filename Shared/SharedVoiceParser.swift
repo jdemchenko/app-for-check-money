@@ -61,13 +61,14 @@ struct SharedVoiceDraft: Equatable {
 }
 
 /// Lightweight account name DTO for voice mention matching (isolated from currency/category NLP).
-struct SharedAccountDTO: Equatable {
+/// Codable so phone can push wallets inside `WatchSnapshot`.
+struct SharedAccountDTO: Equatable, Codable, Hashable {
     let id: String
     let name: String
 }
 
 /// Lightweight goal name DTO for «на цель …» top-up matching.
-struct SharedGoalDTO: Equatable {
+struct SharedGoalDTO: Equatable, Codable, Hashable {
     let id: String
     let name: String
     let accountId: String
@@ -2216,6 +2217,22 @@ extension SharedVoiceParser {
         let afternoon = parse(rawText: "днем обед 25", categories: categories)
         if afternoon.dayPart != "afternoon" {
             failures.append("afternoon dayPart: \(String(describing: afternoon.dayPart))")
+        }
+
+        // Watch path parity: same parseMany + account aliases (card/cash).
+        var watchDrafts = parseMany(rawText: "кофе 5 с карты", categories: categories)
+        applyAccountMention(
+            to: &watchDrafts,
+            accounts: [
+                SharedAccountDTO(id: "account-cash-byn", name: "Наличные BYN"),
+                SharedAccountDTO(id: "account-card", name: "Карта"),
+            ]
+        )
+        if watchDrafts.count != 1
+            || watchDrafts[0].amount != 5
+            || watchDrafts[0].categoryId != "food"
+            || watchDrafts[0].accountId != "account-card" {
+            failures.append("watch parity card account: \(watchDrafts)")
         }
 
         return failures

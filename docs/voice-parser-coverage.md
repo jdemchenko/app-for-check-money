@@ -59,10 +59,22 @@ Patterns beyond Ivan's numbered list, from BY/RU on-the-go speech:
 | Relative | «неделю назад такси 12» | dayOffset -7 |
 | Card/cash | «кофе 5 с карты» | payment → card-like account when present |
 
+## Watch ↔ phone parity (build 66)
+
+| Piece | Phone | Watch | Transport |
+|-------|-------|-------|-----------|
+| SharedVoiceParser / Matcher / AmountWords / VoiceLexicon (embedded) | Sources | Sources (watchkitapp) | same binary code |
+| `voice_lexicon.json` | repo file only | not in bundle | embedded in SharedVoiceSettings |
+| Categories (incl. pets/education keywords) | SwiftData | `WatchSnapshot.categories` | WCSession applicationContext |
+| Learned weights | UserDefaults+Documents | `WatchSnapshot.learnedCategoryWeights` → `SharedCategoryLearning.replaceAll` | WCSession |
+| Accounts for с карты / наличными | SwiftData | `WatchSnapshot.accounts` + `applyAccountMention` | WCSession |
+| WatchPendingAdd | merge on phone | categoryId + date + accountId | sendMessage + transferUserInfo |
+| Phrase-table selftests | HomeView DEBUG | WatchDictateView DEBUG → same `SharedVoiceParser.debugSelfCheck` | — |
+
 ## Regression checklist
 
-- [ ] DEBUG `VoiceParser.debugSelfCheck` (incl. learning + semantic + phrase table)
-- [ ] Watch `кофе 5 и такси 12`
+- [ ] DEBUG `VoiceParser.debugSelfCheck` / WatchDictate DEBUG (same phrase table)
+- [ ] Watch `кофе 5 и такси 12` + `кофе 5 с карты` (account sync)
 - [ ] Finite amount guards (63)
 - [ ] No auto-create of cafe/marketplace duplicates
 - [ ] SIWA / Face ID / Keychain / widgets / WCSession / Mac untouched by this agent

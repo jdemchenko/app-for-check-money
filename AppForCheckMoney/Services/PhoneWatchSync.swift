@@ -166,6 +166,12 @@ final class PhoneWatchSync: NSObject, ObservableObject {
         }
 
         let categoryDTOs: [SharedCategoryDTO] = cats.map { $0.asSharedDTO }
+        let accountRows = (try? context.fetch(
+            FetchDescriptor<MoneyAccount>(sortBy: [SortDescriptor(\.sortOrder)])
+        )) ?? []
+        let accountDTOs: [SharedAccountDTO] = accountRows
+            .filter { !$0.isArchived }
+            .map(\.asSharedDTO)
 
         let recent = Array(txs.prefix(12)).map { tx in
             SharedTransactionDTO(
@@ -192,7 +198,8 @@ final class PhoneWatchSync: NSObject, ObservableObject {
             bareRubleCurrencyRaw: CurrencySettings.shared.bareRubleCurrency == .rub
                 ? SharedBareRubleCurrency.rub.rawValue
                 : SharedBareRubleCurrency.byn.rawValue,
-            learnedCategoryWeights: SharedCategoryLearning.exportWeights()
+            learnedCategoryWeights: SharedCategoryLearning.exportWeights(),
+            accounts: accountDTOs
         )
     }
 }

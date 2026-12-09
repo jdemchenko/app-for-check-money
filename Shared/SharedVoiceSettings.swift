@@ -34,8 +34,9 @@ enum SharedBareRubleCurrency: String, CaseIterable, Codable {
 
 // MARK: - Voice lexicon (data, not NLP logic)
 
-/// Locale-tagged gazetteer. Editable JSON: `Shared/Lexicon/voice_lexicon.json`.
-/// Embedded payload keeps phone + Watch in sync without App Groups / extra Resources.
+/// Locale-tagged gazetteer. Editable JSON: `Shared/Lexicon/voice_lexicon.json`
+/// (repo source of truth). Runtime uses the **embedded** copy below so phone and
+/// WatchKit share the same lexicon without App Groups or a JSON Resources membership.
 enum VoiceLexicon {
     struct Payload: Codable {
         var version: Int

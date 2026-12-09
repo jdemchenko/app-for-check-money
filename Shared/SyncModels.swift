@@ -97,6 +97,8 @@ struct WatchSnapshot: Codable, Hashable {
     var bareRubleCurrencyRaw: String
     /// Local merchant/keyword → category weights (phone is source of truth).
     var learnedCategoryWeights: SharedLearnedCategoryWeights
+    /// Active wallets for «с карты» / «наличными» / «со счета …» on Watch.
+    var accounts: [SharedAccountDTO]
 
     var displayCurrency: SharedCurrencyCode {
         SharedCurrencyCode(rawValue: displayCurrencyRaw) ?? .byn
@@ -114,13 +116,16 @@ struct WatchSnapshot: Codable, Hashable {
             categories: SharedSeed.defaultExpenseCategories,
             recent: [],
             bareRubleCurrencyRaw: SharedBareRubleCurrency.byn.rawValue,
-            learnedCategoryWeights: .empty
+            learnedCategoryWeights: .empty,
+            accounts: [
+                SharedAccountDTO(id: "account-cash-byn", name: "Cash BYN")
+            ]
         )
     }
 
     enum CodingKeys: String, CodingKey {
         case updatedAt, displayCurrencyRaw, monthIncome, monthExpense, todayExpense
-        case categories, recent, bareRubleCurrencyRaw, learnedCategoryWeights
+        case categories, recent, bareRubleCurrencyRaw, learnedCategoryWeights, accounts
     }
 
     init(
@@ -132,7 +137,8 @@ struct WatchSnapshot: Codable, Hashable {
         categories: [SharedCategoryDTO],
         recent: [SharedTransactionDTO],
         bareRubleCurrencyRaw: String = SharedBareRubleCurrency.byn.rawValue,
-        learnedCategoryWeights: SharedLearnedCategoryWeights = .empty
+        learnedCategoryWeights: SharedLearnedCategoryWeights = .empty,
+        accounts: [SharedAccountDTO] = []
     ) {
         self.updatedAt = updatedAt
         self.displayCurrencyRaw = displayCurrencyRaw
@@ -143,6 +149,7 @@ struct WatchSnapshot: Codable, Hashable {
         self.recent = recent
         self.bareRubleCurrencyRaw = bareRubleCurrencyRaw
         self.learnedCategoryWeights = learnedCategoryWeights
+        self.accounts = accounts
     }
 
     init(from decoder: Decoder) throws {
@@ -160,6 +167,7 @@ struct WatchSnapshot: Codable, Hashable {
             SharedLearnedCategoryWeights.self,
             forKey: .learnedCategoryWeights
         ) ?? .empty
+        accounts = try c.decodeIfPresent([SharedAccountDTO].self, forKey: .accounts) ?? []
     }
 }
 
