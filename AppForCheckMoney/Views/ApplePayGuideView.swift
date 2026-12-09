@@ -1,7 +1,8 @@
 import SwiftUI
 import UIKit
 
-/// Step-by-step Shortcuts setup for silent Apple Pay logging.
+/// Step-by-step Shortcuts setup: Wallet automation → native CheckMoney «Record expense».
+/// Download is offered only when a signed (AEA1) shortcut is bundled / reachable.
 /// Expects to live inside a `NavigationStack` (sheet host or onboarding push).
 struct ApplePayGuideView: View {
     @EnvironmentObject private var settings: AppSettingsStore
@@ -11,32 +12,20 @@ struct ApplePayGuideView: View {
     @State private var isOpeningDownload = false
     @State private var shareURL: URL?
     @State private var showShare = false
-    @State private var fallbackMessage: String?
+    @State private var downloadNote: String?
 
-    /// Site download page for the branded CheckMoney Wallet shortcut (not the automation).
-    /// EN → `/en/wallet/`; otherwise `/wallet/`. Live Pages needs PR #31 merged to `main`.
-    private var readyShortcutURL: URL {
-        let code = settings.preferredLanguage.localizationCode
-            ?? Locale.autoupdatingCurrent.language.languageCode?.identifier
-        if code == "en" {
-            return URL(string: "https://checkmoney.mellowapps.app/en/wallet/")!
-        }
-        return URL(string: "https://checkmoney.mellowapps.app/wallet/")!
-    }
-
-    /// Direct file URL once Pages deploys `site/shortcuts/` from `main`.
-    private var readyShortcutFileURL: URL {
-        URL(string: "https://checkmoney.mellowapps.app/shortcuts/checkmoney-add-payment.shortcut")!
-    }
-
-    /// Automation-only steps after the ready shortcut is installed.
+    /// Accurate screenshots for the native Record expense flow (not “Run Shortcut”).
     private let steps: [(number: Int, assetName: String?)] = [
         (1, "ApplePayGuideStep2"),
         (2, "ApplePayGuideStep3"),
-        (3, nil),
+        (3, "ApplePayGuideStep4"),
         (4, "ApplePayGuideStep5"),
         (5, nil),
     ]
+
+    private var showsSignedDownload: Bool {
+        SignedShortcutAvailability.hasSignedBundledShortcut
+    }
 
     var body: some View {
         ScrollView {
@@ -50,29 +39,6 @@ struct ApplePayGuideView: View {
                     .font(.footnote)
                     .themeTertiary()
                     .fixedSize(horizontal: false, vertical: true)
-
-                Text(L10n.string("applePay.shortcutShareNote"))
-                    .font(.footnote)
-                    .themeTertiary()
-                    .fixedSize(horizontal: false, vertical: true)
-
-                GlassActionButton(
-                    title: isOpeningDownload
-                        ? L10n.string("applePay.downloadWorking")
-                        : L10n.string("applePay.downloadShortcut"),
-                    systemImage: "arrow.down.app"
-                ) {
-                    openReadyShortcut()
-                }
-                .disabled(isOpeningDownload)
-                .opacity(isOpeningDownload ? 0.7 : 1)
-
-                if let fallbackMessage {
-                    Text(fallbackMessage)
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                }
 
                 QuietSectionLabel(text: L10n.string("applePay.automationSection"))
 
@@ -92,6 +58,34 @@ struct ApplePayGuideView: View {
                     openShortcutsApp()
                 }
                 .padding(.top, 4)
+
+                if showsSignedDownload {
+                    QuietSectionLabel(text: L10n.string("applePay.downloadSection"))
+
+                    Text(L10n.string("applePay.shortcutShareNote"))
+                        .font(.footnote)
+                        .themeTertiary()
+                        .fixedSize(horizontal: false, vertical: true)
+
+                    GlassActionButton(
+                        title: isOpeningDownload
+                            ? L10n.string("applePay.downloadWorking")
+                            : L10n.string("applePay.downloadShortcut"),
+                        systemImage: "arrow.down.app",
+                        prominent: false
+                    ) {
+                        openReadyShortcut()
+                    }
+                    .disabled(isOpeningDownload)
+                    .opacity(isOpeningDownload ? 0.7 : 1)
+
+                    if let downloadNote {
+                        Text(downloadNote)
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                }
             }
             .padding(.horizontal, AppTheme.pageInset)
             .padding(.vertical, AppTheme.spaceGroup)
@@ -152,47 +146,40 @@ struct ApplePayGuideView: View {
 
     private func openReadyShortcut() {
         guard !isOpeningDownload else { return }
+        guard showsSignedDownload else { return }
         isOpeningDownload = true
-        fallbackMessage = nil
+        downloadNote = nil
 
         Task {
-            let pageOK = await Self.isHTTPReachable(readyShortcutURL)
-            let fileOK: Bool
-            if pageOK {
-                fileOK = true
-            } else {
-                fileOK = await Self.isHTTPReachable(readyShortcutFileURL)
-            }
-            let reachable = pageOK || fileOK
+            let pageOK = await Self.isHTTPReachable(Self.walletPageURL(for: settings))
+            let fileOK = pageOK ? true : await Self.isHTTPReachable(Self.readyShortcutFileURL)
             await MainActor.run {
-                if reachable {
-                    UIApplication.shared.open(readyShortcutURL)
+                if pageOK || fileOK {
+                    UIApplication.shared.open(Self.walletPageURL(for: settings))
                     isOpeningDownload = false
+                } else if let bundled = SignedShortcutAvailability.bundledSignedShortcutURL() {
+                    shareSignedBundled(bundled)
                 } else {
-                    shareBundledShortcutFallback()
+                    downloadNote = L10n.string("applePay.downloadFallbackMessage")
+                    isOpeningDownload = false
                 }
             }
         }
     }
 
-    private func shareBundledShortcutFallback() {
-        if let bundled = Self.bundledShortcutURL() {
-            // Copy to a temp URL so the share sheet gets a writable file name.
-            let temp = FileManager.default.temporaryDirectory
-                .appendingPathComponent("checkmoney-add-payment.shortcut")
-            do {
-                if FileManager.default.fileExists(atPath: temp.path) {
-                    try FileManager.default.removeItem(at: temp)
-                }
-                try FileManager.default.copyItem(at: bundled, to: temp)
-                shareURL = temp
-                showShare = true
-                fallbackMessage = L10n.string("applePay.downloadFallbackShare")
-            } catch {
-                fallbackMessage = L10n.string("applePay.downloadFallbackMessage")
+    private func shareSignedBundled(_ bundled: URL) {
+        let temp = FileManager.default.temporaryDirectory
+            .appendingPathComponent("checkmoney-add-payment.shortcut")
+        do {
+            if FileManager.default.fileExists(atPath: temp.path) {
+                try FileManager.default.removeItem(at: temp)
             }
-        } else {
-            fallbackMessage = L10n.string("applePay.downloadFallbackMessage")
+            try FileManager.default.copyItem(at: bundled, to: temp)
+            shareURL = temp
+            showShare = true
+            downloadNote = L10n.string("applePay.downloadFallbackShare")
+        } catch {
+            downloadNote = L10n.string("applePay.downloadFallbackMessage")
         }
         isOpeningDownload = false
     }
@@ -202,11 +189,17 @@ struct ApplePayGuideView: View {
         UIApplication.shared.open(url)
     }
 
-    private static func bundledShortcutURL() -> URL? {
-        Bundle.main.url(
-            forResource: "checkmoney-add-payment",
-            withExtension: "shortcut"
-        )
+    private static var readyShortcutFileURL: URL {
+        URL(string: "https://checkmoney.mellowapps.app/shortcuts/checkmoney-add-payment.shortcut")!
+    }
+
+    private static func walletPageURL(for settings: AppSettingsStore) -> URL {
+        let code = settings.preferredLanguage.localizationCode
+            ?? Locale.autoupdatingCurrent.language.languageCode?.identifier
+        if code == "en" {
+            return URL(string: "https://checkmoney.mellowapps.app/en/wallet/")!
+        }
+        return URL(string: "https://checkmoney.mellowapps.app/wallet/")!
     }
 
     private static func isHTTPReachable(_ url: URL) async -> Bool {
@@ -223,7 +216,32 @@ struct ApplePayGuideView: View {
     }
 }
 
-/// Share sheet used by Apple Pay fallback (and History export).
+/// True only when the bundled `.shortcut` is Apple-signed (AEA1), never for unsigned bplist.
+enum SignedShortcutAvailability {
+    private static let aea1 = Data([0x41, 0x45, 0x41, 0x31]) // "AEA1"
+
+    static var hasSignedBundledShortcut: Bool {
+        bundledSignedShortcutURL() != nil
+    }
+
+    static func bundledSignedShortcutURL() -> URL? {
+        guard let url = Bundle.main.url(
+            forResource: "checkmoney-add-payment",
+            withExtension: "shortcut"
+        ) else { return nil }
+        guard isSignedShortcutFile(at: url) else { return nil }
+        return url
+    }
+
+    static func isSignedShortcutFile(at url: URL) -> Bool {
+        guard let handle = try? FileHandle(forReadingFrom: url) else { return false }
+        defer { try? handle.close() }
+        let magic = handle.readData(ofLength: 4)
+        return magic == aea1
+    }
+}
+
+/// Share sheet used by Apple Pay signed fallback (and History export).
 struct ShareSheet: UIViewControllerRepresentable {
     var items: [Any]
 
