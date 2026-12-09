@@ -399,14 +399,16 @@
 "siri.hint.body" = "Say to Siri: \"Log an expense\", \"Add a spend\", or \"Record expense\" - plus \"Check Money\" or \"Чек Мани\". Then answer \"What should I log?\" with, for example, \"coffee 5\".";
 
 "applePay.title" = "Apple Pay auto-log";
-"applePay.body" = "Two steps: add the signed CheckMoney shortcut, then in Shortcuts create a Wallet automation → Run Shortcut.";
+"applePay.body" = "Add the «CheckMoney Apple Pay» shortcut, then in Shortcuts: Wallet → Run Shortcut → that shortcut.";
 "applePay.walletNote" = "Works only for cards added to Apple Wallet.";
+"applePay.quickStep5" = "Check: in Shortcuts open «CheckMoney Apple Pay» and run it, or make a first Apple Pay payment - the expense should appear in CheckMoney (and a Shortcuts notification if enabled).";
+"applePay.deleteOldNote" = "If you added a shortcut before, delete old checkmoney-add-payment copies in Shortcuts, then add it again.";
 "applePay.addCommand" = "Add shortcut";
-"applePay.addCommandHint" = "In the share sheet choose Shortcuts / Open in Shortcuts, then come back for step 2.";
+"applePay.addCommandHint" = "Open the file in Shortcuts. The library should show «CheckMoney Apple Pay».";
 "applePay.quickStep1" = "Shortcuts → Automation → plus → Wallet (Transaction).";
 "applePay.quickStep2" = "Pick a card or all cards → Next.";
-"applePay.quickStep3" = "Add Action → Run Shortcut → choose “CheckMoney - добавить оплату” (or the name you saved).";
-"applePay.quickStep4" = "Turn off Ask Before Running, save. Check: pay with your phone.";
+"applePay.quickStep3" = "Add Action → Run Shortcut → choose exactly «CheckMoney Apple Pay» (not checkmoney-add-payment or numbered copies).";
+"applePay.quickStep4" = "Turn off Ask Before Running, save.";
 "applePay.fallbackTitle" = "If that did not work";
 "applePay.fallbackIntro" = "Build the automation by hand with CheckMoney Record expense and map the fields yourself.";
 "applePay.fallbackStep1" = "Shortcuts → Automation → plus. Choose Wallet ("When I tap my Wallet card or pay..." / Transaction).";
@@ -417,14 +419,14 @@
 "applePay.duplicateNote" = "If the same payment was already logged by voice in the last 5 minutes, a second row is not created.";
 "applePay.openShortcuts" = "Open Shortcuts";
 "applePay.showSteps" = "Step-by-step guide";
-"applePay.downloadShortcut" = "Download signed shortcut";
+"applePay.downloadShortcut" = "Download «CheckMoney Apple Pay»";
 "applePay.downloadWorking" = "Opening...";
 "applePay.downloadFallbackShare" = "Share the signed shortcut below and open it in Shortcuts.";
 "applePay.downloadFallbackMessage" = "Signed shortcut unavailable. Open “If that did not work” and build the automation by hand.";
 "applePay.shortcutShareNote" = "The signed CheckMoney shortcut already includes Record expense with Wallet transaction fields.";
 "applePay.downloadSection" = "Signed shortcut";
 "applePay.automationSection" = "Step 2 - automation";
-"applePay.guideIntro" = "Minimal tapping: add the ready shortcut, then link it once to Wallet payments. Amount / Merchant / Currency are already inside the shortcut.";
+"applePay.guideIntro" = "Two steps: add «CheckMoney Apple Pay», then link it to a Wallet automation.";
 "applePay.guideStep1" = "Shortcuts → Automation → plus. Choose Wallet ("When I tap my Wallet card or pay..." / Transaction).";
 "applePay.guideStep2" = "Pick a card (or all cards), tap Next. You get a new automation with a Wallet trigger.";
 "applePay.guideStep3" = "Add Action → search CheckMoney → Record expense. For Amount and Merchant, choose Shortcut Input variables Amount and Merchant. Currency - Currency Code from the same input (or leave the currency you use). Account can stay empty.";
@@ -432,7 +434,7 @@
 "applePay.guideStep5" = "Check: pay with your phone - the expense appears in CheckMoney without extra prompts.";
 
 "applePay.offer.title" = "Auto-log payments";
-"applePay.offer.body" = "Two short steps: add the CheckMoney shortcut and link it to a Wallet automation. The guide stays on Home and in Settings.";
+"applePay.offer.body" = "Add «CheckMoney Apple Pay» and link it to Wallet. If you installed older copies, delete them in Shortcuts first. Guide stays on Home and in Settings.";
 "applePay.offer.setup" = "Set up";
 "applePay.offer.later" = "Later";
 "settings.categoryBudgets" = "Category limits";
@@ -656,7 +658,7 @@
 "onboarding.v2.capture.title" = "How to add an expense";
 "onboarding.v2.capture.body" = "Hold the mic, add the widget, or ask Siri.";
 "onboarding.v2.applePay.title" = "Apple Pay auto-record";
-"onboarding.v2.applePay.body" = "Add the CheckMoney shortcut and create a Wallet automation once - card payments land quietly in your ledger. Open the short guide when ready.";
+"onboarding.v2.applePay.body" = "Add «CheckMoney Apple Pay» and create a Wallet automation once. Open the short guide when ready.";
 "onboarding.v2.privacy.title" = "Privacy";
 "onboarding.v2.privacy.body" = "The ledger stays on this iPhone. After Sign in with Apple, data remains local on the device; cloud sync is for a future release. Speech recognition is on-device. No ads or tracking.";
 "onboarding.v2.start.title" = "Ready to start";

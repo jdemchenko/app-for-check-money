@@ -19,8 +19,8 @@ struct ApplePayGuideView: View {
         SignedShortcutAvailability.hasSignedBundledShortcut
     }
 
-    /// Short primary automation steps (after the shortcut is installed).
-    private let quickSteps = [1, 2, 3, 4]
+    /// Short primary steps after the shortcut is installed (incl. verify).
+    private let quickSteps = [1, 2, 3, 4, 5]
 
     /// Manual field-mapping fallback (screenshots from the native Record expense path).
     private let fallbackSteps: [(number: Int, assetName: String?)] = [
@@ -42,6 +42,11 @@ struct ApplePayGuideView: View {
                 Text(L10n.string("applePay.walletNote"))
                     .font(.footnote)
                     .themeTertiary()
+                    .fixedSize(horizontal: false, vertical: true)
+
+                Text(L10n.string("applePay.deleteOldNote"))
+                    .font(.footnote)
+                    .foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
 
                 GlassActionButton(
@@ -212,8 +217,9 @@ struct ApplePayGuideView: View {
     }
 
     private func shareSignedBundled(_ bundled: URL) {
+        // File name becomes the Shortcuts library name on import (without .shortcut).
         let temp = FileManager.default.temporaryDirectory
-            .appendingPathComponent("checkmoney-add-payment.shortcut")
+            .appendingPathComponent(Self.shortcutFileName)
         do {
             if FileManager.default.fileExists(atPath: temp.path) {
                 try FileManager.default.removeItem(at: temp)
@@ -233,8 +239,14 @@ struct ApplePayGuideView: View {
         UIApplication.shared.open(url)
     }
 
+    /// Bundled / shared file name — Shortcuts lists it as «CheckMoney Apple Pay».
+    static let shortcutFileName = "CheckMoney Apple Pay.shortcut"
+    static let shortcutDisplayName = "CheckMoney Apple Pay"
+
     private static var readyShortcutFileURL: URL {
-        URL(string: "https://checkmoney.mellowapps.app/shortcuts/checkmoney-add-payment.shortcut")!
+        let encoded = shortcutFileName.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed)
+            ?? shortcutFileName
+        return URL(string: "https://checkmoney.mellowapps.app/shortcuts/\(encoded)")!
     }
 
     private static func walletPageURL(for settings: AppSettingsStore) -> URL {
@@ -270,7 +282,7 @@ enum SignedShortcutAvailability {
 
     static func bundledSignedShortcutURL() -> URL? {
         guard let url = Bundle.main.url(
-            forResource: "checkmoney-add-payment",
+            forResource: "CheckMoney Apple Pay",
             withExtension: "shortcut"
         ) else { return nil }
         guard isSignedShortcutFile(at: url) else { return nil }

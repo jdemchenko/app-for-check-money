@@ -398,14 +398,16 @@
 "siri.hint.body" = "Скажите Siri: \"Запиши расход\", \"Добавь трату\" или \"Внеси расход\" - и имя \"Check Money\" или \"Чек Мани\". Затем на \"Что записать?\" ответьте, например, \"кофе 5\".";
 
 "applePay.title" = "Автозапись Apple Pay";
-"applePay.body" = "Два шага: добавьте подписанную команду CheckMoney, затем в Командах создайте автоматизацию Wallet → Запустить команду.";
+"applePay.body" = "Добавьте команду «CheckMoney Apple Pay», затем в Командах: Wallet → Запустить команду → эта команда.";
 "applePay.walletNote" = "Работает только для карт, добавленных в Apple Wallet.";
+"applePay.quickStep5" = "Проверка: в Командах откройте «CheckMoney Apple Pay» и запустите вручную, либо сделайте первую оплату Apple Pay - в CheckMoney должна появиться трата (и уведомление Команд, если включено).";
+"applePay.deleteOldNote" = "Если уже добавляли команду раньше, удалите старые копии checkmoney-add-payment в Командах, потом добавьте заново.";
 "applePay.addCommand" = "Добавить команду";
-"applePay.addCommandHint" = "В меню выберите Команды / «Открыть в Командах», затем вернитесь и сделайте шаг 2.";
+"applePay.addCommandHint" = "Откройте файл в Командах. В списке команд должно появиться «CheckMoney Apple Pay».";
 "applePay.quickStep1" = "Команды → Автоматизация → плюс → Wallet (Транзакция).";
 "applePay.quickStep2" = "Выберите карту или все карты → Далее.";
-"applePay.quickStep3" = "Добавить действие → Запустить команду → выберите «CheckMoney - добавить оплату» (или как назвали при установке).";
-"applePay.quickStep4" = "Выключите «Подтверждение перед запуском», сохраните. Проверка: оплатите телефоном.";
+"applePay.quickStep3" = "Добавить действие → Запустить команду → выберите именно «CheckMoney Apple Pay» (не checkmoney-add-payment и не копии с цифрой).";
+"applePay.quickStep4" = "Выключите «Подтверждение перед запуском», сохраните.";
 "applePay.fallbackTitle" = "Если не получилось";
 "applePay.fallbackIntro" = "Соберите автоматизацию вручную через действие CheckMoney Record expense и сопоставьте поля сами.";
 "applePay.fallbackStep1" = "Команды → Автоматизация → плюс. Выберите Wallet («Когда я подношу карту Wallet или платеж...» / Транзакция).";
@@ -416,14 +418,14 @@
 "applePay.duplicateNote" = "Если ту же оплату уже внесли голосом за последние 5 минут, вторая запись не создается.";
 "applePay.openShortcuts" = "Открыть Команды";
 "applePay.showSteps" = "Пошаговая инструкция";
-"applePay.downloadShortcut" = "Скачать подписанную команду";
+"applePay.downloadShortcut" = "Скачать «CheckMoney Apple Pay»";
 "applePay.downloadWorking" = "Открываем...";
 "applePay.downloadFallbackShare" = "Поделитесь подписанной командой через меню ниже и откройте ее в Командах.";
 "applePay.downloadFallbackMessage" = "Подписанная команда недоступна. Откройте раздел «Если не получилось» и соберите автоматизацию вручную.";
 "applePay.shortcutShareNote" = "Подписанная команда CheckMoney уже содержит Record expense с полями из транзакции Wallet.";
 "applePay.downloadSection" = "Подписанная команда";
 "applePay.automationSection" = "Шаг 2 - автоматизация";
-"applePay.guideIntro" = "Минимум ручной работы: добавьте готовую команду, потом один раз привяжите ее к оплатам Wallet. Поля Amount / Merchant / Currency уже внутри команды.";
+"applePay.guideIntro" = "Два шага: добавить команду «CheckMoney Apple Pay», затем привязать ее к автоматизации Wallet.";
 "applePay.guideStep1" = "Команды → Автоматизация → плюс. Выберите Wallet («Когда я подношу карту Wallet или платеж...» / Транзакция).";
 "applePay.guideStep2" = "Выберите карту (или все карты), нажмите Далее. Откроется новая автоматизация с триггером Wallet.";
 "applePay.guideStep3" = "Добавить действие → поиск CheckMoney → Record expense. В Amount (Сумма) и Merchant (Продавец) выберите переменные из Входа команды: Amount и Merchant. Currency - Currency Code из того же входа (или оставьте нужную валюту). Account можно пустым.";
@@ -431,7 +433,7 @@
 "applePay.guideStep5" = "Проверка: оплатите телефоном - трата появится в CheckMoney без лишних окон.";
 
 "applePay.offer.title" = "Автозапись оплат";
-"applePay.offer.body" = "Два коротких шага: добавить команду CheckMoney и привязать ее к автоматизации Wallet. Гид всегда есть на Главной и в Настройках.";
+"applePay.offer.body" = "Добавьте «CheckMoney Apple Pay» и привяжите к Wallet. Если раньше ставили старые копии - сначала удалите их в Командах. Гид на Главной и в Настройках.";
 "applePay.offer.setup" = "Настроить";
 "applePay.offer.later" = "Позже";
 "settings.categoryBudgets" = "Лимиты по категориям";
@@ -655,7 +657,7 @@
 "onboarding.v2.capture.title" = "Как добавить расход";
 "onboarding.v2.capture.body" = "Удерживайте микрофон, добавьте виджет или попросите Siri.";
 "onboarding.v2.applePay.title" = "Автозапись Apple Pay";
-"onboarding.v2.applePay.body" = "Добавьте команду CheckMoney и один раз создайте автоматизацию Wallet - оплаты картой тихо попадут в книгу. Откройте короткий гид, когда будете готовы.";
+"onboarding.v2.applePay.body" = "Добавьте команду «CheckMoney Apple Pay» и один раз создайте автоматизацию Wallet. Откройте короткий гид, когда будете готовы.";
 "onboarding.v2.privacy.title" = "Приватность";
 "onboarding.v2.privacy.body" = "Книга хранится на этом iPhone. После входа через Apple данные остаются локально на устройстве; облачный синк - на будущее. Распознавание речи - на устройстве. Нет рекламы и трекинга.";
 "onboarding.v2.start.title" = "Готово к старту";

@@ -88,16 +88,17 @@
 
   <main class="wrap page-main prose">
     <h1>Автозапись Wallet</h1>
-    <p class="lead">Минимум ручной работы: добавьте подписанную команду, затем один раз привяжите ее к оплатам Wallet. Поля Amount / Merchant / Currency уже внутри команды.</p>
+    <p class="lead">Два шага: добавить команду «CheckMoney Apple Pay», затем привязать ее к автоматизации Wallet.</p>
 
     <div class="panel">
       <h2>1. Добавить команду</h2>
+      <p><strong>Если уже добавляли команду раньше, удалите старые копии checkmoney-add-payment в Командах, потом добавьте заново.</strong></p>
       <p>
-        <a class="btn btn-primary" href="../shortcuts/checkmoney-add-payment.shortcut" download="checkmoney-add-payment.shortcut">
-          Скачать checkmoney-add-payment.shortcut
+        <a class="btn btn-primary" href="../shortcuts/CheckMoney%20Apple%20Pay.shortcut" download="CheckMoney Apple Pay.shortcut">
+          Скачать CheckMoney Apple Pay.shortcut
         </a>
       </p>
-      <p>Откройте файл в Командах (подписана для anyone).</p>
+      <p>Откройте файл в Командах. В списке должно появиться «CheckMoney Apple Pay».</p>
     </div>
 
     <div class="panel">
@@ -105,10 +106,15 @@
       <ol>
         <li>Команды → Автоматизация → плюс → Wallet (Транзакция).</li>
         <li>Выберите карту или все карты → Далее.</li>
-        <li>Добавить действие → Запустить команду → выберите установленную команду CheckMoney.</li>
-        <li>Выключите «Подтверждение перед запуском», сохраните. Проверка: оплатите телефоном.</li>
+        <li>Добавить действие → Запустить команду → выберите именно «CheckMoney Apple Pay» (не checkmoney-add-payment и не копии с цифрой).</li>
+        <li>Выключите «Подтверждение перед запуском», сохраните.</li>
       </ol>
-      <p>Тот же короткий гид - в приложении: Главная (иконка карты) или Настройки → Автозапись Apple Pay.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Проверка</h2>
+      <p>В Командах откройте «CheckMoney Apple Pay» и запустите вручную, либо сделайте первую оплату Apple Pay - в CheckMoney должна появиться трата.</p>
+      <p>Тот же гид - в приложении: Главная (иконка карты) или Настройки → Автозапись Apple Pay.</p>
     </div>
 
     <details class="panel">

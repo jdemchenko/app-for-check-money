@@ -88,16 +88,17 @@
 
   <main class="wrap page-main prose">
     <h1>Wallet auto-log</h1>
-    <p class="lead">Minimal tapping: add the signed shortcut, then link it once to Wallet payments. Amount / Merchant / Currency are already inside the shortcut.</p>
+    <p class="lead">Two steps: add «CheckMoney Apple Pay», then link it to a Wallet automation.</p>
 
     <div class="panel">
       <h2>1. Add the shortcut</h2>
+      <p><strong>If you added a shortcut before, delete old checkmoney-add-payment copies in Shortcuts, then add it again.</strong></p>
       <p>
-        <a class="btn btn-primary" href="../../shortcuts/checkmoney-add-payment.shortcut" download="checkmoney-add-payment.shortcut">
-          Download checkmoney-add-payment.shortcut
+        <a class="btn btn-primary" href="../../shortcuts/CheckMoney%20Apple%20Pay.shortcut" download="CheckMoney Apple Pay.shortcut">
+          Download CheckMoney Apple Pay.shortcut
         </a>
       </p>
-      <p>Open the file in Shortcuts (signed for anyone).</p>
+      <p>Open the file in Shortcuts. The library should show «CheckMoney Apple Pay».</p>
     </div>
 
     <div class="panel">
@@ -105,10 +106,15 @@
       <ol>
         <li>Shortcuts → Automation → plus → Wallet (Transaction).</li>
         <li>Pick a card or all cards → Next.</li>
-        <li>Add Action → Run Shortcut → choose the installed CheckMoney shortcut.</li>
-        <li>Turn off Ask Before Running, save. Check: pay with your phone.</li>
+        <li>Add Action → Run Shortcut → choose exactly «CheckMoney Apple Pay» (not checkmoney-add-payment or numbered copies).</li>
+        <li>Turn off Ask Before Running, save.</li>
       </ol>
-      <p>The same short guide lives in the app: Home (card icon) or Settings → Apple Pay auto-log.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Check</h2>
+      <p>In Shortcuts open «CheckMoney Apple Pay» and run it, or make a first Apple Pay payment - the expense should appear in CheckMoney.</p>
+      <p>The same guide lives in the app: Home (card icon) or Settings → Apple Pay auto-log.</p>
     </div>
 
     <details class="panel">

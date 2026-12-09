@@ -2,7 +2,7 @@
 # Sign the CheckMoney Wallet shortcut on a Mac (Shortcuts CLI). Cloud agents cannot do this.
 #
 # Prerequisites (Mac with Shortcuts app, signed into the Apple ID that may distribute):
-#   - Xcode / CLT so `shortcuts` is on PATH (macOS Sequoia+), or full path below
+#   - Xcode / CLT so `shortcuts` is on PATH (macOS Sequoia+)
 #   - Unsigned source already in the repo
 #
 # Usage (from repo root):
@@ -12,22 +12,22 @@
 # What it does:
 #   1. shortcuts sign --mode anyone --input <unsigned> --output <signed>
 #   2. Copies signed file to:
-#        site/shortcuts/checkmoney-add-payment.shortcut
-#        AppForCheckMoney/Resources/checkmoney-add-payment.shortcut
+#        site/shortcuts/CheckMoney Apple Pay.shortcut
+#        AppForCheckMoney/Resources/CheckMoney Apple Pay.shortcut
 #   3. Verifies AEA1 magic so the app/site can offer download again
 #
 # After a successful run:
 #   - Commit the new signed .shortcut (binary)
-#   - Archive / TestFlight — ApplePayGuide shows the download button only for AEA1
-#   - Site Wallet pages include the download panel when that file is present (see site)
+#   - Archive / TestFlight — ApplePayGuide offers add-command only for AEA1
+#   - iOS imports the shortcut under the file name (without .shortcut): «CheckMoney Apple Pay»
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 UNSIGNED="${1:-$ROOT/site/shortcuts/checkmoney-add-payment.unsigned.shortcut}"
 SIGNED_TMP="$(mktemp -t checkmoney-signed.XXXXXX).shortcut"
-SITE_OUT="$ROOT/site/shortcuts/checkmoney-add-payment.shortcut"
-APP_OUT="$ROOT/AppForCheckMoney/Resources/checkmoney-add-payment.shortcut"
+SITE_OUT="$ROOT/site/shortcuts/CheckMoney Apple Pay.shortcut"
+APP_OUT="$ROOT/AppForCheckMoney/Resources/CheckMoney Apple Pay.shortcut"
 
 die() { echo "error: $*" >&2; exit 1; }
 
@@ -56,10 +56,8 @@ echo "  $SITE_OUT"
 echo "  $APP_OUT"
 echo
 echo "Next (manual):"
-echo "  1. In Xcode: add AppForCheckMoney/Resources/checkmoney-add-payment.shortcut to the"
-echo "     CheckMoney app target Copy Bundle Resources (if it is not listed yet)."
-echo "  2. Update site/wallet/index.html and site/en/wallet/index.html «Signed shortcut»"
-echo "     panels to include a download link to ../shortcuts/checkmoney-add-payment.shortcut"
-echo "     (or ../../shortcuts/... on the EN page)."
-echo "  3. Commit the signed binary + site HTML, then Archive for TestFlight."
-echo "  4. The in-app download button appears automatically when the bundled file starts with AEA1."
+echo "  1. In Xcode: ensure «CheckMoney Apple Pay.shortcut» is in the app target"
+echo "     Copy Bundle Resources."
+echo "  2. Site Wallet pages already link that file name; redeploy Pages."
+echo "  3. Commit the signed binary, then Archive for TestFlight."
+echo "  4. On import, Shortcuts should list the command as «CheckMoney Apple Pay»."
