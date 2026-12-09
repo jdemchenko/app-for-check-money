@@ -130,6 +130,11 @@ for (const file of walk(root)) {
   const rel = path.relative(root, file);
   if (rel.startsWith("Promo/") || rel.startsWith("site/")) continue;
   if (/ProfileEditView|ProfileAvatarCropView/.test(rel)) continue;
+  // watchOS emits BYN as plain "Br" (CurrencyAmountFormat.prefersGraphicBynSymbol == false).
+  // Custom CheckMoneyBYN / U+E000 is intentionally not required on Watch surfaces.
+  if (rel.startsWith("CheckMoneyWatch/") || rel.startsWith("CheckMoneyWatchWidgets/")) {
+    continue;
+  }
   const lines = fs.readFileSync(file, "utf8").split(/\r?\n/);
   for (let i = 0; i < lines.length; i++) {
     const line = lines[i];
@@ -204,5 +209,18 @@ if (bugs.length || pickerBugs.length) {
   for (const b of pickerBugs) console.error(" ", b);
   process.exit(1);
 }
+// watchOS must keep BYN on the plain "Br" path (no PUA in shared format / BynText).
+const watchFormat = fs.readFileSync(path.join(root, "Shared/CurrencyAmountFormat.swift"), "utf8");
+if (!/#if os\(watchOS\)[\s\S]*prefersGraphicBynSymbol[\s\S]*return false/.test(watchFormat)
+    && !/prefersGraphicBynSymbol[\s\S]*#if os\(watchOS\)[\s\S]*return false/.test(watchFormat)) {
+  console.error("FAIL  CurrencyAmountFormat must disable BYN PUA on watchOS (prefersGraphicBynSymbol)");
+  process.exit(1);
+}
+const bynSym = fs.readFileSync(path.join(root, "Shared/BynCurrencySymbol.swift"), "utf8");
+if (!/#if os\(watchOS\)[\s\S]*plainifying/.test(bynSym)) {
+  console.error("FAIL  BynCurrencySymbol.attributed must plainify U+E000 on watchOS");
+  process.exit(1);
+}
+console.log("PASS  watchOS BYN uses Br (format + BynText plainify)");
 console.log("PASS  byn-glyph-selftest (amounts use BynText / attributed U+E000 runs)");
 console.log("PASS  no PUA inside native Picker / currency.byn titles");

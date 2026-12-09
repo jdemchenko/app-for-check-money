@@ -249,8 +249,9 @@ private struct WatchBatchConfirmView: View {
                 Section {
                     ForEach(Array(drafts.enumerated()), id: \.offset) { _, draft in
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(rowTitle(for: draft))
-                                .font(.headline)
+                            // Amounts may include currency; BYN is `"Br"` on watchOS
+                            // (CurrencyAmountFormat) — BynText plainifies any leftover PUA.
+                            BynText(rowTitle(for: draft), style: .headline, monospacedDigit: true)
                                 .lineLimit(2)
                                 .minimumScaleFactor(0.8)
                             if !secondaryNote(for: draft).isEmpty {
@@ -260,7 +261,9 @@ private struct WatchBatchConfirmView: View {
                                     .lineLimit(2)
                             }
                         }
-                        .accessibilityLabel(rowTitle(for: draft))
+                        .accessibilityLabel(
+                            CurrencyAmountFormat.plainifying(rowTitle(for: draft))
+                        )
                     }
                 } header: {
                     Text(isRussian
