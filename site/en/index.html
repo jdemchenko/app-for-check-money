@@ -14,8 +14,8 @@
     html,body{min-height:100%;min-height:100dvh;min-height:100lvh;background-color:inherit}
     body{margin:0;background-color:inherit}
   </style>
-  <title>CheckMoney — voice expenses · Mellowapps</title>
-  <meta name="description" content="CheckMoney by Mellowapps tracks spend and budget by voice on iPhone. BYN-first. Data stays on device, no account and no developer servers. No subscriptions.">
+  <title>CheckMoney - voice expenses · Mellowapps</title>
+  <meta name="description" content="CheckMoney by Mellowapps tracks spend and budget by voice on iPhone. BYN-first. Data on device, sync via your private iCloud, no developer servers. No subscriptions.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/en/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/">
@@ -26,11 +26,11 @@
   <meta property="og:site_name" content="CheckMoney">
   <meta property="og:locale" content="en_US">
   <meta property="og:url" content="https://checkmoney.mellowapps.app/en/">
-  <meta property="og:title" content="CheckMoney — voice expenses · Mellowapps">
-  <meta property="og:description" content="Track spend and budget by voice. An app by Mellowapps. On iPhone, BYN-first, no subscriptions.">
+  <meta property="og:title" content="CheckMoney - voice expenses · Mellowapps">
+  <meta property="og:description" content="Track spend and budget by voice. An app by Mellowapps. On iPhone, BYN-first, private iCloud sync, no subscriptions.">
   <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:title" content="CheckMoney — voice expenses · Mellowapps">
+  <meta name="twitter:title" content="CheckMoney - voice expenses · Mellowapps">
   <meta name="twitter:description" content="Voice expense tracking. An app by Mellowapps.">
   <meta name="twitter:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <script type="application/ld+json">
@@ -220,7 +220,7 @@
             <button type="button" class="chip" data-demo-phrase data-amount="5" data-category="Cafe" data-currency="BYN" aria-pressed="false">coffee 5</button>
             <button type="button" class="chip" data-demo-phrase data-amount="45" data-category="Health" data-currency="USD" aria-pressed="false">pharmacy 45 dollars</button>
           </div>
-          <p style="margin:0.9rem 0 0;color:var(--muted);font-size:0.92rem;">Pick a phrase — the finished entry appears on the right.</p>
+          <p style="margin:0.9rem 0 0;color:var(--muted);font-size:0.92rem;">Pick a phrase - the finished entry appears on the right.</p>
         </div>
         <div class="demo-out" data-demo-out>
           <div class="demo-heard">Heard: <span data-demo-heard>-</span></div>
@@ -278,7 +278,7 @@
           <div class="feature-icon" aria-hidden="true">loc</div>
           <div>
             <h3>Confidentiality</h3>
-            <p>Data stays on your device. You can use the app without signing in, with no account and no developer servers. Sign in with Apple is optional and local only. No ads, no tracking, no analytics.</p>
+            <p>Data stays on your device and syncs across your devices through your private iCloud. No developer servers. Use CheckMoney without signing in. No ads, no tracking, no analytics.</p>
           </div>
         </article>
       </div>
@@ -333,10 +333,10 @@
       <div class="privacy-band" data-reveal>
         <div class="section-head" style="margin:0;">
           <h2>Data privacy</h2>
-          <p>Data stays on your device. There is no iCloud ledger sync. Speech recognition stays on device when available. Exchange rates are a separate request and do not include your transactions.</p>
+          <p>Data stays on your device and syncs across your devices through your private iCloud (CloudKit). The developer has no access and runs no servers. Apple speech recognition stays on device when available. Exchange rates are a separate request and do not include your transactions.</p>
         </div>
         <ul>
-          <li>Use without signing in; Sign in with Apple is optional and local</li>
+          <li>Use CheckMoney without signing in; iCloud powers device sync</li>
           <li>No ads, no tracking, no analytics</li>
           <li>Optional Face ID / Touch ID</li>
         </ul>
@@ -355,11 +355,15 @@
       <div class="faq" data-reveal>
         <div class="faq-item">
           <button type="button" aria-expanded="false">Do I need an account?</button>
-          <div class="faq-panel" hidden>No. You can use the app without signing in - data stays on your device. Sign in with Apple is optional and local only; there is no iCloud ledger sync.</div>
+          <div class="faq-panel" hidden>No. You can use CheckMoney without signing in - data always stays on your device. Sign in with Apple is optional and local only. Cross-device sync uses your iCloud; no extra CheckMoney login is needed for that.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" aria-expanded="false">How does sync work?</button>
+          <div class="faq-panel" hidden>Your ledger syncs across your devices through the CloudKit private database on your iCloud account. Sign in to iCloud and keep iCloud Drive / iCloud enabled for the app. Without iCloud, data stays on this device only; offline use still works. Apple Watch exchanges with the iPhone over WatchConnectivity.</div>
         </div>
         <div class="faq-item">
           <button type="button" aria-expanded="false">Where does voice go?</button>
-          <div class="faq-panel" hidden>On iPhone, recognition is set to on-device. If it is unavailable, use manual entry — audio is not sent away.</div>
+          <div class="faq-panel" hidden>On iPhone, Apple speech recognition is set to on-device. If it is unavailable, use manual entry - audio is not sent away.</div>
         </div>
         <div class="faq-item">
           <button type="button" aria-expanded="false">Which currencies?</button>
@@ -367,7 +371,7 @@
         </div>
         <div class="faq-item">
           <button type="button" aria-expanded="false">Any subscriptions?</button>
-          <div class="faq-panel" hidden>No in-app purchases in the first version. The app is free.</div>
+          <div class="faq-panel" hidden>No in-app purchases in the first version. The app is free. No ads and no tracking.</div>
         </div>
       </div>
     </section>
@@ -375,7 +379,7 @@
     <section class="wrap section" id="soon">
       <div class="glass" data-reveal>
         <h2 style="margin:0 0 0.4rem;letter-spacing:-0.03em;">Coming soon to the App Store</h2>
-        <p class="cta-lead" style="color:var(--muted);">Preparing the release. Questions — email:</p>
+        <p class="cta-lead" style="color:var(--muted);">Preparing the release. Questions - email:</p>
         <p class="contact-mail"><a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
         <div class="cta-row">
           <span class="btn btn-primary" aria-disabled="true">Coming soon to the App Store</span>

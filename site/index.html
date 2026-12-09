@@ -15,7 +15,7 @@
     body{margin:0;background-color:inherit}
   </style>
   <title>CheckMoney - расходы голосом · Mellowapps</title>
-  <meta name="description" content="CheckMoney от Mellowapps - учет трат и бюджета голосом на iPhone. BYN в приоритете. Данные на устройстве, без аккаунта и серверов. Без подписок.">
+  <meta name="description" content="CheckMoney от Mellowapps - учет трат и бюджета голосом на iPhone. BYN в приоритете. Данные на устройстве, синк через ваш частный iCloud, без серверов разработчика. Без подписок.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/">
@@ -278,7 +278,7 @@
           <div class="feature-icon" aria-hidden="true">loc</div>
           <div>
             <h3>Конфиденциальность</h3>
-            <p>Данные хранятся на устройстве. Можно пользоваться без входа, без аккаунта и без серверов. Вход через Apple - по желанию и только локально. Без рекламы, слежения и аналитики.</p>
+            <p>Данные на устройстве и синк между вашими устройствами через ваш частный iCloud. Без серверов разработчика. Можно без входа в CheckMoney. Без рекламы, слежения и аналитики.</p>
           </div>
         </article>
       </div>
@@ -333,10 +333,10 @@
       <div class="privacy-band" data-reveal>
         <div class="section-head" style="margin:0;">
           <h2>Приватность данных</h2>
-          <p>Данные хранятся на устройстве. Синхронизации книги через iCloud нет. Распознавание речи - на устройстве, когда оно доступно. Курсы валют запрашиваются отдельно и без ваших операций.</p>
+          <p>Данные хранятся на устройстве и синхронизируются между вашими устройствами через ваш частный iCloud (CloudKit). У разработчика нет доступа и нет своих серверов. Распознавание речи Apple - на устройстве, когда оно доступно. Курсы валют запрашиваются отдельно и без ваших операций.</p>
         </div>
         <ul>
-          <li>Можно пользоваться без входа; вход через Apple - по желанию и локально</li>
+          <li>Можно без входа в CheckMoney; для синка нужен ваш iCloud</li>
           <li>Нет рекламы, слежения и аналитики</li>
           <li>По желанию - Face ID / Touch ID</li>
         </ul>
@@ -355,11 +355,15 @@
       <div class="faq" data-reveal>
         <div class="faq-item">
           <button type="button" aria-expanded="false">Нужен ли аккаунт?</button>
-          <div class="faq-panel" hidden>Нет. Можно пользоваться без входа - данные остаются на устройстве. Вход через Apple по желанию и только локально; синхронизации книги через iCloud нет.</div>
+          <div class="faq-panel" hidden>Нет. Можно пользоваться без входа в CheckMoney - данные всегда есть на устройстве. Вход через Apple по желанию и только локально. Синк между устройствами идет через ваш iCloud, отдельный вход в приложение для этого не нужен.</div>
+        </div>
+        <div class="faq-item">
+          <button type="button" aria-expanded="false">Как работает синхронизация?</button>
+          <div class="faq-panel" hidden>Книга синхронизируется между вашими устройствами через частную базу CloudKit в вашем iCloud. Войдите в iCloud и включите iCloud Drive / iCloud для приложения. Без iCloud данные остаются только на этом устройстве; офлайн работает как обычно. Apple Watch обменивается с iPhone через WatchConnectivity.</div>
         </div>
         <div class="faq-item">
           <button type="button" aria-expanded="false">Куда уходит голос?</button>
-          <div class="faq-panel" hidden>На iPhone распознавание настроено на устройство. Если оно недоступно - вводите вручную, аудио никуда не отправляется.</div>
+          <div class="faq-panel" hidden>На iPhone распознавание речи Apple настроено на устройство. Если оно недоступно - вводите вручную, аудио никуда не отправляется.</div>
         </div>
         <div class="faq-item">
           <button type="button" aria-expanded="false">Какие валюты?</button>
@@ -367,7 +371,7 @@
         </div>
         <div class="faq-item">
           <button type="button" aria-expanded="false">Есть ли подписки?</button>
-          <div class="faq-panel" hidden>В первой версии покупок внутри приложения нет. Приложение бесплатное.</div>
+          <div class="faq-panel" hidden>В первой версии покупок внутри приложения нет. Приложение бесплатное. Без рекламы и трекинга.</div>
         </div>
       </div>
     </section>
