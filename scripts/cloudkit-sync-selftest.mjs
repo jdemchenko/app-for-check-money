@@ -110,11 +110,10 @@ function shouldPushLocal({
 function shouldOfferInitialBalance({
   shown,
   onboardingDone,
-  needsAccountGate,
   transactionCount,
   openingBalances,
 }) {
-  if (!onboardingDone || needsAccountGate) return false;
+  if (!onboardingDone) return false;
   if (shown) return false;
   if (transactionCount > 0) return false;
   if (openingBalances.some((v) => Math.abs(v) > 0.00005)) return false;
@@ -304,7 +303,6 @@ assert(
   shouldOfferInitialBalance({
     shown: false,
     onboardingDone: true,
-    needsAccountGate: false,
     transactionCount: 0,
     openingBalances: [0],
   }) === true,
@@ -314,7 +312,6 @@ assert(
   shouldOfferInitialBalance({
     shown: false,
     onboardingDone: true,
-    needsAccountGate: false,
     transactionCount: 0,
     openingBalances: [50],
   }) === false,

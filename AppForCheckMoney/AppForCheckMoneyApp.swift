@@ -29,6 +29,7 @@ struct AppForCheckMoneyApp: App {
         #endif
         ReminderService.installNotificationDelegate()
         UbiquitousSettingsMirror.start()
+        _ = ProfileStore.shared
         CloudKitSyncMonitor.shared.startIfNeeded()
         do {
             let built = try DataStore.makeContainer()
@@ -106,7 +107,6 @@ private struct AppRootHost: View {
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @ObservedObject private var launchWow = LaunchWowStore.shared
-    @ObservedObject private var accountStore = AccountStore.shared
     @ObservedObject private var syncMonitor = CloudKitSyncMonitor.shared
 
     @State private var unlocked = false
@@ -117,11 +117,10 @@ private struct AppRootHost: View {
 
     private var isUnlocked: Bool { !settings.lockEnabled || unlocked }
 
-    /// After onboarding: one-shot Sign in / Guest gate, then optional LaunchWow.
+    /// After onboarding: optional LaunchWow.
     private var canShowLaunchWow: Bool {
         isUnlocked
             && settings.onboardingDone
-            && !accountStore.needsFirstAccountGate
             && launchWow.phase == .cold
     }
 
@@ -136,7 +135,7 @@ private struct AppRootHost: View {
                     .zIndex(2)
             }
 
-            // First-install mic+cards splash — after onboarding + account gate.
+            // First-install mic+cards splash — after onboarding.
             // Stable id keeps SwiftUI from recreating the overlay on EnvironmentObject churn.
             if canShowLaunchWow {
                 LaunchWowOverlay(mode: .cold) {
@@ -152,13 +151,6 @@ private struct AppRootHost: View {
                 OnboardingView { settings.onboardingDone = true }
                     .transition(.opacity)
                     .zIndex(8)
-            }
-
-            // After onboarding: Sign in with Apple or continue as guest (once per install).
-            if isUnlocked, settings.onboardingDone, accountStore.needsFirstAccountGate {
-                AccountGateView()
-                    .transition(.opacity)
-                    .zIndex(9)
             }
 
             LimitNoticeBannerOverlay()
@@ -223,7 +215,6 @@ private struct AppRootHost: View {
             considerApplePayOffer()
             Task { @MainActor in
                 // After first frame / LaunchWow path — never block cold splash.
-                AccountStore.shared.refreshCredentialStateIfNeeded()
                 PhoneWatchSync.shared.start(modelContext: modelContext)
                 let ok = await ReminderService.apply(
                     enabled: settings.reminderEnabled,
@@ -247,7 +238,7 @@ private struct AppRootHost: View {
         .onChange(of: unlocked) { _, isOn in
             syncLockState()
             if isOn {
-                // Do not start LaunchWow while onboarding / account gate still owns the screen.
+                // Do not start LaunchWow while onboarding still owns the screen.
                 considerLaunchWowIfReady()
             }
         }
@@ -273,7 +264,6 @@ private struct AppRootHost: View {
                 _ = RecurringEngine.applyDue(in: modelContext)
                 _ = LedgerDeduper.mergeDuplicates(in: modelContext)
                 PhoneWatchSync.shared.refreshAfterForeground()
-                AccountStore.shared.refreshCredentialStateIfNeeded()
                 Task {
                     await ReminderService.scheduleRecurringDayBefore(rules: recurringRules)
                     await AccountLimitService.evaluateAllAndNotify(
@@ -341,14 +331,6 @@ private struct AppRootHost: View {
                 considerLaunchWowIfReady()
             }
         }
-        .onChange(of: accountStore.needsFirstAccountGate) { _, needsGate in
-            if !needsGate {
-                considerLaunchWowIfReady()
-                considerBareRublePrompt()
-                considerInitialBalancePrompt()
-                considerApplePayOffer()
-            }
-        }
         .onChange(of: settings.preferredLanguage) { _, _ in
             publishWidget()
             CheckMoneyShortcuts.updateAppShortcutParameters()
@@ -361,7 +343,7 @@ private struct AppRootHost: View {
     }
 
     private func considerBareRublePrompt() {
-        guard settings.onboardingDone, !accountStore.needsFirstAccountGate else {
+        guard settings.onboardingDone else {
             showBareRublePrompt = false
             return
         }
@@ -370,9 +352,9 @@ private struct AppRootHost: View {
             && launchWow.phase != .cold
     }
 
-    /// After AccountGate + LaunchWow (and after BareRuble if both apply). Opening balance only.
+    /// After LaunchWow (and after BareRuble if both apply). Opening balance only.
     private func considerInitialBalancePrompt() {
-        guard settings.onboardingDone, !accountStore.needsFirstAccountGate else {
+        guard settings.onboardingDone else {
             showInitialBalancePrompt = false
             return
         }
@@ -393,7 +375,6 @@ private struct AppRootHost: View {
         }
         showInitialBalancePrompt = InitialBalanceStore.shouldOffer(
             onboardingDone: settings.onboardingDone,
-            needsAccountGate: accountStore.needsFirstAccountGate,
             transactionCount: transactions.count,
             accounts: accounts
         )
@@ -410,28 +391,26 @@ private struct AppRootHost: View {
 
     /// Soft one-shot after other first-run sheets — never blocks Home.
     private func considerApplePayOffer() {
-        guard settings.onboardingDone, !accountStore.needsFirstAccountGate else {
+        guard settings.onboardingDone else {
             showApplePayOffer = false
             return
         }
         let balancePending = InitialBalanceStore.shouldOffer(
             onboardingDone: settings.onboardingDone,
-            needsAccountGate: accountStore.needsFirstAccountGate,
             transactionCount: transactions.count,
             accounts: accounts
         )
         showApplePayOffer = ApplePayOfferStore.shouldOffer(
             onboardingDone: settings.onboardingDone,
-            needsAccountGate: accountStore.needsFirstAccountGate,
             launchWowCold: launchWow.phase == .cold,
             bareRublePending: showBareRublePrompt || currencySettings.shouldAskBareRubleMeaning,
             initialBalancePending: showInitialBalancePrompt || balancePending
         )
     }
 
-    /// Cold splash waits until onboarding + first account gate are done.
+    /// Cold splash waits until onboarding is done.
     private func considerLaunchWowIfReady() {
-        guard isUnlocked, settings.onboardingDone, !accountStore.needsFirstAccountGate else { return }
+        guard isUnlocked, settings.onboardingDone else { return }
         // Consume Face ID–deferred cold, then ensure cold launch if nothing was pending.
         launchWow.onUnlocked(reduceMotion: reduceMotion)
         launchWow.considerColdLaunch(reduceMotion: reduceMotion)

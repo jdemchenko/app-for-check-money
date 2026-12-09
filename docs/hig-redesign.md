@@ -12,7 +12,7 @@ Goal: look and behave like stock Apple apps (Settings, Wallet, Health, Reminders
 | `pageInset` | 16 | Horizontal page margin |
 | `spaceTight` / `spaceItem` / `spaceGroup` / `spaceSection` | 8 / 12 / 16 / 28 | 8pt grid |
 | `touchMin` | 44 | Minimum hit target |
-| `buttonHeightPrimary` | 52 | Sign in with Apple / large CTAs |
+| `buttonHeightPrimary` | 52 | Large primary CTAs |
 | Type | system text styles | Dynamic Type |
 | Color | semantic + one accent | `label` / grouped backgrounds |
 

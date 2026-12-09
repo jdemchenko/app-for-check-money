@@ -23,11 +23,10 @@ enum InitialBalanceStore {
         static func shouldOffer(
             shown: Bool,
             onboardingDone: Bool,
-            needsAccountGate: Bool,
             transactionCount: Int,
             openingBalances: [Double]
         ) -> Bool {
-            guard onboardingDone, !needsAccountGate else { return false }
+            guard onboardingDone else { return false }
             guard !shown else { return false }
             if transactionCount > 0 { return false }
             if openingBalances.contains(where: { abs($0) > 0.000_05 }) { return false }
@@ -54,7 +53,6 @@ enum InitialBalanceStore {
 
     static func shouldOffer(
         onboardingDone: Bool,
-        needsAccountGate: Bool,
         transactionCount: Int,
         accounts: [MoneyAccount]
     ) -> Bool {
@@ -62,7 +60,6 @@ enum InitialBalanceStore {
         let eligible = Logic.shouldOffer(
             shown: wasShown,
             onboardingDone: onboardingDone,
-            needsAccountGate: needsAccountGate,
             transactionCount: transactionCount,
             openingBalances: openings
         )
@@ -74,7 +71,6 @@ enum InitialBalanceStore {
         return Logic.shouldOffer(
             shown: wasShown,
             onboardingDone: onboardingDone,
-            needsAccountGate: needsAccountGate,
             transactionCount: transactionCount,
             openingBalances: openings
         )
@@ -117,7 +113,6 @@ enum InitialBalanceStore {
         if Logic.shouldOffer(
             shown: false,
             onboardingDone: true,
-            needsAccountGate: false,
             transactionCount: 0,
             openingBalances: [0]
         ) != true {
@@ -126,7 +121,6 @@ enum InitialBalanceStore {
         if Logic.shouldOffer(
             shown: true,
             onboardingDone: true,
-            needsAccountGate: false,
             transactionCount: 0,
             openingBalances: [0]
         ) != false {
@@ -135,7 +129,6 @@ enum InitialBalanceStore {
         if Logic.shouldOffer(
             shown: false,
             onboardingDone: true,
-            needsAccountGate: false,
             transactionCount: 2,
             openingBalances: [0]
         ) != false {
@@ -144,7 +137,6 @@ enum InitialBalanceStore {
         if Logic.shouldOffer(
             shown: false,
             onboardingDone: true,
-            needsAccountGate: false,
             transactionCount: 0,
             openingBalances: [50]
         ) != false {
@@ -152,12 +144,11 @@ enum InitialBalanceStore {
         }
         if Logic.shouldOffer(
             shown: false,
-            onboardingDone: true,
-            needsAccountGate: true,
+            onboardingDone: false,
             transactionCount: 0,
             openingBalances: [0]
         ) != false {
-            failures.append("wait for account gate")
+            failures.append("wait for onboarding")
         }
 
         return failures

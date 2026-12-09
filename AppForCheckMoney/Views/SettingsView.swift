@@ -5,7 +5,6 @@ import UIKit
 struct SettingsView: View {
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @ObservedObject private var rates = ExchangeRateStore.shared
-    @ObservedObject private var accountStore = AccountStore.shared
     @ObservedObject private var syncMonitor = CloudKitSyncMonitor.shared
     @EnvironmentObject private var settings: AppSettingsStore
     @Environment(\.dismiss) private var dismiss
@@ -15,7 +14,6 @@ struct SettingsView: View {
     @State private var showLedger = false
     @State private var showApplePayGuide = false
     @State private var showOnboardingReplay = false
-    @State private var showAccount = false
     @State private var openDocument: AppDocument?
     @State private var budgetText: String = ""
     @State private var categoryBudgetTexts: [String: String] = [:]
@@ -23,7 +21,6 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                accountSection
                 languageAndThemeSection
                 currencySection
                 budgetsSection
@@ -61,12 +58,6 @@ struct SettingsView: View {
                     .presentationDragIndicator(.visible)
                     .checkMoneyAppearance(settings)
             }
-            .sheet(isPresented: $showAccount) {
-                AccountView()
-                    .presentationDetents([.large, .medium])
-                    .presentationDragIndicator(.visible)
-                    .checkMoneyAppearance(settings)
-            }
             .sheet(item: $openDocument) { doc in
                 DocumentDetailView(document: doc)
                     .presentationDetents([.large])
@@ -92,40 +83,6 @@ struct SettingsView: View {
     }
 
     // MARK: - Sections
-
-    private var accountSection: some View {
-        Section {
-            if accountStore.state == .signedIn {
-                if let name = accountStore.appleFullNameDisplay {
-                    Text(name)
-                        .font(.body.weight(.semibold))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityLabel(name)
-                }
-                if !accountStore.appleEmail.isEmpty {
-                    LabeledContent(L10n.string("account.signedIn.email")) {
-                        Text(accountStore.appleEmail)
-                    }
-                }
-                Button(L10n.string("account.settings.rowSignedIn")) {
-                    showAccount = true
-                }
-                Button(L10n.string("account.signOut"), role: .destructive) {
-                    accountStore.signOut()
-                }
-            } else {
-                Button {
-                    showAccount = true
-                } label: {
-                    Label(L10n.string("account.signIn.apple"), systemImage: "apple.logo")
-                }
-            }
-        } header: {
-            Text(L10n.string("profile.section"))
-        } footer: {
-            Text(L10n.string("profile.sectionHint"))
-        }
-    }
 
     private var languageAndThemeSection: some View {
         Section {

@@ -10,7 +10,7 @@ struct SpacesView: View {
     var body: some View {
         NavigationStack {
             VStack(spacing: 12) {
-                Text(L10n.string("profile.localOnlyHint"))
+                Text(L10n.string("icloud.hint.short"))
                     .font(.footnote)
                     .themeTertiary()
                     .multilineTextAlignment(.center)
