@@ -89,8 +89,9 @@ struct DebtsView: View {
                         .focused($createFocus, equals: .person)
                         .onSubmit {
                             CheckMoneyKeyboard.submitMoveNext(
-                                $createFocus,
-                                orderedFields: createFields
+                                current: createFocus,
+                                orderedFields: createFields,
+                                set: { createFocus = $0 }
                             )
                         }
                     TextField(L10n.string("debt.amount"), text: $amountText)
@@ -477,7 +478,11 @@ private struct DebtEditSheet: View {
                         .submitLabel(.next)
                         .focused($focus, equals: .person)
                         .onSubmit {
-                            CheckMoneyKeyboard.submitMoveNext($focus, orderedFields: fields)
+                            CheckMoneyKeyboard.submitMoveNext(
+                                current: focus,
+                                orderedFields: fields,
+                                set: { focus = $0 }
+                            )
                         }
                     TextField(L10n.string("debt.amount"), text: $amountText)
                         .keyboardType(.decimalPad)

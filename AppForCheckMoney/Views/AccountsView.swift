@@ -3,7 +3,7 @@ import SwiftData
 
 struct AccountsView: View {
     private enum CreateFocus: Hashable {
-        case name, opening, limitAmount, limitThreshold
+        case name, opening
     }
 
     @Environment(\.modelContext) private var modelContext
@@ -32,16 +32,7 @@ struct AccountsView: View {
     @EnvironmentObject private var settings: AppSettingsStore
     @FocusState private var createFocus: CreateFocus?
 
-    private var createFields: [CreateFocus] {
-        var fields: [CreateFocus] = [.name, .opening]
-        if limitEnabled {
-            fields.append(.limitAmount)
-            if limitAlertsEnabled && !limitUsePreset {
-                fields.append(.limitThreshold)
-            }
-        }
-        return fields
-    }
+    private let createFields: [CreateFocus] = [.name, .opening]
 
     private var activeAccounts: [MoneyAccount] {
         AccountCatalog.active(accounts)
@@ -75,8 +66,9 @@ struct AccountsView: View {
                         .focused($createFocus, equals: .name)
                         .onSubmit {
                             CheckMoneyKeyboard.submitMoveNext(
-                                $createFocus,
-                                orderedFields: createFields
+                                current: createFocus,
+                                orderedFields: createFields,
+                                set: { createFocus = $0 }
                             )
                         }
                     Picker(L10n.string("field.currency"), selection: $currency) {
@@ -96,10 +88,7 @@ struct AccountsView: View {
                         customThresholdText: $limitCustomThreshold,
                         countTransfers: $limitCountTransfers,
                         alertsEnabled: $limitAlertsEnabled,
-                        currency: currency,
-                        focus: $createFocus,
-                        amountField: .limitAmount,
-                        thresholdField: .limitThreshold
+                        currency: currency
                     )
                     Button(L10n.string("accounts.create")) { createAccount() }
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
@@ -342,7 +331,7 @@ struct AccountsView: View {
 
 private struct AccountEditSheet: View {
     private enum FocusField: Hashable {
-        case name, balance, limitAmount, limitThreshold
+        case name, balance
     }
 
     @Environment(\.dismiss) private var dismiss
@@ -369,16 +358,7 @@ private struct AccountEditSheet: View {
     @State private var didLoad = false
     @FocusState private var focus: FocusField?
 
-    private var focusFields: [FocusField] {
-        var fields: [FocusField] = [.name, .balance]
-        if limitEnabled {
-            fields.append(.limitAmount)
-            if limitAlertsEnabled && !limitUsePreset {
-                fields.append(.limitThreshold)
-            }
-        }
-        return fields
-    }
+    private let focusFields: [FocusField] = [.name, .balance]
 
     private var canSave: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -393,7 +373,11 @@ private struct AccountEditSheet: View {
                         .submitLabel(.next)
                         .focused($focus, equals: .name)
                         .onSubmit {
-                            CheckMoneyKeyboard.submitMoveNext($focus, orderedFields: focusFields)
+                            CheckMoneyKeyboard.submitMoveNext(
+                                current: focus,
+                                orderedFields: focusFields,
+                                set: { focus = $0 }
+                            )
                         }
                     Picker(L10n.string("field.currency"), selection: $currency) {
                         ForEach(AppCurrency.allCases) { code in
@@ -414,10 +398,7 @@ private struct AccountEditSheet: View {
                         customThresholdText: $limitCustomThreshold,
                         countTransfers: $limitCountTransfers,
                         alertsEnabled: $limitAlertsEnabled,
-                        currency: currency,
-                        focus: $focus,
-                        amountField: .limitAmount,
-                        thresholdField: .limitThreshold
+                        currency: currency
                     )
                     if limitPermissionDenied {
                         Text(L10n.string("limit.permissionDenied"))
