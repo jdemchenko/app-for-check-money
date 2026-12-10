@@ -431,7 +431,8 @@ a:focus:not(:focus-visible) {
 @media (prefers-reduced-transparency: reduce) {
   .site-header,
   .site-header.is-scrolled,
-  .settings-toggle,
+  .lang-switch,
+  .theme-toggle,
   .nav a[aria-current="page"] {
     background: var(--glass-fallback) !important;
     -webkit-backdrop-filter: none !important;
@@ -529,14 +530,71 @@ a:focus:not(:focus-visible) {
     0 1px 2px color-mix(in oklab, var(--ink) 8%, transparent);
 }
 
-.header-settings {
-  position: relative;
+.header-controls {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
   flex: 0 0 auto;
   margin-left: 0;
 }
 
-.settings-toggle {
+.lang-switch {
   box-sizing: border-box;
+  display: inline-grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  align-items: stretch;
+  min-height: var(--touch);
+  padding: 0.2rem;
+  border: 1px solid var(--glass-chip-border);
+  border-radius: var(--nav-control-radius);
+  background: var(--glass-chip);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: inset 0 1px 0 var(--glass-inset);
+}
+
+.lang-btn {
+  box-sizing: border-box;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.35rem;
+  min-height: calc(var(--touch) - 0.4rem);
+  padding: 0 0.55rem;
+  border: 0;
+  border-radius: calc(var(--nav-control-radius) - 0.15rem);
+  background: transparent;
+  color: var(--muted);
+  font: inherit;
+  font-size: 0.78rem;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  transition:
+    color var(--dur-micro) var(--ease),
+    background var(--dur-micro) var(--ease);
+}
+
+.lang-btn:hover {
+  color: var(--ink);
+}
+
+.lang-btn[aria-pressed="true"] {
+  background: var(--glass-fill-strong);
+  color: var(--ink);
+  box-shadow: inset 0 1px 0 var(--glass-inset);
+}
+
+.lang-btn:focus-visible,
+.theme-toggle:focus-visible {
+  outline: 2px solid color-mix(in oklab, var(--accent) 70%, transparent);
+  outline-offset: 2px;
+}
+
+.theme-toggle {
+  box-sizing: border-box;
+  position: relative;
   display: inline-grid;
   place-items: center;
   width: var(--touch);
@@ -552,172 +610,32 @@ a:focus:not(:focus-visible) {
   transition: background 180ms var(--ease), transform 180ms var(--ease), box-shadow 180ms var(--ease);
 }
 
-.settings-toggle:hover {
+.theme-toggle:hover {
   transform: translateY(-1px);
   background: var(--glass-fill-strong);
 }
 
-.settings-toggle:active {
+.theme-toggle:active {
   transform: scale(0.96);
 }
 
-.settings-toggle svg {
+.theme-toggle svg {
   width: 1.125rem;
   height: 1.125rem;
   display: block;
+  grid-area: 1 / 1;
 }
 
-.header-settings.is-open .settings-toggle {
-  background: var(--glass-fill-strong);
-  box-shadow:
-    inset 0 1px 0 var(--glass-inset),
-    0 0 0 2px color-mix(in oklab, var(--accent) 28%, transparent);
-}
+/* Moon = currently light (click → dark); sun = currently dark (click → light) */
+.theme-toggle .icon-sun { opacity: 0; }
+.theme-toggle .icon-moon { opacity: 1; }
 
-.settings-popover {
-  /* Dense enough that page content does not ghost through the menu */
-  --popover-fill: color-mix(in oklab, #ffffff 82%, var(--bg));
-  position: absolute;
-  top: calc(100% + 0.45rem);
-  right: 0;
-  left: auto;
-  z-index: 50;
-  width: min(18.5rem, calc(100vw - 1.6rem - var(--safe-left) - var(--safe-right)));
-  max-width: calc(100vw - 1.6rem - var(--safe-left) - var(--safe-right));
-  /* Fit content; only scroll when the viewport is shorter than the panel */
-  max-height: calc(
-    100dvh - var(--safe-top) - 0.75rem - var(--nav-h) - 1.5rem - var(--safe-bottom)
-  );
-  overflow-x: hidden;
-  overflow-y: auto;
-  -webkit-overflow-scrolling: touch;
-  overscroll-behavior: contain;
-  padding: 0.85rem;
-  border: 1px solid transparent;
-  border-radius: 24px;
-  background:
-    linear-gradient(var(--popover-fill), var(--popover-fill)) padding-box,
-    linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.55) 0%,
-      rgba(255, 255, 255, 0.12) 45%,
-      rgba(255, 255, 255, 0.32) 100%
-    ) border-box;
-  box-shadow:
-    var(--glass-shadow-outer-strong),
-    inset 0 1px 0 var(--glass-inset);
-  -webkit-backdrop-filter: blur(28px) saturate(1.7) brightness(1.05);
-  backdrop-filter: blur(28px) saturate(1.7) brightness(1.05);
-}
-
-html[data-theme="dark"] .settings-popover {
-  --popover-fill: color-mix(in oklab, #0b1210 94%, #1a2422);
-  background:
-    linear-gradient(var(--popover-fill), var(--popover-fill)) padding-box,
-    linear-gradient(
-      135deg,
-      rgba(255, 255, 255, 0.22) 0%,
-      rgba(255, 255, 255, 0.05) 45%,
-      rgba(255, 255, 255, 0.14) 100%
-    ) border-box;
-}
+html[data-theme="dark"] .theme-toggle .icon-sun { opacity: 1; }
+html[data-theme="dark"] .theme-toggle .icon-moon { opacity: 0; }
 
 @media (prefers-color-scheme: dark) {
-  html:not([data-theme="light"]) .settings-popover {
-    --popover-fill: color-mix(in oklab, #0b1210 94%, #1a2422);
-    background:
-      linear-gradient(var(--popover-fill), var(--popover-fill)) padding-box,
-      linear-gradient(
-        135deg,
-        rgba(255, 255, 255, 0.22) 0%,
-        rgba(255, 255, 255, 0.05) 45%,
-        rgba(255, 255, 255, 0.14) 100%
-      ) border-box;
-  }
-}
-
-
-.settings-popover[hidden] { display: none !important; }
-
-.settings-group {
-  border: 0;
-  margin: 0;
-  padding: 0;
-  min-width: 0;
-}
-
-.settings-group + .settings-group {
-  margin-top: 0.75rem;
-  padding-top: 0.75rem;
-  border-top: 1px solid var(--line);
-}
-
-.settings-group legend {
-  padding: 0;
-  margin: 0 0 0.45rem;
-  font-size: 0.78rem;
-  letter-spacing: 0.02em;
-  text-transform: uppercase;
-  color: var(--muted);
-}
-
-.settings-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 0.35rem;
-}
-
-.settings-row[data-cols="2"] {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-
-.settings-choice {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  min-height: 2.6rem;
-  padding: 0.35rem 0.5rem;
-  border: 1px solid var(--glass-chip-border);
-  border-radius: var(--nav-control-radius);
-  background: var(--glass-chip);
-  color: var(--ink);
-  font: inherit;
-  font-size: 0.86rem;
-  cursor: pointer;
-}
-
-.settings-choice:hover {
-  border-color: color-mix(in srgb, var(--accent) 40%, var(--line));
-}
-
-.settings-choice[aria-pressed="true"] {
-  background: var(--accent-soft);
-  border-color: color-mix(in srgb, var(--accent) 42%, var(--line));
-  color: var(--accent-ink);
-  font-weight: 600;
-}
-
-.settings-nav {
-  display: grid;
-  gap: 0.2rem;
-  margin-bottom: 0.75rem;
-  padding-bottom: 0.75rem;
-  border-bottom: 1px solid var(--line);
-}
-
-.settings-nav a {
-  display: flex;
-  align-items: center;
-  min-height: 2.6rem;
-  padding: 0.25rem 0.7rem;
-  border-radius: var(--nav-control-radius);
-  color: var(--ink);
-  text-decoration: none;
-}
-
-.settings-nav a:hover,
-.settings-nav a[aria-current="page"] {
-  background: var(--accent-soft);
+  html:not([data-theme="light"]) .theme-toggle .icon-sun { opacity: 1; }
+  html:not([data-theme="light"]) .theme-toggle .icon-moon { opacity: 0; }
 }
 
 .visually-hidden {
@@ -2121,29 +2039,17 @@ a.footer-brand:hover { color: var(--accent-ink); }
     padding: 1rem 0.9rem;
   }
 
-  .settings-toggle {
+  .theme-toggle {
     width: var(--touch);
     height: var(--touch);
     min-width: var(--touch);
     min-height: var(--touch);
   }
 
-  .settings-choice,
+  .lang-btn,
   .chip,
   .faq-item button {
     min-height: 44px;
-  }
-
-  .settings-nav a {
-    min-height: 44px;
-  }
-
-  .settings-popover {
-    width: min(20rem, calc(100vw - 1.2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
-    /* Viewport room under floating pill — no 28rem cap that clipped Тема */
-    max-height: calc(
-      100dvh - var(--safe-top) - 0.75rem - var(--nav-h) - 1.5rem - var(--safe-bottom)
-    );
   }
 
   .float-stage {
@@ -2330,11 +2236,10 @@ a.footer-brand:hover { color: var(--accent-ink); }
   }
 }
 
-/* Desktop pill: show section links; hide duplicate settings-nav */
+/* Desktop pill: show section links */
 @media (min-width: 900px) {
   .nav { display: flex; }
-  .header-settings { margin-left: 0.35rem; }
-  .settings-nav { display: none; }
+  .header-controls { margin-left: 0.35rem; }
 }
 
 /* Mobile / tablet: floating Liquid Glass pill below status bar (mellowapps) */
@@ -2425,15 +2330,27 @@ a.footer-brand:hover { color: var(--accent-ink); }
     text-overflow: ellipsis;
   }
 
-  .settings-toggle {
+  .lang-switch,
+  .theme-toggle {
     -webkit-backdrop-filter: blur(12px) saturate(1.4);
     backdrop-filter: blur(12px) saturate(1.4);
+  }
+
+  .header-controls {
+    gap: 0.35rem;
+  }
+
+  .lang-btn {
+    min-width: 2.1rem;
+    padding: 0 0.4rem;
+    font-size: 0.74rem;
   }
 }
 
 @media (max-width: 360px) {
-  .brand span { max-width: 9.5rem; }
-  .site-header-inner { gap: 0.35rem; }
+  .brand span { max-width: 7.5rem; }
+  .site-header-inner { gap: 0.3rem; }
+  .header-controls { gap: 0.25rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
