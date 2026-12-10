@@ -444,14 +444,33 @@
       document.body.style.top = "-" + lockY + "px";
       document.body.classList.add("is-scroll-locked");
     }
-    function unlockBodyScroll(opts) {
+    /** Restore Y instantly — html{scroll-behavior:smooth} would otherwise
+     *  animate from 0 after position:fixed unlock (visible jump-to-top). */
+    function scrollToYInstant(y) {
+      var rootEl = document.documentElement;
+      var prev = rootEl.style.scrollBehavior;
+      rootEl.style.scrollBehavior = "auto";
+      if (typeof window.scrollTo === "function") {
+        try {
+          window.scrollTo({ top: y, left: 0, behavior: "instant" });
+        } catch (err) {
+          window.scrollTo(0, y);
+        }
+        // Safari / older: "instant" may be ignored — force with auto too
+        if (Math.abs((window.scrollY || 0) - y) > 1) {
+          window.scrollTo({ top: y, left: 0, behavior: "auto" });
+        }
+        if (Math.abs((window.scrollY || 0) - y) > 1) {
+          window.scrollTo(0, y);
+        }
+      }
+      rootEl.style.scrollBehavior = prev;
+    }
+    function unlockBodyScroll() {
       if (!document.body.classList.contains("is-scroll-locked")) return;
       document.body.classList.remove("is-scroll-locked");
       document.body.style.top = "";
-      // Anchor nav skips restore — otherwise unlock snaps back to lockY
-      // and the section is never reached.
-      if (opts && opts.skipRestore) return;
-      window.scrollTo(0, lockY);
+      scrollToYInstant(lockY);
     }
 
     function setOpen(open, opts) {
@@ -464,7 +483,7 @@
         var first = qs("button, a", panel);
         if (first) first.focus();
       } else {
-        unlockBodyScroll(opts);
+        unlockBodyScroll();
         if (!(opts && opts.skipFocus) && lastFocus && typeof lastFocus.focus === "function") {
           lastFocus.focus();
         }
@@ -490,7 +509,7 @@
         el.scrollIntoView({ block: "start", behavior: "smooth" });
       } else {
         var top = el.getBoundingClientRect().top + (window.scrollY || 0);
-        window.scrollTo(0, Math.max(0, top - 86));
+        window.scrollTo({ top: Math.max(0, top - 86), left: 0, behavior: "smooth" });
       }
     }
 
@@ -499,17 +518,15 @@
       setOpen(panel.hidden);
     });
 
-    // Mobile: section links live in the popover. Close/unlock first, then scroll.
+    // Mobile: section links in popover — unlock (instant restore), then smooth to hash.
     qsa(".settings-nav a", panel).forEach(function (a) {
       a.addEventListener("click", function (e) {
         var href = a.getAttribute("href") || "";
         if (href.charAt(0) !== "#") return; // leave cross-page links alone
         e.preventDefault();
-        setOpen(false, { skipRestore: true, skipFocus: true });
+        setOpen(false, { skipFocus: true });
         requestAnimationFrame(function () {
-          requestAnimationFrame(function () {
-            scrollToHash(href);
-          });
+          scrollToHash(href);
         });
       });
     });
