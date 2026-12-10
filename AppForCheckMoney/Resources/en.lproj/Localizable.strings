@@ -430,7 +430,7 @@
 "applePay.walletNote" = "Works only for cards added to Apple Wallet.";
 "applePay.terminalOnlyNote" = "Works for terminal tap-to-pay (iPhone or Watch). Online and in-app payments may not log - add those by voice or by hand.";
 "applePay.openShortcuts" = "Open Shortcuts";
-"applePay.showSteps" = "Step-by-step guide";
+"applePay.showSteps" = "Shortcuts setup guide";
 "applePay.guideIntro" = "Create a Wallet automation once. Map Transaction fields into Record expense - no shortcut file to install.";
 "applePay.step1" = "Shortcuts → Automation → plus.";
 "applePay.step2" = "Choose Wallet → Transaction (card to reader).";
