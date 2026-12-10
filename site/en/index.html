@@ -20,11 +20,24 @@
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/">
   <link rel="alternate" hreflang="x-default" href="https://checkmoney.mellowapps.app/">
-  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-v5-32.png">
-  <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-v5-16.png">
-  <link rel="icon" type="image/png" sizes="48x48" href="../assets/favicon-v5-48.png">
-  <link rel="icon" href="../assets/favicon-v5.ico" sizes="any">
-  <link rel="apple-touch-icon" href="../assets/apple-touch-icon-v5.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-v6-32.png" id="cm-icon-32">
+  <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-v6-16.png" id="cm-icon-16">
+  <link rel="icon" type="image/png" sizes="48x48" href="../assets/favicon-v6-48.png" id="cm-icon-48">
+  <link rel="icon" href="../assets/favicon-v6.ico" sizes="any" id="cm-icon-ico">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon-v6.png">
+  <script>
+  (function () {
+    var ua = navigator.userAgent;
+    // Safari-only: has Safari, not Chrome/Chromium/CriOS/Edg/OPR
+    if (!/Safari/i.test(ua) || /Chrome|Chromium|CriOS|Edg|OPR/i.test(ua)) return;
+    var base = "../assets/";
+    var el;
+    if ((el = document.getElementById("cm-icon-32"))) el.href = base + "favicon-safari-v6-32.png";
+    if ((el = document.getElementById("cm-icon-16"))) el.href = base + "favicon-safari-v6-16.png";
+    if ((el = document.getElementById("cm-icon-48"))) el.href = base + "favicon-safari-v6-48.png";
+    if ((el = document.getElementById("cm-icon-ico"))) el.href = base + "favicon-safari-v6.ico";
+  })();
+  </script>
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="CheckMoney">
   <meta property="og:locale" content="en_US">
