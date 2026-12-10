@@ -71,8 +71,11 @@
       target = saved;
     } else {
       var langs = navigator.languages;
-      if (!langs || !langs.length) langs = [navigator.language || "en"];
-      target = preferEnglish(langs) ? "en" : "ru";
+      if (!langs || !langs.length) {
+        langs = navigator.language ? [navigator.language] : [];
+      }
+      // Browser preference when known; RU is the fallback.
+      target = langs.length && preferEnglish(langs) ? "en" : "ru";
     }
     if (target === current) return;
     var next = mapPath(path, target);
@@ -103,6 +106,33 @@
     }
   }
 
+  function resolvedTheme(theme) {
+    var mode = normalizeTheme(theme == null ? null : theme);
+    if (mode === "light" || mode === "dark") return mode;
+    try {
+      return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
+    } catch (e) {
+      return "light";
+    }
+  }
+
+  function syncThemeToggle(mode) {
+    var effective = resolvedTheme(mode);
+    document.querySelectorAll("[data-theme-toggle]").forEach(function (btn) {
+      var isEn = (document.documentElement.lang || "").toLowerCase().indexOf("en") === 0;
+      var label =
+        effective === "dark"
+          ? isEn
+            ? "Switch to light theme"
+            : "Переключить на светлую тему"
+          : isEn
+            ? "Switch to dark theme"
+            : "Переключить на тёмную тему";
+      btn.setAttribute("aria-label", label);
+      btn.setAttribute("aria-pressed", effective === "dark" ? "true" : "false");
+    });
+  }
+
   function applyTheme(theme) {
     var mode = normalizeTheme(theme);
     if (mode === "light" || mode === "dark") {
@@ -111,6 +141,7 @@
       root.removeAttribute("data-theme");
     }
     syncThemeColor(mode);
+    syncThemeToggle(mode);
     document.querySelectorAll("[data-theme-choice]").forEach(function (btn) {
       var on = btn.getAttribute("data-theme-choice") === mode;
       btn.setAttribute("aria-pressed", on ? "true" : "false");
@@ -128,6 +159,9 @@
     LANG_KEY: LANG_KEY,
     applyTheme: applyTheme,
     normalizeTheme: normalizeTheme,
+    resolvedTheme: function () {
+      return resolvedTheme(this.getTheme());
+    },
     mapPath: mapPath,
     pageLang: pageLang,
     normalizePath: normalizePath,
@@ -145,6 +179,10 @@
         else localStorage.setItem(THEME_KEY, mode);
       } catch (e) {}
       applyTheme(mode);
+    },
+    toggleTheme: function () {
+      var next = resolvedTheme(this.getTheme()) === "dark" ? "light" : "dark";
+      this.setTheme(next);
     },
     setLang: function (lang) {
       if (lang !== "en" && lang !== "ru") return;

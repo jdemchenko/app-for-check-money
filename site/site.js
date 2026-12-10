@@ -416,15 +416,11 @@
     window.addEventListener("pointermove", onMove, { passive: true });
   }
 
-  // Settings popover: language + theme
+  // Inline header controls: language + theme toggle
   function initSettings() {
     var prefs = window.CheckMoneyPrefs;
     var root = qs("[data-settings]");
     if (!root || !prefs) return;
-    var toggle = qs("[data-settings-toggle]", root);
-    var panel = qs("[data-settings-panel]", root);
-    if (!toggle || !panel) return;
-    var lastFocus = null;
 
     function syncLang() {
       var current = prefs.pageLang(location.pathname);
@@ -434,130 +430,20 @@
       });
     }
 
-    function syncTheme() {
-      prefs.applyTheme(prefs.getTheme());
-    }
-
-    var lockY = 0;
-    function lockBodyScroll() {
-      lockY = window.scrollY || window.pageYOffset || 0;
-      document.body.style.top = "-" + lockY + "px";
-      document.body.classList.add("is-scroll-locked");
-    }
-    /** Restore Y instantly — html{scroll-behavior:smooth} would otherwise
-     *  animate from 0 after position:fixed unlock (visible jump-to-top). */
-    function scrollToYInstant(y) {
-      var rootEl = document.documentElement;
-      var prev = rootEl.style.scrollBehavior;
-      rootEl.style.scrollBehavior = "auto";
-      if (typeof window.scrollTo === "function") {
-        try {
-          window.scrollTo({ top: y, left: 0, behavior: "instant" });
-        } catch (err) {
-          window.scrollTo(0, y);
-        }
-        // Safari / older: "instant" may be ignored — force with auto too
-        if (Math.abs((window.scrollY || 0) - y) > 1) {
-          window.scrollTo({ top: y, left: 0, behavior: "auto" });
-        }
-        if (Math.abs((window.scrollY || 0) - y) > 1) {
-          window.scrollTo(0, y);
-        }
-      }
-      rootEl.style.scrollBehavior = prev;
-    }
-    function unlockBodyScroll() {
-      if (!document.body.classList.contains("is-scroll-locked")) return;
-      document.body.classList.remove("is-scroll-locked");
-      document.body.style.top = "";
-      scrollToYInstant(lockY);
-    }
-
-    function setOpen(open, opts) {
-      root.classList.toggle("is-open", open);
-      toggle.setAttribute("aria-expanded", open ? "true" : "false");
-      panel.hidden = !open;
-      if (open) {
-        lockBodyScroll();
-        lastFocus = document.activeElement;
-        var first = qs("button, a", panel);
-        if (first) first.focus();
-      } else {
-        unlockBodyScroll();
-        if (!(opts && opts.skipFocus) && lastFocus && typeof lastFocus.focus === "function") {
-          lastFocus.focus();
-        }
-      }
-    }
-
-    function scrollToHash(hash) {
-      var id = String(hash || "").replace(/^#/, "");
-      if (!id) return;
-      var el = document.getElementById(id);
-      if (!el) return;
-      try {
-        if (history.replaceState) {
-          history.replaceState(null, "", "#" + id);
-        } else {
-          location.hash = "#" + id;
-        }
-      } catch (err) {
-        location.hash = "#" + id;
-      }
-      // scroll-margin on section[id] supplies the floating-pill offset
-      if (typeof el.scrollIntoView === "function") {
-        el.scrollIntoView({ block: "start", behavior: "smooth" });
-      } else {
-        var top = el.getBoundingClientRect().top + (window.scrollY || 0);
-        window.scrollTo({ top: Math.max(0, top - 86), left: 0, behavior: "smooth" });
-      }
-    }
-
-    toggle.addEventListener("click", function (e) {
-      e.stopPropagation();
-      setOpen(panel.hidden);
-    });
-
-    // Mobile: section links in popover — unlock (instant restore), then smooth to hash.
-    qsa(".settings-nav a", panel).forEach(function (a) {
-      a.addEventListener("click", function (e) {
-        var href = a.getAttribute("href") || "";
-        if (href.charAt(0) !== "#") return; // leave cross-page links alone
-        e.preventDefault();
-        setOpen(false, { skipFocus: true });
-        requestAnimationFrame(function () {
-          scrollToHash(href);
-        });
-      });
-    });
-
-    qsa("[data-theme-choice]", root).forEach(function (btn) {
-      btn.addEventListener("click", function () {
-        prefs.setTheme(btn.getAttribute("data-theme-choice"));
-        syncTheme();
-      });
-    });
-
     qsa("[data-lang-choice]", root).forEach(function (btn) {
       btn.addEventListener("click", function () {
         prefs.setLang(btn.getAttribute("data-lang-choice"));
       });
     });
 
-    document.addEventListener("click", function (e) {
-      if (!root.classList.contains("is-open")) return;
-      if (!root.contains(e.target)) setOpen(false);
-    });
-
-    document.addEventListener("keydown", function (e) {
-      if (e.key === "Escape" && root.classList.contains("is-open")) {
-        e.preventDefault();
-        setOpen(false);
-      }
+    qsa("[data-theme-toggle]", root).forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        prefs.toggleTheme();
+      });
     });
 
     syncLang();
-    syncTheme();
+    prefs.applyTheme(prefs.getTheme());
   }
 
   // Footer / in-page language links remember preference
