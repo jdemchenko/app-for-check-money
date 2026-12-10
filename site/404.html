@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eef3f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#090e0e" media="(prefers-color-scheme: dark)">
+  <meta name="robots" content="noindex">
+  <style>
+    /* First paint: full-bleed bg before stylesheet (matches theme-color) */
+    html{background-color:#eef3f1;min-height:100%;min-height:100lvh}
+    @media (prefers-color-scheme:dark){html:not([data-theme="light"]){background-color:#090e0e}}
+    html[data-theme="light"]{background-color:#eef3f1}
+    html[data-theme="dark"]{background-color:#090e0e}
+    html,body{min-height:100%;min-height:100dvh;min-height:100lvh;background-color:inherit}
+    body{margin:0;background-color:inherit}
+  </style>
+  <title>Страница не найдена - CheckMoney</title>
+  <meta name="description" content="Страница не найдена. Вернитесь на главную CheckMoney или откройте поддержку.">
+  <link rel="icon" type="image/png" sizes="32x32" href="/assets/favicon-32.png">
+  <link rel="apple-touch-icon" href="/assets/icon-180.png">
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="/styles.css?v=cm31copy">
+  <script src="/theme.js?v=cm31copy"></script>
+  <script src="/site.js?v=cm31copy" defer></script>
+</head>
+<body>
+  <div class="top-blur" aria-hidden="true">
+    <span class="top-blur__layer" style="--b:1px;--stop:100%"></span>
+    <span class="top-blur__layer" style="--b:2px;--stop:82%"></span>
+    <span class="top-blur__layer" style="--b:4px;--stop:68%"></span>
+    <span class="top-blur__layer" style="--b:8px;--stop:54%"></span>
+    <span class="top-blur__layer" style="--b:14px;--stop:40%"></span>
+    <span class="top-blur__layer" style="--b:24px;--stop:28%"></span>
+    <span class="top-blur__tint"></span>
+  </div>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="/">
+        <img src="/assets/icon-180.png" width="44" height="44" decoding="async" alt="">
+        <span>CheckMoney</span>
+      </a>
+      <nav class="nav" aria-label="Разделы">
+        <a href="/">О приложении</a>
+        <a href="/support/">Поддержка</a>
+        <a href="/privacy/">Конфиденциальность</a>
+      </nav>
+      <div class="header-settings" data-settings>
+        <button class="settings-toggle" type="button" data-settings-toggle aria-expanded="false" aria-controls="settings-panel" aria-haspopup="dialog">
+          <svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path fill="currentColor" d="M19.14 12.94c.04-.31.06-.63.06-.94s-.02-.63-.06-.94l2.03-1.58a.5.5 0 0 0 .12-.64l-1.92-3.32a.5.5 0 0 0-.6-.22l-2.39.96a7.07 7.07 0 0 0-1.63-.94l-.36-2.54A.5.5 0 0 0 13.9 2h-3.8a.5.5 0 0 0-.49.42l-.36 2.54c-.58.23-1.12.54-1.63.94l-2.39-.96a.5.5 0 0 0-.6.22L2.71 8.48a.5.5 0 0 0 .12.64l2.03 1.58c-.04.31-.06.63-.06.94s.02.63.06.94L2.83 14.58a.5.5 0 0 0-.12.64l1.92 3.32c.14.24.43.34.68.22l2.39-.96c.5.4 1.05.71 1.63.94l.36 2.54c.05.24.25.42.49.42h3.8c.24 0 .44-.18.49-.42l.36-2.54c.58-.23 1.12-.54 1.63-.94l2.39.96c.25.12.54.02.68-.22l1.92-3.32a.5.5 0 0 0-.12-.64l-2.03-1.58ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg>
+          <span class="visually-hidden">Настройки</span>
+        </button>
+        <div class="settings-popover" id="settings-panel" data-settings-panel role="dialog" aria-label="Настройки сайта" hidden>
+          <nav class="settings-nav" aria-label="Разделы">
+          <a href="/">О приложении</a>
+          <a href="/support/">Поддержка</a>
+          <a href="/privacy/">Конфиденциальность</a>
+          </nav>
+          <fieldset class="settings-group">
+            <legend>Язык</legend>
+            <div class="settings-row" data-cols="2">
+              <button type="button" class="settings-choice" data-lang-choice="ru" aria-pressed="false">RU</button>
+              <button type="button" class="settings-choice" data-lang-choice="en" aria-pressed="false">EN</button>
+            </div>
+          </fieldset>
+          <fieldset class="settings-group">
+            <legend>Тема</legend>
+            <div class="settings-row">
+              <button type="button" class="settings-choice" data-theme-choice="auto" aria-pressed="false">Авто</button>
+              <button type="button" class="settings-choice" data-theme-choice="light" aria-pressed="false">Светлая</button>
+              <button type="button" class="settings-choice" data-theme-choice="dark" aria-pressed="false">Темная</button>
+            </div>
+          </fieldset>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap page-main prose">
+    <h1>Страница не найдена</h1>
+    <p class="lead">Вернитесь на главную CheckMoney или откройте поддержку.</p>
+    <div class="cta-row" style="margin-top:1.5rem">
+      <a class="btn btn-primary" href="/">На главную</a>
+      <a class="btn btn-ghost" href="/support/">Поддержка</a>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer-inner">
+      <div>
+        <a class="footer-brand" href="https://mellowapps.app/" rel="noopener">mellowapps</a>
+        <p class="footer-credit"><a href="https://mellowapps.app/" rel="noopener">Сделано студией Mellowapps</a></p>
+      </div>
+      <div>
+        <p style="margin:0;"><a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
+        <p class="footer-meta"><a href="/support/">Поддержка</a> · <a href="/privacy/">Конфиденциальность</a> · <a href="/en/" data-set-lang="en">English</a></p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

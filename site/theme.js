@@ -30,12 +30,16 @@
     var ruToEn = {
       "/": "/en/",
       "/privacy/": "/en/privacy/",
-      "/support/": "/en/support/"
+      "/support/": "/en/support/",
+      "/wallet/": "/en/wallet/",
+      "/404.html": "/en/404.html"
     };
     var enToRu = {
       "/en/": "/",
       "/en/privacy/": "/privacy/",
-      "/en/support/": "/support/"
+      "/en/support/": "/support/",
+      "/en/wallet/": "/wallet/",
+      "/en/404.html": "/404.html"
     };
     if (target === "en") return ruToEn[p] || null;
     if (target === "ru") return enToRu[p] || null;
