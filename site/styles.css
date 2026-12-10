@@ -51,6 +51,32 @@
   --shadow-soft: 0 10px 30px rgba(18, 36, 32, 0.08);
   --phone-bezel: #101214;
   --focus: #2f7f7c;
+
+  /* —— Nav Liquid Glass (mellowapps.app tokens, teal-tinted for CheckMoney) —— */
+  --touch: 44px;
+  --nav-pad: 6px;
+  --nav-h: calc(var(--touch) + 2 * var(--nav-pad)); /* 56px */
+  --nav-capsule-radius: 999px;
+  --nav-control-radius: 999px;
+  --nav-control-inset: 3px;
+  --logo-radius: 50%;
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --dur-micro: 160ms;
+  --glass-fill: color-mix(in oklab, #ffffff 38%, transparent);
+  --glass-fill-strong: color-mix(in oklab, #ffffff 52%, transparent);
+  --glass-stroke: rgba(255, 255, 255, 0.62);
+  --glass-stroke-soft: rgba(255, 255, 255, 0.28);
+  --glass-inset: rgba(255, 255, 255, 0.78);
+  --glass-shadow-outer: 0 10px 36px rgba(18, 36, 32, 0.12), 0 2px 8px rgba(18, 36, 32, 0.05);
+  --glass-shadow-outer-strong: 0 12px 40px rgba(18, 36, 32, 0.15), 0 3px 10px rgba(18, 36, 32, 0.07);
+  --glass-filter: blur(42px) saturate(1.85) brightness(1.06);
+  --glass-filter-strong: blur(48px) saturate(1.92) brightness(1.07);
+  --glass-chip: color-mix(in oklab, #ffffff 30%, transparent);
+  --glass-chip-border: rgba(255, 255, 255, 0.55);
+  --glass-fallback: color-mix(in oklab, var(--bg) 88%, white);
 }
 
 html[data-theme="dark"] {
@@ -66,6 +92,18 @@ html[data-theme="dark"] {
   --shadow: 0 24px 70px rgba(0, 0, 0, 0.48);
   --phone-bezel: #050607;
   --focus: #8ed0cd;
+  --glass-fill: color-mix(in oklab, #1a2422 36%, transparent);
+  --glass-fill-strong: color-mix(in oklab, #1a2422 50%, transparent);
+  --glass-stroke: rgba(255, 255, 255, 0.18);
+  --glass-stroke-soft: rgba(255, 255, 255, 0.1);
+  --glass-inset: rgba(255, 255, 255, 0.2);
+  --glass-shadow-outer: 0 12px 40px rgba(0, 0, 0, 0.42), 0 2px 10px rgba(0, 0, 0, 0.24);
+  --glass-shadow-outer-strong: 0 14px 44px rgba(0, 0, 0, 0.48), 0 3px 12px rgba(0, 0, 0, 0.28);
+  --glass-filter: blur(44px) saturate(1.65) brightness(1.1);
+  --glass-filter-strong: blur(50px) saturate(1.72) brightness(1.11);
+  --glass-chip: color-mix(in oklab, #243330 36%, transparent);
+  --glass-chip-border: rgba(255, 255, 255, 0.16);
+  --glass-fallback: color-mix(in oklab, var(--bg) 90%, #1a2422);
 }
 
 @media (prefers-color-scheme: dark) {
@@ -82,6 +120,18 @@ html[data-theme="dark"] {
     --shadow: 0 24px 70px rgba(0, 0, 0, 0.48);
     --phone-bezel: #050607;
     --focus: #8ed0cd;
+    --glass-fill: color-mix(in oklab, #1a2422 36%, transparent);
+    --glass-fill-strong: color-mix(in oklab, #1a2422 50%, transparent);
+    --glass-stroke: rgba(255, 255, 255, 0.18);
+    --glass-stroke-soft: rgba(255, 255, 255, 0.1);
+    --glass-inset: rgba(255, 255, 255, 0.2);
+    --glass-shadow-outer: 0 12px 40px rgba(0, 0, 0, 0.42), 0 2px 10px rgba(0, 0, 0, 0.24);
+    --glass-shadow-outer-strong: 0 14px 44px rgba(0, 0, 0, 0.48), 0 3px 12px rgba(0, 0, 0, 0.28);
+    --glass-filter: blur(44px) saturate(1.65) brightness(1.1);
+    --glass-filter-strong: blur(50px) saturate(1.72) brightness(1.11);
+    --glass-chip: color-mix(in oklab, #243330 36%, transparent);
+    --glass-chip-border: rgba(255, 255, 255, 0.16);
+    --glass-fallback: color-mix(in oklab, var(--bg) 90%, #1a2422);
   }
 }
 
@@ -121,10 +171,9 @@ body {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }
 
-/* Status-bar strip only — never overlaps the topbar chrome */
+/* Status-bar dissolve strip (below floating pill; does not cover chrome) */
 :root {
-  --safe-top: env(safe-area-inset-top, 0px);
-  --top-blur-extra: 6px; /* few px fade only; blur must not cover topbar */
+  --top-blur-extra: 6px;
   --top-chrome: calc(var(--safe-top) + var(--top-blur-extra));
 }
 
@@ -166,23 +215,25 @@ body.is-scroll-locked {
 }
 
 /*
-  Body lock shifts the whole document by -scrollY. Sticky header would leave
-  the viewport with it — pin the header (and its settings popover) to the
-  visual viewport while the panel is open.
+  Body lock shifts the whole document by -scrollY. Sticky floating pill would
+  leave the viewport — pin it (and its settings popover) while the panel is open.
 */
 body.is-scroll-locked .site-header {
   position: fixed;
-  top: var(--top-chrome, 0px);
+  top: calc(var(--safe-top) + 0.75rem);
   left: 0;
   right: 0;
-  width: 100%;
+  width: auto;
+  margin-inline: max(0.75rem, var(--safe-left)) max(0.75rem, var(--safe-right));
   margin-top: 0;
   z-index: 80;
 }
 
-@media (min-width: 860px) {
+@media (min-width: 900px) {
   body.is-scroll-locked .site-header {
-    top: 0; /* desktop has no status-bar blur strip */
+    top: 14px;
+    width: min(100% - 2rem, var(--max));
+    margin-inline: auto;
   }
 }
 
@@ -271,114 +322,256 @@ a:focus:not(:focus-visible) {
   margin: 0 auto;
 }
 
-/* Header — layout + stick below status-bar blur strip; above overlay in z-order */
+/* ---------- Nav — Apple Liquid Glass floating pill (mellowapps.app) ---------- */
 .site-header {
+  --glass-bg-now: var(--glass-fill);
+  --glass-blur-now: var(--glass-filter);
+  --glass-shadow-now: var(--glass-shadow-outer);
   position: sticky;
-  /* Stick just under the blur strip so chrome never sits in the dissolve zone */
-  top: var(--top-chrome);
-  z-index: 70; /* above .top-blur (50) so logo/title stay crisp at rest */
-  /* At rest, push the whole bar below the status-bar strip */
-  margin-top: var(--top-chrome);
-
-  backdrop-filter: saturate(1.35) blur(18px);
-  -webkit-backdrop-filter: saturate(1.35) blur(18px);
-  background: color-mix(in srgb, var(--bg) 88%, transparent);
-  border-bottom: 1px solid transparent;
-  transition: border-color 200ms var(--ease), background 200ms var(--ease), box-shadow 200ms var(--ease);
-  padding-top: 0;
+  top: 0;
+  z-index: 70; /* above .top-blur (50) */
+  box-sizing: border-box;
+  min-height: calc(var(--nav-h) + var(--safe-top));
+  height: auto;
+  padding: calc(var(--nav-pad) + var(--safe-top)) var(--nav-pad) var(--nav-pad);
+  display: flex;
+  align-items: center;
+  isolation: isolate;
+  color: var(--ink);
+  background: var(--glass-bg-now);
+  -webkit-backdrop-filter: var(--glass-blur-now);
+  backdrop-filter: var(--glass-blur-now);
+  border: 1px solid transparent;
+  border-bottom-color: var(--glass-stroke-soft);
+  box-shadow:
+    var(--glass-shadow-now),
+    inset 0 1px 0 var(--glass-inset),
+    inset 0 -0.5px 0 var(--glass-stroke-soft);
+  transition:
+    background 320ms var(--ease),
+    box-shadow 320ms var(--ease),
+    border-color 320ms var(--ease),
+    top 300ms var(--ease),
+    width 300ms var(--ease),
+    border-radius 300ms var(--ease),
+    -webkit-backdrop-filter 320ms var(--ease),
+    backdrop-filter 320ms var(--ease);
 }
 
 .site-header.is-scrolled {
-  border-bottom-color: var(--line);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.06);
+  --glass-bg-now: var(--glass-fill-strong);
+  --glass-blur-now: var(--glass-filter-strong);
+  --glass-shadow-now: var(--glass-shadow-outer-strong);
+  border-bottom-color: var(--glass-stroke);
+}
+
+@media (min-width: 900px) {
+  .site-header {
+    top: 14px;
+    width: min(100% - 2rem, var(--max));
+    margin-inline: auto;
+    min-height: var(--nav-h);
+    height: auto;
+    padding: var(--nav-pad);
+    border-radius: var(--nav-capsule-radius);
+    border: 1px solid transparent;
+    border-bottom: 1px solid transparent;
+    background:
+      linear-gradient(var(--glass-bg-now), var(--glass-bg-now)) padding-box,
+      linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.78) 0%,
+        rgba(255, 255, 255, 0.18) 42%,
+        rgba(255, 255, 255, 0.42) 100%
+      ) border-box;
+    box-shadow:
+      var(--glass-shadow-now),
+      inset 0 1px 0 var(--glass-inset),
+      inset 0 -1px 0 var(--glass-stroke-soft),
+      inset 1px 0 0 color-mix(in oklab, var(--glass-inset) 55%, transparent),
+      inset -1px 0 0 color-mix(in oklab, var(--glass-stroke-soft) 70%, transparent);
+  }
+
+  html[data-theme="dark"] .site-header {
+    background:
+      linear-gradient(var(--glass-bg-now), var(--glass-bg-now)) padding-box,
+      linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.28) 0%,
+        rgba(255, 255, 255, 0.06) 45%,
+        rgba(255, 255, 255, 0.16) 100%
+      ) border-box;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) .site-header {
+      background:
+        linear-gradient(var(--glass-bg-now), var(--glass-bg-now)) padding-box,
+        linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.28) 0%,
+          rgba(255, 255, 255, 0.06) 45%,
+          rgba(255, 255, 255, 0.16) 100%
+        ) border-box;
+    }
+  }
+
+  .site-header.is-scrolled { border-color: transparent; }
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header,
+  .site-header.is-scrolled {
+    background: var(--glass-fallback);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .site-header,
+  .site-header.is-scrolled,
+  .settings-toggle,
+  .nav a[aria-current="page"] {
+    background: var(--glass-fallback) !important;
+    -webkit-backdrop-filter: none !important;
+    backdrop-filter: none !important;
+  }
 }
 
 .site-header-inner {
   display: flex;
   align-items: center;
-  gap: 0.75rem;
-  padding: 0.65rem 0;
-  min-height: 3.4rem;
+  justify-content: space-between;
+  gap: 1rem;
+  width: 100%;
+  position: relative;
+  z-index: 1;
+  min-height: var(--touch);
+  padding: 0;
 }
 
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: var(--space-2);
+  gap: 0.65rem;
   text-decoration: none;
   color: var(--ink);
-  font-weight: var(--weight-bold);
-  letter-spacing: -0.02em;
+  font-weight: 600;
+  letter-spacing: -0.035em;
   line-height: 1.2;
   min-width: 0;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-height: var(--touch);
+}
+
+.brand span {
+  font-size: 1.02rem;
+  white-space: nowrap;
 }
 
 .brand img {
-  width: 2rem;
-  height: 2rem;
-  border-radius: var(--radius);
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  box-sizing: border-box;
+  width: var(--touch);
+  height: var(--touch);
+  border-radius: var(--logo-radius);
+  flex-shrink: 0;
+  object-fit: cover;
+  box-shadow: 0 6px 16px color-mix(in oklab, var(--accent) 28%, transparent);
 }
 
 .nav {
   display: none;
   flex-wrap: nowrap;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.15rem 0.85rem;
+  justify-content: center;
+  gap: 0.25rem;
   font-size: 0.9rem;
-  margin-left: auto;
+  font-weight: 600;
   min-width: 0;
 }
 
 .nav a {
-  color: var(--muted);
-  text-decoration: none;
-  min-height: 2.75rem;
+  box-sizing: border-box;
+  position: relative;
   display: inline-flex;
   align-items: center;
-  padding: 0.2rem 0.1rem;
+  justify-content: center;
+  height: var(--touch);
+  padding: 0 0.85rem;
+  border-radius: var(--nav-control-radius);
+  border: 1px solid transparent;
+  color: var(--ink);
+  text-decoration: none;
   white-space: nowrap;
+  transition:
+    color var(--dur-micro) var(--ease),
+    background var(--dur-micro) var(--ease),
+    border-color var(--dur-micro) var(--ease),
+    box-shadow var(--dur-micro) var(--ease);
 }
 
-.nav a:hover,
-.nav a[aria-current="page"] { color: var(--ink); }
+.nav a:hover {
+  color: var(--ink);
+  background: var(--glass-chip);
+  border-color: var(--glass-chip-border);
+  box-shadow: inset 0 1px 0 var(--glass-inset);
+}
+
+.nav a[aria-current="page"] {
+  color: var(--ink);
+  background: var(--glass-chip);
+  border-color: var(--glass-chip-border);
+  -webkit-backdrop-filter: blur(16px) saturate(1.5);
+  backdrop-filter: blur(16px) saturate(1.5);
+  box-shadow:
+    inset 0 1px 0 var(--glass-inset),
+    0 1px 2px color-mix(in oklab, var(--ink) 8%, transparent);
+}
 
 .header-settings {
   position: relative;
   flex: 0 0 auto;
-  margin-left: auto;
+  margin-left: 0;
 }
 
 .settings-toggle {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.75rem;
-  height: 2.75rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: var(--bg-elev);
+  box-sizing: border-box;
+  display: inline-grid;
+  place-items: center;
+  width: var(--touch);
+  height: var(--touch);
+  border: 1px solid var(--glass-chip-border);
+  border-radius: 50%;
+  background: var(--glass-chip);
   color: var(--ink);
   cursor: pointer;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(18px) saturate(1.6);
+  backdrop-filter: blur(18px) saturate(1.6);
+  box-shadow: inset 0 1px 0 var(--glass-inset);
+  transition: background 180ms var(--ease), transform 180ms var(--ease), box-shadow 180ms var(--ease);
 }
 
 .settings-toggle:hover {
-  border-color: color-mix(in srgb, var(--accent) 45%, var(--line));
-  box-shadow: var(--shadow-soft);
+  transform: translateY(-1px);
+  background: var(--glass-fill-strong);
 }
 
 .settings-toggle:active {
-  transform: scale(0.98);
+  transform: scale(0.96);
 }
 
 .settings-toggle svg {
-  width: 1.2rem;
-  height: 1.2rem;
+  width: 1.125rem;
+  height: 1.125rem;
   display: block;
+}
+
+.header-settings.is-open .settings-toggle {
+  background: var(--glass-fill-strong);
+  box-shadow:
+    inset 0 1px 0 var(--glass-inset),
+    0 0 0 2px color-mix(in oklab, var(--accent) 28%, transparent);
 }
 
 .settings-popover {
@@ -387,15 +580,48 @@ a:focus:not(:focus-visible) {
   right: 0;
   left: auto;
   z-index: 50;
-  width: min(18.5rem, calc(100vw - 1.6rem));
-  max-width: calc(100vw - 1.6rem);
+  width: min(18.5rem, calc(100vw - 1.6rem - var(--safe-left) - var(--safe-right)));
+  max-width: calc(100vw - 1.6rem - var(--safe-left) - var(--safe-right));
   padding: 0.85rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--bg) 92%, var(--bg-elev));
-  box-shadow: var(--shadow);
-  backdrop-filter: saturate(1.25) blur(20px);
-  -webkit-backdrop-filter: saturate(1.25) blur(20px);
+  border: 1px solid transparent;
+  border-radius: 24px;
+  background:
+    linear-gradient(var(--glass-fill-strong), var(--glass-fill-strong)) padding-box,
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.55) 0%,
+      rgba(255, 255, 255, 0.12) 45%,
+      rgba(255, 255, 255, 0.32) 100%
+    ) border-box;
+  box-shadow:
+    var(--glass-shadow-outer-strong),
+    inset 0 1px 0 var(--glass-inset);
+  -webkit-backdrop-filter: blur(28px) saturate(1.7) brightness(1.05);
+  backdrop-filter: blur(28px) saturate(1.7) brightness(1.05);
+}
+
+html[data-theme="dark"] .settings-popover {
+  background:
+    linear-gradient(var(--glass-fill-strong), var(--glass-fill-strong)) padding-box,
+    linear-gradient(
+      135deg,
+      rgba(255, 255, 255, 0.22) 0%,
+      rgba(255, 255, 255, 0.05) 45%,
+      rgba(255, 255, 255, 0.14) 100%
+    ) border-box;
+}
+
+@media (prefers-color-scheme: dark) {
+  html:not([data-theme="light"]) .settings-popover {
+    background:
+      linear-gradient(var(--glass-fill-strong), var(--glass-fill-strong)) padding-box,
+      linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.22) 0%,
+        rgba(255, 255, 255, 0.05) 45%,
+        rgba(255, 255, 255, 0.14) 100%
+      ) border-box;
+  }
 }
 
 
@@ -439,9 +665,9 @@ a:focus:not(:focus-visible) {
   justify-content: center;
   min-height: 2.6rem;
   padding: 0.35rem 0.5rem;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: color-mix(in srgb, var(--bg) 55%, transparent);
+  border: 1px solid var(--glass-chip-border);
+  border-radius: var(--nav-control-radius);
+  background: var(--glass-chip);
   color: var(--ink);
   font: inherit;
   font-size: 0.86rem;
@@ -471,8 +697,8 @@ a:focus:not(:focus-visible) {
   display: flex;
   align-items: center;
   min-height: 2.6rem;
-  padding: 0.25rem 0.45rem;
-  border-radius: var(--radius);
+  padding: 0.25rem 0.7rem;
+  border-radius: var(--nav-control-radius);
   color: var(--ink);
   text-decoration: none;
 }
@@ -1710,7 +1936,34 @@ html[data-theme="dark"] .showcase-slides {
 .prose ul { margin: 0.45rem 0 0; padding-left: 1.15rem; }
 .prose li + li { margin-top: 0.3rem; }
 
-.page-main { padding: 1.5rem 0 0.5rem; }
+.page-main {
+  padding: calc(0.75rem + 0.5rem) 0 0.5rem;
+}
+
+@media (max-width: 899px) {
+  .page-main {
+    padding-top: calc(var(--safe-top) + 0.75rem + 0.65rem);
+  }
+}
+
+@media (min-width: 900px) {
+  .page-main {
+    padding-top: calc(14px + 0.85rem);
+  }
+}
+
+/* Anchor targets clear of floating pill */
+section[id],
+.page-main h1 {
+  scroll-margin-top: calc(var(--safe-top) + 0.75rem + var(--nav-h) + 16px);
+}
+
+@media (min-width: 900px) {
+  section[id],
+  .page-main h1 {
+    scroll-margin-top: calc(14px + var(--nav-h) + 16px);
+  }
+}
 
 .site-footer {
   margin-top: 1.4rem;
@@ -1765,14 +2018,8 @@ a.footer-brand:hover { color: var(--accent-ink); }
     width: min(100% - 1.25rem, var(--max));
   }
 
-  .site-header-inner {
-    padding: 0.55rem 0;
-    min-height: 3.25rem;
-    gap: 0.55rem;
-  }
-
   .brand {
-    min-height: 44px;
+    min-height: var(--touch);
     align-items: center;
   }
 
@@ -1783,7 +2030,8 @@ a.footer-brand:hover { color: var(--accent-ink); }
   .hero {
     /* copy → stage → actions so mic animation sits right under the lede */
     gap: var(--space-cta-before);
-    padding: 1.25rem 0 0.5rem;
+    /* Room for safe-area + gap + floating pill (mellowapps mobile) */
+    padding: calc(var(--safe-top) + 0.75rem + var(--nav-h) + 0.85rem) 0 0.5rem;
   }
 
   .hero-copy h1 {
@@ -1862,10 +2110,10 @@ a.footer-brand:hover { color: var(--accent-ink); }
   }
 
   .settings-toggle {
-    width: 44px;
-    height: 44px;
-    min-width: 44px;
-    min-height: 44px;
+    width: var(--touch);
+    height: var(--touch);
+    min-width: var(--touch);
+    min-height: var(--touch);
   }
 
   .settings-choice,
@@ -2020,16 +2268,8 @@ a.footer-brand:hover { color: var(--accent-ink); }
 }
 
 @media (min-width: 860px) {
-  /* Desktop: no status-bar strip — hide dissolve; header sits flush (mellowapps pattern) */
+  /* Desktop layout (≥860); floating pill + desktop nav at ≥900 below */
   .top-blur { display: none; }
-  .site-header {
-    top: 0;
-    margin-top: 0;
-  }
-
-  .nav { display: flex; }
-  .header-settings { margin-left: 0.35rem; }
-  .settings-nav { display: none; }
 
   .hero {
     grid-template-columns: 1.1fr 0.9fr;
@@ -2038,7 +2278,7 @@ a.footer-brand:hover { color: var(--accent-ink); }
       "actions stage";
     column-gap: 2.2rem;
     row-gap: var(--space-cta-before);
-    padding-top: 2.8rem;
+    padding-top: calc(14px + var(--nav-h) + 1.1rem);
     min-height: min(78vh, 44rem);
     align-items: start;
   }
@@ -2075,6 +2315,120 @@ a.footer-brand:hover { color: var(--accent-ink); }
   .phone.framed-shot img {
     max-height: min(56vh, 30rem);
   }
+}
+
+/* Desktop pill: show section links; hide duplicate settings-nav */
+@media (min-width: 900px) {
+  .nav { display: flex; }
+  .header-settings { margin-left: 0.35rem; }
+  .settings-nav { display: none; }
+}
+
+/* Mobile / tablet: floating Liquid Glass pill below status bar (mellowapps) */
+@media (max-width: 899px) {
+  :root,
+  html[data-theme="light"],
+  html[data-theme="dark"] {
+    --glass-filter: blur(22px) saturate(1.55) brightness(1.04);
+    --glass-filter-strong: blur(26px) saturate(1.6) brightness(1.05);
+    --glass-fill: color-mix(in oklab, #ffffff 62%, transparent);
+    --glass-fill-strong: color-mix(in oklab, #ffffff 86%, var(--bg));
+  }
+
+  html[data-theme="dark"] {
+    --glass-fill: color-mix(in oklab, #121a18 68%, transparent);
+    --glass-fill-strong: color-mix(in oklab, #0b1210 88%, transparent);
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) {
+      --glass-filter: blur(22px) saturate(1.55) brightness(1.04);
+      --glass-filter-strong: blur(28px) saturate(1.65) brightness(1.03);
+      --glass-fill: color-mix(in oklab, #121a18 68%, transparent);
+      --glass-fill-strong: color-mix(in oklab, #0b1210 88%, transparent);
+    }
+  }
+
+  .site-header {
+    top: calc(var(--safe-top) + 0.75rem);
+    z-index: 70;
+    width: auto;
+    margin-inline: max(0.75rem, var(--safe-left)) max(0.75rem, var(--safe-right));
+    min-height: var(--nav-h);
+    height: auto;
+    padding: var(--nav-pad);
+    border-radius: var(--nav-capsule-radius);
+    border: 1px solid transparent;
+    border-bottom: 1px solid transparent;
+    background:
+      linear-gradient(var(--glass-bg-now), var(--glass-bg-now)) padding-box,
+      linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.72) 0%,
+        rgba(255, 255, 255, 0.16) 42%,
+        rgba(255, 255, 255, 0.38) 100%
+      ) border-box;
+    box-shadow:
+      var(--glass-shadow-now),
+      inset 0 1px 0 var(--glass-inset),
+      inset 0 -1px 0 var(--glass-stroke-soft);
+  }
+
+  html[data-theme="dark"] .site-header {
+    background:
+      linear-gradient(var(--glass-bg-now), var(--glass-bg-now)) padding-box,
+      linear-gradient(
+        135deg,
+        rgba(255, 255, 255, 0.26) 0%,
+        rgba(255, 255, 255, 0.06) 45%,
+        rgba(255, 255, 255, 0.15) 100%
+      ) border-box;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    html:not([data-theme="light"]) .site-header {
+      background:
+        linear-gradient(var(--glass-bg-now), var(--glass-bg-now)) padding-box,
+        linear-gradient(
+          135deg,
+          rgba(255, 255, 255, 0.26) 0%,
+          rgba(255, 255, 255, 0.06) 45%,
+          rgba(255, 255, 255, 0.15) 100%
+        ) border-box;
+    }
+  }
+
+  .site-header.is-scrolled {
+    border-color: transparent;
+    --glass-bg-now: var(--glass-fill-strong);
+    --glass-blur-now: blur(28px) saturate(1.7) brightness(1.03);
+    -webkit-backdrop-filter: var(--glass-blur-now);
+    backdrop-filter: var(--glass-blur-now);
+  }
+
+  .site-header-inner {
+    gap: 0.65rem;
+  }
+
+  .brand {
+    gap: 0.5rem;
+    flex: 1 1 auto;
+  }
+
+  .brand span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .settings-toggle {
+    -webkit-backdrop-filter: blur(12px) saturate(1.4);
+    backdrop-filter: blur(12px) saturate(1.4);
+  }
+}
+
+@media (max-width: 360px) {
+  .brand span { max-width: 9.5rem; }
+  .site-header-inner { gap: 0.35rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
