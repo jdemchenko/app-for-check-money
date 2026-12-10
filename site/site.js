@@ -444,14 +444,17 @@
       document.body.style.top = "-" + lockY + "px";
       document.body.classList.add("is-scroll-locked");
     }
-    function unlockBodyScroll() {
+    function unlockBodyScroll(opts) {
       if (!document.body.classList.contains("is-scroll-locked")) return;
       document.body.classList.remove("is-scroll-locked");
       document.body.style.top = "";
+      // Anchor nav skips restore — otherwise unlock snaps back to lockY
+      // and the section is never reached.
+      if (opts && opts.skipRestore) return;
       window.scrollTo(0, lockY);
     }
 
-    function setOpen(open) {
+    function setOpen(open, opts) {
       root.classList.toggle("is-open", open);
       toggle.setAttribute("aria-expanded", open ? "true" : "false");
       panel.hidden = !open;
@@ -461,16 +464,54 @@
         var first = qs("button, a", panel);
         if (first) first.focus();
       } else {
-        unlockBodyScroll();
-        if (lastFocus && typeof lastFocus.focus === "function") {
+        unlockBodyScroll(opts);
+        if (!(opts && opts.skipFocus) && lastFocus && typeof lastFocus.focus === "function") {
           lastFocus.focus();
         }
+      }
+    }
+
+    function scrollToHash(hash) {
+      var id = String(hash || "").replace(/^#/, "");
+      if (!id) return;
+      var el = document.getElementById(id);
+      if (!el) return;
+      try {
+        if (history.replaceState) {
+          history.replaceState(null, "", "#" + id);
+        } else {
+          location.hash = "#" + id;
+        }
+      } catch (err) {
+        location.hash = "#" + id;
+      }
+      // scroll-margin on section[id] supplies the floating-pill offset
+      if (typeof el.scrollIntoView === "function") {
+        el.scrollIntoView({ block: "start", behavior: "smooth" });
+      } else {
+        var top = el.getBoundingClientRect().top + (window.scrollY || 0);
+        window.scrollTo(0, Math.max(0, top - 86));
       }
     }
 
     toggle.addEventListener("click", function (e) {
       e.stopPropagation();
       setOpen(panel.hidden);
+    });
+
+    // Mobile: section links live in the popover. Close/unlock first, then scroll.
+    qsa(".settings-nav a", panel).forEach(function (a) {
+      a.addEventListener("click", function (e) {
+        var href = a.getAttribute("href") || "";
+        if (href.charAt(0) !== "#") return; // leave cross-page links alone
+        e.preventDefault();
+        setOpen(false, { skipRestore: true, skipFocus: true });
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            scrollToHash(href);
+          });
+        });
+      });
     });
 
     qsa("[data-theme-choice]", root).forEach(function (btn) {

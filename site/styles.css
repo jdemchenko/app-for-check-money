@@ -575,6 +575,8 @@ a:focus:not(:focus-visible) {
 }
 
 .settings-popover {
+  /* Dense enough that page content does not ghost through the menu */
+  --popover-fill: color-mix(in oklab, #ffffff 82%, var(--bg));
   position: absolute;
   top: calc(100% + 0.45rem);
   right: 0;
@@ -582,11 +584,19 @@ a:focus:not(:focus-visible) {
   z-index: 50;
   width: min(18.5rem, calc(100vw - 1.6rem - var(--safe-left) - var(--safe-right)));
   max-width: calc(100vw - 1.6rem - var(--safe-left) - var(--safe-right));
+  /* Fit content; only scroll when the viewport is shorter than the panel */
+  max-height: calc(
+    100dvh - var(--safe-top) - 0.75rem - var(--nav-h) - 1.5rem - var(--safe-bottom)
+  );
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 0.85rem;
   border: 1px solid transparent;
   border-radius: 24px;
   background:
-    linear-gradient(var(--glass-fill-strong), var(--glass-fill-strong)) padding-box,
+    linear-gradient(var(--popover-fill), var(--popover-fill)) padding-box,
     linear-gradient(
       135deg,
       rgba(255, 255, 255, 0.55) 0%,
@@ -601,8 +611,9 @@ a:focus:not(:focus-visible) {
 }
 
 html[data-theme="dark"] .settings-popover {
+  --popover-fill: color-mix(in oklab, #0b1210 94%, #1a2422);
   background:
-    linear-gradient(var(--glass-fill-strong), var(--glass-fill-strong)) padding-box,
+    linear-gradient(var(--popover-fill), var(--popover-fill)) padding-box,
     linear-gradient(
       135deg,
       rgba(255, 255, 255, 0.22) 0%,
@@ -613,8 +624,9 @@ html[data-theme="dark"] .settings-popover {
 
 @media (prefers-color-scheme: dark) {
   html:not([data-theme="light"]) .settings-popover {
+    --popover-fill: color-mix(in oklab, #0b1210 94%, #1a2422);
     background:
-      linear-gradient(var(--glass-fill-strong), var(--glass-fill-strong)) padding-box,
+      linear-gradient(var(--popover-fill), var(--popover-fill)) padding-box,
       linear-gradient(
         135deg,
         rgba(255, 255, 255, 0.22) 0%,
@@ -2128,9 +2140,10 @@ a.footer-brand:hover { color: var(--accent-ink); }
 
   .settings-popover {
     width: min(20rem, calc(100vw - 1.2rem - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
-    max-height: min(70dvh, 28rem);
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
+    /* Viewport room under floating pill — no 28rem cap that clipped Тема */
+    max-height: calc(
+      100dvh - var(--safe-top) - 0.75rem - var(--nav-h) - 1.5rem - var(--safe-bottom)
+    );
   }
 
   .float-stage {
@@ -2326,26 +2339,18 @@ a.footer-brand:hover { color: var(--accent-ink); }
 
 /* Mobile / tablet: floating Liquid Glass pill below status bar (mellowapps) */
 @media (max-width: 899px) {
+  /* Match mellowapps: cheaper blur only — keep desktop fill alphas (0.38/0.52 light, 0.36/0.50 dark) */
   :root,
   html[data-theme="light"],
   html[data-theme="dark"] {
     --glass-filter: blur(22px) saturate(1.55) brightness(1.04);
     --glass-filter-strong: blur(26px) saturate(1.6) brightness(1.05);
-    --glass-fill: color-mix(in oklab, #ffffff 62%, transparent);
-    --glass-fill-strong: color-mix(in oklab, #ffffff 86%, var(--bg));
-  }
-
-  html[data-theme="dark"] {
-    --glass-fill: color-mix(in oklab, #121a18 68%, transparent);
-    --glass-fill-strong: color-mix(in oklab, #0b1210 88%, transparent);
   }
 
   @media (prefers-color-scheme: dark) {
     html:not([data-theme="light"]) {
       --glass-filter: blur(22px) saturate(1.55) brightness(1.04);
-      --glass-filter-strong: blur(28px) saturate(1.65) brightness(1.03);
-      --glass-fill: color-mix(in oklab, #121a18 68%, transparent);
-      --glass-fill-strong: color-mix(in oklab, #0b1210 88%, transparent);
+      --glass-filter-strong: blur(26px) saturate(1.6) brightness(1.05);
     }
   }
 
@@ -2401,7 +2406,7 @@ a.footer-brand:hover { color: var(--accent-ink); }
   .site-header.is-scrolled {
     border-color: transparent;
     --glass-bg-now: var(--glass-fill-strong);
-    --glass-blur-now: blur(28px) saturate(1.7) brightness(1.03);
+    --glass-blur-now: var(--glass-filter-strong);
     -webkit-backdrop-filter: var(--glass-blur-now);
     backdrop-filter: var(--glass-blur-now);
   }
