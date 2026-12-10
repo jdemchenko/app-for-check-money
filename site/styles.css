@@ -478,7 +478,8 @@ a:focus:not(:focus-visible) {
   border-radius: var(--logo-radius);
   flex-shrink: 0;
   object-fit: cover;
-  box-shadow: 0 6px 16px color-mix(in oklab, var(--accent) 28%, transparent);
+  /* Soft dark lift only — avoid light/colored halo that reads as a frame */
+  box-shadow: 0 4px 14px color-mix(in oklab, #000 28%, transparent);
 }
 
 .nav {
