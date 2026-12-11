@@ -676,3 +676,26 @@
 "onboarding.demo.a11yLabel" = "Показать пример голосовой записи";
 "onboarding.demo.a11yHint" = "Фраза «кофе 5» станет тратой. Это пример, ничего не сохраняется.";
 "onboarding.demo.a11yDone" = "Так выглядит запись голосом.";
+
+/* Settings hub stacks (build 115) */
+"settings.hub.appearance" = "Внешний вид и язык";
+"settings.hub.appearance.subtitle" = "Язык интерфейса и тема";
+"settings.hub.money" = "Деньги";
+"settings.hub.money.subtitle" = "Валюта, счета, лимиты, цели, долги, повторы";
+"settings.hub.voiceSiri" = "Голос и Siri";
+"settings.hub.voiceSiri.subtitle" = "Фразы Siri и Команды";
+"settings.hub.applePay" = "Apple Pay и автозапись";
+"settings.hub.applePay.subtitle" = "Инструкция и запомненные магазины";
+"settings.hub.data" = "Данные и iCloud";
+"settings.hub.data.subtitle" = "Синхронизация, импорт и экспорт";
+"settings.hub.notifications" = "Уведомления и тактильный отклик";
+"settings.hub.notifications.subtitle" = "Напоминания, лимиты счетов, вибрация";
+"settings.hub.about" = "О приложении";
+"settings.hub.about.subtitle" = "Версия, документы и поддержка";
+"settings.hub.advanced" = "Дополнительно";
+"settings.hub.advanced.subtitle" = "Блокировка, сброс данных и отладка";
+"settings.search.prompt" = "Поиск по настройкам";
+"settings.search.results" = "Найдено";
+"settings.status.cardLabel" = "CheckMoney и статус iCloud";
+"settings.importExport.hint" = "JSON сохраняет счета, категории, операции, долги, цели и повторы. CSV - только операции. Импорт и экспорт также есть в Истории.";
+"settings.voiceSiri.voiceNote" = "Голосовой ввод на главном экране: удерживайте микрофон и назовите сумму и категорию.";
