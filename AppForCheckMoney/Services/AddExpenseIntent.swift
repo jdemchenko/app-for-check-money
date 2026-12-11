@@ -1,4 +1,5 @@
 import AppIntents
+import Intents
 import SwiftData
 import Foundation
 import UserNotifications
@@ -710,6 +711,7 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
     @AppShortcutsBuilder
     static var appShortcuts: [AppShortcut] {
         // Up to ~10 development-language phrases; more RU/EN variants live in AppShortcuts.xcstrings.
+        // A phrase must not repeat across shortcuts in one locale, or Siri can't route it.
         AppShortcut(
             intent: LogSpokenExpenseIntent(),
             phrases: [
@@ -757,5 +759,28 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
             ),
             systemImageName: "plus.circle"
         )
+    }
+}
+
+/// Settings / onboarding Siri hint. Siri matches App Shortcut phrases only in **its own**
+/// language (Settings → Siri → Language), not the app UI language, and has no Belarusian.
+/// Every phrase here must exist in AppShortcuts.xcstrings (scripts/siri-phrases-selftest.mjs).
+enum SiriPhraseHint {
+    static let russianPhrases = ["Запиши расход в Чек Мани", "Добавь трату в Чек Мани"]
+    static let englishPhrases = ["Log an expense in Check Money", "Add a spend in Check Money"]
+
+    static func phrases(siriLanguageCode: String) -> [String] {
+        siriLanguageCode.lowercased().hasPrefix("ru") ? russianPhrases : englishPhrases
+    }
+
+    static var currentPhrases: [String] {
+        phrases(siriLanguageCode: INPreferences.siriLanguageCode())
+    }
+
+    static func body() -> String {
+        let quoted = currentPhrases
+            .map { String(format: L10n.string("siri.hint.quoted"), $0) }
+            .joined(separator: L10n.string("siri.hint.or"))
+        return String(format: L10n.string("siri.hint.body"), quoted)
     }
 }

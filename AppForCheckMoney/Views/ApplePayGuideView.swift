@@ -49,6 +49,28 @@ struct ApplePayGuideView: View {
                     }
                 }
 
+                if let example = Self.exampleImage {
+                    VStack(alignment: .leading, spacing: 8) {
+                        Image(uiImage: example)
+                            .resizable()
+                            .scaledToFit()
+                            .frame(maxWidth: 360)
+                            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                            .overlay {
+                                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                    .strokeBorder(.secondary.opacity(0.25), lineWidth: 0.5)
+                            }
+                            .frame(maxWidth: .infinity)
+                            .accessibilityLabel(L10n.string("applePay.example.alt"))
+                        Text(L10n.string("applePay.example.caption"))
+                            .font(.footnote)
+                            .multilineTextAlignment(.center)
+                            .accessibilityHidden(true)
+                            .themeTertiary()
+                            .frame(maxWidth: .infinity)
+                    }
+                }
+
                 GlassActionButton(
                     title: L10n.string("applePay.openShortcuts"),
                     systemImage: "arrow.up.forward.app"
@@ -68,6 +90,9 @@ struct ApplePayGuideView: View {
             }
         }
     }
+
+    /// Screenshot of a finished Wallet automation (build 101+ slot mapping).
+    private static let exampleImage = UIImage(named: "ApplePayShortcutExample")
 
     private func openShortcutsApp() {
         guard let url = URL(string: "shortcuts://") else { return }

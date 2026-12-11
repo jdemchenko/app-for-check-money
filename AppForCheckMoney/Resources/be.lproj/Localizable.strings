@@ -258,6 +258,7 @@
 "icloud.status.waitingFirst" = "Чакаем даныя з iCloud (першы імпорт)";
 "icloud.status.macWaitingHint" = "На Mac трымайце праграму адкрытай - імпорт iCloud часта ідзе толькі калі акно на экране.";
 "icloud.status.syncing" = "Сінхранізацыя";
+"icloud.status.notSynced" = "Яшчэ не сінхранізавана";
 "icloud.status.noAccount" = "Увайдзіце у iCloud у Наладах, каб сінк паміж прыладамі зарабіу.";
 "icloud.status.restricted" = "iCloud абмежаваны на гэтай прыладзе (Экранны час або MDM).";
 "icloud.status.temporary" = "iCloud часова недаступны. Кніга застаецца на гэтай прыладзе.";
@@ -419,28 +420,33 @@
 "intent.error.parseFailed" = "Не ўдалося знайсці суму ў фразе";
 
 "siri.hint.title" = "Siri";
-"siri.hint.body" = "Скажыце Siri: \"Запішы расход\", \"Дадай трату\" або \"Унясі расход\" - і імя \"Check Money\" або \"Чек Мани\". Затым на \"Што запісаць?\" адкажыце, напрыклад, \"кава 5\".";
+"siri.hint.body" = "Скажыце Siri: %@. Затым назавіце расход, напрыклад «кава 5».";
+"siri.hint.quoted" = "«%@»";
+"siri.hint.or" = " або ";
+"siri.hint.footer" = "Siri разумее гэтыя фразы толькі на мове, выбранай у Налады → Siri → Мова; беларускай мовы ў Siri няма - фразы па-руску або па-англійску. Пасля ўсталявання ці абнаўлення адкрыйце CheckMoney і пачакайце хвіліну.";
 
 "applePay.title" = "Аутазапіс Apple Pay";
-"applePay.body" = "У Камандах стварыце аутаматызацыю Wallet → Транзакцыя з дзеяннем CheckMoney Record expense.";
+"applePay.body" = "У Камандах стварыце аутаматызацыю Транзакцыя з дзеяннем CheckMoney Record expense (iOS 17 і навейшыя).";
 "applePay.walletNote" = "Працуе толькі для карт, дададзеных у Apple Wallet.";
 "applePay.terminalOnlyNote" = "Працуе пры аплаце на тэрмінале (тэлефонам або гадзіннікам). Анлайн-плацяжы і аплата у прыкладаннях могуць не запісвацца - дадайце іх голасам або уручную.";
 "applePay.openShortcuts" = "Адкрыць Каманды";
 "applePay.showSteps" = "Інструкцыя па камандах";
-"applePay.guideIntro" = "Адзін раз сабярыце аутаматызацыю Wallet. Прывязжыце палі Транзакцыі да Record expense - файл каманды ставіць не трэба.";
-"applePay.step1" = "Каманды → Аутаматызацыя → плюс.";
-"applePay.step2" = "Выберыце Wallet → Транзакцыя (карта да зчытвальніка).";
-"applePay.step3" = "Карта або «Любая карта» → Далей.";
-"applePay.step4" = "Дадаць дзеянне → пошук CheckMoney → Record expense.";
-"applePay.step5" = "Націсніце кожнае поле і выберыце з Транзакцыі: Amount → Amount, Merchant → Merchant, Card → Card or Pass. Currency можна пакінуць пустым.";
-"applePay.step6" = "Выключыце «Пацверджанне перад запускам» і «Паказаць пры запуску», захавайце.";
+"applePay.guideIntro" = "Адзін раз сабярыце аутаматызацыю ў Камандах (iOS 17 і навейшыя). Файл каманды ставіць не трэба.";
+"applePay.step1" = "Каманды → Аутаматызацыя → «+» → Транзакцыя.";
+"applePay.step2" = "Выберыце «Любая карта» (або свае карты), адзначце «Запускать немедленно», выключыце «Уведомлять при запуске» → Далей.";
+"applePay.step3" = "«Новая пустая автоматизация» → «Добавить действие» → знайдзіце CheckMoney → Record expense.";
+"applePay.step4" = "Падстаўце зменныя Транзакцыі: пасля Record - Amount, пасля at - Merchant, пасля with - Card or Pass.";
+"applePay.step5" = "У кожным полі роўна адна зменная. Калі поле не пустое, спачатку ачысціце яго, потым выберыце. Пустыя шэрыя палосы - гэта перанос радка, не поле. Currency і Date можна не запаўняць.";
+"applePay.step6" = "Націсніце «Готово». Праверце адной аплатай на тэрмінале - запіс з'явіцца ў Гісторыі з назвай крамы.";
+"applePay.example.caption" = "Так павінна выглядаць гатовая аутаматызацыя";
+"applePay.example.alt" = "Гатовая аутаматызацыя ў Камандах: When Any Card is tapped, потым CheckMoney Record Amount at Merchant with Card or Pass";
 "applePay.merchantRules.reset" = "Скінуць запомненыя крамы";
 "applePay.merchantRules.confirmTitle" = "Скінуць запомненыя крамы?";
 "applePay.merchantRules.confirmBody" = "Запісы Apple Pay зноў будуць разбірацца па ўбудаваных правілах. Мінулыя запісы не зменяцца.";
 "applePay.merchantRules.footer" = "Змяніце катэгорыю ў запісе крамы адзін раз - наступныя аплаты там трапяць у яе самі.";
 
 "applePay.offer.title" = "Аутазапіс аплат";
-"applePay.offer.body" = "Сабярыце аутаматызацыю Wallet → Транзакцыя з CheckMoney Record expense. Адкрыйце кароткую інструкцыю, калі будзеце гатовыя.";
+"applePay.offer.body" = "Сабярыце аутаматызацыю Транзакцыя з CheckMoney Record expense. Адкрыйце кароткую інструкцыю, калі будзеце гатовыя.";
 "applePay.offer.setup" = "Наладзіць";
 "applePay.offer.later" = "Пазней";
 
@@ -623,7 +629,7 @@
 "onboarding.v2.capture.title" = "Як дадаць выдатак";
 "onboarding.v2.capture.body" = "Утрымлівайце мікрафон, дадайце віджэт або папрасіце Siri.";
 "onboarding.v2.applePay.title" = "Аутазапіс Apple Pay";
-"onboarding.v2.applePay.body" = "Адзін раз стварыце аутаматызацыю Wallet → Транзакцыя з Record expense. Адкрыйце кароткую інструкцыю, калі будзеце гатовыя.";
+"onboarding.v2.applePay.body" = "Адзін раз стварыце аутаматызацыю Транзакцыя з Record expense. Адкрыйце кароткую інструкцыю, калі будзеце гатовыя.";
 "onboarding.v2.privacy.title" = "Прыватнасць";
 "onboarding.v2.privacy.body" = "Кніга захоўваецца на гэтым iPhone і сінхранізуецца паміж вашымі прыладамі праз ваш прыватны iCloud, калі вы ўвайшлі ў iCloud. Распазнаванне маўлення - на прыладзе. Няма рэкламы і трэкінгу.";
 "onboarding.v2.start.title" = "Гатова да старту";

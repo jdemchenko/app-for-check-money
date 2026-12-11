@@ -1,0 +1,6 @@
+{
+  "images" : [
+    { "filename" : "apple-pay-shortcut-example.jpg", "idiom" : "universal" }
+  ],
+  "info" : { "author" : "xcode", "version" : 1 }
+}
