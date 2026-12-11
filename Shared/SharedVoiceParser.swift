@@ -1344,6 +1344,9 @@ enum SharedVoiceParser {
         if let matchedCategory {
             working = stripKeyword(matchedCategory.nameRu, from: working)
             working = stripKeyword(matchedCategory.nameEn, from: working)
+            if let be = SharedCategoryLocalization.name(seedKey: matchedCategory.id, languageCode: "be") {
+                working = stripKeyword(be, from: working)
+            }
         }
         working = stripSuppressTokens(working)
         working = stripFiller(working)
@@ -1382,6 +1385,9 @@ enum SharedVoiceParser {
         if let matchedCategory {
             s = stripKeyword(matchedCategory.nameRu, from: s)
             s = stripKeyword(matchedCategory.nameEn, from: s)
+            if let be = SharedCategoryLocalization.name(seedKey: matchedCategory.id, languageCode: "be") {
+                s = stripKeyword(be, from: s)
+            }
             for keyword in matchedCategory.keywords.sorted(by: { $0.count > $1.count }) {
                 // Keep detail-like keywords (кинотеатр) unless they're in noteSuppress
                 let norm = TextNormalizer.normalize(keyword)

@@ -80,20 +80,20 @@ struct HistoryView: View {
                 let cat = categories.first { $0.id == tx.categoryId }
                 let amountPlain = String(format: "%g", tx.amount)
                 let amountFixed = String(format: "%.2f", tx.amount)
-                let hay = [
-                    tx.note ?? "",
-                    cat?.displayName() ?? "",
-                    cat?.nameRu ?? "",
-                    cat?.nameEn ?? "",
-                    amountPlain,
-                    amountFixed,
-                    tx.currency.code,
-                    tx.currency.displaySymbol,
-                    tx.currency.plainSymbol,
-                    tx.paymentMethod.title,
-                    tx.type.rawValue,
-                    accounts.first { $0.id == (tx.accountId.isEmpty ? AccountIDs.cashBYN : tx.accountId) }?.name ?? "",
-                ].joined(separator: " ").lowercased()
+                let hay = (
+                    [tx.note ?? ""]
+                        + (cat.map(categorySearchNames) ?? [])
+                        + [
+                            amountPlain,
+                            amountFixed,
+                            tx.currency.code,
+                            tx.currency.displaySymbol,
+                            tx.currency.plainSymbol,
+                            tx.paymentMethod.title,
+                            tx.type.rawValue,
+                            accounts.first { $0.id == (tx.accountId.isEmpty ? AccountIDs.cashBYN : tx.accountId) }?.name ?? "",
+                        ]
+                ).joined(separator: " ").lowercased()
                 if !hay.contains(q) { return false }
             }
             return true
@@ -616,20 +616,28 @@ struct HistoryView: View {
         }
     }
 
+    private func categorySearchNames(_ cat: MoneyCategory) -> [String] {
+        var names = [cat.displayName(), cat.nameRu, cat.nameEn]
+        if let key = cat.effectiveSeedKey,
+           let be = SharedCategoryLocalization.name(seedKey: key, languageCode: "be") {
+            names.append(be)
+        }
+        return names.filter { !$0.isEmpty }
+    }
+
     private func resolveCategoryId(name: String, type: TransactionType) -> String {
         let norm = TextNormalizer.normalize(name)
         if !norm.isEmpty {
             if let match = categories.first(where: {
-                TextNormalizer.normalize($0.nameRu) == norm
-                    || TextNormalizer.normalize($0.nameEn) == norm
-                    || TextNormalizer.normalize($0.displayName()) == norm
+                categorySearchNames($0).contains { TextNormalizer.normalize($0) == norm }
             }) {
                 return match.id
             }
             if let fuzzy = categories.first(where: {
-                TextNormalizer.normalize($0.nameRu).contains(norm)
-                    || TextNormalizer.normalize($0.nameEn).contains(norm)
-                    || norm.contains(TextNormalizer.normalize($0.nameRu))
+                categorySearchNames($0).contains {
+                    let n = TextNormalizer.normalize($0)
+                    return n.contains(norm) || norm.contains(n)
+                }
             }) {
                 return fuzzy.id
             }

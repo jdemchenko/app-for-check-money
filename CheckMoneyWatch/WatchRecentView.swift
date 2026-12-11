@@ -4,10 +4,8 @@ import SwiftUI
 struct WatchRecentView: View {
     @EnvironmentObject private var store: WatchStore
 
-    private var isRussian: Bool {
-        Locale.preferredLanguages.contains { $0.hasPrefix("ru") }
-            || Locale.current.language.languageCode?.identifier.hasPrefix("ru") == true
-    }
+    private var languageCode: String { WatchStore.uiLanguageCode }
+    private var isRussian: Bool { languageCode == "ru" || languageCode == "be" }
 
     /// Newest first; phone snapshot is already ordered, local pending inserts at front.
     private var recentRows: [SharedTransactionDTO] {
@@ -30,7 +28,7 @@ struct WatchRecentView: View {
                             WatchExpenseLine.format(
                                 tx: tx,
                                 categories: store.snapshot.categories,
-                                isRussian: isRussian
+                                languageCode: languageCode
                             ),
                             style: .caption,
                             monospacedDigit: true

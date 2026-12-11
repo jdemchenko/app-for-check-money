@@ -19,6 +19,14 @@ final class WatchStore: NSObject, ObservableObject {
         lastSavedLines.isEmpty ? nil : lastSavedLines.joined(separator: "\n")
     }
 
+    /// Watch UI language: `ru` / `be` / `en` from preferred languages.
+    static var uiLanguageCode: String {
+        let preferred = Locale.preferredLanguages.first
+            ?? Locale.current.language.languageCode?.identifier
+            ?? "en"
+        return SharedCategoryLocalization.normalizeLanguageCode(preferred)
+    }
+
     private override init() {
         super.init()
         reloadFromDisk()
@@ -50,8 +58,7 @@ final class WatchStore: NSObject, ObservableObject {
     func saveDrafts(_ drafts: [SharedVoiceDraft], defaultCurrency: SharedCurrencyCode) -> Int {
         var savedCount = 0
         var summaryParts: [String] = []
-        let isRussian = Locale.preferredLanguages.contains { $0.hasPrefix("ru") }
-            || Locale.current.language.languageCode?.identifier.hasPrefix("ru") == true
+        let languageCode = WatchStore.uiLanguageCode
 
         for draft in drafts {
             guard let amount = draft.amount, amount > 0, amount.isFinite else { continue }
@@ -86,7 +93,7 @@ final class WatchStore: NSObject, ObservableObject {
                     categoryId: categoryId,
                     note: note,
                     categories: snapshot.categories,
-                    isRussian: isRussian
+                    languageCode: languageCode
                 )
             )
             savedCount += 1
@@ -251,7 +258,7 @@ enum WatchExpenseLine {
         categoryId: String?,
         note: String?,
         categories: [SharedCategoryDTO],
-        isRussian: Bool
+        languageCode: String
     ) -> String {
         let code = SharedCurrencyCode(rawValue: currencyRaw ?? defaultCurrency.rawValue)
             ?? defaultCurrency
@@ -261,13 +268,21 @@ enum WatchExpenseLine {
             categoryId: categoryId,
             note: note,
             categories: categories,
-            isRussian: isRussian
+            languageCode: languageCode
         )
         if label.isEmpty { return "\(sign)\(money)" }
         return "\(sign)\(money) \(label)"
     }
 
     static func format(tx: SharedTransactionDTO, categories: [SharedCategoryDTO], isRussian: Bool) -> String {
+        format(
+            tx: tx,
+            categories: categories,
+            languageCode: isRussian ? "ru" : "en"
+        )
+    }
+
+    static func format(tx: SharedTransactionDTO, categories: [SharedCategoryDTO], languageCode: String) -> String {
         format(
             amount: tx.amount,
             typeRaw: tx.typeRaw,
@@ -276,7 +291,7 @@ enum WatchExpenseLine {
             categoryId: tx.categoryId,
             note: tx.note,
             categories: categories,
-            isRussian: isRussian
+            languageCode: languageCode
         )
     }
 
@@ -285,10 +300,10 @@ enum WatchExpenseLine {
         categoryId: String?,
         note: String?,
         categories: [SharedCategoryDTO],
-        isRussian: Bool
+        languageCode: String
     ) -> String {
         let trimmedNote = (note ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        let catName = categories.first { $0.id == categoryId }?.displayName(isRussian: isRussian) ?? ""
+        let catName = categories.first { $0.id == categoryId }?.displayName(languageCode: languageCode) ?? ""
         if !trimmedNote.isEmpty {
             // Capitalize first letter for glance rows.
             let first = trimmedNote.prefix(1).uppercased()

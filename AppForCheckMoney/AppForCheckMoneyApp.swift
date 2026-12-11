@@ -359,6 +359,7 @@ private struct AppRootHost: View {
         }
         .onChange(of: settings.preferredLanguage) { _, _ in
             publishWidget()
+            PhoneWatchSync.shared.pushSnapshot()
             CheckMoneyShortcuts.updateAppShortcutParameters()
         }
         .onChange(of: launchWow.phase) { _, _ in

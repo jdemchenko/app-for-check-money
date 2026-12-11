@@ -119,7 +119,23 @@ struct SharedCategoryDTO: Codable, Identifiable, Hashable {
     }
 
     func displayName(isRussian: Bool) -> String {
-        isRussian ? nameRu : nameEn
+        displayName(languageCode: isRussian ? "ru" : "en")
+    }
+
+    /// Seed categories follow the device/app language; user-renamed keep stored labels.
+    func displayName(languageCode: String) -> String {
+        let lang = SharedCategoryLocalization.normalizeLanguageCode(languageCode)
+        if SharedCategoryLocalization.isSeedKey(id),
+           SharedCategoryLocalization.matchesSeedLabels(seedKey: id, nameRu: nameRu, nameEn: nameEn),
+           let localized = SharedCategoryLocalization.name(seedKey: id, languageCode: lang) {
+            return localized
+        }
+        switch lang {
+        case "ru", "be":
+            return nameRu.isEmpty ? nameEn : nameRu
+        default:
+            return nameEn.isEmpty ? nameRu : nameEn
+        }
     }
 }
 

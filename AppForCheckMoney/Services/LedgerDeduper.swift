@@ -18,6 +18,15 @@ enum LedgerDeduper {
             }
             if keep.nameRu.isEmpty { keep.nameRu = drop.nameRu }
             if keep.nameEn.isEmpty { keep.nameEn = drop.nameEn }
+            if keep.seedKey.isEmpty, !drop.seedKey.isEmpty {
+                keep.seedKey = drop.seedKey
+            }
+            // A customized name from either device must survive sync collapse.
+            if drop.nameCustomized {
+                keep.nameCustomized = true
+                if !drop.nameRu.isEmpty { keep.nameRu = drop.nameRu }
+                if !drop.nameEn.isEmpty { keep.nameEn = drop.nameEn }
+            }
         }
         removed += mergeByBusinessId(MoneyAccount.self, in: context) { keep, drop in
             // Prefer the richer opening (seeded zero must not win over a synced balance).

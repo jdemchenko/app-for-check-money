@@ -79,6 +79,23 @@
 
 "category.auto" = "Аута";
 "category.unknown" = "Без катэгорыі";
+"category.seed.housing" = "Жылле";
+"category.seed.food" = "Ежа";
+"category.seed.transport" = "Транспарт";
+"category.seed.health" = "Здароуе";
+"category.seed.shopping" = "Адзенне";
+"category.seed.entertainment" = "Забавы";
+"category.seed.subscriptions" = "Падпіскі";
+"category.seed.telecom" = "Сувязь і тэхніка";
+"category.seed.beauty" = "Прыгажосць";
+"category.seed.gifts" = "Падарункі";
+"category.seed.pets" = "Гадунцы";
+"category.seed.education" = "Адукацыя";
+"category.seed.savings" = "Накапленні";
+"category.seed.other-expense" = "Іншае";
+"category.seed.salary" = "Зарплата";
+"category.seed.freelance" = "Фрыланс";
+"category.seed.other-income" = "Іншы даход";
 
 "voice.hint" = "Напрыклад: «Патраціу 450 на каву» або «Атрымау зарплату 80000»";
 "voice.tap" = "Націсніце і гаварыце";

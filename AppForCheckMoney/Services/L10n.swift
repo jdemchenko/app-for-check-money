@@ -49,6 +49,17 @@ enum L10n {
         AppLanguage.parse(UserDefaults.standard.string(forKey: languageDefaultsKey))
     }
 
+    /// Active UI language code (`ru` / `be` / `en`), respecting Settings override.
+    static func resolvedLanguageCode(fallbackLocale: Locale = .autoupdatingCurrent) -> String {
+        if let explicit = preferredLanguage.localizationCode {
+            return SharedCategoryLocalization.normalizeLanguageCode(explicit)
+        }
+        let system = fallbackLocale.language.languageCode?.identifier
+            ?? Locale.autoupdatingCurrent.language.languageCode?.identifier
+            ?? "en"
+        return SharedCategoryLocalization.normalizeLanguageCode(system)
+    }
+
     static func string(_ key: String) -> String {
         let bundle = localizationBundle()
         let value = bundle.localizedString(forKey: key, value: nil, table: nil)
@@ -62,13 +73,7 @@ enum L10n {
     }
 
     private static func localizationBundle() -> Bundle {
-        let code: String
-        if let explicit = preferredLanguage.localizationCode {
-            code = explicit
-        } else {
-            code = Locale.autoupdatingCurrent.language.languageCode?.identifier ?? "en"
-        }
-        let short = String(code.prefix(2)).lowercased()
+        let short = resolvedLanguageCode()
         if let path = Bundle.main.path(forResource: short, ofType: "lproj"),
            let bundle = Bundle(path: path) {
             return bundle
@@ -82,13 +87,8 @@ enum L10n {
 
     /// Russian / Belarusian UI → Slavic plural forms. Voice NLP stays RU-first separately.
     static var isRussian: Bool {
-        let code: String
-        if let explicit = preferredLanguage.localizationCode {
-            code = explicit
-        } else {
-            code = Locale.autoupdatingCurrent.language.languageCode?.identifier ?? "en"
-        }
-        return code.hasPrefix("ru") || code.hasPrefix("be")
+        let code = resolvedLanguageCode()
+        return code == "ru" || code == "be"
     }
 
     /// Russian one / few / many picker (1 / 2–4 / 5+ with teens).

@@ -501,8 +501,21 @@ struct CategoryEditorSheet: View {
             )
             modelContext.insert(cat)
         case .edit(let cat):
+            let nextEn = en.isEmpty ? ru : en
+            if let seed = cat.effectiveSeedKey {
+                let customized = !SharedCategoryLocalization.matchesSeedLabels(
+                    seedKey: seed,
+                    nameRu: ru,
+                    nameEn: nextEn
+                )
+                cat.nameCustomized = customized
+                cat.seedKey = seed
+            } else {
+                cat.seedKey = ""
+                cat.nameCustomized = false
+            }
             cat.nameRu = ru
-            cat.nameEn = en.isEmpty ? ru : en
+            cat.nameEn = nextEn
             cat.kind = kind
             cat.keywords = keywords
             cat.colorHex = hex.isEmpty ? "8E8E93" : hex

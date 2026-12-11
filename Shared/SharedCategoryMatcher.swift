@@ -34,7 +34,7 @@ enum SharedCategoryMatcher {
             if let preferredTypeRaw, !category.matchesType(preferredTypeRaw) { continue }
             var score = 0.0
             var rightmost = -1
-            for name in [category.nameRu, category.nameEn] {
+            for name in displayNames(for: category) {
                 let n = TextNormalizer.normalize(name)
                 guard n.count >= 3 else { continue }
                 if let range = keywordRange(n, in: normalized) {
@@ -54,6 +54,15 @@ enum SharedCategoryMatcher {
             }
         }
         return best?.category
+    }
+
+    /// RU / EN stored labels plus BE seed label when the category is a known seed.
+    private static func displayNames(for category: SharedCategoryDTO) -> [String] {
+        var names = [category.nameRu, category.nameEn]
+        if let be = SharedCategoryLocalization.name(seedKey: category.id, languageCode: "be") {
+            names.append(be)
+        }
+        return names
     }
 
     /// Scores categories by keyword hits; returns best match for optional preferred type.
@@ -100,7 +109,7 @@ enum SharedCategoryMatcher {
                 }
             }
 
-            for name in [category.nameRu, category.nameEn] {
+            for name in displayNames(for: category) {
                 let n = TextNormalizer.normalize(name)
                 if let range = keywordRange(n, in: normalized) {
                     score += max(2.0, Double(n.count) / 2.0)

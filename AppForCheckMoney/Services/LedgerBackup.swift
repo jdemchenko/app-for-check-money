@@ -46,6 +46,54 @@ enum LedgerBackup {
         var symbolName: String
         var isDefault: Bool
         var sortOrder: Int
+        var seedKey: String
+        var nameCustomized: Bool
+
+        enum CodingKeys: String, CodingKey {
+            case id, nameRu, nameEn, kind, keywordsCSV, colorHex, symbolName, isDefault, sortOrder
+            case seedKey, nameCustomized
+        }
+
+        init(
+            id: String,
+            nameRu: String,
+            nameEn: String,
+            kind: String,
+            keywordsCSV: String,
+            colorHex: String,
+            symbolName: String,
+            isDefault: Bool,
+            sortOrder: Int,
+            seedKey: String = "",
+            nameCustomized: Bool = false
+        ) {
+            self.id = id
+            self.nameRu = nameRu
+            self.nameEn = nameEn
+            self.kind = kind
+            self.keywordsCSV = keywordsCSV
+            self.colorHex = colorHex
+            self.symbolName = symbolName
+            self.isDefault = isDefault
+            self.sortOrder = sortOrder
+            self.seedKey = seedKey
+            self.nameCustomized = nameCustomized
+        }
+
+        init(from decoder: Decoder) throws {
+            let c = try decoder.container(keyedBy: CodingKeys.self)
+            id = try c.decode(String.self, forKey: .id)
+            nameRu = try c.decode(String.self, forKey: .nameRu)
+            nameEn = try c.decode(String.self, forKey: .nameEn)
+            kind = try c.decode(String.self, forKey: .kind)
+            keywordsCSV = try c.decode(String.self, forKey: .keywordsCSV)
+            colorHex = try c.decode(String.self, forKey: .colorHex)
+            symbolName = try c.decode(String.self, forKey: .symbolName)
+            isDefault = try c.decode(Bool.self, forKey: .isDefault)
+            sortOrder = try c.decode(Int.self, forKey: .sortOrder)
+            seedKey = try c.decodeIfPresent(String.self, forKey: .seedKey) ?? ""
+            nameCustomized = try c.decodeIfPresent(Bool.self, forKey: .nameCustomized) ?? false
+        }
     }
 
     struct TransactionDTO: Codable, Equatable {
@@ -167,7 +215,9 @@ enum LedgerBackup {
                     colorHex: $0.colorHex,
                     symbolName: $0.symbolName,
                     isDefault: $0.isDefault,
-                    sortOrder: $0.sortOrder
+                    sortOrder: $0.sortOrder,
+                    seedKey: $0.seedKey,
+                    nameCustomized: $0.nameCustomized
                 )
             },
             transactions: transactions.map {
@@ -341,6 +391,8 @@ enum LedgerBackup {
                 existing.colorHex = dto.colorHex
                 existing.symbolName = dto.symbolName
                 existing.sortOrder = dto.sortOrder
+                if !dto.seedKey.isEmpty { existing.seedKey = dto.seedKey }
+                if dto.nameCustomized { existing.nameCustomized = true }
                 categoriesAdded += 1
                 continue
             }
@@ -356,7 +408,9 @@ enum LedgerBackup {
                 colorHex: dto.colorHex,
                 symbolName: dto.symbolName,
                 isDefault: dto.isDefault,
-                sortOrder: dto.sortOrder
+                sortOrder: dto.sortOrder,
+                seedKey: dto.seedKey,
+                nameCustomized: dto.nameCustomized
             )
             context.insert(category)
             categoryIds.insert(dto.id)
