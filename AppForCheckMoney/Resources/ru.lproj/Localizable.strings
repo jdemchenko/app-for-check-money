@@ -313,6 +313,7 @@
 "accounts.create" = "Создать счет";
 "accounts.countFormat" = "%d активных";
 "accounts.empty" = "Пока нет счетов";
+"accounts.emptyHint" = "Добавьте наличные или карту - баланс появится на Главной.";
 "accounts.includeInHome" = "Учитывать в сумме на Главной";
 "accounts.includeInHomeShort" = "на Главной";
 "accounts.excludeFromHomeShort" = "не на Главной";
@@ -357,7 +358,8 @@
 "goals.create" = "Создать цель";
 "goals.countFormat" = "%d целей";
 "goals.markDone" = "Отметить выполненной";
-"goals.empty" = "Пока нет целей. Создайте копилку - прогресс с 0.";
+"goals.empty" = "Пока нет целей";
+"goals.emptyHint" = "Создайте копилку - прогресс с 0.";
 "goals.sourceAccount" = "Счет списания";
 "goals.sourceFormat" = "Со счета: %@";
 "goals.topUp" = "Пополнить";
@@ -378,6 +380,7 @@
 "debt.showSettled" = "Показать погашенные";
 "debt.openFormat" = "%d открытых";
 "debt.empty" = "Пока нет долгов";
+"debt.emptyHint" = "Добавьте, кому должны или кто должен вам.";
 "debt.summary" = "Сводка открытых";
 "debt.partialSettle" = "Погасить частично";
 "debt.settleAmount" = "Сумма погашения";
@@ -483,6 +486,8 @@
 "settings.categoryBudgetsHint" = "Месячный потолок для каждой категории расходов. Пустое поле - без лимита.";
 "settings.categoryBudgetsNone" = "Не заданы";
 "settings.categoryBudgetsCount" = "%d задано";
+"settings.categoryBudgetsEmpty" = "Нет категорий расходов";
+"settings.categoryBudgetsEmptyHint" = "Добавьте категории расходов, чтобы задать месячные лимиты.";
 
 "insights.burnRate" = "Доля трат от дохода";
 "insights.burnRateDetail" = "%d%% дохода ушло в расходы";
@@ -685,6 +690,10 @@
 "a11y.mic.hintLock" = "Проведите вверх, чтобы закрепить запись, или влево, чтобы отменить.";
 "a11y.mic.hintStop" = "Дважды коснитесь, чтобы закончить и сохранить.";
 "a11y.row.editHint" = "Дважды коснитесь, чтобы изменить.";
+"a11y.row.openHint" = "Дважды коснитесь, чтобы открыть.";
+"a11y.confirm.cancelHint" = "Закрыть без изменений.";
+"a11y.confirm.confirmHint" = "Подтвердить действие.";
+"a11y.confirm.destructiveHint" = "Удалить без возможности отмены.";
 "a11y.menu" = "Меню";
 "settings.haptics" = "Тактильный отклик";
 "onboarding.v3.demo.title" = "Просто скажите «кофе 5»";

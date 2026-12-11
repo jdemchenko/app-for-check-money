@@ -46,7 +46,10 @@ struct ApplePayGuideView: View {
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityHidden(true)
                     }
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel("\(step.number). \(L10n.string(step.textKey))")
                 }
 
                 if let example = Self.exampleImage {

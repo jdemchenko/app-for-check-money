@@ -167,6 +167,18 @@ struct CategoriesView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.tertiary)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(categorySpokenLabel(cat))
+        .accessibilityHint(L10n.string("a11y.row.editHint"))
+    }
+
+    private func categorySpokenLabel(_ cat: MoneyCategory) -> String {
+        var parts = [cat.displayName()]
+        let keywords = cat.keywords.prefix(3).joined(separator: ", ")
+        if !keywords.isEmpty {
+            parts.append(keywords)
+        }
+        return parts.joined(separator: ", ")
     }
 
     private func requestDelete(_ cat: MoneyCategory) {

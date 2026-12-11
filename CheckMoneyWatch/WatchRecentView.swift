@@ -20,8 +20,24 @@ struct WatchRecentView: View {
         List {
             Section {
                 if recentRows.isEmpty {
-                    Text(WatchL10n.tr(ru: "Пока пусто", be: "Пакуль пуста", en: "Nothing yet"))
+                    VStack(alignment: .leading, spacing: 4) {
+                        Label(
+                            WatchL10n.tr(ru: "Пока пусто", be: "Пакуль пуста", en: "Nothing yet"),
+                            systemImage: "mic"
+                        )
+                        .font(.caption)
                         .foregroundStyle(.secondary)
+                        Text(
+                            WatchL10n.tr(
+                                ru: "Запишите трату на циферблате или с iPhone.",
+                                be: "Запішыце трату на цыферблаце або з iPhone.",
+                                en: "Dictate on the watch face or from iPhone."
+                            )
+                        )
+                        .font(.caption2)
+                        .foregroundStyle(.tertiary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    }
                 } else {
                     ForEach(recentRows, id: \.id) { tx in
                         BynText(

@@ -129,6 +129,7 @@ struct VoiceBatchConfirmView: View {
 
                     Button {
                         guard canSave else { return }
+                        Haptics.tap()
                         let stamped = editableDrafts.map { draft -> VoiceDraft in
                             var copy = draft
                             if copy.accountId == nil || copy.accountId?.isEmpty == true {
@@ -360,7 +361,15 @@ struct VoiceBatchConfirmView: View {
                 }
             }
             .buttonStyle(.plain)
-            .accessibilityLabel(title)
+            .accessibilityLabel(batchDraftSpokenLabel(
+                title: title,
+                type: type,
+                amount: native,
+                code: nativeCode,
+                displayAmount: displayAmount,
+                displayCurrency: displayCurrency,
+                subtitle: subtitle
+            ))
             .accessibilityHint(L10n.string("field.category"))
 
             if pickingRow == index {
@@ -425,6 +434,26 @@ struct VoiceBatchConfirmView: View {
             return absolute
         }
         return "\(absolute) · \(relative)"
+    }
+
+    private func batchDraftSpokenLabel(
+        title: String,
+        type: TransactionType,
+        amount: Double,
+        code: AppCurrency,
+        displayAmount: Double,
+        displayCurrency: AppCurrency,
+        subtitle: String
+    ) -> String {
+        let kind = L10n.string(type == .income ? "a11y.income" : "a11y.expense")
+        var parts = [title, kind + " " + MoneyFormat.spoken(amount, code: code)]
+        if code != displayCurrency {
+            parts.append(MoneyFormat.spoken(displayAmount, code: displayCurrency))
+        }
+        if !subtitle.isEmpty {
+            parts.append(subtitle.replacingOccurrences(of: " · ", with: ", "))
+        }
+        return CurrencyAmountFormat.plainifying(parts.joined(separator: ", "))
     }
 }
 

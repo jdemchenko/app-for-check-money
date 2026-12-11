@@ -21,9 +21,9 @@ struct CategoryBudgetsView: View {
             Section {
                 if expenseCategories.isEmpty {
                     ContentUnavailableView(
-                        L10n.string("stats.empty"),
+                        L10n.string("settings.categoryBudgetsEmpty"),
                         systemImage: "tag",
-                        description: Text(L10n.string("settings.categoryBudgetsHint"))
+                        description: Text(L10n.string("settings.categoryBudgetsEmptyHint"))
                     )
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)

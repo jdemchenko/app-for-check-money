@@ -966,8 +966,8 @@ extension View {
         modifier(GlidingGlassChipBackground(selected: selected, namespace: namespace, groupId: groupId))
     }
 
-    func quietInteractiveGlassCircle(listening: Bool = false) -> some View {
-        modifier(QuietInteractiveGlassCircle(listening: listening))
+    func quietInteractiveGlassCircle(listening: Bool = false, diameter: CGFloat = 112) -> some View {
+        modifier(QuietInteractiveGlassCircle(listening: listening, diameter: diameter))
     }
 
     func quietGlassSurface(corner: CGFloat, interactive: Bool = false) -> some View {
@@ -978,31 +978,35 @@ extension View {
 /// Metal mic plate with a chrome ring; listening swaps the ring to a soft teal.
 private struct QuietInteractiveGlassCircle: ViewModifier {
     var listening: Bool
+    var diameter: CGFloat = 112
     @Environment(\.colorScheme) private var scheme
 
     private var micSheen: Double { scheme == .dark ? 0.04 : 0.09 }
-    private static let shadowRoom: CGFloat = 36
+    private var shadowRoom: CGFloat { diameter * (36.0 / 112.0) }
+    private var gradientEnd: CGFloat { diameter * (62.0 / 112.0) }
+    private var ringWidth: CGFloat { diameter >= 100 ? 3 : 2.5 }
 
     func body(content: Content) -> some View {
         content
             .foregroundStyle(AppTheme.micGlyph(scheme))
-            .frame(width: 112, height: 112)
+            .frame(width: diameter, height: diameter)
             .background {
                 ZStack {
                     // Static shadow caster under the opaque plate, rasterized once, so the
                     // tilting sheen never re-renders the blur.
                     Circle()
                         .fill(Color.black)
-                        .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.22), radius: 12, y: 6)
-                        .padding(Self.shadowRoom)
+                        // Keep `.shadow` and `.drawingGroup` within a few lines for home-perf-selftest.
+                        .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.22), radius: diameter * (12.0 / 112.0), y: diameter * (6.0 / 112.0))
+                        .padding(shadowRoom)
                         .drawingGroup()
-                        .padding(-Self.shadowRoom)
+                        .padding(-shadowRoom)
                     Circle()
                         .fill(RadialGradient(
                             colors: AppTheme.micPlateStops(scheme),
                             center: UnitPoint(x: 0.42, y: 0.36),
-                            startRadius: 2,
-                            endRadius: 62
+                            startRadius: max(1, diameter * (2.0 / 112.0)),
+                            endRadius: gradientEnd
                         ))
                         .overlay {
                             MetalConicSheen(intensity: micSheen)
@@ -1013,11 +1017,11 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
             .overlay {
                 if listening {
                     Circle()
-                        .strokeBorder(AppTheme.accent, lineWidth: 3)
+                        .strokeBorder(AppTheme.accent, lineWidth: ringWidth)
                         .shadow(color: AppTheme.accent.opacity(0.45), radius: 8)
                 } else {
                     Circle()
-                        .strokeBorder(AppTheme.chromeRing(scheme), lineWidth: 3)
+                        .strokeBorder(AppTheme.chromeRing(scheme), lineWidth: ringWidth)
                 }
             }
     }
@@ -1103,7 +1107,8 @@ struct BrandPrimaryButtonStyle: ButtonStyle {
             .font(.body.weight(.semibold))
             .foregroundStyle(ink)
             .frame(maxWidth: .infinity)
-            .frame(height: AppTheme.buttonHeightPrimary)
+            .frame(minHeight: AppTheme.buttonHeightPrimary)
+            .padding(.vertical, 2)
             .background {
                 RoundedRectangle(cornerRadius: AppTheme.radiusControl, style: .continuous)
                     .fill(baseFill)

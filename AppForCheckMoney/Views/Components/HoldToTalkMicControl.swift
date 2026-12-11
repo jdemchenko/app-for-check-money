@@ -63,6 +63,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
     }
 
     private var scale: CGFloat {
+        if reduceMotion { return 1.0 }
         if session.isHolding || session.isLocked || listening || pulse { return 1.05 }
         return 1.0
     }

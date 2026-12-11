@@ -313,6 +313,7 @@
 "accounts.create" = "Create account";
 "accounts.countFormat" = "%d active";
 "accounts.empty" = "No accounts yet";
+"accounts.emptyHint" = "Add cash or a card - the balance will show on Home.";
 "accounts.includeInHome" = "Include in Home total";
 "accounts.includeInHomeShort" = "on Home";
 "accounts.excludeFromHomeShort" = "off Home";
@@ -357,7 +358,8 @@
 "goals.create" = "Create goal";
 "goals.countFormat" = "%d goals";
 "goals.markDone" = "Mark done";
-"goals.empty" = "No goals yet. Create a piggy bank - progress starts at 0.";
+"goals.empty" = "No goals yet";
+"goals.emptyHint" = "Create a piggy bank - progress starts at 0.";
 "goals.sourceAccount" = "Source account";
 "goals.sourceFormat" = "From account: %@";
 "goals.topUp" = "Top up";
@@ -378,6 +380,7 @@
 "debt.showSettled" = "Show settled";
 "debt.openFormat" = "%d open";
 "debt.empty" = "No debts yet";
+"debt.emptyHint" = "Add who you owe or who owes you.";
 "debt.summary" = "Open summary";
 "debt.partialSettle" = "Partial settle";
 "debt.settleAmount" = "Settle amount";
@@ -484,6 +487,8 @@
 "settings.categoryBudgetsHint" = "Monthly cap per expense category. Leave blank for no limit.";
 "settings.categoryBudgetsNone" = "None set";
 "settings.categoryBudgetsCount" = "%d set";
+"settings.categoryBudgetsEmpty" = "No expense categories";
+"settings.categoryBudgetsEmptyHint" = "Add expense categories to set monthly limits.";
 
 "insights.burnRate" = "Spend vs income";
 "insights.burnRateDetail" = "%d%% of income spent";
@@ -686,6 +691,10 @@
 "a11y.mic.hintLock" = "Swipe up to lock recording, or left to cancel.";
 "a11y.mic.hintStop" = "Double tap to finish and save.";
 "a11y.row.editHint" = "Double tap to edit.";
+"a11y.row.openHint" = "Double-tap to open.";
+"a11y.confirm.cancelHint" = "Dismiss without changes.";
+"a11y.confirm.confirmHint" = "Confirm this action.";
+"a11y.confirm.destructiveHint" = "Delete permanently.";
 "a11y.menu" = "Menu";
 "settings.haptics" = "Haptics";
 "onboarding.v3.demo.title" = "Just say “coffee 5”";

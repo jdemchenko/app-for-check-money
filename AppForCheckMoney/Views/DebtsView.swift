@@ -71,7 +71,8 @@ struct DebtsView: View {
                     if visible.isEmpty {
                         ContentUnavailableView(
                             L10n.string("debt.empty"),
-                            systemImage: "person.2"
+                            systemImage: "person.2",
+                            description: Text(L10n.string("debt.emptyHint"))
                         )
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
@@ -302,7 +303,30 @@ struct DebtsView: View {
                 }
             }
             .opacity(debt.isSettled ? 0.55 : 1)
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(debtSpokenLabel(debt, prog: prog, sourceName: source?.name))
         }
+    }
+
+    private func debtSpokenLabel(
+        _ debt: MoneyDebt,
+        prog: (paid: Double, remaining: Double, ratio: Double),
+        sourceName: String?
+    ) -> String {
+        var parts = [debt.personName, debt.direction.title]
+        parts.append(MoneyFormat.spoken(prog.remaining, code: debt.currency))
+        parts.append(MoneyFormat.spoken(debt.amount, code: debt.currency))
+        parts.append("\(Int((prog.ratio * 100).rounded()))%")
+        if debt.isSettled {
+            parts.append(L10n.string("debt.settled"))
+        }
+        if let sourceName {
+            parts.append(String(format: L10n.string("debt.accountFormat"), sourceName))
+        }
+        if let note = debt.note, !note.isEmpty {
+            parts.append(note)
+        }
+        return CurrencyAmountFormat.plainifying(parts.joined(separator: ", "))
     }
 
     private func createDebt() {
@@ -323,7 +347,11 @@ struct DebtsView: View {
                 : note.trimmingCharacters(in: .whitespacesAndNewlines),
             accountId: resolved
         ))
-        guard persist() else { return }
+        guard persist() else {
+            Haptics.error()
+            return
+        }
+        Haptics.saved()
         person = ""
         amountText = ""
         note = ""
@@ -355,8 +383,10 @@ struct DebtsView: View {
         }
         guard persist() else {
             modelContext.delete(tx)
+            Haptics.error()
             return
         }
+        Haptics.saved()
         PhoneWatchSync.shared.pushSnapshot()
         if tx.type == .expense, let account = accounts.first(where: { $0.id == resolved }) {
             let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions

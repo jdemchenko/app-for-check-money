@@ -87,13 +87,13 @@ struct StatsView: View {
 
         if snapshot.categoryBreakdown.isEmpty && snapshot.dailySpend.isEmpty {
             Section {
-                ContentUnavailableView(
-                    L10n.string("stats.empty"),
+                QuietEmptyPanel(
+                    title: L10n.string("stats.empty"),
                     systemImage: "chart.bar",
-                    description: Text(L10n.string("stats.emptyHint"))
+                    description: L10n.string("stats.emptyHint")
                 )
-                .frame(maxWidth: .infinity)
                 .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
             }
         } else {
             if !snapshot.dailySpend.isEmpty {
@@ -126,6 +126,8 @@ struct StatsView: View {
                             BynText(MoneyFormat.currency(row.amount, code: snapshot.displayCurrency), style: .body, weight: .semibold, monospacedDigit: true)
                         }
                         .frame(minHeight: AppTheme.touchMin)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(statsRowSpokenLabel(rank: index + 1, row: row, currency: snapshot.displayCurrency))
                     }
                 } header: {
                     Text(L10n.string("stats.top3"))
@@ -152,6 +154,8 @@ struct StatsView: View {
                                 .tint(AppTheme.accent)
                         }
                         .padding(.vertical, 4)
+                        .accessibilityElement(children: .ignore)
+                        .accessibilityLabel(statsRowSpokenLabel(rank: nil, row: row, currency: snapshot.displayCurrency))
                     }
                 } header: {
                     Text(L10n.string("stats.byCategory"))
@@ -342,5 +346,20 @@ struct StatsView: View {
             return "\(Int(pct))%"
         }
         return String(format: "%.1f%%", pct)
+    }
+
+    private func statsRowSpokenLabel(
+        rank: Int?,
+        row: CategorySpend,
+        currency: AppCurrency
+    ) -> String {
+        var parts: [String] = []
+        if let rank {
+            parts.append("\(rank)")
+        }
+        parts.append(row.name)
+        parts.append(MoneyFormat.spoken(row.amount, code: currency))
+        parts.append(percentLabel(row.share))
+        return CurrencyAmountFormat.plainifying(parts.joined(separator: ", "))
     }
 }
