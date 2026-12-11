@@ -301,7 +301,7 @@
 		AP00000000000000000003 /* ApplePayOfferStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplePayOfferStore.swift; sourceTree = "<group>"; };
 		CB00000000000000000001 /* CategoryBudgetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryBudgetsView.swift; sourceTree = "<group>"; };
 		B40000000000000000000004 /* WatchDictateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDictateView.swift; sourceTree = "<group>"; };
-		B40000000000000000000006 /* WatchL10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchL10n.swift; sourceTree = "<group>"; };
+		B40000000000000000000008 /* WatchL10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchL10n.swift; sourceTree = "<group>"; };
 		B40000000000000000000005 /* WatchSpeechRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSpeechRecognizer.swift; sourceTree = "<group>"; };
 		B60000000000000000000001 /* AppSettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsStore.swift; sourceTree = "<group>"; };
 		B60000000000000000000002 /* RecurringRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringRule.swift; sourceTree = "<group>"; };
@@ -579,7 +579,7 @@
 				B20000000000000000000002 /* WatchStore.swift */,
 				B20000000000000000000003 /* WatchRootView.swift */,
 				B40000000000000000000004 /* WatchDictateView.swift */,
-				B40000000000000000000006 /* WatchL10n.swift */,
+				B40000000000000000000008 /* WatchL10n.swift */,
 				B40000000000000000000005 /* WatchSpeechRecognizer.swift */,
 				B20000000000000000000004 /* WatchHomeView.swift */,
 				B20000000000000000000005 /* WatchAddView.swift */,
