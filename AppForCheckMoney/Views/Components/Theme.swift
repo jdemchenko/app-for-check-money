@@ -138,9 +138,9 @@ enum AppTheme {
         return [lo, hi, Color.clear, hi.opacity(0.6), lo.opacity(0.8), hi.opacity(0.5)]
     }
 
-    /// Tilt rim light on plate contours — thin and quiet.
+    /// Tilt rim light on plate contours — barely there; tilt is a subtle detail, not an effect.
     static func metalRimIntensity(_ scheme: ColorScheme) -> Double {
-        scheme == .dark ? 0.18 : 0.5
+        scheme == .dark ? 0.07 : 0.2
     }
 
     /// Text and ink on metal plates (≥4.5:1 incl. the sheen streak; bars ≥3:1).
@@ -874,7 +874,7 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
     var listening: Bool
     @Environment(\.colorScheme) private var scheme
 
-    private var micSheen: Double { scheme == .dark ? 0.1 : 0.22 }
+    private var micSheen: Double { scheme == .dark ? 0.04 : 0.09 }
 
     func body(content: Content) -> some View {
         content
