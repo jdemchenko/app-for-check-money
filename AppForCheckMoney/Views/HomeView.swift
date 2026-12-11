@@ -280,7 +280,8 @@ struct HomeView: View {
     /// Metal header: navbar row (mark + 3 glass buttons), then balance below it.
     /// The plate is a decorative background; it never takes touches.
     private var homeHeader: some View {
-        VStack(alignment: .leading, spacing: AppTheme.spaceTight) {
+        // No extra gap under the navbar: the BYN glyph font already adds tall line ascent.
+        VStack(alignment: .leading, spacing: 0) {
             homeNavBar
 
             AnimatedCurrencyLabel(amount: displayedBalance, code: displayCurrency)
@@ -300,6 +301,7 @@ struct HomeView: View {
             .themeTertiary()
             .lineLimit(2)
             .minimumScaleFactor(0.7)
+            .padding(.top, AppTheme.spaceTight)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, AppTheme.spaceGroup)

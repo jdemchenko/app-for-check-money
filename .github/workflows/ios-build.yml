@@ -106,12 +106,23 @@ jobs:
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl privacy "$UDID" grant microphone "$BUNDLE" || true
+          # simctl has no speech-recognition service; pre-grant it so the system alert does not cover Home.
+          TCC="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/TCC/TCC.db"
+          sqlite3 "$TCC" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags, last_modified) VALUES ('kTCCServiceSpeechRecognition', '$BUNDLE', 0, 2, 2, 1, 'UNUSED', 0, strftime('%s','now'));" || true
           for key in settings.onboarding.done launch.wow.played applePay.offer.shown initialBalance.prompt.shown app.currency.bareRuble.promptDone; do
             xcrun simctl spawn "$UDID" defaults write "$BUNDLE" "$key" -bool YES
           done
           mkdir -p screens
           ( perl -e 'alarm 25; exec @ARGV' xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > screens/console.txt 2>&1 || true )
           tail -40 screens/console.txt || true
+          # Sample ledger through the app's own URL scheme (keyword-matched phrases autosave).
+          xcrun simctl launch "$UDID" "$BUNDLE" || true
+          sleep 6
+          for phrase in "зарплата 2500" "продукты 56,50" "кофе 8"; do
+            url="checkmoney://add?text=$(python3 -c 'import sys, urllib.parse; print(urllib.parse.quote(sys.argv[1]))' "$phrase")"
+            xcrun simctl openurl "$UDID" "$url" || true
+            sleep 4
+          done
           shoot() {
             xcrun simctl terminate "$UDID" "$BUNDLE" || true
             xcrun simctl launch "$UDID" "$BUNDLE"
