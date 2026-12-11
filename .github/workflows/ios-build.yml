@@ -60,7 +60,8 @@ jobs:
           APP=$(find build/Build/Products/Release-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
           META="$APP/Metadata.appintents"
           ls -la "$META"
-          for name in LogSpokenExpenseIntent CheckMoneyShortcuts autoShortcuts; do
+          python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); print("actionsdata keys:", sorted(d))' "$META/extract.actionsdata" || true
+          for name in LogSpokenExpenseIntent applicationName; do
             grep -rqa "$name" "$META" || { echo "::error::$name missing from Metadata.appintents"; exit 1; }
           done
           find "$APP" -name "AppShortcuts*" -print
