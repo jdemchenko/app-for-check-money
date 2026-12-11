@@ -20,6 +20,7 @@ enum LedgerDataReset {
         settings.resetLedgerRelatedPreferences()
         InitialBalanceStore.clearShownFlag()
         SharedCategoryLearning.clearAll()
+        MerchantCategoryRules.resetAll()
         SharedWidgetSnapshotStore.clear()
         _ = SharedWidgetQuickActionStore.consume()
         AccountLimitService.clearAllFireStates()

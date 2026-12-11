@@ -114,6 +114,7 @@
 		CK00000000000000000011 /* CloudKitSyncMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CK00000000000000000001 /* CloudKitSyncMonitor.swift */; };
 		CK00000000000000000012 /* LedgerDeduper.swift in Sources */ = {isa = PBXBuildFile; fileRef = CK00000000000000000002 /* LedgerDeduper.swift */; };
 		CK00000000000000000013 /* UbiquitousSettingsMirror.swift in Sources */ = {isa = PBXBuildFile; fileRef = CK00000000000000000003 /* UbiquitousSettingsMirror.swift */; };
+		MR00000000000000000011 /* MerchantCategoryRules.swift in Sources */ = {isa = PBXBuildFile; fileRef = MR00000000000000000001 /* MerchantCategoryRules.swift */; };
 		A60000000000000000000008 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B60000000000000000000008 /* OnboardingView.swift */; };
 		A60000000000000000000009 /* RecurringListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B60000000000000000000009 /* RecurringListView.swift */; };
 		A6000000000000000000000A /* AppLockGate.swift in Sources */ = {isa = PBXBuildFile; fileRef = B6000000000000000000000A /* AppLockGate.swift */; };
@@ -309,6 +310,7 @@
 		CK00000000000000000001 /* CloudKitSyncMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitSyncMonitor.swift; sourceTree = "<group>"; };
 		CK00000000000000000002 /* LedgerDeduper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerDeduper.swift; sourceTree = "<group>"; };
 		CK00000000000000000003 /* UbiquitousSettingsMirror.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UbiquitousSettingsMirror.swift; sourceTree = "<group>"; };
+		MR00000000000000000001 /* MerchantCategoryRules.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MerchantCategoryRules.swift; sourceTree = "<group>"; };
 		B60000000000000000000008 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
 		B60000000000000000000009 /* RecurringListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringListView.swift; sourceTree = "<group>"; };
 		B6000000000000000000000A /* AppLockGate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppLockGate.swift; sourceTree = "<group>"; };
@@ -465,6 +467,7 @@
 				CK00000000000000000001 /* CloudKitSyncMonitor.swift */,
 				CK00000000000000000002 /* LedgerDeduper.swift */,
 				CK00000000000000000003 /* UbiquitousSettingsMirror.swift */,
+				MR00000000000000000001 /* MerchantCategoryRules.swift */,
 			);
 			path = Services;
 			sourceTree = "<group>";
@@ -853,6 +856,7 @@
 				CK00000000000000000011 /* CloudKitSyncMonitor.swift in Sources */,
 				CK00000000000000000012 /* LedgerDeduper.swift in Sources */,
 				CK00000000000000000013 /* UbiquitousSettingsMirror.swift in Sources */,
+				MR00000000000000000011 /* MerchantCategoryRules.swift in Sources */,
 				A60000000000000000000008 /* OnboardingView.swift in Sources */,
 				A60000000000000000000009 /* RecurringListView.swift in Sources */,
 				A6000000000000000000000A /* AppLockGate.swift in Sources */,

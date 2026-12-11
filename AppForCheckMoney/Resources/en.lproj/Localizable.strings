@@ -437,8 +437,12 @@
 "applePay.step2" = "Choose Wallet → Transaction (card to reader).";
 "applePay.step3" = "Pick a card or Any Card → Next.";
 "applePay.step4" = "Add Action → search CheckMoney → Record expense.";
-"applePay.step5" = "Map from the Transaction trigger: Amount, Merchant, Currency Code, Card.";
+"applePay.step5" = "Tap each field and pick from Transaction: Amount → Amount, Merchant → Merchant, Card → Card or Pass. Currency can stay empty.";
 "applePay.step6" = "Turn off Ask Before Running and Show When Run, then save.";
+"applePay.merchantRules.reset" = "Reset learned stores";
+"applePay.merchantRules.confirmTitle" = "Reset learned stores?";
+"applePay.merchantRules.confirmBody" = "Apple Pay records will use built-in rules again. Your past records stay as they are.";
+"applePay.merchantRules.footer" = "Change the category of a store record once - next payments there go to it automatically.";
 
 "applePay.offer.title" = "Auto-log payments";
 "applePay.offer.body" = "Set up a Wallet Transaction automation with CheckMoney Record expense. Open the short guide when ready.";

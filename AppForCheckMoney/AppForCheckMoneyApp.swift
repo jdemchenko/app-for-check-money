@@ -29,6 +29,7 @@ struct AppForCheckMoneyApp: App {
         #endif
         ReminderService.installNotificationDelegate()
         UbiquitousSettingsMirror.start()
+        MerchantCategoryRules.startSync()
         _ = ProfileStore.shared
         CloudKitSyncMonitor.shared.startIfNeeded()
         do {

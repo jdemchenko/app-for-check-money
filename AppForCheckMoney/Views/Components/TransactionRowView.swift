@@ -15,7 +15,7 @@ struct TransactionRowView: View {
             )
 
             VStack(alignment: .leading, spacing: 2) {
-                Text(category?.displayName() ?? L10n.string("category.unknown"))
+                Text(title)
                     .font(AppTheme.TypeScale.body.weight(.medium))
                     .foregroundStyle(.primary)
                     .lineLimit(1)
@@ -54,7 +54,32 @@ struct TransactionRowView: View {
         .accessibilityElement(children: .combine)
     }
 
+    private var categoryName: String {
+        category?.displayName() ?? L10n.string("category.unknown")
+    }
+
+    /// Apple Pay rows lead with the merchant; the category moves to the subtitle.
+    private var merchantTitle: String? {
+        guard transaction.source == .applePay,
+              let note = transaction.note?.trimmingCharacters(in: .whitespacesAndNewlines),
+              !note.isEmpty,
+              !IntentTransactionParsing.looksLikeCardLabel(note) else { return nil }
+        return note
+    }
+
+    private var title: String {
+        merchantTitle ?? categoryName
+    }
+
     private var subtitle: String {
+        if merchantTitle != nil {
+            var parts = [categoryName]
+            if transaction.paymentMethod != .unspecified {
+                parts.append(transaction.paymentMethod.title)
+            }
+            parts.append(MoneyFormat.dayLabel(transaction.date))
+            return parts.joined(separator: " · ")
+        }
         var parts: [String] = []
         if transaction.paymentMethod != .unspecified {
             parts.append(transaction.paymentMethod.title)

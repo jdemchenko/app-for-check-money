@@ -101,6 +101,166 @@ enum IntentTransactionParsing {
         }
     }
 
+    // MARK: - Merchant / card / date
+
+    /// Merchant text plus card text recovered from Shortcuts fields that may sit in the wrong slots.
+    struct ResolvedParty: Equatable {
+        var merchant: String
+        var card: String
+    }
+
+    /// Wallet card / pass display names (`Mastercard Virtual`, `Visa •• 1234`) are never merchants.
+    static func looksLikeCardLabel(_ raw: String, cardField: String = "", accountNames: [String] = []) -> Bool {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return false }
+        let norm = foldForCompare(text)
+        let cardNorm = foldForCompare(cardField)
+        if !cardNorm.isEmpty, norm == cardNorm { return true }
+        if accountNames.contains(where: { !foldForCompare($0).isEmpty && foldForCompare($0) == norm }) {
+            return true
+        }
+        let pattern = #"(?i)(?<![\p{L}])(mastercard|master card|visa|maestro|belcard|белкарт|amex|american express|unionpay|union pay|apple card|apple cash|virtual card|виртуальн\p{L}*)(?![\p{L}])|•{2,}|\*{2,}|(?<![\p{L}])card(?![\p{L}])|(?<![\p{L}])(карта|карточка|картка)(?![\p{L}])"#
+        if let re = try? NSRegularExpression(pattern: pattern),
+           re.firstMatch(in: text, options: [], range: NSRange(text.startIndex..., in: text)) != nil {
+            return true
+        }
+        return false
+    }
+
+    /// Picks the merchant from `merchant`, else from text that landed in another slot
+    /// (whole Transaction in Currency). Card labels found in Merchant move to `card`.
+    static func resolveParty(
+        merchant: String,
+        misplaced: [String],
+        card: String,
+        accountNames: [String] = []
+    ) -> ResolvedParty {
+        var cardOut = card.trimmingCharacters(in: .whitespacesAndNewlines)
+        let merchantTrim = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let clean = merchantCandidate(merchantTrim, cardField: cardOut, accountNames: accountNames) {
+            return ResolvedParty(merchant: clean, card: cardOut)
+        }
+        if !merchantTrim.isEmpty, cardOut.isEmpty,
+           looksLikeCardLabel(merchantTrim, accountNames: accountNames) {
+            cardOut = merchantTrim
+        }
+        for raw in misplaced {
+            if let clean = merchantCandidate(raw, cardField: cardOut, accountNames: accountNames) {
+                return ResolvedParty(merchant: clean, card: cardOut)
+            }
+        }
+        return ResolvedParty(merchant: "", card: cardOut)
+    }
+
+    /// Transaction date when plausible; otherwise `now` (future or older than 60 days).
+    static func resolveDate(_ date: Date?, now: Date = Date()) -> Date {
+        guard let date else { return now }
+        if date > now.addingTimeInterval(10 * 60) { return now }
+        if date < now.addingTimeInterval(-60 * 24 * 60 * 60) { return now }
+        return date
+    }
+
+    /// Category used when merchant text matches nothing: «Other», never an arbitrary first row.
+    static let fallbackExpenseCategoryId = "other-expense"
+
+    /// Seeded category for groceries (named «Еда» / Food; keywords include «продукты»).
+    static let groceryFallbackCategoryId = "food"
+
+    /// User category names that mean groceries; preferred over `food` when present.
+    static let groceryCategoryNames: Set<String> = [
+        "продукты", "прадукты", "groceries", "grocery", "супермаркет", "supermarket",
+    ]
+
+    /// Grocery chains (BY / RU / EU / US), normalized: lowercase, «ё» → «е», latin and cyrillic.
+    /// Matched as whole words; trailing digits allowed (`EVROOPT123`, `Green•45`).
+    static let groceryChains: [String] = [
+        "евроопт", "evroopt", "euroopt", "eurooopt", "е доставка", "edostavka", "e dostavka",
+        "гиппо", "hippo", "gippo", "соседи", "sosedi", "алми", "almi", "санта", "santa",
+        "белмаркет", "belmarket", "виталюр", "vitalur", "vitalyur", "копеечка", "kopeechka",
+        "грин", "green", "простор", "prostor", "радзивилловский", "радзівілаўскі",
+        "radzivillovskiy", "radzivillovsky", "radzivilovsky", "корона", "korona",
+        "табрис", "tabris", "мила", "mila", "рублевский", "rublevskiy", "rublevsky",
+        "доброном", "dobronom", "белкоопсоюз", "belkoopsoyuz", "mart inn", "март инн",
+        "магнит", "magnit", "пятерочка", "pyaterochka", "5ka", "перекресток", "perekrestok",
+        "лента", "lenta", "ашан", "auchan", "ashan", "дикси", "dixy", "вкусвилл", "vkusvill",
+        "глобус", "globus", "spar", "спар", "eurospar", "евроспар", "lidl", "лидл",
+        "aldi", "альди", "carrefour", "карфур", "walmart", "tesco", "kaufland", "rewe",
+        "edeka", "netto", "penny", "billa", "biedronka", "maxima", "максима", "rimi",
+        "costco", "kroger", "whole foods", "trader joe", "sainsbury", "asda", "albert heijn",
+    ]
+
+    /// Wallet merchant text is a known grocery chain (ignores case, «ё», «•», `*`, punctuation).
+    static func isGroceryMerchant(_ raw: String) -> Bool {
+        let text = normalizeMerchant(raw)
+        guard !text.isEmpty else { return false }
+        for chain in groceryChains {
+            let escaped = NSRegularExpression.escapedPattern(for: chain)
+            let pattern = "(?<![\\p{L}\\p{N}])" + escaped + "(?![\\p{L}])"
+            if let re = try? NSRegularExpression(pattern: pattern),
+               re.firstMatch(in: text, options: [], range: NSRange(text.startIndex..., in: text)) != nil {
+                return true
+            }
+        }
+        return false
+    }
+
+    /// Grocery category id among `(id, display names)`: user «Продукты» / Groceries, else `food`.
+    static func groceryCategoryId(in categories: [(id: String, names: [String])]) -> String? {
+        if let named = categories.first(where: { cat in
+            cat.names.contains { groceryCategoryNames.contains(normalizeMerchant($0)) }
+        }) {
+            return named.id
+        }
+        return categories.first { $0.id == groceryFallbackCategoryId }?.id
+    }
+
+    static func normalizeMerchant(_ raw: String) -> String {
+        var s = raw.lowercased()
+        s = s.replacingOccurrences(of: "ё", with: "е")
+        let mapped = s.unicodeScalars.map { scalar -> Character in
+            CharacterSet.alphanumerics.contains(scalar) ? Character(scalar) : " "
+        }
+        return String(mapped)
+            .split(separator: " ")
+            .joined(separator: " ")
+    }
+
+    private static func merchantCandidate(_ raw: String, cardField: String, accountNames: [String]) -> String? {
+        let lines = raw
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        for line in lines {
+            if looksLikeCardLabel(line, cardField: cardField, accountNames: accountNames) { continue }
+            if normalizeCurrencyCode(line) != nil, letterCount(line) <= 3 { continue }
+            if parseAmount(line) != nil, letterCount(stripCurrencyWords(line)) < 2 { continue }
+            if letterCount(line) < 2 { continue }
+            return line
+        }
+        return nil
+    }
+
+    private static func letterCount(_ s: String) -> Int {
+        s.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count
+    }
+
+    private static func stripCurrencyWords(_ s: String) -> String {
+        guard let re = try? NSRegularExpression(
+            pattern: #"(?i)(BYN|BYR|USD|EUR|GBP|RUB|RUR|Br\b|бел\.?|руб\.?|р\.)"#
+        ) else { return s }
+        return re.stringByReplacingMatches(
+            in: s, options: [], range: NSRange(s.startIndex..., in: s), withTemplate: ""
+        )
+    }
+
+    private static func foldForCompare(_ s: String) -> String {
+        s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
     // MARK: - Number helpers
 
     private static func round2(_ value: Double) -> Double {
