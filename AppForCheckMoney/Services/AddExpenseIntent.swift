@@ -1,5 +1,4 @@
 import AppIntents
-import Intents
 import SwiftData
 import Foundation
 import UserNotifications
@@ -773,8 +772,10 @@ enum SiriPhraseHint {
         siriLanguageCode.lowercased().hasPrefix("ru") ? russianPhrases : englishPhrases
     }
 
+    /// Device language stands in for Siri's: `INPreferences` needs the Siri entitlement,
+    /// which this app doesn't have, and calling it from a view body crashed Settings.
     static var currentPhrases: [String] {
-        phrases(siriLanguageCode: INPreferences.siriLanguageCode())
+        phrases(siriLanguageCode: Locale.preferredLanguages.first ?? "en")
     }
 
     static func body() -> String {

@@ -101,6 +101,14 @@ for (const lang of ["en", "ru", "be"]) {
   check(/^"intent\.spoken\.ask" = /m.test(strings), `${lang}: intent.spoken.ask missing`);
 }
 
+// Build 104 crashed on opening Settings: no Siri entitlement for INPreferences, and
+// SiriTipView was handed an intent with an unset required @Parameter.
+check(!/INPreferences\.\w+\(/.test(swift), "INPreferences needs the Siri entitlement; don't call it");
+for (const view of ["SettingsView", "OnboardingView", "HomeView"]) {
+  const src = read(`AppForCheckMoney/Views/${view}.swift`);
+  check(!/SiriTipView\s*\(/.test(src), `${view}: SiriTipView crashed Settings in build 104`);
+}
+
 const total = LOCALES.map((l) => `${l}=${catalogValues[l].size}`).join(" ");
 if (failures > 0) {
   console.error(`siri-phrases-selftest: ${failures} failure(s)`);

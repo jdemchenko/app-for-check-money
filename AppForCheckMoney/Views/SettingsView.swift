@@ -1,4 +1,3 @@
-import AppIntents
 import SwiftUI
 import SwiftData
 import UIKit
@@ -24,7 +23,6 @@ struct SettingsView: View {
     @State private var didDeleteAllData = false
     @State private var confirmResetMerchantRules = false
     @State private var merchantRuleCount = MerchantCategoryRules.count
-    @AppStorage("settings.siriTip.visible") private var showSiriTip = true
     @FocusState private var budgetFocused: Bool
 
     var body: some View {
@@ -457,9 +455,6 @@ struct SettingsView: View {
 
     private var siriSection: some View {
         Section {
-            if showSiriTip {
-                SiriTipView(intent: LogSpokenExpenseIntent(), isVisible: $showSiriTip)
-            }
             Text(SiriPhraseHint.body())
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
