@@ -666,3 +666,14 @@
 "a11y.mic.hintStop" = "Double tap to finish and save.";
 "a11y.row.editHint" = "Double tap to edit.";
 "settings.haptics" = "Haptics";
+"onboarding.v3.demo.title" = "Just say “coffee 5”";
+"onboarding.v3.demo.body" = "CheckMoney works out the amount and category. Tap the mic and watch.";
+"onboarding.demo.phrase" = "coffee 5";
+"onboarding.demo.tap" = "Tap the mic";
+"onboarding.demo.category" = "Food";
+"onboarding.demo.today" = "Spent today";
+"onboarding.demo.done" = "Done. No forms, no sign-up.";
+"onboarding.demo.replay" = "Again";
+"onboarding.demo.a11yLabel" = "Show a voice entry example";
+"onboarding.demo.a11yHint" = "The phrase “coffee 5” becomes an expense. It is only an example, nothing is saved.";
+"onboarding.demo.a11yDone" = "This is how a voice entry looks.";

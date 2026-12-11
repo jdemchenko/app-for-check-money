@@ -665,3 +665,14 @@
 "a11y.mic.hintStop" = "Двойчы дакраніцеся, каб скончыць і захаваць.";
 "a11y.row.editHint" = "Двойчы дакраніцеся, каб змяніць.";
 "settings.haptics" = "Тактыльны водгук";
+"onboarding.v3.demo.title" = "Проста скажыце «кава 5»";
+"onboarding.v3.demo.body" = "CheckMoney сам зразумее суму і катэгорыю. Дакраніцеся да мікрафона і паглядзіце.";
+"onboarding.demo.phrase" = "кава 5";
+"onboarding.demo.tap" = "Дакраніцеся да мікрафона";
+"onboarding.demo.category" = "Ежа";
+"onboarding.demo.today" = "Сёння выдаткавана";
+"onboarding.demo.done" = "Гатова. Без формаў і рэгістрацыі.";
+"onboarding.demo.replay" = "Яшчэ раз";
+"onboarding.demo.a11yLabel" = "Паказаць прыклад галасавога запісу";
+"onboarding.demo.a11yHint" = "Фраза «кава 5» стане выдаткам. Гэта прыклад, нічога не захоўваецца.";
+"onboarding.demo.a11yDone" = "Так выглядае галасавы запіс.";

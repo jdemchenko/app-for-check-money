@@ -137,8 +137,16 @@ private enum WidgetCopy {
     static func today(_ lang: String) -> String {
         switch lang {
         case "en": return "Today"
-        case "be": return "Сення"
+        case "be": return "Сёння"
         default: return "Сегодня"
+        }
+    }
+
+    static func lastSevenDays(_ lang: String) -> String {
+        switch lang {
+        case "en": return "7 days"
+        case "be": return "7 дзён"
+        default: return "7 дней"
         }
     }
 }
@@ -218,6 +226,7 @@ struct CheckMoneyWidgetView: View {
             Spacer(minLength: 2)
             balanceAmount(size: 24)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            labeledSpend(title: WidgetCopy.today(lang), value: entry.snapshot.todayExpense)
             Spacer(minLength: 2)
             actionRow(showLabels: false)
         }
@@ -236,6 +245,10 @@ struct CheckMoneyWidgetView: View {
             Spacer(minLength: 4)
             balanceAmount(size: 32)
                 .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 14) {
+                labeledSpend(title: WidgetCopy.today(lang), value: entry.snapshot.todayExpense)
+                labeledSpend(title: WidgetCopy.thisMonth(lang), value: entry.snapshot.monthExpense)
+            }
             Spacer(minLength: 4)
             actionRow(showLabels: true)
         }
@@ -371,6 +384,7 @@ struct CheckMoneyWidgetView: View {
             )
         }
         .foregroundStyle(palette.primary)
+        .contentTransition(.numericText(value: entry.snapshot.totalBalance))
         .minimumScaleFactor(0.55)
         .lineLimit(1)
         .privacySensitive()
@@ -446,10 +460,16 @@ struct CheckMoneyWidgetView: View {
                 monospacedDigit: true
             )
             .foregroundStyle(palette.secondary)
+            .contentTransition(.numericText(value: value))
             .privacySensitive()
             .lineLimit(1)
             .minimumScaleFactor(0.8)
         }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(
+            CurrencyAmountFormat.plainFormat(value, code: entry.snapshot.currencyCode)
+        )
     }
 
     private var weekBars: some View {
@@ -458,7 +478,7 @@ struct CheckMoneyWidgetView: View {
         let weekTotal = days.reduce(0, +)
 
         return VStack(alignment: .trailing, spacing: 8) {
-            Text("7 days")
+            Text(WidgetCopy.lastSevenDays(lang))
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(palette.secondary)
             HStack(alignment: .bottom, spacing: 5) {
