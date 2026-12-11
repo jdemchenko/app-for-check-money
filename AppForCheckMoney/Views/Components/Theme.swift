@@ -138,6 +138,11 @@ enum AppTheme {
         return [lo, hi, Color.clear, hi.opacity(0.6), lo.opacity(0.8), hi.opacity(0.5)]
     }
 
+    /// Tilt rim light on plate contours — thin and quiet.
+    static func metalRimIntensity(_ scheme: ColorScheme) -> Double {
+        scheme == .dark ? 0.32 : 0.85
+    }
+
     /// Text and ink on metal plates (≥4.5:1 incl. the sheen streak; bars ≥3:1).
     static func metalSecondary(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? Color(hex: "DDE3E8") : Color(hex: "3F474E")
@@ -363,16 +368,14 @@ struct BrushedMetalTexture: View {
 
 /// The shared brushed metal: plate gradient, quiet grain, anisotropic streaks and the
 /// tilt sheen (one `MetalTiltMotion` feed). Opaque in every mode, so Reduce Transparency
-/// changes nothing; Increase Contrast drops grain and sheen to keep text on it crisp.
+/// changes nothing; Increase Contrast drops the grain to keep text on it crisp.
+/// Light lives only on the contour (`MetalRimLight` via `metalPlateEdges`), never on the face.
 struct MetalSurface: View {
-    /// Scales the tilt sheen; cards with dense text use a quieter sheen than the header.
-    var sheen: Double = 1
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let dark = scheme == .dark
-        let specular: Double = (dark ? 0.12 : 0.45) * sheen
         ZStack {
             LinearGradient(
                 colors: AppTheme.metalPlateStops(scheme),
@@ -386,7 +389,6 @@ struct MetalSurface: View {
                     endPoint: .trailing
                 )
                 BrushedMetalTexture(dark: dark)
-                MetalTiltSheen(shape: Rectangle(), style: .brushed, intensity: specular)
             }
         }
         .accessibilityHidden(true)
@@ -395,6 +397,7 @@ struct MetalSurface: View {
 
 private struct MetalPlateEdges<S: Shape>: ViewModifier {
     let shape: S
+    let rimLight: Bool
     @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
@@ -411,15 +414,21 @@ private struct MetalPlateEdges<S: Shape>: ViewModifier {
                     .padding(1)
             }
             .overlay {
+                if rimLight {
+                    MetalRimLight(shape: shape, intensity: AppTheme.metalRimIntensity(scheme))
+                }
+            }
+            .overlay {
                 shape.stroke(Color.black.opacity(outerEdge), lineWidth: 0.75)
             }
     }
 }
 
 extension View {
-    /// Clips to `shape` and adds the metal bevel (dark top, light bottom rim) and thin outer edge.
-    func metalPlateEdges<S: Shape>(_ shape: S) -> some View {
-        modifier(MetalPlateEdges(shape: shape))
+    /// Clips to `shape` and adds the metal bevel (dark top, light bottom rim), the tilt rim light
+    /// and a thin outer edge.
+    func metalPlateEdges<S: Shape>(_ shape: S, rimLight: Bool = true) -> some View {
+        modifier(MetalPlateEdges(shape: shape, rimLight: rimLight))
     }
 }
 
@@ -447,9 +456,23 @@ struct MetalHeaderPlate: View {
                 Rectangle().fill(AppTheme.metalPlateStops(scheme)[0])
                 MetalSurface()
                     .frame(height: span)
+                    .overlay {
+                        // Rim only on the visible contour; fades out before the screen's top edge.
+                        MetalRimLight(shape: shape, intensity: AppTheme.metalRimIntensity(scheme))
+                            .mask {
+                                LinearGradient(
+                                    stops: [
+                                        .init(color: .clear, location: 0),
+                                        .init(color: .white, location: 0.45),
+                                    ],
+                                    startPoint: .top,
+                                    endPoint: .bottom
+                                )
+                            }
+                    }
             }
         }
-        .metalPlateEdges(shape)
+        .metalPlateEdges(shape, rimLight: false)
         .shadow(color: Color.black.opacity(shadowOpacity), radius: 14, y: 6)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
@@ -462,7 +485,7 @@ struct MetalCardBackground: View {
     var corner: CGFloat = AppTheme.cornerMedium
 
     var body: some View {
-        MetalSurface(sheen: 0.7)
+        MetalSurface()
             .metalPlateEdges(RoundedRectangle(cornerRadius: corner, style: .continuous))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
@@ -808,7 +831,7 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
     var listening: Bool
     @Environment(\.colorScheme) private var scheme
 
-    private var micSheen: Double { scheme == .dark ? 0.2 : 0.45 }
+    private var micSheen: Double { scheme == .dark ? 0.4 : 0.7 }
 
     func body(content: Content) -> some View {
         content
@@ -823,7 +846,7 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
                         endRadius: 62
                     ))
                     .overlay {
-                        MetalTiltSheen(shape: Circle(), style: .conic, intensity: micSheen)
+                        MetalTopGlint(intensity: micSheen * 0.8)
                     }
                     .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.22), radius: 12, y: 6)
             }
@@ -836,6 +859,9 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
                     Circle()
                         .strokeBorder(AppTheme.chromeRing(scheme), lineWidth: 3)
                 }
+            }
+            .overlay {
+                MetalRimLight(shape: Circle(), intensity: micSheen, lineWidth: 2)
             }
     }
 }
