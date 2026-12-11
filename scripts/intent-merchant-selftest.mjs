@@ -84,8 +84,140 @@ function resolveDate(date, now) {
   return date;
 }
 
-/** Mirrors RecordExpenseIntent: keyword match, else «other-expense», else lowest sortOrder. */
+const GROCERY_CHAINS = [
+  "евроопт",
+  "evroopt",
+  "euroopt",
+  "eurooopt",
+  "е доставка",
+  "edostavka",
+  "e dostavka",
+  "гиппо",
+  "hippo",
+  "gippo",
+  "соседи",
+  "sosedi",
+  "алми",
+  "almi",
+  "санта",
+  "santa",
+  "белмаркет",
+  "belmarket",
+  "виталюр",
+  "vitalur",
+  "vitalyur",
+  "копеечка",
+  "kopeechka",
+  "грин",
+  "green",
+  "простор",
+  "prostor",
+  "радзивилловский",
+  "радзівілаўскі",
+  "radzivillovskiy",
+  "radzivillovsky",
+  "radzivilovsky",
+  "корона",
+  "korona",
+  "табрис",
+  "tabris",
+  "мила",
+  "mila",
+  "рублевский",
+  "rublevskiy",
+  "rublevsky",
+  "доброном",
+  "dobronom",
+  "белкоопсоюз",
+  "belkoopsoyuz",
+  "mart inn",
+  "март инн",
+  "магнит",
+  "magnit",
+  "пятерочка",
+  "pyaterochka",
+  "5ka",
+  "перекресток",
+  "perekrestok",
+  "лента",
+  "lenta",
+  "ашан",
+  "auchan",
+  "ashan",
+  "дикси",
+  "dixy",
+  "вкусвилл",
+  "vkusvill",
+  "глобус",
+  "globus",
+  "spar",
+  "спар",
+  "eurospar",
+  "евроспар",
+  "lidl",
+  "лидл",
+  "aldi",
+  "альди",
+  "carrefour",
+  "карфур",
+  "walmart",
+  "tesco",
+  "kaufland",
+  "rewe",
+  "edeka",
+  "netto",
+  "penny",
+  "billa",
+  "biedronka",
+  "maxima",
+  "максима",
+  "rimi",
+  "costco",
+  "kroger",
+  "whole foods",
+  "trader joe",
+  "sainsbury",
+  "asda",
+  "albert heijn",
+];
+const GROCERY_CATEGORY_NAMES = new Set(["продукты", "прадукты", "groceries", "grocery", "супермаркет", "supermarket"]);
+const GROCERY_FALLBACK_CATEGORY_ID = "food";
+
+function normalizeMerchant(raw) {
+  return String(raw ?? "")
+    .toLowerCase()
+    .replace(/ё/g, "е")
+    .replace(/[^\p{L}\p{N}]+/gu, " ")
+    .trim()
+    .split(/\s+/)
+    .filter(Boolean)
+    .join(" ");
+}
+
+function escapeRe(s) {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function isGroceryMerchant(raw) {
+  const text = normalizeMerchant(raw);
+  if (!text) return false;
+  return GROCERY_CHAINS.some((chain) =>
+    new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(chain)}(?![\\p{L}])`, "u").test(text)
+  );
+}
+
+function groceryCategoryId(categories) {
+  const named = categories.find((c) => (c.names || []).some((n) => GROCERY_CATEGORY_NAMES.has(normalizeMerchant(n))));
+  if (named) return named.id;
+  return categories.find((c) => c.id === GROCERY_FALLBACK_CATEGORY_ID)?.id ?? null;
+}
+
+/** Mirrors RecordExpenseIntent: grocery chain, then keyword match, else «other-expense», else lowest sortOrder. */
 function pickCategory(merchant, categories) {
+  if (isGroceryMerchant(merchant)) {
+    const g = groceryCategoryId(categories);
+    if (g) return g;
+  }
   const norm = foldForCompare(merchant);
   if (norm) {
     const hit = categories.find((c) => c.keywords.some((k) => norm.includes(foldForCompare(k))));
@@ -157,6 +289,28 @@ const cats = [
 eq("merchant keyword", pickCategory("Евроопт", cats), "food");
 eq("card name never picks housing", pickCategory("", cats), "other-expense");
 eq("unknown merchant → other", pickCategory("ZZ Unknown LLC", cats), "other-expense");
+
+// Grocery chains → groceries, priority over other keyword rules
+const groceryHits = [
+  "Евроопт", "EVROOPT MINSK BY", "Euroopt*123", "EUROOPT•45", "Гиппо", "HIPPO", "Соседи", "Sosedi",
+  "Алми", "ALMI 12", "Санта", "SANTA", "Белмаркет", "Виталюр", "Копеечка", "GREEN", "Green•Minsk",
+  "Простор", "Радзивилловский", "Корона", "KORONA", "Табрис", "Mila", "Рублёвский", "Рублевский",
+  "Магнит", "Пятёрочка", "Лента", "Ашан", "AUCHAN", "SPAR", "Lidl", "ALDI SUED", "Carrefour Market",
+  "Walmart Supercenter", "TESCO STORES", "Whole Foods Market", "e-dostavka.by",
+];
+for (const s of groceryHits) eq(`grocery ${s}`, isGroceryMerchant(s), true);
+for (const s of ["Mastercard Virtual", "Starbucks", "Shell АЗС", "Яндекс Go", "Milano Pizza", "Greenwich Hotel", "Лентяй бар", ""]) {
+  eq(`not grocery ${s}`, isGroceryMerchant(s), false);
+}
+const catsWithHousingRent = [
+  { id: "food", sortOrder: 0, keywords: ["еда"], names: ["Еда", "Food"] },
+  { id: "housing", sortOrder: 2, keywords: ["корона"], names: ["Жилье", "Housing"] },
+  { id: "other-expense", sortOrder: 9, keywords: ["другое"], names: ["Другое", "Other"] },
+];
+eq("grocery beats other keyword rules", pickCategory("Корона", catsWithHousingRent), "food");
+eq("Euroopt → food", pickCategory("EUROOPT•45", catsWithHousingRent), "food");
+const withProducts = [...catsWithHousingRent, { id: "u-groceries", sortOrder: 1, keywords: [], names: ["Продукты", "Groceries"] }];
+eq("user Продукты preferred", pickCategory("Евроопт", withProducts), "u-groceries");
 
 if (bugs.length) {
   console.error("FAIL intent-merchant-selftest");

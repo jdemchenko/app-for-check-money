@@ -276,16 +276,25 @@ struct RecordExpenseIntent: AppIntent {
             )
         }
 
-        var categoryId = merchantNote.isEmpty ? nil : CategoryMatcher.autoAssign(
-            text: merchantNote,
-            categories: categories,
-            preferredType: .expense
-        )?.id
-
+        let expenseCategories = CategoryMatcher.categories(for: .expense, in: categories)
+        var categoryId: String?
+        if IntentTransactionParsing.isGroceryMerchant(merchantNote) {
+            categoryId = IntentTransactionParsing.groceryCategoryId(in: expenseCategories.map {
+                (id: $0.id, names: [$0.displayName(), $0.nameRu, $0.nameEn])
+            })
+        }
+        if categoryId == nil, !merchantNote.isEmpty {
+            categoryId = CategoryMatcher.autoAssign(
+                text: merchantNote,
+                categories: categories,
+                preferredType: .expense
+            )?.id
+        }
         if categoryId == nil {
-            let expense = CategoryMatcher.categories(for: .expense, in: categories)
-            categoryId = expense.first { $0.id == IntentTransactionParsing.fallbackExpenseCategoryId }?.id
-                ?? expense.min { $0.sortOrder < $1.sortOrder }?.id
+            categoryId = expenseCategories.first {
+                $0.id == IntentTransactionParsing.fallbackExpenseCategoryId
+            }?.id
+                ?? expenseCategories.min { $0.sortOrder < $1.sortOrder }?.id
                 ?? categories.first?.id
         }
         guard let categoryId else {
