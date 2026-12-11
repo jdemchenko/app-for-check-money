@@ -2368,3 +2368,20 @@ a.footer-brand:hover { color: var(--accent-ink); }
 }
 
 .shot-slot{display:block;margin-top:.4rem;padding:.6rem .75rem;border:1px dashed color-mix(in srgb, currentColor 35%, transparent);border-radius:10px;font-size:.85rem;opacity:.75}
+
+.prose .guide-shot {
+  margin: 1.25rem 0 0;
+}
+.prose .guide-shot img {
+  display: block;
+  width: 100%;
+  max-width: 400px;
+  height: auto;
+  border-radius: 16px;
+  border: 1px solid var(--line, rgba(127, 127, 127, 0.2));
+}
+.prose .guide-shot figcaption {
+  margin-top: 0.5rem;
+  font-size: 0.9em;
+  opacity: 0.75;
+}
