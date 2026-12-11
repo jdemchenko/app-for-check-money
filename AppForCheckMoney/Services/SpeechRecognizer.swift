@@ -22,10 +22,40 @@ final class SpeechRecognizer: ObservableObject {
     /// When false (hold-to-talk), only an explicit `stop()` ends the utterance — no silence timer.
     var allowsSilenceFinish = true
 
+    /// One recognition task per candidate language, all fed from the same mic tap.
+    private final class Lane {
+        let localeId: String
+        let isPreferred: Bool
+        let request: SFSpeechAudioBufferRecognitionRequest
+        var task: SFSpeechRecognitionTask?
+        var lastPartial = ""
+        var finalText: String?
+        var confidence: Double = 0
+        var done = false
+        var failed = false
+
+        init(localeId: String, isPreferred: Bool, request: SFSpeechAudioBufferRecognitionRequest) {
+            self.localeId = localeId
+            self.isPreferred = isPreferred
+            self.request = request
+        }
+
+        var bestText: String {
+            if let finalText, !finalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                return finalText
+            }
+            return lastPartial
+        }
+
+        var candidate: SpeechLanguagePicker.Candidate {
+            .init(localeId: localeId, text: bestText, confidence: confidence, isPreferred: isPreferred)
+        }
+    }
+
     private var audioEngine: AVAudioEngine?
-    private var request: SFSpeechAudioBufferRecognitionRequest?
-    private var task: SFSpeechRecognitionTask?
-    private var recognizer: SFSpeechRecognizer?
+    private var lanes: [Lane] = []
+    private var recognizers: [SFSpeechRecognizer] = []
+    private var preferredLocaleId: String?
     private var silenceTask: Task<Void, Never>?
     private var releaseTailTask: Task<Void, Never>?
     private var didEmitFinished = false
@@ -37,33 +67,31 @@ final class SpeechRecognizer: ObservableObject {
     /// After finger-up: keep the recognition task alive briefly so trailing words / `isFinal` can land.
     private let releaseTailNanoseconds: UInt64 = 450_000_000
 
-    private var lastPartial = ""
-    private var finalText: String?
-
     var isAvailable: Bool {
         let auth = SFSpeechRecognizer.authorizationStatus()
         guard auth != .denied, auth != .restricted else { return false }
-        return recognizer?.isAvailable == true
+        return recognizers.contains { $0.isAvailable }
     }
 
     var isListening: Bool { status == .listening }
 
     init() {
-        let locale = Locale.current
-        let code = locale.language.languageCode?.identifier ?? "en"
-        // Voice parsing is Russian-first; map Belarusian UI locale to ru-RU ASR.
-        let speechLocale = (code.hasPrefix("ru") || code.hasPrefix("be"))
-            ? Locale(identifier: "ru-RU")
-            : Locale(identifier: "en-US")
-        recognizer = SFSpeechRecognizer(locale: speechLocale)
-        if recognizer == nil {
+        let supported = Set(SFSpeechRecognizer.supportedLocales().map(\.identifier))
+        let plan = SpeechLanguagePicker.plannedLocales(
+            phoneLanguages: Locale.preferredLanguages,
+            regionCode: Locale.current.region?.identifier,
+            supported: supported
+        )
+        preferredLocaleId = plan.preferred
+        recognizers = plan.locales.compactMap { SFSpeechRecognizer(locale: Locale(identifier: $0)) }
+        if recognizers.isEmpty {
             status = .unavailable(L10n.string("voice.unsupported"))
         }
         observeSessionEvents()
     }
 
     func prepare() async {
-        guard recognizer != nil else {
+        guard !recognizers.isEmpty else {
             status = .unavailable(L10n.string("voice.unsupported"))
             return
         }
@@ -83,7 +111,8 @@ final class SpeechRecognizer: ObservableObject {
     }
 
     func start() {
-        guard let recognizer, recognizer.isAvailable else {
+        let available = recognizers.filter(\.isAvailable)
+        guard !available.isEmpty else {
             status = .unavailable(L10n.string("voice.unsupported"))
             return
         }
@@ -99,13 +128,17 @@ final class SpeechRecognizer: ObservableObject {
         cancelReleaseTail()
         // Soft reset: drop prior tap/task but keep the warm audio session.
         teardownEngine(deactivateSession: false)
-        task?.cancel()
-        task = nil
-        request = nil
+        cancelLanes()
         transcript = ""
-        lastPartial = ""
-        finalText = nil
         didEmitFinished = false
+
+        // Privacy: on-device ASR only. Languages without a local model are skipped;
+        // if none has one, fail closed to manual entry.
+        let onDevice = available.filter(\.supportsOnDeviceRecognition)
+        guard !onDevice.isEmpty else {
+            status = .unavailable(L10n.string("voice.onDeviceUnavailable"))
+            return
+        }
 
         do {
             try ensureSessionActive()
@@ -114,19 +147,17 @@ final class SpeechRecognizer: ObservableObject {
             return
         }
 
-        let audioEngine = AVAudioEngine()
-        let request = SFSpeechAudioBufferRecognitionRequest()
-        request.shouldReportPartialResults = true
-        request.taskHint = .dictation
-        // Privacy: on-device ASR only. If the model is missing, fail closed to manual entry.
-        if recognizer.supportsOnDeviceRecognition {
+        let newLanes: [Lane] = onDevice.map { recognizer in
+            let request = SFSpeechAudioBufferRecognitionRequest()
+            request.shouldReportPartialResults = true
+            request.taskHint = .dictation
             request.requiresOnDeviceRecognition = true
-        } else {
-            teardownEngine(deactivateSession: false)
-            status = .unavailable(L10n.string("voice.onDeviceUnavailable"))
-            return
+            let id = recognizer.locale.identifier
+            return Lane(localeId: id, isPreferred: id == preferredLocaleId, request: request)
         }
+        let requests = newLanes.map(\.request)
 
+        let audioEngine = AVAudioEngine()
         let input = audioEngine.inputNode
         let format = Self.inputFormat(for: input)
         guard format.sampleRate > 0, format.channelCount > 0 else {
@@ -136,7 +167,9 @@ final class SpeechRecognizer: ObservableObject {
         }
 
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
-            request.append(buffer)
+            for request in requests {
+                request.append(buffer)
+            }
         }
         tapInstalled = true
 
@@ -150,48 +183,89 @@ final class SpeechRecognizer: ObservableObject {
         }
 
         self.audioEngine = audioEngine
-        self.request = request
+        lanes = newLanes
         status = .listening
 
-        task = recognizer.recognitionTask(with: request) { [weak self] result, error in
-            Task { @MainActor in
-                guard let self else { return }
-                if let result {
-                    let text = result.bestTranscription.formattedString
-                    if result.isFinal {
-                        self.finalText = text
-                        if !text.isEmpty {
-                            self.transcript = text
-                        }
-                        // Final arrived — finish without waiting out the full tail.
-                        self.emitFinishedAndCleanup()
-                    } else {
-                        self.lastPartial = text
-                        self.transcript = text
-                        if !text.isEmpty {
-                            self.scheduleSilenceFinish()
-                        }
-                    }
-                }
-                if let error {
-                    let ns = error as NSError
-                    // Cancellation / no-speech after endAudio is expected during graceful stop.
-                    if ns.domain == "kAFAssistantErrorDomain",
-                       ns.code == 216 || ns.code == 203 || ns.code == 1110 {
-                        if self.status == .listening || self.releaseTailTask != nil {
-                            self.emitFinishedAndCleanup()
-                        }
-                        return
-                    }
-                    if self.status == .listening {
-                        self.status = .failed(error.localizedDescription)
-                    }
-                    self.cancelSilenceWatch()
-                    self.cancelReleaseTail()
-                    self.teardownEngine(deactivateSession: false)
+        for (recognizer, lane) in zip(onDevice, newLanes) {
+            let laneId = ObjectIdentifier(lane)
+            lane.task = recognizer.recognitionTask(with: lane.request) { [weak self] result, error in
+                Task { @MainActor in
+                    guard let self, let lane = self.lanes.first(where: { ObjectIdentifier($0) == laneId }) else { return }
+                    self.handle(result: result, error: error, on: lane)
                 }
             }
         }
+    }
+
+    private func handle(result: SFSpeechRecognitionResult?, error: Error?, on lane: Lane) {
+        if let result {
+            let text = result.bestTranscription.formattedString
+            if result.isFinal {
+                lane.finalText = text
+                lane.done = true
+                let segments = result.bestTranscription.segments
+                if !segments.isEmpty {
+                    lane.confidence = Double(segments.map(\.confidence).reduce(0, +)) / Double(segments.count)
+                }
+            } else {
+                lane.lastPartial = text
+            }
+            refreshLiveTranscript()
+            if lanes.allSatisfy(\.done) {
+                // Every language has a final — finish without waiting out the tail.
+                emitFinishedAndCleanup()
+                return
+            }
+            if result.isFinal {
+                beginGracefulStop()
+            } else if !text.isEmpty {
+                scheduleSilenceFinish()
+            }
+        }
+        if let error {
+            lane.done = true
+            let ns = error as NSError
+            // Cancellation / no-speech after endAudio is expected during graceful stop.
+            let benign = ns.domain == "kAFAssistantErrorDomain"
+                && (ns.code == 216 || ns.code == 203 || ns.code == 1110)
+            if !benign {
+                lane.failed = true
+            }
+            if lanes.allSatisfy(\.failed) {
+                if status == .listening {
+                    status = .failed(error.localizedDescription)
+                }
+                cancelSilenceWatch()
+                cancelReleaseTail()
+                teardownEngine(deactivateSession: false)
+                return
+            }
+            if lanes.allSatisfy(\.done), status == .listening || releaseTailTask != nil {
+                emitFinishedAndCleanup()
+            }
+        }
+    }
+
+    private func refreshLiveTranscript() {
+        if let best = SpeechLanguagePicker.pick(lanes.map(\.candidate), parse: Self.parseSignal) {
+            transcript = best.text
+        }
+    }
+
+    private static func parseSignal(_ text: String) -> SpeechLanguagePicker.ParseSignal {
+        let draft = SharedVoiceParser.parse(rawText: text, categories: SharedSeed.voiceSelfCheckCategories)
+        return .init(
+            hasAmount: (draft.amount ?? 0) > 0,
+            categoryMatched: draft.categoryMatchedByKeyword,
+            hasCurrency: draft.currencyRaw != nil
+        )
+    }
+
+    private func cancelLanes() {
+        for lane in lanes {
+            lane.task?.cancel()
+        }
+        lanes = []
     }
 
     /// Hold-to-talk finger-up: stop capturing audio, wait briefly for trailing partials / `isFinal`, then emit.
@@ -201,8 +275,10 @@ final class SpeechRecognizer: ObservableObject {
 
     func clearTranscript() {
         transcript = ""
-        lastPartial = ""
-        finalText = nil
+        for lane in lanes {
+            lane.lastPartial = ""
+            lane.finalText = nil
+        }
     }
 
     // MARK: - Session
@@ -321,7 +397,9 @@ final class SpeechRecognizer: ObservableObject {
             return
         }
 
-        request?.endAudio()
+        for lane in lanes {
+            lane.request.endAudio()
+        }
 
         if let engine = audioEngine {
             if tapInstalled {
@@ -332,7 +410,7 @@ final class SpeechRecognizer: ObservableObject {
                 engine.stop()
             }
         }
-        // Keep `task` + `request` until emit — Apple delivers final/partial after endAudio.
+        // Keep tasks + requests until emit — Apple delivers final/partial after endAudio.
 
         releaseTailTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: releaseTailNanoseconds)
@@ -345,21 +423,11 @@ final class SpeechRecognizer: ObservableObject {
         cancelSilenceWatch()
         cancelReleaseTail()
 
-        let preferred: String = {
-            if let finalText, !finalText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                return finalText
-            }
-            if !lastPartial.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                return lastPartial
-            }
-            return transcript
-        }()
-        let text = preferred.trimmingCharacters(in: .whitespacesAndNewlines)
+        let best = SpeechLanguagePicker.pick(lanes.map(\.candidate), parse: Self.parseSignal)
+        let text = (best?.text ?? transcript).trimmingCharacters(in: .whitespacesAndNewlines)
         transcript = text
 
-        task?.cancel()
-        task = nil
-        request = nil
+        cancelLanes()
         teardownEngine(deactivateSession: false)
 
         if case .failed = status {
@@ -456,5 +524,123 @@ final class SpeechRecognizer: ObservableObject {
                 continuation.resume(returning: granted)
             }
         }
+    }
+}
+
+/// Picks the transcript to trust when recognizers for several languages heard the same audio.
+/// Pure logic; mirrored in `scripts/voice-language-selftest.mjs`.
+enum SpeechLanguagePicker {
+    struct Plan: Equatable {
+        /// Recognizer locales to run in parallel, preferred first.
+        var locales: [String]
+        /// Recognizer locale for the phone language (wins ties), `nil` when the phone is not ru / be / en.
+        var preferred: String?
+    }
+
+    struct Candidate: Equatable {
+        var localeId: String
+        var text: String
+        var confidence: Double
+        var isPreferred: Bool
+    }
+
+    struct ParseSignal: Equatable {
+        var hasAmount: Bool
+        var categoryMatched: Bool
+        var hasCurrency: Bool
+    }
+
+    /// A non-phone language must beat the phone language by more than this to win.
+    /// Below one parse point, so an extra amount / category / currency always decides.
+    static let preferredMargin = 0.6
+
+    /// Russian and English recognizers at most (two on-device tasks keep the mic responsive).
+    /// Belarusian has no Apple recognizer, so `be` speech goes through `ru-RU`.
+    static func plannedLocales(
+        phoneLanguages: [String],
+        regionCode: String?,
+        supported: Set<String>
+    ) -> Plan {
+        func isSupported(_ id: String) -> Bool {
+            supported.isEmpty || supported.contains(id) || supported.contains(id.replacingOccurrences(of: "-", with: "_"))
+        }
+        func englishLocale(tag: String?) -> String {
+            var regions: [String] = []
+            if let tag {
+                let parts = tag.split(whereSeparator: { $0 == "-" || $0 == "_" }).map(String.init)
+                if let region = parts.dropFirst().last(where: { $0.count == 2 && $0 == $0.uppercased() }) {
+                    regions.append(region)
+                }
+            }
+            if let regionCode { regions.append(regionCode.uppercased()) }
+            for region in regions where isSupported("en-\(region)") {
+                return "en-\(region)"
+            }
+            return "en-US"
+        }
+
+        var preferred: String?
+        for tag in phoneLanguages {
+            let lang = languageCode(of: tag)
+            if lang == "ru" || lang == "be" {
+                preferred = "ru-RU"
+                break
+            }
+            if lang == "en" {
+                preferred = englishLocale(tag: tag)
+                break
+            }
+        }
+
+        var locales: [String] = []
+        for id in [preferred, "ru-RU", englishLocale(tag: nil)].compactMap({ $0 }) where isSupported(id) {
+            if !locales.contains(where: { languageCode(of: $0) == languageCode(of: id) }) {
+                locales.append(id)
+            }
+        }
+        return Plan(locales: locales, preferred: preferred.flatMap { locales.contains($0) ? $0 : nil })
+    }
+
+    static func languageCode(of tag: String) -> String {
+        String(tag.lowercased().prefix { $0 != "-" && $0 != "_" })
+    }
+
+    /// Parse quality first (amount 4, category 3, currency 1), then recognizer confidence,
+    /// minus a penalty for Cyrillic in an English transcript (that audio was not English).
+    static func score(_ candidate: Candidate, signal: ParseSignal) -> Double {
+        var score = 0.0
+        if signal.hasAmount { score += 4 }
+        if signal.categoryMatched { score += 3 }
+        if signal.hasCurrency { score += 1 }
+        score += 0.5 * min(max(candidate.confidence, 0), 1)
+        if languageCode(of: candidate.localeId) == "en" {
+            score -= cyrillicShare(candidate.text)
+        }
+        return score
+    }
+
+    static func cyrillicShare(_ text: String) -> Double {
+        var letters = 0
+        var cyrillic = 0
+        for scalar in text.unicodeScalars where CharacterSet.letters.contains(scalar) {
+            letters += 1
+            if (0x0400...0x04FF).contains(scalar.value) { cyrillic += 1 }
+        }
+        return letters == 0 ? 0 : Double(cyrillic) / Double(letters)
+    }
+
+    static func pick(_ candidates: [Candidate], parse: (String) -> ParseSignal) -> Candidate? {
+        let scored = candidates
+            .filter { !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+            .map { (candidate: $0, score: score($0, signal: parse($0.text))) }
+        guard var best = scored.first else { return nil }
+        for entry in scored.dropFirst() where entry.score > best.score {
+            best = entry
+        }
+        if let preferred = scored.first(where: { $0.candidate.isPreferred }),
+           preferred.score >= best.score - preferredMargin {
+            return preferred.candidate
+        }
+        return best.candidate
     }
 }

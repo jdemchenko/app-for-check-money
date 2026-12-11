@@ -88,7 +88,7 @@ enum TextNormalizer {
         // Currency / units
         "рубл", "рубль", "рубля", "рублей", "рублях", "рублями", "доллар", "доллара",
         "долларов", "евро", "фунт", "фунта", "фунтов", "бел", "белорусск", "российск",
-        "русск", "byn", "rub", "usd", "eur", "gbp", "dollar", "dollars", "ruble", "rubles",
+        "русск", "byn", "rub", "usd", "eur", "gbp", "dollar", "dollars", "buck", "bucks", "ruble", "rubles",
         "pound", "pounds",
         // EN glue
         "this", "that", "with", "from", "have", "been", "were", "please", "about",
