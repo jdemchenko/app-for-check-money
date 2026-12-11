@@ -492,7 +492,7 @@
 "splash.card.investments.amount" = "120 €";
 
 "settings.language" = "Мова";
-"settings.languageHint" = "Мова інтэрфейсу. Галасавы разбор застаецца рускім.";
+"settings.languageHint" = "Мова інтэрфейсу. Мову маўлення голас вызначае сам: руская, беларуская або англійская.";
 "language.system" = "Сістэмная";
 "language.ru" = "Русский";
 "language.be" = "Беларуская";
@@ -640,7 +640,7 @@
 "onboarding.v2.start.title" = "Гатова да старту";
 "onboarding.v2.start.body" = "Можна пачынаць. Налады, профіль і дакументы зауседы пад рукой на галоуным экране.";
 "settings.languageAndTheme" = "Мова і тэма праграмы";
-"settings.languageAndThemeHint" = "Мова інтэрфейсу і афармленне. Галасавы разбор застаецца рускім.";
+"settings.languageAndThemeHint" = "Мова інтэрфейсу і афармленне. Мову маўлення голас вызначае сам: руская, беларуская або англійская.";
 
 "settings.dataSection" = "Даныя";
 "settings.deleteAllData" = "Выдаліць усе даныя";
