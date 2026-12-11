@@ -221,9 +221,12 @@ struct RecordExpenseIntent: AppIntent {
     @Parameter(title: "Card", default: "")
     var account: String
 
+    /// Unlabeled summary slots get Transaction variables dropped in order, so every
+    /// visible slot must have an obvious Transaction counterpart. Currency is optional
+    /// (inferred from Amount text, then entry currency) and stays in the expanded section.
     static var parameterSummary: some ParameterSummary {
-        Summary("Record \(\.$amount) \(\.$currency) at \(\.$merchant)") {
-            \.$account
+        Summary("Record \(\.$amount) at \(\.$merchant) with \(\.$account)") {
+            \.$currency
         }
     }
 

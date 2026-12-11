@@ -437,7 +437,7 @@
 "applePay.step2" = "Choose Wallet → Transaction (card to reader).";
 "applePay.step3" = "Pick a card or Any Card → Next.";
 "applePay.step4" = "Add Action → search CheckMoney → Record expense.";
-"applePay.step5" = "Map from the Transaction trigger: Amount, Merchant, Currency Code, Card.";
+"applePay.step5" = "Tap each field and pick from Transaction: Amount → Amount, Merchant → Merchant, Card → Card or Pass. Currency can stay empty.";
 "applePay.step6" = "Turn off Ask Before Running and Show When Run, then save.";
 
 "applePay.offer.title" = "Auto-log payments";

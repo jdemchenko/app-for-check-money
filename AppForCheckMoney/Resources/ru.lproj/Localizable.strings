@@ -436,7 +436,7 @@
 "applePay.step2" = "Выберите Wallet → Транзакция (карта к считывателю).";
 "applePay.step3" = "Карта или «Любая карта» → Далее.";
 "applePay.step4" = "Добавить действие → поиск CheckMoney → Record expense.";
-"applePay.step5" = "Привяжите из триггера Транзакция: Amount, Merchant, Currency Code, Card.";
+"applePay.step5" = "Нажмите каждое поле и выберите из Транзакции: Amount → Amount, Merchant → Merchant, Card → Card or Pass. Currency можно оставить пустым.";
 "applePay.step6" = "Выключите «Подтверждение перед запуском» и «Показать при запуске», сохраните.";
 
 "applePay.offer.title" = "Автозапись оплат";
