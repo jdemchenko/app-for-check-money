@@ -639,3 +639,5 @@
 "onboarding.v2.capture.step1" = "Утрымлівайце мікрафон на галоуным экране і скажыце суму і катэгорыю.";
 "onboarding.v2.capture.step2" = "Дадайце віджэт CheckMoney на Home Screen, каб бачыць баланс і хутка адкрыць праграму.";
 "onboarding.v2.capture.step3" = "Siri: «Запішы расход у Check Money» → «Што запісаць?» → «кава 5».";
+"history.dataMenu" = "Імпарт і экспарт";
+"history.filtersActive" = "Выбраны";

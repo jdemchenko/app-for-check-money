@@ -375,12 +375,13 @@ struct MetalHeaderPlate: View {
                             endPoint: .trailing
                         ))
                         BrushedMetalTexture(dark: dark)
-                        shape.fill(EllipticalGradient(
-                            colors: [Color.white.opacity(specular), Color.clear],
-                            center: UnitPoint(x: 0.28, y: 0.62),
-                            startRadiusFraction: 0,
-                            endRadiusFraction: 0.55
-                        ))
+                        MetalTiltSheen(
+                            shape: shape,
+                            rest: UnitPoint(x: 0.28, y: 0.62),
+                            travel: 0.22,
+                            intensity: specular,
+                            radius: 0.55
+                        )
                     }
                     .clipShape(shape)
                 }
@@ -542,19 +543,47 @@ struct GlassRowFill: View {
 struct GlassCircleButton: View {
     let systemImage: String
     let label: String
+    var value: String? = nil
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: systemImage)
-                .font(.system(size: 17, weight: .semibold))
-                .foregroundStyle(AppTheme.accent)
-                .frame(width: AppTheme.touchMin, height: AppTheme.touchMin)
-                .background { GlassCircleBackground() }
-                .contentShape(Circle())
+            GlassCircleGlyph(systemImage: systemImage)
         }
         .buttonStyle(QuietPressButtonStyle(pressedScale: 0.94))
         .accessibilityLabel(label)
+        .accessibilityValue(value ?? "")
+    }
+}
+
+/// Same 44×44 glass circle as `GlassCircleButton`, opening a menu.
+struct GlassCircleMenu<Content: View>: View {
+    let systemImage: String
+    let label: String
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        Menu {
+            content()
+        } label: {
+            GlassCircleGlyph(systemImage: systemImage)
+        }
+        .menuStyle(.button)
+        .buttonStyle(QuietPressButtonStyle(pressedScale: 0.94))
+        .accessibilityLabel(label)
+    }
+}
+
+private struct GlassCircleGlyph: View {
+    let systemImage: String
+
+    var body: some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundStyle(AppTheme.accent)
+            .frame(width: AppTheme.touchMin, height: AppTheme.touchMin)
+            .background { GlassCircleBackground() }
+            .contentShape(Circle())
     }
 }
 
@@ -698,6 +727,8 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
     var listening: Bool
     @Environment(\.colorScheme) private var scheme
 
+    private var micSheen: Double { scheme == .dark ? 0.2 : 0.55 }
+
     func body(content: Content) -> some View {
         content
             .foregroundStyle(AppTheme.micGlyph(scheme))
@@ -710,6 +741,16 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
                         startRadius: 2,
                         endRadius: 62
                     ))
+                    .overlay {
+                        MetalTiltSheen(
+                            shape: Circle(),
+                            rest: UnitPoint(x: 0.38, y: 0.3),
+                            travel: 0.28,
+                            intensity: micSheen,
+                            radius: 0.62,
+                            streakAngle: 135
+                        )
+                    }
                     .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.22), radius: 12, y: 6)
             }
             .overlay {
@@ -721,14 +762,6 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
                     Circle()
                         .strokeBorder(AppTheme.chromeRing(scheme), lineWidth: 3)
                 }
-            }
-            .overlay(alignment: .topTrailing) {
-                Circle()
-                    .fill(AppTheme.accent)
-                    .frame(width: 9, height: 9)
-                    .overlay { Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.5) }
-                    .offset(x: -10, y: 10)
-                    .accessibilityHidden(true)
             }
     }
 }
