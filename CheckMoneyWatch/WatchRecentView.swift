@@ -4,10 +4,7 @@ import SwiftUI
 struct WatchRecentView: View {
     @EnvironmentObject private var store: WatchStore
 
-    private var isRussian: Bool {
-        Locale.preferredLanguages.contains { $0.hasPrefix("ru") }
-            || Locale.current.language.languageCode?.identifier.hasPrefix("ru") == true
-    }
+    private var isRussian: Bool { WatchL10n.usesSlavicCategoryNames }
 
     /// Newest first; phone snapshot is already ordered, local pending inserts at front.
     private var recentRows: [SharedTransactionDTO] {
@@ -22,7 +19,7 @@ struct WatchRecentView: View {
         List {
             Section {
                 if recentRows.isEmpty {
-                    Text(isRussian ? "Пока пусто" : "Nothing yet")
+                    Text(WatchL10n.tr(ru: "Пока пусто", be: "Пакуль пуста", en: "Nothing yet"))
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(recentRows, id: \.id) { tx in
@@ -40,10 +37,10 @@ struct WatchRecentView: View {
                     }
                 }
             } header: {
-                Text(isRussian ? "Недавние" : "Recent")
+                Text(WatchL10n.tr(ru: "Недавние", be: "Нядаўнія", en: "Recent"))
             } footer: {
                 HStack(spacing: 4) {
-                    Text(isRussian ? "Сегодня -" : "Today -")
+                    Text(WatchL10n.tr(ru: "Сегодня -", be: "Сёння -", en: "Today -"))
                         .lineLimit(1)
                         .minimumScaleFactor(0.85)
                     BynText(
