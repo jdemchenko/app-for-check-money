@@ -5,6 +5,44 @@
  * Run: node scripts/intent-merchant-selftest.mjs
  */
 
+
+/** Mirrors IntentTransactionParsing.detectCurrencyCode / normalizeCurrencyCode / currencyFieldHoldsText. */
+function detectCurrencyCode(raw) {
+  const text = String(raw ?? "").trim();
+  if (!text) return null;
+  const lower = text.toLowerCase();
+  if (lower.includes("byn") || lower.includes("byr") || lower.includes("бел")) return "byn";
+  if (/(?<![a-z])br(?![a-z])/i.test(text)) return "byn";
+  if (text.includes("₽") || lower.includes("rub") || lower.includes("rur") || lower.includes("руб") || lower.includes("рф")) return "rub";
+  if (text.includes("$") || lower.includes("usd") || lower.includes("dollar")) return "usd";
+  if (text.includes("€") || lower.includes("eur") || lower.includes("euro")) return "eur";
+  if (text.includes("£") || lower.includes("gbp") || lower.includes("pound") || lower.includes("фунт")) return "gbp";
+  switch (lower) {
+    case "byn": case "br": return "byn";
+    case "rub": case "rur": case "р": case "руб": return "rub";
+    case "usd": case "$": return "usd";
+    case "eur": case "€": return "eur";
+    case "gbp": case "£": return "gbp";
+    default: return null;
+  }
+}
+
+function normalizeCurrencyCode(raw) {
+  const trimmed = String(raw ?? "").trim();
+  if (!trimmed) return null;
+  const detected = detectCurrencyCode(trimmed);
+  if (detected) return detected;
+  const code = trimmed.toLowerCase();
+  return ["byn", "rub", "usd", "eur", "gbp"].includes(code) ? code : null;
+}
+
+function currencyFieldHoldsText(raw) {
+  const trimmed = String(raw ?? "").trim();
+  if (!trimmed) return false;
+  if ([...trimmed].length > 4) return true;
+  return normalizeCurrencyCode(trimmed) === null;
+}
+
 const FALLBACK_EXPENSE_CATEGORY_ID = "other-expense";
 
 function foldForCompare(s) {
@@ -313,6 +351,21 @@ eq("grocery beats other keyword rules", pickCategory("Корона", catsWithHou
 eq("Euroopt → food", pickCategory("EUROOPT•45", catsWithHousingRent), "food");
 const withProducts = [...catsWithHousingRent, { id: "u-groceries", sortOrder: 1, keywords: [], names: ["Продукты", "Groceries"] }];
 eq("user Продукты preferred", pickCategory("Евроопт", withProducts), "u-groceries");
+
+// Short merchant in the Currency slot (wrong mapping) is recovered, codes are not
+for (const s of ["Алми", "Mila", "Spar", "Hit", "Гиппо", "Green 5,96 Br"]) eq(`currency slot text ${s}`, currencyFieldHoldsText(s), true);
+for (const s of ["", " ", "BYN", "byn", "Br", "USD", "$", "€", "₽", "руб", "EUR"]) eq(`currency slot code ${JSON.stringify(s)}`, currencyFieldHoldsText(s), false);
+const misplacedShort = (cur) => (currencyFieldHoldsText(cur) ? [cur] : []);
+eq(
+  "Алми in Currency, card in Merchant",
+  resolveParty({ merchant: "Mastercard Virtual", misplaced: misplacedShort("Алми"), card: "" }),
+  { merchant: "Алми", card: "Mastercard Virtual" }
+);
+eq(
+  "BYN in Currency is not a merchant",
+  resolveParty({ merchant: "Mastercard Virtual", misplaced: misplacedShort("BYN"), card: "" }),
+  { merchant: "", card: "Mastercard Virtual" }
+);
 
 if (bugs.length) {
   console.error("FAIL intent-merchant-selftest");

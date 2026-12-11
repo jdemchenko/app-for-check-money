@@ -362,8 +362,7 @@ struct RecordExpenseIntent: AppIntent {
         }
 
         let currencyRaw = currency.trimmingCharacters(in: .whitespacesAndNewlines)
-        // Longer than a code/symbol means a whole Transaction (merchant text) landed here.
-        let fieldIsText = currencyRaw.count > 4
+        let fieldIsText = IntentTransactionParsing.currencyFieldHoldsText(currencyRaw)
         let fromField = fieldIsText ? nil : IntentTransactionParsing.normalizeCurrencyCode(currencyRaw)
         let fromAmount = parsed.currencyHint
         let fromText = fieldIsText ? IntentTransactionParsing.detectCurrencyCode(in: currencyRaw) : nil
