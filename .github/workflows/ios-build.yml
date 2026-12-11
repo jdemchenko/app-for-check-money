@@ -83,7 +83,7 @@ jobs:
           # «Sign to Run Locally» embeds entitlements so CloudKit / keychain code can launch in the simulator.
           build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGNING_REQUIRED=NO \
             || build CODE_SIGNING_ALLOWED=NO
-      - name: Home screenshots (dark, light, large Dynamic Type)
+      - name: Home and History screenshots (dark, light, large Dynamic Type)
         continue-on-error: true
         run: |
           set -e
@@ -116,17 +116,21 @@ jobs:
           ( perl -e 'alarm 25; exec @ARGV' xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > screens/console.txt 2>&1 || true )
           tail -40 screens/console.txt || true
           shoot() {
+            name=$1; shift
             xcrun simctl terminate "$UDID" "$BUNDLE" || true
-            xcrun simctl launch "$UDID" "$BUNDLE"
+            xcrun simctl launch "$UDID" "$BUNDLE" "$@"
             sleep 8
-            xcrun simctl io "$UDID" screenshot "screens/$1.png"
+            xcrun simctl io "$UDID" screenshot "screens/$name.png"
           }
           xcrun simctl ui "$UDID" appearance dark
           shoot home-dark
+          shoot history-dark -screenshotTab history
           xcrun simctl ui "$UDID" appearance light
           shoot home-light
+          shoot history-light -screenshotTab history
           xcrun simctl ui "$UDID" content_size accessibility-large
           shoot home-light-ax-large
+          shoot history-light-ax-large -screenshotTab history
           xcrun simctl ui "$UDID" appearance dark
           shoot home-dark-ax-large
           xcrun simctl ui "$UDID" content_size large

@@ -14,7 +14,15 @@ struct RootTabView: View {
     @Environment(\.scenePhase) private var scenePhase
     /// Observe language/appearance publishes so tab titles refresh without recreating `@State`.
     @EnvironmentObject private var settings: AppSettingsStore
-    @State private var selectedTab: AppTab = .home
+    @State private var selectedTab: AppTab = RootTabView.launchTab
+
+    /// CI screenshots open a tab with `-screenshotTab history`; Release always starts on Home.
+    private static var launchTab: AppTab {
+        #if DEBUG
+        if UserDefaults.standard.string(forKey: "screenshotTab") == "history" { return .history }
+        #endif
+        return .home
+    }
 
     var body: some View {
         // Touch `preferredLanguage` so SwiftUI re-evaluates labels when it changes.
