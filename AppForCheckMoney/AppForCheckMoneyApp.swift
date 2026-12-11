@@ -302,7 +302,7 @@ private struct AppRootHost: View {
         }
     }
 
-    private var observedRoot: some View {
+    private var syncObservedRoot: some View {
         lifecycleRoot
         .onReceive(NotificationCenter.default.publisher(for: CloudKitSyncMonitor.cloudStoreSettledNotification)) { _ in
             settleCloudKitLedger()
@@ -329,6 +329,10 @@ private struct AppRootHost: View {
                 considerLaunchWowIfReady()
             }
         }
+    }
+
+    private var observedRoot: some View {
+        syncObservedRoot
         .onChange(of: transactions.count) { _, _ in
             publishWidget()
         }
