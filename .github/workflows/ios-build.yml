@@ -95,6 +95,10 @@ jobs:
                   print(pick[0]["udid"]); break
           ')
           echo "Simulator: $UDID"
+          # Unsigned builds carry no entitlements (iCloud / keychain); ad-hoc sign for the simulator.
+          sed -e 's/\$(TeamIdentifierPrefix)/SIMTEAM000./g' -e 's/\$(AppIdentifierPrefix)/SIMTEAM000./g' \
+            -e "s/\$(CFBundleIdentifier)/$BUNDLE/g" AppForCheckMoney/AppForCheckMoney.entitlements > sim.entitlements
+          codesign --force --sign - --entitlements sim.entitlements --timestamp=none "$APP" || true
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
@@ -119,6 +123,12 @@ jobs:
           xcrun simctl ui "$UDID" appearance dark
           shoot home-dark-ax-large
           xcrun simctl ui "$UDID" content_size large
+      - name: Crash reports
+        if: always()
+        run: |
+          mkdir -p screens
+          find ~/Library/Logs/DiagnosticReports -newer xcodebuild-debug.log \( -name "*CheckMoney*" -o -name "*AppForCheckMoney*" \) -exec cp {} screens/ \; 2>/dev/null || true
+          for f in screens/*.ips; do [ -f "$f" ] && head -c 6000 "$f" && echo; done || true
       - uses: actions/upload-artifact@v4
         if: always()
         with:
