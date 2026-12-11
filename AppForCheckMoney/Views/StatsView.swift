@@ -22,11 +22,16 @@ struct StatsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Group { statsSections }
-                    .listRowBackground(GlassRowFill())
+            ScrollViewReader { proxy in
+                List {
+                    Group { statsSections }
+                        .listRowBackground(GlassRowFill())
+                }
+                .listStyle(.insetGrouped)
+                #if DEBUG
+                .task { await scrollForScreenshot(proxy) }
+                #endif
             }
-            .listStyle(.insetGrouped)
             .metalListScreen()
             .navigationTitle(L10n.string("tab.stats"))
             .navigationBarTitleDisplayMode(.large)
@@ -34,6 +39,17 @@ struct StatsView: View {
             .id(currencySettings.displayCurrency.rawValue + period.rawValue)
         }
     }
+
+    private static let dailyRowID = "stats.daily"
+
+    #if DEBUG
+    /// CI screenshots: `-screenshotScroll daily` brings the By day card into view.
+    private func scrollForScreenshot(_ proxy: ScrollViewProxy) async {
+        guard UserDefaults.standard.string(forKey: "screenshotScroll") == "daily" else { return }
+        try? await Task.sleep(nanoseconds: 1_200_000_000)
+        proxy.scrollTo(Self.dailyRowID, anchor: .center)
+    }
+    #endif
 
     @ViewBuilder
     private var statsSections: some View {
@@ -77,6 +93,7 @@ struct StatsView: View {
                 Section {
                     dailyChartContent
                         .listRowBackground(MetalCardBackground())
+                        .id(Self.dailyRowID)
                 } header: {
                     Text(L10n.string("stats.daily"))
                 }

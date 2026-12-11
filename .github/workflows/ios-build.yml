@@ -126,10 +126,12 @@ jobs:
           shoot home-dark
           shoot history-dark -screenshotTab history
           shoot stats-dark -screenshotTab stats
+          shoot stats-daily-dark -screenshotTab stats -screenshotScroll daily
           xcrun simctl ui "$UDID" appearance light
           shoot home-light
           shoot history-light -screenshotTab history
           shoot stats-light -screenshotTab stats
+          shoot stats-daily-light -screenshotTab stats -screenshotScroll daily
           xcrun simctl ui "$UDID" content_size accessibility-large
           shoot home-light-ax-large
           shoot history-light-ax-large -screenshotTab history
@@ -137,6 +139,7 @@ jobs:
           xcrun simctl ui "$UDID" appearance dark
           shoot home-dark-ax-large
           shoot stats-dark-ax-large -screenshotTab stats
+          shoot stats-daily-dark-ax-large -screenshotTab stats -screenshotScroll daily
           xcrun simctl ui "$UDID" content_size large
       - name: Crash reports
         if: always()
