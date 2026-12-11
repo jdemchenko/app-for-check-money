@@ -113,7 +113,7 @@ enum SharedVoiceParser {
     /// Any currency *token* (amount unit or commodity mention).
     /// Qualifiers (бел… / российск… / русск… / росс. / руб рф) beat bare «руб»/«р».
     private static let currencyTokenPattern =
-        #"(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями)?)?)?|бел\.?(?:\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями)?)?)?|росс\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|₽|р\.?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\s+стерлинг\w*)?|pounds?|\$|€|£)"#
+        #"(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|бел\.?(?:\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|росс\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?|rubles?|rub|₽|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\s+стерлинг\w*)?|pounds?|\$|€|£)"#
 
     /// Currency words stripped from notes only when they were the **amount unit**.
     private static let currencyWords = try! NSRegularExpression(
@@ -171,7 +171,7 @@ enum SharedVoiceParser {
 
     /// Currency unit after a digit — used to find amount boundaries without «и»/comma.
     private static let amountCurrencyUnit =
-        #"(?:₽|\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями)?)?)?|бел\.?(?:\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями)?)?)?|росс\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|р\.?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)"#
+        #"(?:₽|\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|бел\.?(?:\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|росс\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)"#
 
     /// Amount+unit spans for «15 € … 30 $ …» splitting (keeps category words with each amount).
     private static let amountSpan = try! NSRegularExpression(
@@ -424,8 +424,8 @@ enum SharedVoiceParser {
         cleaned = cleaned.replacingOccurrences(of: ",", with: ".")
 
         let patterns = [
-            #"(?i)(\d+(?:[.,]\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)"#,
-            #"(?i)(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:[.,]\d{1,2})?)"#,
+            #"(?i)(\d+(?:[.,]\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)"#,
+            #"(?i)(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:[.,]\d{1,2})?)"#,
             #"(\d+(?:[.,]\d{1,2})?)"#,
         ]
         for pattern in patterns {
@@ -564,7 +564,7 @@ enum SharedVoiceParser {
             .replacingOccurrences(of: "€", with: " eur ")
             .replacingOccurrences(of: "£", with: " gbp ")
         t = TextNormalizer.normalize(t)
-        if t.contains("dollar") || t == "usd" || t.hasPrefix("доллар") || t.split(separator: " ").contains("usd") {
+        if t.contains("dollar") || t.hasPrefix("buck") || t == "usd" || t.hasPrefix("доллар") || t.split(separator: " ").contains("usd") {
             return AmountCurrencyResolve(currencyRaw: "usd", unitFound: true)
         }
         if t.contains("euro") || t == "eur" || t.hasPrefix("евро") || t.split(separator: " ").contains("eur") {
@@ -606,7 +606,7 @@ enum SharedVoiceParser {
         )
         let range = NSRange(working.startIndex..., in: working)
         let usd = try! NSRegularExpression(
-            pattern: #"(?i)"# + wb + #"(dollars?|usd|доллар(?:ов|а|ы)?|\$)"# + wa,
+            pattern: #"(?i)"# + wb + #"(dollars?|bucks?|usd|доллар(?:ов|а|ы)?|\$)"# + wa,
             options: []
         )
         let eur = try! NSRegularExpression(
@@ -1428,7 +1428,7 @@ enum SharedVoiceParser {
         // Drop lone «руб» / «р» / RUB and leftover qualifiers (российских / белорусских / росс. / рф).
         let rubOnly = try! NSRegularExpression(
             pattern: #"(?i)"# + wb
-                + #"(белорусск\w*|российск\w*|русск\w*|росс\.?|бел\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|₽|р\.?|рф)"#
+                + #"(белорусск\w*|российск\w*|русск\w*|росс\.?|бел\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?|rubles?|rub|₽|р\.?|рф)"#
                 + wa,
             options: []
         )

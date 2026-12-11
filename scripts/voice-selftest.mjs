@@ -55,8 +55,8 @@ const SPELLED_TOKENS = new Set([
 /** Mirrors SharedBareRubleCurrency — bare «руб»/«р» map to this (byn|rub). */
 let bareRubleSetting = "byn";
 
-const CURRENCY_TOKEN = "(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|₽|р\\.?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|pounds?|\\$|€|£)";
-const AMOUNT_CURRENCY_UNIT = "(?:₽|\\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|р\\.?|byn|br|dollars?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)";
+const CURRENCY_TOKEN = "(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?|rubles?|rub|₽|р\\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|pounds?|\\$|€|£)";
+const AMOUNT_CURRENCY_UNIT = "(?:₽|\\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?|rubles?|rub|р\\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)";
 const AMOUNT_NUMBER = "(\\d+(?:\\s+\\d{3})*(?:[.,]\\d{1,2})?)";
 const COMMODITY_CURRENCY = new RegExp(
   `${WB}(?:покупк[ауие]|купил[аи]?|bought|buying|purchase[sd]?|buy)\\s+${CURRENCY_TOKEN}${WA}`,
@@ -504,8 +504,8 @@ function parseAmount(text) {
 
   let cleaned = text.replace(/(\d)\s+(\d{3})\b/g, "$1$2").replace(/,/g, ".");
   const patterns = [
-    /(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)/i,
-    /(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)/i,
+    /(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)/i,
+    /(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)/i,
     /(\d+(?:\.\d{1,2})?)/,
   ];
   for (const re of patterns) {
@@ -562,7 +562,7 @@ function stripAmountsAndCurrency(text) {
   working = working.replace(/\d[\d\s.,]*/g, " ");
   working = working.replace(
     new RegExp(
-      `${WB}(белорусск\\w*|российск\\w*|русск\\w*|росс\\.?|бел\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями)?)?|rubles?|rub|₽|р\\.?|рф)${WA}`,
+      `${WB}(белорусск\\w*|российск\\w*|русск\\w*|росс\\.?|бел\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?|rubles?|rub|₽|р\\.?|рф)${WA}`,
       "gi"
     ),
     " "
@@ -676,7 +676,7 @@ function resolveCurrencyToken(raw, bare = bareRubleSetting) {
     .replace(/£/g, " gbp ");
   t = normalize(t);
   const parts = new Set(t.split(/\s+/).filter(Boolean));
-  if (t.includes("dollar") || t === "usd" || t.startsWith("доллар") || parts.has("usd")) return "usd";
+  if (t.includes("dollar") || t.startsWith("buck") || t === "usd" || t.startsWith("доллар") || parts.has("usd")) return "usd";
   if (t.includes("euro") || t === "eur" || t.startsWith("евро") || parts.has("eur")) return "eur";
   if (
     t.includes("pound") ||
@@ -733,7 +733,7 @@ function inferCurrencyDetailed(text, bare = bareRubleSetting) {
   }
 
   let working = text.replace(COMMODITY_CURRENCY, " ");
-  if (new RegExp(`${WB}(dollars?|usd|доллар(?:ов|а|ы)?|\\$)${WA}`, "i").test(working)) {
+  if (new RegExp(`${WB}(dollars?|bucks?|usd|доллар(?:ов|а|ы)?|\\$)${WA}`, "i").test(working)) {
     return { currency: "usd", unitFound: true };
   }
   if (new RegExp(`${WB}(euros?|eur|евро|€)${WA}`, "i").test(working)) {
