@@ -113,149 +113,110 @@ extension EnvironmentValues {
     }
 }
 
-enum MetalSheenStyle {
-    /// Straight-brushed plate: a near-vertical streak along the grain that slides with roll.
-    case brushed
-    /// Round plate: conic lobes, as on spun/radially finished metal, that rotate with roll.
-    case conic
-}
-
-/// Tilt-driven anisotropic specular for metal: wide soft bloom + narrow bright peak, with a faint
-/// warm/cool fringe at the flanks. Static at the rest spot with Reduce Motion or without sensors.
-struct MetalTiltSheen<S: Shape>: View {
-    let shape: S
-    var style: MetalSheenStyle = .brushed
-    var intensity: Double
+/// Hands the smoothed tilt to `content` while on screen; `.zero` with Reduce Motion or
+/// without sensors (simulator), so the light rests at its default spot.
+struct MetalTiltReader<Content: View>: View {
+    @ViewBuilder let content: (CGSize) -> Content
 
     @Environment(\.metalTilt) private var motion
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        MetalTiltSheenLayer(
-            motion: motion,
-            shape: shape,
-            style: style,
-            intensity: intensity,
-            frozen: reduceMotion
-        )
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .onAppear { motion.acquire() }
-        .onDisappear { motion.release() }
+        MetalTiltObserver(motion: motion, frozen: reduceMotion, content: content)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+            .onAppear { motion.acquire() }
+            .onDisappear { motion.release() }
     }
 }
 
-/// Only this layer observes the 30 Hz feed, so the rest of the screen never re-renders on tilt.
-private struct MetalTiltSheenLayer<S: Shape>: View {
+/// Only this view observes the 30 Hz feed, so the rest of the screen never re-renders on tilt.
+private struct MetalTiltObserver<Content: View>: View {
     @ObservedObject var motion: MetalTiltMotion
-    let shape: S
-    let style: MetalSheenStyle
-    let intensity: Double
     let frozen: Bool
+    let content: (CGSize) -> Content
 
     var body: some View {
-        let tilt = frozen ? CGSize.zero : motion.tilt
-        Group {
-            switch style {
-            case .brushed: brushed(tilt)
-            case .conic: conic(tilt)
-            }
-        }
-        .clipShape(shape)
+        content(frozen ? .zero : motion.tilt)
     }
+}
 
-    private func brushed(_ tilt: CGSize) -> some View {
-        let center = 0.3 - Double(tilt.width) * 0.32
-        let slope = 0.12 + Double(tilt.height) * 0.12
-        let start = UnitPoint(x: 0, y: 0.5 + slope)
-        let end = UnitPoint(x: 1, y: 0.5 - slope)
-        let peakY = 0.42 - Double(tilt.height) * 0.3
-        return ZStack {
-            shape.fill(LinearGradient(
-                stops: MetalSheenStops.band(center: center, wide: 0.26, intensity: intensity * 0.45, fringe: true),
-                startPoint: start,
-                endPoint: end
-            ))
-            shape.fill(LinearGradient(
-                stops: MetalSheenStops.band(center: center, wide: 0.026, intensity: intensity, fringe: false),
-                startPoint: start,
-                endPoint: end
-            ))
-            .blendMode(.plusLighter)
-        }
-        .mask {
-            LinearGradient(
-                stops: [
-                    .init(color: .white.opacity(0.35), location: 0),
-                    .init(color: .white, location: min(0.95, max(0.05, peakY))),
-                    .init(color: .white.opacity(0.35), location: 1),
-                ],
-                startPoint: .top,
-                endPoint: .bottom
-            )
-        }
+/// Where the light comes from: top-left at rest, swinging with roll and pitch.
+enum MetalLight {
+    static func angle(_ tilt: CGSize) -> Angle {
+        .degrees(225 + Double(tilt.width) * 50 - Double(tilt.height) * 25)
     }
+}
 
-    private func conic(_ tilt: CGSize) -> some View {
-        let angle = Angle.degrees(-35 + Double(tilt.width) * 55)
-        let hotspot = UnitPoint(
-            x: 0.38 - tilt.width * 0.22,
-            y: 0.3 - tilt.height * 0.22
-        )
-        let lobes = MetalSheenStops.lobes(intensity: intensity)
-        return ZStack {
-            shape.fill(AngularGradient(stops: lobes, center: .center, angle: angle))
-            shape.fill(EllipticalGradient(
-                colors: [Color.white.opacity(intensity * 0.55), Color.clear],
-                center: hotspot,
-                startRadiusFraction: 0,
-                endRadiusFraction: 0.42
-            ))
-            .blendMode(.plusLighter)
+/// Thin rim light along the contour of a metal plate: a bright arc on the edge facing the
+/// light and a faint one opposite, both sliding with tilt. Nothing is drawn inside the surface.
+struct MetalRimLight<S: Shape>: View {
+    let shape: S
+    var intensity: Double
+    var lineWidth: CGFloat = 1.5
+
+    var body: some View {
+        MetalTiltReader { tilt in
+            shape
+                .stroke(
+                    AngularGradient(
+                        stops: MetalRimStops.make(intensity: intensity),
+                        center: .center,
+                        angle: MetalLight.angle(tilt)
+                    ),
+                    lineWidth: lineWidth
+                )
+                .clipShape(shape)
         }
     }
 }
 
-enum MetalSheenStops {
-    private static let warm = Color(red: 1.0, green: 0.9, blue: 0.78)
-    private static let cool = Color(red: 0.78, green: 0.88, blue: 1.0)
+/// Small soft glint just inside the upper arc of a round metal button.
+struct MetalTopGlint: View {
+    var intensity: Double
 
-    /// One highlight band centred at `center` (0…1), clamped and sorted for a gradient.
-    static func band(center: Double, wide: Double, intensity: Double, fringe: Bool) -> [Gradient.Stop] {
-        var raw: [(Double, Color)] = [
-            (center - wide, .clear),
-            (center, Color.white.opacity(intensity)),
-            (center + wide, .clear),
+    var body: some View {
+        MetalTiltReader { tilt in
+            GeometryReader { geo in
+                let radius = min(geo.size.width, geo.size.height) / 2
+                let angle = Angle.degrees(-110 + Double(tilt.width) * 35)
+                let reach = radius * (0.74 - tilt.height * 0.08)
+                Ellipse()
+                    .fill(RadialGradient(
+                        colors: [Color.white.opacity(intensity), Color.white.opacity(0)],
+                        center: .center,
+                        startRadius: 0,
+                        endRadius: radius * 0.24
+                    ))
+                    .frame(width: radius * 0.5, height: radius * 0.16)
+                    .rotationEffect(angle + .degrees(90))
+                    .position(
+                        x: geo.size.width / 2 + CGFloat(cos(angle.radians)) * reach,
+                        y: geo.size.height / 2 + CGFloat(sin(angle.radians)) * reach
+                    )
+                    .blur(radius: 1.5)
+            }
+            .clipShape(Circle())
+        }
+    }
+}
+
+enum MetalRimStops {
+    /// Main lobe centred on 0/1 (the gradient's `angle`), faint counter-lobe at 0.5.
+    static func make(intensity: Double) -> [Gradient.Stop] {
+        let hot = Color.white.opacity(intensity)
+        let soft = Color.white.opacity(intensity * 0.35)
+        let back = Color.white.opacity(intensity * 0.25)
+        return [
+            .init(color: hot, location: 0),
+            .init(color: soft, location: 0.05),
+            .init(color: .clear, location: 0.14),
+            .init(color: .clear, location: 0.4),
+            .init(color: back, location: 0.5),
+            .init(color: .clear, location: 0.6),
+            .init(color: .clear, location: 0.86),
+            .init(color: soft, location: 0.95),
+            .init(color: hot, location: 1),
         ]
-        if fringe {
-            raw.append((center - wide * 0.6, warm.opacity(intensity * 0.35)))
-            raw.append((center + wide * 0.6, cool.opacity(intensity * 0.35)))
-        }
-        return sorted(raw, edges: .clear)
-    }
-
-    /// Two opposite conic lobes, each a soft bloom with a sharp core and tinted flanks.
-    static func lobes(intensity: Double) -> [Gradient.Stop] {
-        var raw: [(Double, Color)] = []
-        for c in [0.25, 0.75] {
-            raw += [
-                (c - 0.11, .clear),
-                (c - 0.05, warm.opacity(intensity * 0.18)),
-                (c - 0.009, Color.white.opacity(intensity * 0.45)),
-                (c, Color.white.opacity(intensity)),
-                (c + 0.009, Color.white.opacity(intensity * 0.45)),
-                (c + 0.05, cool.opacity(intensity * 0.18)),
-                (c + 0.11, .clear),
-            ]
-        }
-        return sorted(raw, edges: .clear)
-    }
-
-    private static func sorted(_ raw: [(Double, Color)], edges: Color) -> [Gradient.Stop] {
-        let inside = raw
-            .map { (min(1, max(0, $0.0)), $0.1) }
-            .sorted { $0.0 < $1.0 }
-            .map { Gradient.Stop(color: $0.1, location: $0.0) }
-        return [Gradient.Stop(color: edges, location: 0)] + inside + [Gradient.Stop(color: edges, location: 1)]
     }
 }
