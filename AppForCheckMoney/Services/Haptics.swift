@@ -35,6 +35,12 @@ enum Haptics {
         if !play(.micUp) { softGenerator.impactOccurred(intensity: 0.5) }
     }
 
+    /// Hold-to-talk crossed the lock threshold (Telegram-style pin).
+    static func micLock() {
+        guard isEnabled else { return }
+        if !play(.micLock) { mediumGenerator.impactOccurred(intensity: 0.95) }
+    }
+
     /// A record is saved: a soft tick, then a fuller coin-like beat.
     static func saved() {
         guard isEnabled else { return }
@@ -71,6 +77,7 @@ enum Haptics {
     private enum Pattern {
         case micDown
         case micUp
+        case micLock
         case saved
     }
 
@@ -129,6 +136,11 @@ enum Haptics {
             ]
         case .micUp:
             events = [transient(at: 0, intensity: 0.45, sharpness: 0.2)]
+        case .micLock:
+            events = [
+                transient(at: 0, intensity: 0.7, sharpness: 0.45),
+                transient(at: 0.05, intensity: 1.0, sharpness: 0.55),
+            ]
         case .saved:
             events = [
                 transient(at: 0, intensity: 0.5, sharpness: 0.3),

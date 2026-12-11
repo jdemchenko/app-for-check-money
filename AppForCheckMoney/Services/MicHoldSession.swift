@@ -1,0 +1,121 @@
+import CoreGraphics
+import Foundation
+
+/// Pure hold-to-talk state machine (Telegram-style lock / cancel).
+/// UI and `SpeechRecognizer` stay outside so Linux selftests can cover thresholds.
+struct MicHoldSession: Equatable {
+    enum Phase: Equatable {
+        case idle
+        case holding
+        case locked
+    }
+
+    enum Event: Equatable {
+        case began
+        case locked
+        case finished
+        case cancelled
+    }
+
+    /// Finger travel (pt) upward that commits lock.
+    static let lockThreshold: CGFloat = 72
+    /// Finger travel (pt) toward leading edge that cancels on release while holding.
+    static let cancelThreshold: CGFloat = 72
+    /// Hint becomes visible after this fraction of the lock threshold.
+    static let lockHintStart: CGFloat = 0.22
+
+    /// Max silence before auto-finish once locked (no settings UI).
+    static let lockedSilenceNanoseconds: UInt64 = 60_000_000_000
+    /// Default VoiceOver / widget silence finish (unchanged from SpeechRecognizer).
+    static let defaultSilenceNanoseconds: UInt64 = 1_600_000_000
+
+    private(set) var phase: Phase = .idle
+    private(set) var translation: CGSize = .zero
+
+    var isIdle: Bool { phase == .idle }
+    var isHolding: Bool { phase == .holding }
+    var isLocked: Bool { phase == .locked }
+    var isActive: Bool { phase != .idle }
+
+    var lockProgress: CGFloat {
+        guard phase == .holding else { return phase == .locked ? 1 : 0 }
+        return min(1, max(0, -translation.height / Self.lockThreshold))
+    }
+
+    var cancelProgress: CGFloat {
+        guard phase == .holding else { return 0 }
+        return min(1, max(0, -translation.width / Self.cancelThreshold))
+    }
+
+    var showLockHint: Bool {
+        phase == .holding && lockProgress >= Self.lockHintStart
+    }
+
+    var willCancelOnRelease: Bool {
+        phase == .holding && cancelProgress >= 1
+    }
+
+    mutating func reset() {
+        phase = .idle
+        translation = .zero
+    }
+
+    /// Finger down on the mic.
+    mutating func touchBegan() -> Event? {
+        guard phase == .idle else { return nil }
+        phase = .holding
+        translation = .zero
+        return .began
+    }
+
+    /// Drag while holding. Returns `.locked` once the upward threshold is crossed.
+    mutating func touchMoved(translation: CGSize) -> Event? {
+        guard phase == .holding else { return nil }
+        self.translation = translation
+        if -translation.height >= Self.lockThreshold {
+            phase = .locked
+            self.translation = .zero
+            return .locked
+        }
+        return nil
+    }
+
+    /// Finger up. Locked sessions ignore lift (stop / trash handle that).
+    mutating func touchEnded() -> Event? {
+        switch phase {
+        case .idle:
+            return nil
+        case .holding:
+            let cancel = -translation.width >= Self.cancelThreshold
+            phase = .idle
+            translation = .zero
+            return cancel ? .cancelled : .finished
+        case .locked:
+            return nil
+        }
+    }
+
+    /// Explicit stop while locked (or VoiceOver finish).
+    mutating func requestStop() -> Event? {
+        guard phase == .locked || phase == .holding else { return nil }
+        phase = .idle
+        translation = .zero
+        return .finished
+    }
+
+    /// Trash / swipe cancel / VoiceOver cancel.
+    mutating func requestCancel() -> Event? {
+        guard phase != .idle else { return nil }
+        phase = .idle
+        translation = .zero
+        return .cancelled
+    }
+
+    /// VoiceOver / widget path: jump straight into free dictation.
+    mutating func beginLocked() -> Event? {
+        guard phase == .idle else { return nil }
+        phase = .locked
+        translation = .zero
+        return .began
+    }
+}
