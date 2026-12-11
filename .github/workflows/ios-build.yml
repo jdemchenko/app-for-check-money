@@ -70,7 +70,7 @@ jobs:
           app = sys.argv[1]
           want = {
               "en": ["Log an expense in ${applicationName}", "Add a spend in ${applicationName}"],
-              "ru": ["Запиши расход в ${applicationName}", "Добавь трату в ${applicationName}"],
+              "ru": ["Запиши расход в ${applicationName}", "Добавь трату в ${applicationName}", "Добавить расход в ${applicationName}"],
           }
           def strings(node):
               if isinstance(node, str):
@@ -82,18 +82,24 @@ jobs:
                   for v in node:
                       yield from strings(v)
           failed = False
+          keys = {}
           for loc, phrases in want.items():
               found = set()
+              keys[loc] = set()
               for f in glob.glob(f"{app}/{loc}.lproj/AppShortcuts*"):
                   out = subprocess.run(["plutil", "-convert", "json", "-o", "-", f], capture_output=True, check=True).stdout
                   data = json.loads(out)
                   print(f"--- {f}")
                   print(json.dumps(data, ensure_ascii=False, indent=1))
                   found.update(strings(data))
+                  keys[loc].update(k.split("[")[0].removeprefix("#!SET#!_") for k in data)
               for p in phrases:
                   if p not in found:
                       print(f"::error::{loc}.lproj AppShortcuts lacks: {p}")
                       failed = True
+          if keys["en"] != keys["ru"]:
+              print("::error::en/ru AppShortcuts source keys differ:", sorted(keys["en"] ^ keys["ru"]))
+              failed = True
           sys.exit(1 if failed else 0)
           PY
       - name: Upload log
