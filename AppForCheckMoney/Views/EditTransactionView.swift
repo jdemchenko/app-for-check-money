@@ -172,7 +172,11 @@ struct EditTransactionView: View {
         transaction.accountId = accounts.contains(where: { $0.id == accountId && !$0.isArchived })
             ? accountId
             : AccountCatalog.primaryId(in: accounts)
-        try? modelContext.save()
+        if (try? modelContext.save()) != nil {
+            Haptics.saved()
+        } else {
+            Haptics.error()
+        }
         PhoneWatchSync.shared.pushSnapshot()
         if transaction.type == .expense {
             let aid = transaction.accountId.isEmpty ? AccountIDs.cashBYN : transaction.accountId

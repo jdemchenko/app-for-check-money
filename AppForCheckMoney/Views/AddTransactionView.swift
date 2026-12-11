@@ -14,6 +14,8 @@ struct AddTransactionView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Namespace private var chipGlide
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
 
@@ -180,21 +182,39 @@ struct AddTransactionView: View {
                             .font(.system(size: 28, weight: .medium))
                             .foregroundStyle(speech.isListening ? Color.white : Color.primary)
                     }
-                    .accessibilityLabel(L10n.string("home.quickEntry"))
-                    .accessibilityHint(L10n.string("home.quickEntryHint"))
-                    .accessibilityAddTraits(.isButton)
                     .gesture(
                         DragGesture(minimumDistance: 0)
                             .onChanged { _ in
                                 guard !isHoldingMic else { return }
                                 isHoldingMic = true
-                                if !speech.isListening { speech.start() }
+                                Haptics.micDown()
+                                if !speech.isListening {
+                                    speech.allowsSilenceFinish = false
+                                    speech.start()
+                                }
                             }
                             .onEnded { _ in
                                 isHoldingMic = false
                                 if speech.isListening { speech.stop() }
+                                Haptics.micUp()
                             }
                     )
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(L10n.string("a11y.mic.label"))
+                    .accessibilityValue(speech.isListening ? L10n.string("voice.listening") : "")
+                    .accessibilityHint(L10n.string(speech.isListening ? "a11y.mic.hintStop" : "a11y.mic.hint"))
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAddTraits(.startsMediaSession)
+                    .accessibilityAction {
+                        if speech.isListening {
+                            speech.stop()
+                            Haptics.micUp()
+                        } else {
+                            Haptics.micDown()
+                            speech.allowsSilenceFinish = true
+                            speech.start()
+                        }
+                    }
 
                     if !speech.transcript.isEmpty {
                         Text("“\(speech.transcript)”")
@@ -228,7 +248,7 @@ struct AddTransactionView: View {
                         .foregroundStyle(.secondary)
                     TextField("0", text: $amountText)
                         .keyboardType(.decimalPad)
-                        .font(.system(size: 34, weight: .bold, design: .rounded))
+                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
                         .focused($formFocus, equals: .amount)
                 }
 
@@ -267,7 +287,10 @@ struct AddTransactionView: View {
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
                         ForEach(availableCategories, id: \.id) { cat in
                             Button {
-                                categoryId = cat.id
+                                if categoryId != cat.id { Haptics.selection() }
+                                withAnimation(reduceMotion ? nil : AppTheme.springSnappy) {
+                                    categoryId = cat.id
+                                }
                                 autoAssigned = false
                             } label: {
                                 HStack(spacing: 8) {
@@ -282,7 +305,7 @@ struct AddTransactionView: View {
                                     Spacer(minLength: 0)
                                 }
                                 .padding(8)
-                                .glassChip(selected: categoryId == cat.id)
+                                .glassChip(selected: categoryId == cat.id, glideIn: chipGlide, groupId: "category")
                             }
                             .buttonStyle(.plain)
                         }
@@ -329,7 +352,10 @@ struct AddTransactionView: View {
 
     private func typeChip(_ value: TransactionType, title: String) -> some View {
         Button {
-            type = value
+            if type != value { Haptics.selection() }
+            withAnimation(reduceMotion ? nil : AppTheme.springSnappy) {
+                type = value
+            }
             autoAssigned = false
         } label: {
             Text(title)
@@ -337,7 +363,7 @@ struct AddTransactionView: View {
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: 40)
                 .padding(.vertical, 10)
-                .glassChip(selected: type == value)
+                .glassChip(selected: type == value, glideIn: chipGlide, groupId: "type")
                 .foregroundStyle(type == value ? Color.primary : Color.secondary)
         }
         .buttonStyle(.plain)
@@ -363,7 +389,11 @@ struct AddTransactionView: View {
             accountId: resolvedAccount
         )
         modelContext.insert(tx)
-        try? modelContext.save()
+        if (try? modelContext.save()) != nil {
+            Haptics.saved()
+        } else {
+            Haptics.error()
+        }
         PhoneWatchSync.shared.pushSnapshot()
         if type == .expense, let account = accounts.first(where: { $0.id == resolvedAccount }) {
             let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? []
