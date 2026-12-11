@@ -43,6 +43,11 @@ struct HomeView: View {
     @State private var balanceBlur: CGFloat = 0
     @State private var micLaunchPulse = false
     @State private var heroAppeared = false
+    /// True only during the launch count-up; later balance changes roll digits instead.
+    @State private var heroCounting = false
+    /// Row that just landed in Recent; glows briefly, then settles.
+    @State private var justSavedId: String?
+    @State private var editingTransaction: MoneyTransaction?
     /// Soft under-budget cue — once per process, not confetti spam.
     @State private var budgetCelebrateShown = false
     @State private var budgetUnderGlow = false
@@ -197,13 +202,20 @@ struct HomeView: View {
                 runHeroReveal()
             }
             .onChange(of: balance) { _, newValue in
-                guard heroAppeared, !reduceMotion else {
+                guard !reduceMotion else {
                     displayedBalance = newValue
                     return
                 }
-                withAnimation(AppTheme.springFluid) {
+                withAnimation(heroCounting ? AppTheme.springFluid : AppTheme.springSnappy) {
                     displayedBalance = newValue
                 }
+            }
+            .sheet(item: $editingTransaction) { tx in
+                EditTransactionView(transaction: tx)
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(AppTheme.radiusPanel)
+                    .checkMoneyAppearance(settings)
             }
             .id(currencySettings.displayCurrency.rawValue)
         }
@@ -219,10 +231,14 @@ struct HomeView: View {
             micLaunchPulse = false
             return
         }
+        heroCounting = true
         displayedBalance = 0
         balanceBlur = 12
         balanceReveal = 0.4
         micLaunchPulse = false
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.1) {
+            heroCounting = false
+        }
         withAnimation(AppTheme.springFluid) {
             displayedBalance = balance
             balanceBlur = 0
@@ -295,13 +311,24 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 0) {
             homeNavBar
 
-            AnimatedCurrencyLabel(amount: displayedBalance, code: displayCurrency, size: Self.balanceSize)
+            AnimatedCurrencyLabel(
+                amount: displayedBalance,
+                code: displayCurrency,
+                size: Self.balanceSize,
+                countsUp: heroCounting
+            )
                 .foregroundStyle(.primary)
+                .contentTransition(
+                    reduceMotion || heroCounting ? .identity : .numericText(value: displayedBalance)
+                )
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
                 .blur(radius: balanceBlur)
                 .opacity(balanceReveal)
                 .offset(y: (1 - balanceReveal) * 10)
+                .accessibilityLabel(L10n.string("a11y.balance"))
+                .accessibilityValue(MoneyFormat.spoken(balance, code: displayCurrency))
+                .accessibilityAddTraits(.isHeader)
 
             BynText(
                 L10n.string("home.monthCashflow")
@@ -313,6 +340,9 @@ struct HomeView: View {
             .lineLimit(2)
             .minimumScaleFactor(0.7)
             .padding(.top, AppTheme.spaceTight)
+            .accessibilityLabel(
+                L10n.string("home.monthCashflow") + ", " + MoneyFormat.spoken(monthCashflow, code: displayCurrency)
+            )
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.bottom, AppTheme.spaceGroup)
@@ -576,20 +606,25 @@ struct HomeView: View {
                 .animation(AppTheme.springSnappy, value: speech.isListening)
                 .animation(AppTheme.springSnappy, value: micLaunchPulse)
                 .animation(AppTheme.springSnappy, value: isRequestingMicPermission)
-                // Use weight-based impact (iOS 17+). Avoid `.impact(flexibility:)` /
-                // `SensoryFeedback.Flexibility` — those require a newer SDK than iOS 18.
-                .sensoryFeedback(.impact(weight: .medium, intensity: 0.8), trigger: isHoldingMic)
                 .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
                 .contentShape(Circle())
                 .gesture(holdToTalkGesture)
                 .disabled(micGestureDisabled)
-                .accessibilityLabel(L10n.string("home.quickEntry"))
+                // VoiceOver cannot hold: double tap starts, a pause or a second double tap finishes.
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(L10n.string("a11y.mic.label"))
                 .accessibilityValue(micAccessibilityValue)
                 .accessibilityHint(
                     isRequestingMicPermission
                         ? L10n.string("voice.requestingPermission")
-                        : L10n.string("home.quickEntryHint")
+                        : speech.isListening
+                            ? L10n.string("a11y.mic.hintStop")
+                            : L10n.string("a11y.mic.hint")
                 )
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAddTraits(.startsMediaSession)
+                .accessibilityAction { toggleVoiceFromAccessibility() }
+                .accessibilityAction(.magicTap) { toggleVoiceFromAccessibility() }
 
             Text(
                 isRequestingMicPermission
@@ -656,7 +691,10 @@ struct HomeView: View {
             .onChanged { _ in
                 guard !isHoldingMic else { return }
                 isHoldingMic = true
+                Haptics.micDown()
+                Haptics.prepare()
                 if !speech.isListening {
+                    speech.allowsSilenceFinish = false
                     speech.start()
                 }
             }
@@ -665,7 +703,20 @@ struct HomeView: View {
                 if speech.isListening {
                     speech.stop()
                 }
+                Haptics.micUp()
             }
+    }
+
+    private func toggleVoiceFromAccessibility() {
+        guard !micGestureDisabled else { return }
+        if speech.isListening {
+            speech.stop()
+            Haptics.micUp()
+        } else {
+            Haptics.micDown()
+            speech.allowsSilenceFinish = true
+            speech.start()
+        }
     }
 
     private var recentBlock: some View {
@@ -694,24 +745,69 @@ struct HomeView: View {
             } else {
                 VStack(spacing: 0) {
                     ForEach(recent, id: \.id) { tx in
-                        TransactionRowView(
-                            transaction: tx,
-                            category: category(for: tx),
-                            displayCurrency: displayCurrency
-                        )
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 4)
-                        .frame(minHeight: AppTheme.touchMin)
-                        if tx.id != recent.last?.id {
-                            Divider().opacity(0.25).padding(.leading, 54)
+                        VStack(spacing: 0) {
+                            recentRow(tx)
+                            if tx.id != recent.last?.id {
+                                Divider().opacity(0.25).padding(.leading, 54)
+                            }
                         }
+                        .transition(recentRowTransition)
                     }
                 }
+                .animation(reduceMotion ? .easeOut(duration: 0.2) : AppTheme.springFluid, value: recent.map(\.id))
                 .padding(.vertical, 4)
                 .background {
                     GlassCardBackground(corner: AppTheme.radiusGroup)
                 }
             }
+        }
+    }
+
+    private var recentRowTransition: AnyTransition {
+        reduceMotion
+            ? .opacity
+            : .asymmetric(
+                insertion: .move(edge: .top).combined(with: .opacity).combined(with: .scale(scale: 0.96, anchor: .top)),
+                removal: .opacity
+            )
+    }
+
+    private func recentRow(_ tx: MoneyTransaction) -> some View {
+        TransactionRowView(
+            transaction: tx,
+            category: category(for: tx),
+            displayCurrency: displayCurrency
+        )
+        .padding(.horizontal, 12)
+        .padding(.vertical, 4)
+        .frame(minHeight: AppTheme.touchMin)
+        .background {
+            AppTheme.continuousRect(AppTheme.radiusControl)
+                .fill(AppTheme.accent.opacity(justSavedId == tx.id ? 0.14 : 0))
+                .padding(.horizontal, 4)
+                .animation(.easeOut(duration: justSavedId == tx.id ? 0.25 : 0.9), value: justSavedId)
+        }
+        .contentShape(Rectangle())
+        .onTapGesture {
+            Haptics.tap()
+            editingTransaction = tx
+        }
+        .accessibilityAddTraits(.isButton)
+        .accessibilityHint(L10n.string("a11y.row.editHint"))
+        .accessibilityAction(named: L10n.string("common.edit")) {
+            editingTransaction = tx
+        }
+        .accessibilityAction(named: L10n.string("home.seeAll")) {
+            selectedTab = .history
+        }
+    }
+
+    /// Glow on the row that just landed, then let it settle.
+    private func markJustSaved(_ tx: MoneyTransaction) {
+        justSavedId = tx.id
+        let id = tx.id
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.4) {
+            if justSavedId == id { justSavedId = nil }
         }
     }
 
@@ -805,8 +901,7 @@ struct HomeView: View {
             try modelContext.save()
             return true
         } catch {
-            flash(L10n.string("store.saveFailed"))
-            UINotificationFeedbackGenerator().notificationOccurred(.error)
+            flash(L10n.string("store.saveFailed"), isError: true)
             return false
         }
     }
@@ -845,7 +940,9 @@ struct HomeView: View {
         speech.clearTranscript()
         pendingDraft = nil
         overrideAccountId = nil
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        Haptics.saved()
+        markJustSaved(tx)
+        announceSaved(tx)
         evaluateAccountLimit(for: resolvedAccount)
         // No «Готово» toast — optional quiet day / category % (DeepSeek metrics, ADA-quiet).
         if (draft.type ?? .expense) == .expense {
@@ -976,7 +1073,9 @@ struct HomeView: View {
         pendingBatch = nil
         pendingBatchPhrase = ""
         speech.clearTranscript()
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        Haptics.saved()
+        if let lastExpense { markJustSaved(lastExpense) }
+        announce(L10n.batchEntryCount(inserted.compactMap { $0 as? MoneyTransaction }.count) + ". " + L10n.string("a11y.saved"))
         let touched = Set(batch.compactMap { resolvedAccountId($0.accountId) })
         for id in touched { evaluateAccountLimit(for: id) }
         if let lastExpense {
@@ -1018,6 +1117,8 @@ struct HomeView: View {
         }
         PhoneWatchSync.shared.pushSnapshot()
         pendingRecurring = nil
+        Haptics.saved()
+        announce(L10n.string("voice.recurringSaved"))
         quietFeedback = L10n.string("voice.recurringSaved")
         quietFeedbackTask?.cancel()
         quietFeedbackTask = Task { @MainActor in
@@ -1075,7 +1176,7 @@ struct HomeView: View {
         } else {
             quietFeedback = line
         }
-        UIImpactFeedbackGenerator(style: .soft).impactOccurred(intensity: 0.7)
+        Haptics.soft()
         DispatchQueue.main.asyncAfter(deadline: .now() + 2.4) {
             withAnimation(AppTheme.springFluid) {
                 budgetUnderGlow = false
@@ -1083,9 +1184,31 @@ struct HomeView: View {
         }
     }
 
-    private func flash(_ message: String) {
+    private func flash(_ message: String, isError: Bool = false) {
+        if isError {
+            Haptics.error()
+        } else {
+            Haptics.warning()
+        }
         statusMessage = message
         showStatus = true
+    }
+
+    /// VoiceOver hears what was saved; the quiet Home UI shows no toast.
+    private func announceSaved(_ tx: MoneyTransaction) {
+        let name = category(for: tx)?.displayName() ?? L10n.string("category.unknown")
+        announce(
+            L10n.string("a11y.saved") + ": " + name + ", "
+                + MoneyFormat.spoken(tx.amount, code: tx.currency)
+        )
+    }
+
+    private func announce(_ text: String) {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        // After the confirm sheet closes, or VoiceOver drops the announcement while focus moves.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) {
+            UIAccessibility.post(notification: .announcement, argument: CurrencyAmountFormat.plainifying(text))
+        }
     }
 
     // MARK: - Body helpers (keep `body` type-checkable under Release wholemodule)
@@ -1171,6 +1294,7 @@ struct ConfirmDraftSheet: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var revealed = false
     @State private var showAllCategories = false
+    @Namespace private var chipGlide
 
     private var typedCats: [MoneyCategory] {
         CategoryMatcher.categories(for: draft.type ?? .expense, in: categories)
@@ -1232,7 +1356,11 @@ struct ConfirmDraftSheet: View {
                         ) {
                             ForEach(Array(cats.enumerated()), id: \.element.id) { index, cat in
                                 Button {
-                                    categoryId = cat.id
+                                    guard categoryId != cat.id else { return }
+                                    Haptics.selection()
+                                    withAnimation(reduceMotion ? nil : AppTheme.springSnappy) {
+                                        categoryId = cat.id
+                                    }
                                 } label: {
                                     HStack(spacing: 8) {
                                         CategoryGlyph(
@@ -1246,7 +1374,7 @@ struct ConfirmDraftSheet: View {
                                         Spacer(minLength: 0)
                                     }
                                     .padding(10)
-                                    .glassChip(selected: categoryId == cat.id)
+                                    .glassChip(selected: categoryId == cat.id, glideIn: chipGlide, groupId: "category")
                                 }
                                 .quietPress()
                                 .opacity(chipVisible(index) ? 1 : 0)
@@ -1286,6 +1414,7 @@ struct ConfirmDraftSheet: View {
                 }
             }
             .onAppear {
+                Haptics.prepare()
                 if typedCats.isEmpty { showAllCategories = true }
                 if reduceMotion {
                     revealed = true

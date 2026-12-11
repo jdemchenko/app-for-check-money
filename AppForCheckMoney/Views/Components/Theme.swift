@@ -607,6 +607,7 @@ struct GlassCardBackground: View {
     var corner: CGFloat = AppTheme.radiusGroup
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let shape = AppTheme.continuousRect(corner)
@@ -618,7 +619,11 @@ struct GlassCardBackground: View {
             }
         }
         .overlay {
-            shape.strokeBorder(AppTheme.glassStroke(scheme), lineWidth: 0.75)
+            if contrast == .increased {
+                shape.strokeBorder(Color.primary.opacity(scheme == .dark ? 0.45 : 0.35), lineWidth: AppTheme.borderWidth)
+            } else {
+                shape.strokeBorder(AppTheme.glassStroke(scheme), lineWidth: 0.75)
+            }
         }
         .allowsHitTesting(false)
     }
@@ -661,7 +666,10 @@ struct GlassCircleButton: View {
     let action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            Haptics.tap()
+            action()
+        } label: {
             GlassCircleGlyph(systemImage: systemImage)
         }
         .buttonStyle(QuietPressButtonStyle(pressedScale: 0.94))
@@ -704,6 +712,7 @@ private struct GlassCircleGlyph: View {
 private struct GlassCircleBackground: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         ZStack {
@@ -714,7 +723,11 @@ private struct GlassCircleBackground: View {
             }
         }
         .overlay {
-            Circle().strokeBorder(AppTheme.glassStroke(scheme), lineWidth: 0.75)
+            if contrast == .increased {
+                Circle().strokeBorder(Color.primary.opacity(scheme == .dark ? 0.45 : 0.35), lineWidth: AppTheme.borderWidth)
+            } else {
+                Circle().strokeBorder(AppTheme.glassStroke(scheme), lineWidth: 0.75)
+            }
         }
     }
 
@@ -842,6 +855,11 @@ extension View {
         modifier(GlassChipBackground(selected: selected))
     }
 
+    /// Same chip, but the selected fill is one shared shape that glides between chips.
+    func glassChip(selected: Bool, glideIn namespace: Namespace.ID, groupId: String) -> some View {
+        modifier(GlidingGlassChipBackground(selected: selected, namespace: namespace, groupId: groupId))
+    }
+
     func quietInteractiveGlassCircle(listening: Bool = false) -> some View {
         modifier(QuietInteractiveGlassCircle(listening: listening))
     }
@@ -922,6 +940,31 @@ private struct GlassChipBackground: ViewModifier {
     }
 }
 
+private struct GlidingGlassChipBackground: ViewModifier {
+    var selected: Bool
+    var namespace: Namespace.ID
+    var groupId: String
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let shape = AppTheme.continuousRect(AppTheme.radiusControl)
+        content
+            .background {
+                if selected {
+                    shape
+                        .fill(AppTheme.accent.opacity(scheme == .dark ? 0.22 : 0.14))
+                        .overlay {
+                            shape.strokeBorder(AppTheme.selectionStroke(scheme), lineWidth: AppTheme.borderWidth)
+                        }
+                        .matchedGeometryEffect(id: groupId, in: namespace)
+                } else {
+                    shape.fill(Color(.secondarySystemFill))
+                }
+            }
+            .accessibilityAddTraits(selected ? .isSelected : [])
+    }
+}
+
 /// Compact brand CTA — soft teal fill, teal label, continuous radius (one brand shade).
 struct BrandPrimaryButtonStyle: ButtonStyle {
     var isDestructive: Bool = false
@@ -963,7 +1006,10 @@ struct GlassActionButton: View {
     var action: () -> Void
 
     var body: some View {
-        Button(action: action) {
+        Button {
+            Haptics.tap()
+            action()
+        } label: {
             HStack(spacing: 8) {
                 if let systemImage {
                     Image(systemName: systemImage)

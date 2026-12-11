@@ -181,6 +181,12 @@ enum MoneyFormat {
         CurrencyAmountFormat.plainFormat(value, code: code.code)
     }
 
+    /// VoiceOver: full currency name with the right plural («5 белорусских рублей»), never the PUA sign.
+    static func spoken(_ value: Double, code: AppCurrency) -> String {
+        let locale = L10n.preferredLanguage.localizationCode.map { Locale(identifier: $0) } ?? .autoupdatingCurrent
+        return value.formatted(.currency(code: code.code).presentation(.fullName).locale(locale))
+    }
+
     /// Totals / balance in the Settings **display** currency.
     @MainActor
     static func displayCurrency(_ value: Double) -> String {

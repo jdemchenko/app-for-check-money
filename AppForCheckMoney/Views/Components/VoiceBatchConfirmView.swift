@@ -129,7 +129,6 @@ struct VoiceBatchConfirmView: View {
 
                     Button {
                         guard canSave else { return }
-                        UINotificationFeedbackGenerator().notificationOccurred(.success)
                         let stamped = editableDrafts.map { draft -> VoiceDraft in
                             var copy = draft
                             if copy.accountId == nil || copy.accountId?.isEmpty == true {
