@@ -429,7 +429,7 @@
 "siri.hint.or" = " или ";
 "siri.hint.footer" = "Siri понимает эти фразы только на своем языке (Настройки → Siri → Язык); белорусского у Siri нет. После установки или обновления откройте CheckMoney и подождите минуту, прежде чем просить Siri.";
 "siri.hint.openForm" = "Или просто открыть форму: %@.";
-"siri.check.language" = "Язык Siri на этом iPhone: %@";
+"siri.check.language" = "Язык iPhone (Siri обычно такой же): %@";
 "siri.check.openSettings" = "Проверить Siri для CheckMoney";
 "intent.openAdd.title" = "Новый расход";
 "intent.openAdd.description" = "Открыть CheckMoney на форме нового расхода.";
