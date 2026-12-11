@@ -176,28 +176,40 @@ jobs:
           }
           xcrun simctl ui "$UDID" appearance dark
           touch settings-marker
+          # Settings hub + stacks (smoke: app stays up; no Settings crash after PR #82/#84).
           shoot settings-dark -screenshotSheet settings
           xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE" \
             || { echo "::error::app is not running after opening Settings"; exit 1; }
           if find ~/Library/Logs/DiagnosticReports -newer settings-marker -name "*CheckMoney*" | grep -q .; then
             echo "::error::crash report after opening Settings"; exit 1
           fi
+          shoot settings-money-dark -screenshotSheet settings -screenshotSettingsPath money
+          shoot settings-data-dark -screenshotSheet settings -screenshotSettingsPath data
+          shoot settings-appearance-dark -screenshotSheet settings -screenshotSettingsPath appearance
+          xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE" \
+            || { echo "::error::app is not running after Settings stacks"; exit 1; }
           shoot home-dark
           shoot home-overscroll-dark -screenshotOverscroll 320
           shoot history-dark -screenshotTab history
           shoot stats-dark -screenshotTab stats
           shoot stats-daily-dark -screenshotTab stats -screenshotScroll daily
           xcrun simctl ui "$UDID" appearance light
+          shoot settings-light -screenshotSheet settings
+          shoot settings-money-light -screenshotSheet settings -screenshotSettingsPath money
+          shoot settings-data-light -screenshotSheet settings -screenshotSettingsPath data
           shoot home-light
           shoot home-overscroll-light -screenshotOverscroll 320
           shoot history-light -screenshotTab history
           shoot stats-light -screenshotTab stats
           shoot stats-daily-light -screenshotTab stats -screenshotScroll daily
           xcrun simctl ui "$UDID" content_size accessibility-large
+          shoot settings-light-ax-large -screenshotSheet settings
+          shoot settings-money-light-ax-large -screenshotSheet settings -screenshotSettingsPath money
           shoot home-light-ax-large
           shoot history-light-ax-large -screenshotTab history
           shoot stats-light-ax-large -screenshotTab stats
           xcrun simctl ui "$UDID" appearance dark
+          shoot settings-dark-ax-large -screenshotSheet settings
           shoot home-dark-ax-large
           shoot stats-dark-ax-large -screenshotTab stats
           shoot stats-daily-dark-ax-large -screenshotTab stats -screenshotScroll daily

@@ -677,3 +677,26 @@
 "onboarding.demo.a11yLabel" = "Паказаць прыклад галасавога запісу";
 "onboarding.demo.a11yHint" = "Фраза «кава 5» стане выдаткам. Гэта прыклад, нічога не захоўваецца.";
 "onboarding.demo.a11yDone" = "Так выглядае галасавы запіс.";
+
+/* Settings hub stacks (build 115) */
+"settings.hub.appearance" = "Знешні выгляд і мова";
+"settings.hub.appearance.subtitle" = "Мова інтэрфейсу і тэма";
+"settings.hub.money" = "Грошы";
+"settings.hub.money.subtitle" = "Валюта, рахункі, ліміты, мэты, даўгі, паўторы";
+"settings.hub.voiceSiri" = "Голас і Siri";
+"settings.hub.voiceSiri.subtitle" = "Фразы Siri і Каманды";
+"settings.hub.applePay" = "Apple Pay і аўтазапіс";
+"settings.hub.applePay.subtitle" = "Інструкцыя і запомненыя крамы";
+"settings.hub.data" = "Даныя і iCloud";
+"settings.hub.data.subtitle" = "Сінхранізацыя, імпарт і экспарт";
+"settings.hub.notifications" = "Апавяшчэнні і тактыльны водгук";
+"settings.hub.notifications.subtitle" = "Нагадванні, ліміты рахункаў, вібрацыя";
+"settings.hub.about" = "Пра прыкладанне";
+"settings.hub.about.subtitle" = "Версія, дакументы і падтрымка";
+"settings.hub.advanced" = "Дадаткова";
+"settings.hub.advanced.subtitle" = "Блакіроўка, скід даных і адладка";
+"settings.search.prompt" = "Пошук па наладах";
+"settings.search.results" = "Знойдзена";
+"settings.status.cardLabel" = "CheckMoney і статус iCloud";
+"settings.importExport.hint" = "JSON захоўвае рахункі, катэгорыі, аперацыі, даўгі, мэты і паўторы. CSV - толькі аперацыі. Імпарт і экспарт таксама ёсць у Гісторыі.";
+"settings.voiceSiri.voiceNote" = "Галасавы ўвод на галоўным экране: ўтрымлівайце мікрафон і назавіце суму і катэгорыю.";
