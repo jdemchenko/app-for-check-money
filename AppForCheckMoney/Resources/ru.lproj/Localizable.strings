@@ -639,3 +639,5 @@
 "onboarding.v2.capture.step1" = "Удерживайте микрофон на главном экране и скажите сумму и категорию.";
 "onboarding.v2.capture.step2" = "Добавьте виджет CheckMoney на Home Screen, чтобы видеть баланс и быстро открыть приложение.";
 "onboarding.v2.capture.step3" = "Siri: «Запиши расход в Check Money» → «Что записать?» → «кофе 5».";
+"history.dataMenu" = "Импорт и экспорт";
+"history.filtersActive" = "Выбраны";

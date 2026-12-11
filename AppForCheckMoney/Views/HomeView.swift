@@ -120,6 +120,11 @@ struct HomeView: View {
                 .padding(.horizontal, AppTheme.pageInset)
                 .padding(.bottom, 48)
             }
+            // Pinned over the scroll: the header row reserves their slot, content slides under.
+            .overlay(alignment: .topTrailing) {
+                homeActions
+                    .padding(.trailing, AppTheme.pageInset - 4)
+            }
             .liquidScreen()
             // Own navbar row inside the metal header (scroll content starts below the
             // status bar / Dynamic Island safe area), so the system bar is hidden here.
@@ -314,10 +319,18 @@ struct HomeView: View {
         }
     }
 
+    /// Brand mark scrolls with the plate it is engraved into; the buttons live in `homeActions`.
     private var homeNavBar: some View {
         HStack(spacing: AppTheme.spaceTight) {
             BrandMark(size: 22)
-            Spacer(minLength: AppTheme.spaceTight)
+            Spacer(minLength: 0)
+        }
+        .frame(minHeight: AppTheme.touchMin)
+        .padding(.leading, -2)
+    }
+
+    private var homeActions: some View {
+        HStack(spacing: AppTheme.spaceTight) {
             GlassCircleButton(
                 systemImage: "briefcase",
                 label: L10n.string("ledger.title")
@@ -338,8 +351,6 @@ struct HomeView: View {
             }
         }
         .frame(minHeight: AppTheme.touchMin)
-        .padding(.leading, -2)
-        .padding(.trailing, -4)
     }
 
     /// Below-fold glance: income/expense, today, budgets — one quiet panel, not hero clutter.
@@ -520,6 +531,12 @@ struct HomeView: View {
         return false
     }
 
+    private var micAccessibilityValue: String {
+        if isRequestingMicPermission { return L10n.string("voice.requestingPermission") }
+        if speech.isListening { return L10n.string("voice.listening") }
+        return ""
+    }
+
     private var quickMic: some View {
         VStack(spacing: 12) {
             Image(systemName: speech.isListening ? "waveform" : "mic.fill")
@@ -543,6 +560,7 @@ struct HomeView: View {
                 .gesture(holdToTalkGesture)
                 .disabled(micGestureDisabled)
                 .accessibilityLabel(L10n.string("home.quickEntry"))
+                .accessibilityValue(micAccessibilityValue)
                 .accessibilityHint(
                     isRequestingMicPermission
                         ? L10n.string("voice.requestingPermission")

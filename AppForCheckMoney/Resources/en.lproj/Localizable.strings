@@ -640,3 +640,5 @@
 "onboarding.v2.capture.step1" = "Hold the mic on Home and say an amount and category.";
 "onboarding.v2.capture.step2" = "Add the CheckMoney widget to Home Screen to see balance and open the app quickly.";
 "onboarding.v2.capture.step3" = "Siri: “Log an expense in Check Money” → “What should I log?” → “coffee 5”.";
+"history.dataMenu" = "Import and export";
+"history.filtersActive" = "Active";

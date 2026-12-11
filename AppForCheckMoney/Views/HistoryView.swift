@@ -25,6 +25,7 @@ struct HistoryView: View {
     @State private var fromDate: Date?
     @State private var toDate: Date?
     @State private var showFilters = false
+    @State private var showManualAdd = false
     @State private var selected: MoneyTransaction?
     @State private var editing: MoneyTransaction?
     @State private var exportURL: URL?
@@ -32,7 +33,6 @@ struct HistoryView: View {
     @State private var exportError: String?
     @State private var importMessage: String?
     @State private var showImporter = false
-    @State private var showExportPicker = false
     @State private var pendingImportPayload: LedgerBackup.Payload?
     @State private var pendingCSVRows: [CSVImportRow]?
     @State private var showImportModePicker = false
@@ -178,44 +178,27 @@ struct HistoryView: View {
             }
             .background { MetalCanvasBackground() }
             .navigationTitle(L10n.string("tab.history"))
-            .navigationBarTitleDisplayMode(.large)
-            // Pinned top search stays above the keyboard on small phones (not .searchable under tab bar).
+            // Same pinned glass row as Home; list slides under an opaque metal strip.
+            .toolbar(.hidden, for: .navigationBar)
             .safeAreaInset(edge: .top, spacing: 0) {
-                historySearchField
+                historyTopBar
             }
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
-                ToolbarItemGroup(placement: .topBarTrailing) {
-                    Button {
-                        showImporter = true
-                    } label: {
-                        Image(systemName: "square.and.arrow.down")
-                    }
-                    .accessibilityLabel(L10n.string("import.title"))
-                    .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
-
-                    Button {
-                        showExportPicker = true
-                    } label: {
-                        Image(systemName: "square.and.arrow.up")
-                    }
-                    .accessibilityLabel(L10n.string("export.share"))
-                    .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
-
-                    Button {
-                        showFilters = true
-                    } label: {
-                        Image(systemName: "line.3.horizontal.decrease.circle")
-                    }
-                    .accessibilityLabel(L10n.string("history.filters"))
-                    .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
-                }
                 ToolbarItemGroup(placement: .keyboard) {
                     Spacer()
                     Button(L10n.string("common.done")) {
                         searchFocused = false
                     }
                 }
+            }
+            .sheet(isPresented: $showManualAdd) {
+                NavigationStack {
+                    AddTransactionView(embeddedInSheet: true)
+                }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .presentationCornerRadius(AppTheme.radiusPanel)
             }
             .fileImporter(
                 isPresented: $showImporter,
@@ -254,17 +237,6 @@ struct HistoryView: View {
                 if let exportURL {
                     ShareSheet(items: [exportURL])
                 }
-            }
-            .confirmationDialog(
-                L10n.string("export.share"),
-                isPresented: $showExportPicker,
-                titleVisibility: .visible
-            ) {
-                Button(L10n.string("export.json")) { exportJSONBackup() }
-                Button(L10n.string("export.csv")) { exportCSV() }
-                Button(L10n.string("common.cancel"), role: .cancel) {}
-            } message: {
-                Text(L10n.string("export.pickerHint"))
             }
             .confirmationDialog(
                 L10n.string("import.modeTitle"),
@@ -327,6 +299,80 @@ struct HistoryView: View {
             }
             .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
         }
+    }
+
+    private var historyTopBar: some View {
+        VStack(spacing: AppTheme.spaceTight) {
+            HStack(spacing: AppTheme.spaceTight) {
+                Text(L10n.string("tab.history"))
+                    .font(.largeTitle.weight(.bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: AppTheme.spaceTight)
+                historyActions
+            }
+            .frame(minHeight: AppTheme.touchMin)
+            .padding(.leading, AppTheme.pageInset)
+            .padding(.trailing, AppTheme.pageInset - 4)
+            historySearchField
+        }
+        .padding(.top, 4)
+        .background {
+            MetalCanvasBackground()
+                .ignoresSafeArea(edges: .top)
+        }
+    }
+
+    private var historyActions: some View {
+        HStack(spacing: AppTheme.spaceTight) {
+            GlassCircleButton(
+                systemImage: hasFilterSelection
+                    ? "line.3.horizontal.decrease.circle.fill"
+                    : "line.3.horizontal.decrease",
+                label: L10n.string("history.filters"),
+                value: hasFilterSelection ? L10n.string("history.filtersActive") : nil
+            ) {
+                showFilters = true
+            }
+            GlassCircleMenu(
+                systemImage: "arrow.up.arrow.down",
+                label: L10n.string("history.dataMenu")
+            ) {
+                Button {
+                    showImporter = true
+                } label: {
+                    Label(L10n.string("import.title"), systemImage: "square.and.arrow.down")
+                }
+                Button {
+                    exportJSONBackup()
+                } label: {
+                    Label(L10n.string("export.json"), systemImage: "square.and.arrow.up")
+                }
+                Button {
+                    exportCSV()
+                } label: {
+                    Label(L10n.string("export.csv"), systemImage: "tablecells")
+                }
+            }
+            GlassCircleButton(
+                systemImage: "plus",
+                label: L10n.string("home.addExpense")
+            ) {
+                showManualAdd = true
+            }
+        }
+        .layoutPriority(1)
+    }
+
+    /// Sheet filters only (search has its own field).
+    private var hasFilterSelection: Bool {
+        typeFilter != .all
+            || categoryFilter != "all"
+            || accountFilter != "all"
+            || paymentFilter != .all
+            || fromDate != nil
+            || toDate != nil
     }
 
     private var historySearchField: some View {
