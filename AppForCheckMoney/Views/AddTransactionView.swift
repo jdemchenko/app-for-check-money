@@ -27,7 +27,7 @@ struct AddTransactionView: View {
     @State private var date = Date.now
     @State private var autoAssigned = false
     @State private var draft: VoiceDraft?
-    @State private var isHoldingMic = false
+    @State private var micSession = MicHoldSession()
     @State private var entryCurrency: AppCurrency = CurrencySettings.shared.entryCurrency
     @State private var paymentMethod: PaymentMethod = .unspecified
     @State private var accountId: String = AccountIDs.cashBYN
@@ -93,6 +93,12 @@ struct AddTransactionView: View {
         }
         .onAppear {
             speech.allowsSilenceFinish = false
+            speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
+            speech.onUtteranceFinished = { _ in
+                micSession.reset()
+                speech.allowsSilenceFinish = false
+                speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
+            }
             entryCurrency = currencySettings.entryCurrency
             accountId = AccountCatalog.primaryId(in: accounts)
             if categoryId == nil {
@@ -153,6 +159,46 @@ struct AddTransactionView: View {
         }
     }
 
+    private var addMicGlyphName: String {
+        if micSession.isLocked { return "stop.fill" }
+        if speech.isListening { return "waveform" }
+        return "mic.fill"
+    }
+
+    private func handleMicSessionEvent(_ event: MicHoldSession.Event) {
+        switch event {
+        case .began:
+            Haptics.micDown()
+            Haptics.prepare()
+            applySilencePolicyForCurrentSession()
+            if !speech.isListening {
+                speech.start()
+            }
+        case .locked:
+            Haptics.micLock()
+            applySilencePolicyForCurrentSession()
+        case .finished:
+            if speech.isListening {
+                speech.stop()
+            }
+            Haptics.micUp()
+        case .cancelled:
+            speech.cancel()
+            draft = nil
+            Haptics.warning()
+        }
+    }
+
+    private func applySilencePolicyForCurrentSession() {
+        if micSession.isLocked {
+            speech.allowsSilenceFinish = true
+            speech.silenceFinishNanoseconds = MicHoldSession.lockedSilenceNanoseconds
+        } else {
+            speech.allowsSilenceFinish = false
+            speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
+        }
+    }
+
     private var voiceBlock: some View {
         Group {
             VStack(spacing: 16) {
@@ -174,47 +220,34 @@ struct AddTransactionView: View {
                         .font(.caption)
                         .foregroundStyle(.tertiary)
 
-                    ZStack {
-                        Circle()
-                            .fill(speech.isListening ? AppTheme.accent : Color(.secondarySystemFill))
-                            .frame(width: 84, height: 84)
-                        Image(systemName: speech.isListening ? "waveform" : "mic.fill")
-                            .font(.system(size: 28, weight: .medium))
-                            .foregroundStyle(speech.isListening ? Color.white : Color.primary)
-                    }
-                    .gesture(
-                        DragGesture(minimumDistance: 0)
-                            .onChanged { _ in
-                                guard !isHoldingMic else { return }
-                                isHoldingMic = true
-                                Haptics.micDown()
-                                if !speech.isListening {
-                                    speech.allowsSilenceFinish = false
-                                    speech.start()
-                                }
-                            }
-                            .onEnded { _ in
-                                isHoldingMic = false
-                                if speech.isListening { speech.stop() }
-                                Haptics.micUp()
-                            }
-                    )
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(L10n.string("a11y.mic.label"))
-                    .accessibilityValue(speech.isListening ? L10n.string("voice.listening") : "")
-                    .accessibilityHint(L10n.string(speech.isListening ? "a11y.mic.hintStop" : "a11y.mic.hint"))
-                    .accessibilityAddTraits(.isButton)
-                    .accessibilityAddTraits(.startsMediaSession)
-                    .accessibilityAction {
-                        if speech.isListening {
-                            speech.stop()
-                            Haptics.micUp()
-                        } else {
-                            Haptics.micDown()
-                            speech.allowsSilenceFinish = true
-                            speech.start()
+                    HoldToTalkMicControl(
+                        session: $micSession,
+                        listening: speech.isListening,
+                        compact: true,
+                        onEvent: handleMicSessionEvent
+                    ) {
+                        ZStack {
+                            Circle()
+                                .fill(
+                                    speech.isListening || micSession.isLocked
+                                        ? AppTheme.accent
+                                        : Color(.secondarySystemFill)
+                                )
+                                .frame(width: 84, height: 84)
+                            Image(systemName: addMicGlyphName)
+                                .font(.system(size: 28, weight: .medium))
+                                .foregroundStyle(
+                                    speech.isListening || micSession.isLocked
+                                        ? Color.white
+                                        : Color.primary
+                                )
                         }
                     }
+                    .accessibilityValue(
+                        micSession.isLocked
+                            ? L10n.string("voice.locked")
+                            : (speech.isListening ? L10n.string("voice.listening") : "")
+                    )
 
                     if !speech.transcript.isEmpty {
                         Text("“\(speech.transcript)”")

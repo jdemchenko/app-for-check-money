@@ -22,6 +22,9 @@ final class SpeechRecognizer: ObservableObject {
     /// When false (hold-to-talk), only an explicit `stop()` ends the utterance — no silence timer.
     var allowsSilenceFinish = true
 
+    /// Silence window used when `allowsSilenceFinish` is true (locked free dictation uses 60s).
+    var silenceFinishNanoseconds: UInt64 = MicHoldSession.defaultSilenceNanoseconds
+
     /// One recognition task per candidate language, all fed from the same mic tap.
     private final class Lane {
         let localeId: String
@@ -63,7 +66,6 @@ final class SpeechRecognizer: ObservableObject {
     private var sessionWarm = false
     private var interruptionObserver: NSObjectProtocol?
     private var routeObserver: NSObjectProtocol?
-    private let silenceNanoseconds: UInt64 = 1_600_000_000
     /// After finger-up: keep the recognition task alive briefly so trailing words / `isFinal` can land.
     private let releaseTailNanoseconds: UInt64 = 450_000_000
 
@@ -268,9 +270,24 @@ final class SpeechRecognizer: ObservableObject {
         lanes = []
     }
 
-    /// Hold-to-talk finger-up: stop capturing audio, wait briefly for trailing partials / `isFinal`, then emit.
+    /// Hold-to-talk finger-up / stop: stop capturing audio, wait briefly for trailing partials / `isFinal`, then emit.
     func stop() {
         beginGracefulStop()
+    }
+
+    /// Drop the in-flight utterance without calling `onUtteranceFinished` (Telegram-style cancel).
+    func cancel() {
+        cancelSilenceWatch()
+        cancelReleaseTail()
+        cancelLanes()
+        teardownEngine(deactivateSession: false)
+        transcript = ""
+        didEmitFinished = true
+        if case .failed = status {
+            // keep failed UI state
+        } else {
+            status = .idle
+        }
     }
 
     func clearTranscript() {
@@ -369,8 +386,9 @@ final class SpeechRecognizer: ObservableObject {
     private func scheduleSilenceFinish() {
         guard allowsSilenceFinish else { return }
         cancelSilenceWatch()
+        let wait = silenceFinishNanoseconds
         silenceTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: silenceNanoseconds)
+            try? await Task.sleep(nanoseconds: wait)
             guard !Task.isCancelled else { return }
             guard status == .listening else { return }
             beginGracefulStop()
