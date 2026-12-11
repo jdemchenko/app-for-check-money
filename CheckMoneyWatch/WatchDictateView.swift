@@ -118,6 +118,7 @@ struct WatchDictateView: View {
                 drafts: pendingDrafts,
                 categories: categories,
                 displayCurrency: store.snapshot.displayCurrency,
+                languageCode: languageCode,
                 isRussian: isRussian,
                 onConfirm: { drafts in
                     showBatchConfirm = false
@@ -235,6 +236,7 @@ private struct WatchBatchConfirmView: View {
     let drafts: [SharedVoiceDraft]
     let categories: [SharedCategoryDTO]
     let displayCurrency: SharedCurrencyCode
+    let languageCode: String
     let isRussian: Bool
     let onConfirm: ([SharedVoiceDraft]) -> Void
     let onCancel: () -> Void
