@@ -140,7 +140,7 @@ enum AppTheme {
 
     /// Tilt rim light on plate contours — thin and quiet.
     static func metalRimIntensity(_ scheme: ColorScheme) -> Double {
-        scheme == .dark ? 0.32 : 0.85
+        scheme == .dark ? 0.18 : 0.5
     }
 
     /// Text and ink on metal plates (≥4.5:1 incl. the sheen streak; bars ≥3:1).
@@ -439,6 +439,31 @@ struct MetalHeaderPlate: View {
     var corner: CGFloat = 24
     var bleed: CGFloat = 0
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    /// Short grain strip stretched over the bleed: the grain is vertical, so stretching keeps it
+    /// continuous with the visible plate at a fraction of a full-height texture's memory.
+    private static let grainStrip: CGFloat = 96
+
+    /// Plate top tone + streaks + stretched grain, seen only while Home is pulled down.
+    private var overscrollMetal: some View {
+        ZStack(alignment: .bottom) {
+            Rectangle().fill(AppTheme.metalPlateStops(scheme)[0])
+            if contrast != .increased {
+                LinearGradient(
+                    colors: AppTheme.metalAnisotropicBand(scheme),
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                GeometryReader { geo in
+                    BrushedMetalTexture(dark: scheme == .dark)
+                        .frame(height: Self.grainStrip)
+                        .scaleEffect(x: 1, y: geo.size.height / Self.grainStrip, anchor: .bottom)
+                        .frame(height: geo.size.height, alignment: .bottom)
+                }
+            }
+        }
+    }
 
     /// Covers the status bar / Dynamic Island band above the header.
     private static let statusBand: CGFloat = 64
@@ -453,7 +478,7 @@ struct MetalHeaderPlate: View {
         GeometryReader { geo in
             let span = max(1, min(geo.size.height, geo.size.height - bleed + Self.statusBand))
             ZStack(alignment: .bottom) {
-                Rectangle().fill(AppTheme.metalPlateStops(scheme)[0])
+                overscrollMetal
                 MetalSurface()
                     .frame(height: span)
                     .overlay {
@@ -831,7 +856,7 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
     var listening: Bool
     @Environment(\.colorScheme) private var scheme
 
-    private var micSheen: Double { scheme == .dark ? 0.4 : 0.7 }
+    private var micSheen: Double { scheme == .dark ? 0.1 : 0.22 }
 
     func body(content: Content) -> some View {
         content
@@ -846,7 +871,7 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
                         endRadius: 62
                     ))
                     .overlay {
-                        MetalTopGlint(intensity: micSheen * 0.8)
+                        MetalConicSheen(intensity: micSheen)
                     }
                     .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.22), radius: 12, y: 6)
             }
@@ -859,9 +884,6 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
                     Circle()
                         .strokeBorder(AppTheme.chromeRing(scheme), lineWidth: 3)
                 }
-            }
-            .overlay {
-                MetalRimLight(shape: Circle(), intensity: micSheen, lineWidth: 2)
             }
     }
 }
