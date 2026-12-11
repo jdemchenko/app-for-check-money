@@ -14,6 +14,12 @@ final class MoneyCategory {
     var symbolName: String = "tag"
     var isDefault: Bool = false
     var sortOrder: Int = 0
+    /// Stable seed slug (`food`, `transport`, …). Empty for user-created categories.
+    /// CloudKit-safe: optional with empty default.
+    var seedKey: String = ""
+    /// User edited the display name of a seed category - keep stored nameRu/nameEn.
+    /// CloudKit-safe: optional with false default.
+    var nameCustomized: Bool = false
 
     init(
         id: String = UUID().uuidString,
@@ -24,7 +30,9 @@ final class MoneyCategory {
         colorHex: String,
         symbolName: String,
         isDefault: Bool = false,
-        sortOrder: Int = 0
+        sortOrder: Int = 0,
+        seedKey: String = "",
+        nameCustomized: Bool = false
     ) {
         self.id = id
         self.nameRu = nameRu
@@ -35,6 +43,8 @@ final class MoneyCategory {
         self.symbolName = symbolName
         self.isDefault = isDefault
         self.sortOrder = sortOrder
+        self.seedKey = seedKey
+        self.nameCustomized = nameCustomized
     }
 
     var kind: CategoryKind {
@@ -57,9 +67,40 @@ final class MoneyCategory {
         }
     }
 
+    /// Display name for the current app/UI language.
+    /// Seed categories without a user rename use Localizable.strings.
     func displayName(locale: Locale = .current) -> String {
-        let code = locale.language.languageCode?.identifier ?? "en"
-        return code.hasPrefix("ru") ? nameRu : nameEn
+        let lang = L10n.resolvedLanguageCode(fallbackLocale: locale)
+        if usesLocalizedSeedName,
+           let key = effectiveSeedKey {
+            let l10nKey = SharedCategoryLocalization.localizationKey(seedKey: key)
+            let value = L10n.string(l10nKey)
+            if value != l10nKey { return value }
+            if let shared = SharedCategoryLocalization.name(seedKey: key, languageCode: lang) {
+                return shared
+            }
+        }
+        switch SharedCategoryLocalization.normalizeLanguageCode(lang) {
+        case "ru", "be":
+            return nameRu.isEmpty ? nameEn : nameRu
+        default:
+            return nameEn.isEmpty ? nameRu : nameEn
+        }
+    }
+
+    var effectiveSeedKey: String? {
+        if !seedKey.isEmpty, SharedCategoryLocalization.isSeedKey(seedKey) {
+            return seedKey
+        }
+        if SharedCategoryLocalization.isSeedKey(id) {
+            return id
+        }
+        return nil
+    }
+
+    var usesLocalizedSeedName: Bool {
+        guard effectiveSeedKey != nil else { return false }
+        return !nameCustomized
     }
 }
 

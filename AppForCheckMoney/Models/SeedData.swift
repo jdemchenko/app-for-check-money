@@ -47,12 +47,59 @@ enum SeedData {
                 context.insert(makeCategory(from: item, sortOrder: index))
             }
         } else {
+            migrateSeedCategoryMetadata(in: context)
             refreshDefaultKeywords(in: context)
         }
         ensureLedgerDefaults(in: context)
         // Collapse CloudKit duplicates from multi-device seed / recurring races.
         _ = LedgerDeduper.mergeDuplicates(in: context)
         try? context.save()
+    }
+
+    /// Stamps `seedKey` / `nameCustomized` on existing rows (CloudKit-safe optional fields).
+    /// Matches by known business id, then by historical RU/EN/BE labels + symbol.
+    /// Never rewrites transaction categoryId / learning keys.
+    @discardableResult
+    static func migrateSeedCategoryMetadata(in context: ModelContext) -> Int {
+        let descriptor = FetchDescriptor<MoneyCategory>()
+        let all = (try? context.fetch(descriptor)) ?? []
+        var changed = 0
+        for cat in all {
+            let resolved = SharedCategoryLocalization.resolveSeedKey(
+                id: cat.id,
+                nameRu: cat.nameRu,
+                nameEn: cat.nameEn,
+                symbolName: cat.symbolName
+            ) ?? (SharedCategoryLocalization.isSeedKey(cat.seedKey) ? cat.seedKey : nil)
+
+            if let key = resolved {
+                if cat.seedKey != key {
+                    cat.seedKey = key
+                    changed += 1
+                }
+                // Detect user rename vs known seed labels; never clear an existing true flag.
+                let looksCustom = !SharedCategoryLocalization.matchesSeedLabels(
+                    seedKey: key,
+                    nameRu: cat.nameRu,
+                    nameEn: cat.nameEn
+                )
+                if looksCustom, !cat.nameCustomized {
+                    cat.nameCustomized = true
+                    changed += 1
+                }
+                if cat.id == key, !cat.isDefault {
+                    cat.isDefault = true
+                    changed += 1
+                }
+            } else if !cat.seedKey.isEmpty, !SharedCategoryLocalization.isSeedKey(cat.seedKey) {
+                cat.seedKey = ""
+                changed += 1
+            }
+        }
+        if changed > 0 {
+            try? context.save()
+        }
+        return changed
     }
 
     /// Private space + default BYN cash account (idempotent).
@@ -136,7 +183,8 @@ enum SeedData {
         try? context.save()
     }
 
-    /// Updates keywords / names / symbols for seeded defaults without wiping custom categories.
+    /// Updates keywords / symbols for seeded defaults without wiping custom categories
+    /// or user-renamed seed display names.
     static func refreshDefaultKeywords(in context: ModelContext) {
         let descriptor = FetchDescriptor<MoneyCategory>()
         let existing = (try? context.fetch(descriptor)) ?? []
@@ -150,13 +198,17 @@ enum SeedData {
 
         for (index, item) in defaults.enumerated() {
             if let cat = byId[item.id] {
-                cat.nameRu = item.nameRu
-                cat.nameEn = item.nameEn
+                if !cat.nameCustomized {
+                    // Keep canonical stored labels for voice/matchers; UI uses Localizable.
+                    cat.nameRu = item.nameRu
+                    cat.nameEn = item.nameEn
+                }
                 cat.kind = item.kind
                 cat.keywords = item.keywords
                 cat.colorHex = item.colorHex
                 cat.symbolName = item.symbolName
                 cat.isDefault = true
+                cat.seedKey = item.id
                 cat.sortOrder = index
             } else {
                 let created = makeCategory(from: item, sortOrder: index)
@@ -195,7 +247,9 @@ enum SeedData {
             colorHex: item.colorHex,
             symbolName: item.symbolName,
             isDefault: true,
-            sortOrder: sortOrder
+            sortOrder: sortOrder,
+            seedKey: item.id,
+            nameCustomized: false
         )
     }
 

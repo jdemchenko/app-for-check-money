@@ -13,6 +13,7 @@ struct WatchDictateView: View {
     @State private var showBatchConfirm = false
     @FocusState private var sheetFocused: Bool
 
+    private var languageCode: String { WatchStore.uiLanguageCode }
     private var isRussian: Bool { WatchL10n.usesSlavicCategoryNames }
 
     private var categories: [SharedCategoryDTO] {
@@ -24,7 +25,7 @@ struct WatchDictateView: View {
     /// Idle recent rows under the mic (up to 3) — multi-item saves stay visible as separate lines.
     private var recentPreviewLines: [String] {
         Array(store.snapshot.recent.prefix(3)).map { tx in
-            WatchExpenseLine.format(tx: tx, categories: categories, isRussian: isRussian)
+            WatchExpenseLine.format(tx: tx, categories: categories, languageCode: languageCode)
         }
     }
 
@@ -117,6 +118,7 @@ struct WatchDictateView: View {
                 drafts: pendingDrafts,
                 categories: categories,
                 displayCurrency: store.snapshot.displayCurrency,
+                languageCode: languageCode,
                 isRussian: isRussian,
                 onConfirm: { drafts in
                     showBatchConfirm = false
@@ -234,6 +236,7 @@ private struct WatchBatchConfirmView: View {
     let drafts: [SharedVoiceDraft]
     let categories: [SharedCategoryDTO]
     let displayCurrency: SharedCurrencyCode
+    let languageCode: String
     let isRussian: Bool
     let onConfirm: ([SharedVoiceDraft]) -> Void
     let onCancel: () -> Void
@@ -310,7 +313,7 @@ private struct WatchBatchConfirmView: View {
             categoryId: draft.categoryId,
             note: draft.note,
             categories: categories,
-            isRussian: isRussian
+            languageCode: languageCode
         )
     }
 
@@ -322,7 +325,7 @@ private struct WatchBatchConfirmView: View {
             categoryId: draft.categoryId,
             note: note,
             categories: categories,
-            isRussian: isRussian
+            languageCode: languageCode
         )
         // Title already includes the note — skip duplicate subtitle.
         if rowTitle(for: draft).localizedCaseInsensitiveContains(label) {

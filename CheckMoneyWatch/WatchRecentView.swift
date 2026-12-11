@@ -4,6 +4,7 @@ import SwiftUI
 struct WatchRecentView: View {
     @EnvironmentObject private var store: WatchStore
 
+    private var languageCode: String { WatchStore.uiLanguageCode }
     private var isRussian: Bool { WatchL10n.usesSlavicCategoryNames }
 
     /// Newest first; phone snapshot is already ordered, local pending inserts at front.
@@ -27,7 +28,7 @@ struct WatchRecentView: View {
                             WatchExpenseLine.format(
                                 tx: tx,
                                 categories: store.snapshot.categories,
-                                isRussian: isRussian
+                                languageCode: languageCode
                             ),
                             style: .caption,
                             monospacedDigit: true

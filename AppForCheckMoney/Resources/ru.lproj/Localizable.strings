@@ -83,6 +83,23 @@
 
 "category.auto" = "Авто";
 "category.unknown" = "Без категории";
+"category.seed.housing" = "Жилье";
+"category.seed.food" = "Еда";
+"category.seed.transport" = "Транспорт";
+"category.seed.health" = "Здоровье";
+"category.seed.shopping" = "Одежда";
+"category.seed.entertainment" = "Развлечения";
+"category.seed.subscriptions" = "Подписки";
+"category.seed.telecom" = "Связь и техника";
+"category.seed.beauty" = "Красота";
+"category.seed.gifts" = "Подарки";
+"category.seed.pets" = "Питомцы";
+"category.seed.education" = "Образование";
+"category.seed.savings" = "Накопления";
+"category.seed.other-expense" = "Другое";
+"category.seed.salary" = "Зарплата";
+"category.seed.freelance" = "Фриланс";
+"category.seed.other-income" = "Прочий доход";
 
 "voice.hint" = "Например: «Потратил 450 на кофе» или «Получил зарплату 80000»";
 "voice.tap" = "Нажмите и говорите";

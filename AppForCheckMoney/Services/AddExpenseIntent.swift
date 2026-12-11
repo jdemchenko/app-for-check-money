@@ -282,8 +282,13 @@ struct RecordExpenseIntent: AppIntent {
             validIds: Set(expenseCategories.map(\.id))
         )
         if categoryId == nil, IntentTransactionParsing.isGroceryMerchant(merchantNote) {
-            categoryId = IntentTransactionParsing.groceryCategoryId(in: expenseCategories.map {
-                (id: $0.id, names: [$0.displayName(), $0.nameRu, $0.nameEn])
+            categoryId = IntentTransactionParsing.groceryCategoryId(in: expenseCategories.map { cat in
+                var names = [cat.displayName(), cat.nameRu, cat.nameEn]
+                if let key = cat.effectiveSeedKey,
+                   let be = SharedCategoryLocalization.name(seedKey: key, languageCode: "be") {
+                    names.append(be)
+                }
+                return (id: cat.id, names: names)
             })
         }
         if categoryId == nil, !merchantNote.isEmpty {
