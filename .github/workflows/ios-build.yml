@@ -189,6 +189,10 @@ jobs:
           xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE" \
             || { echo "::error::app is not running after Settings stacks"; exit 1; }
           shoot home-dark
+          shoot voice-lock-hold-dark -screenshotVoiceLock hold
+          shoot voice-lock-hint-dark -screenshotVoiceLock hint
+          shoot voice-lock-locked-dark -screenshotVoiceLock locked
+          shoot voice-lock-cancel-dark -screenshotVoiceLock cancel
           shoot home-overscroll-dark -screenshotOverscroll 320
           shoot history-dark -screenshotTab history
           shoot stats-dark -screenshotTab stats

@@ -30,7 +30,7 @@ struct HomeView: View {
     @State private var showManualAdd = false
     @State private var showSettings = false
     @State private var showLedger = false
-    @State private var isHoldingMic = false
+    @State private var micSession = MicHoldSession()
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
     @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
     /// Soft day-total / category % after save (DeepSeek-style, no toast).
@@ -605,63 +605,45 @@ struct HomeView: View {
         return false
     }
 
-    private var micAccessibilityValue: String {
+    private var micTitle: String {
         if isRequestingMicPermission { return L10n.string("voice.requestingPermission") }
+        if micSession.isLocked { return L10n.string("voice.locked") }
         if speech.isListening { return L10n.string("voice.listening") }
-        return ""
+        return L10n.string("home.quickEntry")
+    }
+
+    private var micSubtitle: String {
+        if isRequestingMicPermission { return L10n.string("voice.requestingPermissionHint") }
+        if micSession.isLocked { return L10n.string("home.quickEntryLocked") }
+        if speech.isListening { return L10n.string("home.quickEntryStop") }
+        return L10n.string("home.quickEntryHint")
     }
 
     private var quickMic: some View {
         VStack(spacing: 12) {
-            Image(systemName: speech.isListening ? "waveform" : "mic.fill")
-                .font(.system(size: 34, weight: .medium))
-                .contentTransition(.symbolEffect(.replace))
-                .symbolEffect(.pulse, isActive: speech.isListening)
-                .quietInteractiveGlassCircle(listening: speech.isListening || micLaunchPulse)
-                .scaleEffect(
-                    isHoldingMic || speech.isListening || micLaunchPulse ? 1.05 : 1.0
-                )
-                .opacity(isRequestingMicPermission ? 0.55 : 1)
-                .animation(AppTheme.springSnappy, value: isHoldingMic)
-                .animation(AppTheme.springSnappy, value: speech.isListening)
-                .animation(AppTheme.springSnappy, value: micLaunchPulse)
-                .animation(AppTheme.springSnappy, value: isRequestingMicPermission)
-                .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
-                .contentShape(Circle())
-                .gesture(holdToTalkGesture)
-                .disabled(micGestureDisabled)
-                // VoiceOver cannot hold: double tap starts, a pause or a second double tap finishes.
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(L10n.string("a11y.mic.label"))
-                .accessibilityValue(micAccessibilityValue)
-                .accessibilityHint(
-                    isRequestingMicPermission
-                        ? L10n.string("voice.requestingPermission")
-                        : speech.isListening
-                            ? L10n.string("a11y.mic.hintStop")
-                            : L10n.string("a11y.mic.hint")
-                )
-                .accessibilityAddTraits(.isButton)
-                .accessibilityAddTraits(.startsMediaSession)
-                .accessibilityAction { toggleVoiceFromAccessibility() }
-                .accessibilityAction(.magicTap) { toggleVoiceFromAccessibility() }
+            HoldToTalkMicControl(
+                session: $micSession,
+                disabled: micGestureDisabled,
+                listening: speech.isListening,
+                pulse: micLaunchPulse,
+                onEvent: handleMicSessionEvent
+            ) {
+                Image(systemName: micGlyphName)
+                    .font(.system(size: 34, weight: .medium))
+                    .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.pulse, isActive: speech.isListening && !micSession.isLocked)
+                    .quietInteractiveGlassCircle(listening: speech.isListening || micLaunchPulse)
+                    .animation(AppTheme.springSnappy, value: speech.isListening)
+                    .animation(AppTheme.springSnappy, value: micLaunchPulse)
+                    .animation(AppTheme.springSnappy, value: isRequestingMicPermission)
+                    .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
+            }
+            .accessibilityValue(micAccessibilityValue)
 
-            Text(
-                isRequestingMicPermission
-                    ? L10n.string("voice.requestingPermission")
-                    : speech.isListening
-                        ? L10n.string("voice.listening")
-                        : L10n.string("home.quickEntry")
-            )
+            Text(micTitle)
             .font(AppTheme.TypeScale.subheadline.weight(.semibold))
 
-            Text(
-                isRequestingMicPermission
-                    ? L10n.string("voice.requestingPermissionHint")
-                    : speech.isListening
-                        ? L10n.string("home.quickEntryStop")
-                        : L10n.string("home.quickEntryHint")
-            )
+            Text(micSubtitle)
             .font(AppTheme.TypeScale.footnote)
             .themeTertiary()
             .multilineTextAlignment(.center)
@@ -706,36 +688,49 @@ struct HomeView: View {
         .padding(.vertical, 8)
     }
 
-    private var holdToTalkGesture: some Gesture {
-        DragGesture(minimumDistance: 0)
-            .onChanged { _ in
-                guard !isHoldingMic else { return }
-                isHoldingMic = true
-                Haptics.micDown()
-                Haptics.prepare()
-                if !speech.isListening {
-                    speech.allowsSilenceFinish = false
-                    speech.start()
-                }
-            }
-            .onEnded { _ in
-                isHoldingMic = false
-                if speech.isListening {
-                    speech.stop()
-                }
-                Haptics.micUp()
-            }
+    private var micGlyphName: String {
+        if micSession.isLocked { return "stop.fill" }
+        if speech.isListening { return "waveform" }
+        return "mic.fill"
     }
 
-    private func toggleVoiceFromAccessibility() {
-        guard !micGestureDisabled else { return }
-        if speech.isListening {
-            speech.stop()
-            Haptics.micUp()
-        } else {
+    private var micAccessibilityValue: String {
+        if isRequestingMicPermission { return L10n.string("voice.requestingPermission") }
+        if micSession.isLocked { return L10n.string("voice.locked") }
+        if speech.isListening { return L10n.string("voice.listening") }
+        return ""
+    }
+
+    private func handleMicSessionEvent(_ event: MicHoldSession.Event) {
+        switch event {
+        case .began:
             Haptics.micDown()
+            Haptics.prepare()
+            applySilencePolicyForCurrentSession()
+            if !speech.isListening {
+                speech.start()
+            }
+        case .locked:
+            Haptics.micLock()
+            applySilencePolicyForCurrentSession()
+        case .finished:
+            if speech.isListening {
+                speech.stop()
+            }
+            Haptics.micUp()
+        case .cancelled:
+            speech.cancel()
+            Haptics.warning()
+        }
+    }
+
+    private func applySilencePolicyForCurrentSession() {
+        if micSession.isLocked {
             speech.allowsSilenceFinish = true
-            speech.start()
+            speech.silenceFinishNanoseconds = MicHoldSession.lockedSilenceNanoseconds
+        } else {
+            speech.allowsSilenceFinish = false
+            speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
         }
     }
 
@@ -896,9 +891,14 @@ struct HomeView: View {
         case .voice:
             showManualAdd = false
             if !micGestureDisabled {
-                // Widget has no hold-to-release — allow silence to finish the utterance.
+                // Widget has no hold-to-release - free dictation with the short silence window.
+                micSession.reset()
+                _ = micSession.beginLocked()
                 speech.allowsSilenceFinish = true
-                speech.start()
+                speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
+                if !speech.isListening {
+                    speech.start()
+                }
             }
         case .text:
             showManualAdd = true
@@ -1242,7 +1242,11 @@ struct HomeView: View {
 
     private func handleHomeAppear() {
         speech.allowsSilenceFinish = false
+        speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
         speech.onUtteranceFinished = { text in
+            micSession.reset()
+            speech.allowsSilenceFinish = false
+            speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
             handleUtterance(text)
         }
         Task { await speech.prepare() }
@@ -1252,8 +1256,35 @@ struct HomeView: View {
         if UserDefaults.standard.string(forKey: "screenshotSheet") == "settings" {
             showSettings = true
         }
+        applyVoiceLockScreenshotOverrideIfNeeded()
         #endif
     }
+
+    #if DEBUG
+    /// CI / media capture: `-screenshotVoiceLock hold|hint|locked|cancel`
+    private func applyVoiceLockScreenshotOverrideIfNeeded() {
+        guard let mode = UserDefaults.standard.string(forKey: "screenshotVoiceLock")?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased(),
+              !mode.isEmpty
+        else { return }
+        micSession.reset()
+        switch mode {
+        case "hold":
+            _ = micSession.touchBegan()
+        case "hint":
+            _ = micSession.touchBegan()
+            _ = micSession.touchMoved(translation: CGSize(width: 0, height: -MicHoldSession.lockThreshold * 0.55))
+        case "locked":
+            _ = micSession.beginLocked()
+        case "cancel":
+            _ = micSession.touchBegan()
+            _ = micSession.touchMoved(translation: CGSize(width: -MicHoldSession.cancelThreshold * 0.85, height: 0))
+        default:
+            break
+        }
+    }
+    #endif
 
     private func runDebugSelfChecksIfNeeded() {
         #if DEBUG

@@ -14,8 +14,9 @@
 "home.empty" = "No transactions yet";
 "home.emptyHint" = "Hold the mic or tap + to add an entry.";
 "home.quickEntry" = "Hold to talk";
-"home.quickEntryHint" = "Press and hold, speak amount and category - release to save";
-"home.quickEntryStop" = "Release to save";
+"home.quickEntryHint" = "Press and hold, speak amount and category - release to save. Slide up to lock";
+"home.quickEntryStop" = "Release to save. Up locks, left cancels";
+"home.quickEntryLocked" = "Speak freely - tap stop or trash";
 "home.quickEntryEmpty" = "Didn’t catch that. Try again.";
 "home.quickEntryNoAmount" = "Couldn’t hear an amount. Try again or use Add.";
 "home.monthIn" = "This month ·";
@@ -104,8 +105,10 @@
 "voice.hint" = "Try: “Spent 12 on coffee” or “Got salary 3000”";
 "voice.tap" = "Tap and speak";
 "voice.listening" = "Listening…";
-"voice.start" = "Start listening";
-"voice.stop" = "Stop listening";
+"voice.start" = "Start recording";
+"voice.stop" = "Stop";
+"voice.lock" = "Lock";
+"voice.locked" = "Recording locked";
 "voice.draft" = "Draft";
 "voice.clear" = "Clear";
 "voice.unsupported" = "Voice input isn’t available on this device. Use manual entry.";
@@ -679,7 +682,8 @@
 "a11y.balance" = "Balance";
 "a11y.saved" = "Saved";
 "a11y.mic.label" = "Record an expense by voice";
-"a11y.mic.hint" = "Double tap, then say the amount and category, for example: coffee 5. Recording ends after a pause.";
+"a11y.mic.hint" = "Double tap, then say the amount and category, for example: coffee 5. You can lock recording or stop with another double tap.";
+"a11y.mic.hintLock" = "Swipe up to lock recording, or left to cancel.";
 "a11y.mic.hintStop" = "Double tap to finish and save.";
 "a11y.row.editHint" = "Double tap to edit.";
 "a11y.menu" = "Menu";
