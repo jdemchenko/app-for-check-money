@@ -138,6 +138,18 @@ enum AppTheme {
         return [lo, hi, Color.clear, hi.opacity(0.6), lo.opacity(0.8), hi.opacity(0.5)]
     }
 
+    /// Recessed floor of the engraved logo — a shade below the plate, same metal family.
+    static func engravedFloor(_ scheme: ColorScheme, strong: Bool) -> [Color] {
+        if scheme == .dark {
+            return strong
+                ? [Color(hex: "0B0D0F"), Color(hex: "15191C")]
+                : [Color(hex: "171B1F"), Color(hex: "242A2F")]
+        }
+        return strong
+            ? [Color(hex: "8C959D"), Color(hex: "A3ABB2")]
+            : [Color(hex: "AEB6BD"), Color(hex: "C6CDD3")]
+    }
+
     /// Inner bevel: dark top fading to a thin light rim along the bottom edge.
     static func metalBevel(_ scheme: ColorScheme) -> [Color] {
         let dark = scheme == .dark
@@ -391,25 +403,54 @@ struct MetalHeaderPlate: View {
     }
 }
 
-/// Compact 22×22 brand mark: the app icon artwork (asset `BrandMark`), no wordmark.
+/// 22×22 CheckMoney check (asset `BrandMarkGlyph`, traced from the app icon) engraved into the
+/// header metal: recessed floor, inner shadow from the top-left, light rim along bottom/right.
+/// Drawn opaque on the plate, so Reduce Transparency changes nothing; Increase Contrast deepens it.
 struct BrandMark: View {
     var size: CGFloat = 22
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous)
-        let rim: Double = scheme == .dark ? 0.18 : 0.55
-        let shadow: Double = scheme == .dark ? 0.45 : 0.18
-        Image("BrandMark")
+        let dark = scheme == .dark
+        let strong = contrast == .increased
+        let rim: Double = dark ? (strong ? 0.45 : 0.28) : (strong ? 1.0 : 0.9)
+        let shade: Double = dark ? (strong ? 0.95 : 0.8) : (strong ? 0.6 : 0.42)
+        let floor = LinearGradient(
+            colors: AppTheme.engravedFloor(scheme, strong: strong),
+            startPoint: .topLeading,
+            endPoint: .bottomTrailing
+        )
+        ZStack {
+            glyph
+                .foregroundStyle(Color.white.opacity(rim))
+                .offset(x: 0.6, y: 0.7)
+            glyph
+                .foregroundStyle(floor)
+            Rectangle()
+                .fill(Color.black.opacity(shade))
+                .mask {
+                    ZStack {
+                        Rectangle()
+                        glyph
+                            .offset(x: 1.1, y: 1.3)
+                            .blendMode(.destinationOut)
+                    }
+                    .compositingGroup()
+                }
+                .blur(radius: 0.5)
+                .mask { glyph }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
+    }
+
+    private var glyph: some View {
+        Image("BrandMarkGlyph")
             .resizable()
+            .renderingMode(.template)
             .interpolation(.high)
             .frame(width: size, height: size)
-            .clipShape(shape)
-            .overlay {
-                shape.strokeBorder(Color.white.opacity(rim), lineWidth: 0.5)
-            }
-            .shadow(color: Color.black.opacity(shadow), radius: 1.5, y: 1)
-            .accessibilityHidden(true)
     }
 }
 
