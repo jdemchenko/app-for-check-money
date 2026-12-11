@@ -22,11 +22,16 @@ struct StatsView: View {
 
     var body: some View {
         NavigationStack {
-            List {
-                Group { statsSections }
-                    .listRowBackground(GlassRowFill())
+            ScrollViewReader { proxy in
+                List {
+                    Group { statsSections }
+                        .listRowBackground(GlassRowFill())
+                }
+                .listStyle(.insetGrouped)
+                #if DEBUG
+                .task { await scrollForScreenshot(proxy) }
+                #endif
             }
-            .listStyle(.insetGrouped)
             .metalListScreen()
             .navigationTitle(L10n.string("tab.stats"))
             .navigationBarTitleDisplayMode(.large)
@@ -34,6 +39,17 @@ struct StatsView: View {
             .id(currencySettings.displayCurrency.rawValue + period.rawValue)
         }
     }
+
+    private static let dailyRowID = "stats.daily"
+
+    #if DEBUG
+    /// CI screenshots: `-screenshotScroll daily` brings the By day card into view.
+    private func scrollForScreenshot(_ proxy: ScrollViewProxy) async {
+        guard UserDefaults.standard.string(forKey: "screenshotScroll") == "daily" else { return }
+        try? await Task.sleep(nanoseconds: 1_200_000_000)
+        proxy.scrollTo(Self.dailyRowID, anchor: .center)
+    }
+    #endif
 
     @ViewBuilder
     private var statsSections: some View {
@@ -49,6 +65,7 @@ struct StatsView: View {
 
         Section {
             totalsCard
+                .listRowBackground(MetalCardBackground())
         } header: {
             Text(L10n.string("stats.overview"))
         }
@@ -75,6 +92,8 @@ struct StatsView: View {
             if !snapshot.dailySpend.isEmpty {
                 Section {
                     dailyChartContent
+                        .listRowBackground(MetalCardBackground())
+                        .id(Self.dailyRowID)
                 } header: {
                     Text(L10n.string("stats.daily"))
                 }
@@ -144,14 +163,14 @@ struct StatsView: View {
         VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 BynText(MoneyFormat.currency(snapshot.balance, code: snapshot.displayCurrency), size: 36, weight: .semibold, design: .rounded, monospacedDigit: true)
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(AppTheme.metalPrimary(colorScheme))
                     .minimumScaleFactor(0.55)
                     .lineLimit(1)
                     .layoutPriority(1)
                 Spacer(minLength: 8)
                 Text("\(snapshot.transactionCount) \(L10n.string("stats.ops"))")
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(.tertiary)
+                    .foregroundStyle(AppTheme.metalSecondary(colorScheme))
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
             }
@@ -160,16 +179,18 @@ struct StatsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.string("home.income"))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.metalSecondary(colorScheme))
                     BynText(MoneyFormat.currency(snapshot.income, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
+                        .foregroundStyle(AppTheme.metalIncome(colorScheme))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.string("home.expense"))
                         .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(AppTheme.metalSecondary(colorScheme))
                     BynText(MoneyFormat.currency(snapshot.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
+                        .foregroundStyle(AppTheme.metalExpense(colorScheme))
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
@@ -182,7 +203,9 @@ struct StatsView: View {
                     : L10n.string("stats.vsLastMonth")
                 let sign = delta > 0 ? "+" : ""
                 BynText("\(priorLabel) \(sign)\(MoneyFormat.currency(delta, code: snapshot.displayCurrency))", style: .caption, monospacedDigit: true)
-                    .foregroundStyle(delta > 0 ? AppTheme.expense : AppTheme.income)
+                    .foregroundStyle(
+                        delta > 0 ? AppTheme.metalExpense(colorScheme) : AppTheme.metalIncome(colorScheme)
+                    )
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
             }
@@ -250,7 +273,7 @@ struct StatsView: View {
             if days.isEmpty {
                 Text(L10n.string("stats.dailyEmpty"))
                     .font(.footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.metalSecondary(colorScheme))
             } else if days.count == 1, let only = days.first {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline) {
@@ -259,22 +282,23 @@ struct StatsView: View {
                         Spacer(minLength: 8)
                         BynText(MoneyFormat.currency(only.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
                     }
+                    .foregroundStyle(AppTheme.metalPrimary(colorScheme))
                     ProgressView(value: only.expense / maxExpense)
-                        .tint(AppTheme.accent)
+                        .tint(AppTheme.metalIncome(colorScheme))
                 }
             } else {
                 HStack(alignment: .bottom, spacing: 4) {
                     ForEach(days) { day in
                         VStack(spacing: 4) {
                             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .fill(AppTheme.trackValue(colorScheme, emphasized: true))
+                                .fill(AppTheme.metalIncome(colorScheme))
                                 .frame(
                                     width: days.count <= 4 ? 22 : nil,
                                     height: max(4, CGFloat(day.expense / maxExpense) * 88)
                                 )
                             Text(day.day.formatted(.dateTime.day()))
                                 .font(.caption2.monospacedDigit())
-                                .foregroundStyle(.tertiary)
+                                .foregroundStyle(AppTheme.metalSecondary(colorScheme))
                         }
                         .frame(maxWidth: days.count <= 4 ? 28 : .infinity)
                     }

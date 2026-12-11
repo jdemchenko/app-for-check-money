@@ -113,18 +113,19 @@ extension EnvironmentValues {
     }
 }
 
-/// Tilt-driven specular for metal: a soft hotspot plus an anisotropic streak that slide
-/// against the tilt. Static at the rest spot with Reduce Motion or without sensors.
+enum MetalSheenStyle {
+    /// Straight-brushed plate: a near-vertical streak along the grain that slides with roll.
+    case brushed
+    /// Round plate: conic lobes, as on spun/radially finished metal, that rotate with roll.
+    case conic
+}
+
+/// Tilt-driven anisotropic specular for metal: wide soft bloom + narrow bright peak, with a faint
+/// warm/cool fringe at the flanks. Static at the rest spot with Reduce Motion or without sensors.
 struct MetalTiltSheen<S: Shape>: View {
     let shape: S
-    /// Hotspot position when the phone is held as at start (unit coordinates).
-    var rest: UnitPoint = UnitPoint(x: 0.35, y: 0.3)
-    /// How far the hotspot travels at full tilt (unit coordinates).
-    var travel: CGFloat = 0.3
+    var style: MetalSheenStyle = .brushed
     var intensity: Double
-    var radius: CGFloat = 0.55
-    /// Angle of the brushing streak at rest; tilt swings it a little.
-    var streakAngle: Double = 90
 
     @Environment(\.metalTilt) private var motion
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -133,11 +134,8 @@ struct MetalTiltSheen<S: Shape>: View {
         MetalTiltSheenLayer(
             motion: motion,
             shape: shape,
-            rest: rest,
-            travel: travel,
+            style: style,
             intensity: intensity,
-            radius: radius,
-            streakAngle: streakAngle,
             frozen: reduceMotion
         )
         .allowsHitTesting(false)
@@ -151,44 +149,113 @@ struct MetalTiltSheen<S: Shape>: View {
 private struct MetalTiltSheenLayer<S: Shape>: View {
     @ObservedObject var motion: MetalTiltMotion
     let shape: S
-    let rest: UnitPoint
-    let travel: CGFloat
+    let style: MetalSheenStyle
     let intensity: Double
-    let radius: CGFloat
-    let streakAngle: Double
     let frozen: Bool
 
     var body: some View {
-        let tilt = frozen ? .zero : motion.tilt
-        let center = UnitPoint(
-            x: rest.x - tilt.width * travel,
-            y: rest.y - tilt.height * travel
-        )
-        let angle = Angle.degrees(streakAngle + Double(tilt.width) * 18)
-        let streakShift = 0.5 - tilt.width * 0.35
-        let hot = Color.white.opacity(intensity)
-        let streak = Color.white.opacity(intensity * 0.55)
-        ZStack {
-            shape.fill(EllipticalGradient(
-                colors: [hot, hot.opacity(0.35), Color.clear],
-                center: center,
-                startRadiusFraction: 0,
-                endRadiusFraction: radius
-            ))
-            shape.fill(AngularGradient(
-                stops: [
-                    .init(color: .clear, location: 0),
-                    .init(color: .clear, location: max(0, streakShift - 0.12)),
-                    .init(color: streak, location: streakShift),
-                    .init(color: .clear, location: min(1, streakShift + 0.12)),
-                    .init(color: .clear, location: 1),
-                ],
-                center: center,
-                angle: angle
-            ))
-            .blendMode(.plusLighter)
-            .opacity(0.6)
+        let tilt = frozen ? CGSize.zero : motion.tilt
+        Group {
+            switch style {
+            case .brushed: brushed(tilt)
+            case .conic: conic(tilt)
+            }
         }
         .clipShape(shape)
+    }
+
+    private func brushed(_ tilt: CGSize) -> some View {
+        let center = 0.3 - Double(tilt.width) * 0.32
+        let slope = 0.12 + Double(tilt.height) * 0.12
+        let start = UnitPoint(x: 0, y: 0.5 + slope)
+        let end = UnitPoint(x: 1, y: 0.5 - slope)
+        let peakY = 0.42 - Double(tilt.height) * 0.3
+        return ZStack {
+            shape.fill(LinearGradient(
+                stops: MetalSheenStops.band(center: center, wide: 0.26, intensity: intensity * 0.45, fringe: true),
+                startPoint: start,
+                endPoint: end
+            ))
+            shape.fill(LinearGradient(
+                stops: MetalSheenStops.band(center: center, wide: 0.035, intensity: intensity, fringe: false),
+                startPoint: start,
+                endPoint: end
+            ))
+            .blendMode(.plusLighter)
+        }
+        .mask {
+            LinearGradient(
+                stops: [
+                    .init(color: .white.opacity(0.35), location: 0),
+                    .init(color: .white, location: min(0.95, max(0.05, peakY))),
+                    .init(color: .white.opacity(0.35), location: 1),
+                ],
+                startPoint: .top,
+                endPoint: .bottom
+            )
+        }
+    }
+
+    private func conic(_ tilt: CGSize) -> some View {
+        let angle = Angle.degrees(-35 + Double(tilt.width) * 55)
+        let hotspot = UnitPoint(
+            x: 0.38 - tilt.width * 0.22,
+            y: 0.3 - tilt.height * 0.22
+        )
+        let lobes = MetalSheenStops.lobes(intensity: intensity)
+        return ZStack {
+            shape.fill(AngularGradient(stops: lobes, center: .center, angle: angle))
+            shape.fill(EllipticalGradient(
+                colors: [Color.white.opacity(intensity * 0.55), Color.clear],
+                center: hotspot,
+                startRadiusFraction: 0,
+                endRadiusFraction: 0.42
+            ))
+            .blendMode(.plusLighter)
+        }
+    }
+}
+
+enum MetalSheenStops {
+    private static let warm = Color(red: 1.0, green: 0.9, blue: 0.78)
+    private static let cool = Color(red: 0.78, green: 0.88, blue: 1.0)
+
+    /// One highlight band centred at `center` (0…1), clamped and sorted for a gradient.
+    static func band(center: Double, wide: Double, intensity: Double, fringe: Bool) -> [Gradient.Stop] {
+        var raw: [(Double, Color)] = [
+            (center - wide, .clear),
+            (center, Color.white.opacity(intensity)),
+            (center + wide, .clear),
+        ]
+        if fringe {
+            raw.append((center - wide * 0.6, warm.opacity(intensity * 0.35)))
+            raw.append((center + wide * 0.6, cool.opacity(intensity * 0.35)))
+        }
+        return sorted(raw, edges: .clear)
+    }
+
+    /// Two opposite conic lobes, each a soft bloom with a sharp core and tinted flanks.
+    static func lobes(intensity: Double) -> [Gradient.Stop] {
+        var raw: [(Double, Color)] = []
+        for c in [0.25, 0.75] {
+            raw += [
+                (c - 0.11, .clear),
+                (c - 0.05, warm.opacity(intensity * 0.18)),
+                (c - 0.012, Color.white.opacity(intensity * 0.45)),
+                (c, Color.white.opacity(intensity)),
+                (c + 0.012, Color.white.opacity(intensity * 0.45)),
+                (c + 0.05, cool.opacity(intensity * 0.18)),
+                (c + 0.11, .clear),
+            ]
+        }
+        return sorted(raw, edges: .clear)
+    }
+
+    private static func sorted(_ raw: [(Double, Color)], edges: Color) -> [Gradient.Stop] {
+        let inside = raw
+            .map { (min(1, max(0, $0.0)), $0.1) }
+            .sorted { $0.0 < $1.0 }
+            .map { Gradient.Stop(color: $0.1, location: $0.0) }
+        return [Gradient.Stop(color: edges, location: 0)] + inside + [Gradient.Stop(color: edges, location: 1)]
     }
 }
