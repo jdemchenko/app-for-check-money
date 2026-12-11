@@ -6,8 +6,10 @@ import SwiftData
 /// experimental sync / invite chrome never appears to users.
 struct SpacesView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
 
     var body: some View {
+        let _ = locale
         NavigationStack {
             VStack(spacing: 12) {
                 Text(L10n.string("icloud.hint.short"))

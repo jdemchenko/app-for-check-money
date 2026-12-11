@@ -3,6 +3,8 @@ import SwiftData
 
 struct StatsView: View {
     @Environment(\.colorScheme) private var colorScheme
+    /// Re-evaluate `L10n.string` chrome when the in-app language changes (root sets `\.locale`).
+    @Environment(\.locale) private var locale
     @Query(sort: \MoneyTransaction.date, order: .reverse)
     private var transactions: [MoneyTransaction]
     @Query(sort: \MoneyCategory.sortOrder)
@@ -21,6 +23,7 @@ struct StatsView: View {
     }
 
     var body: some View {
+        let _ = locale
         NavigationStack {
             ScrollViewReader { proxy in
                 List {
@@ -277,7 +280,7 @@ struct StatsView: View {
             } else if days.count == 1, let only = days.first {
                 VStack(alignment: .leading, spacing: 10) {
                     HStack(alignment: .firstTextBaseline) {
-                        Text(only.day.formatted(date: .abbreviated, time: .omitted))
+                        Text(only.day.formatted(.dateTime.year().month().day().locale(locale)))
                             .font(.subheadline.weight(.medium))
                         Spacer(minLength: 8)
                         BynText(MoneyFormat.currency(only.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)

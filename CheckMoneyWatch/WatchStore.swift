@@ -50,8 +50,7 @@ final class WatchStore: NSObject, ObservableObject {
     func saveDrafts(_ drafts: [SharedVoiceDraft], defaultCurrency: SharedCurrencyCode) -> Int {
         var savedCount = 0
         var summaryParts: [String] = []
-        let isRussian = Locale.preferredLanguages.contains { $0.hasPrefix("ru") }
-            || Locale.current.language.languageCode?.identifier.hasPrefix("ru") == true
+        let isRussian = WatchL10n.usesSlavicCategoryNames
 
         for draft in drafts {
             guard let amount = draft.amount, amount > 0, amount.isFinite else { continue }
