@@ -61,9 +61,11 @@ struct ApplePayGuideView: View {
                                     .strokeBorder(.secondary.opacity(0.25), lineWidth: 0.5)
                             }
                             .frame(maxWidth: .infinity)
-                            .accessibilityLabel(L10n.string("applePay.example.caption"))
+                            .accessibilityLabel(L10n.string("applePay.example.alt"))
                         Text(L10n.string("applePay.example.caption"))
                             .font(.footnote)
+                            .multilineTextAlignment(.center)
+                            .accessibilityHidden(true)
                             .themeTertiary()
                             .frame(maxWidth: .infinity)
                     }
@@ -89,8 +91,7 @@ struct ApplePayGuideView: View {
         }
     }
 
-    /// Screenshot of a finished Wallet automation; the asset slot stays empty until a
-    /// correct (build 101+) capture is dropped in, and the guide hides the illustration.
+    /// Screenshot of a finished Wallet automation (build 101+ slot mapping).
     private static let exampleImage = UIImage(named: "ApplePayShortcutExample")
 
     private func openShortcutsApp() {

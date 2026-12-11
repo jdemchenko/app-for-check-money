@@ -443,7 +443,8 @@
 "applePay.step4" = "Add Action → search CheckMoney → Record expense.";
 "applePay.step5" = "Tap each field and pick from Transaction: Amount → Amount, Merchant → Merchant, Card → Card or Pass. Currency can stay empty.";
 "applePay.step6" = "Turn off Ask Before Running and Show When Run, then save.";
-"applePay.example.caption" = "A correctly set up automation";
+"applePay.example.caption" = "Correct setup: Record Amount at Merchant with Card or Pass";
+"applePay.example.alt" = "Wallet automation: When Any Card is tapped, Record Amount at Merchant with Card or Pass in CheckMoney";
 "applePay.merchantRules.reset" = "Reset learned stores";
 "applePay.merchantRules.confirmTitle" = "Reset learned stores?";
 "applePay.merchantRules.confirmBody" = "Apple Pay records will use built-in rules again. Your past records stay as they are.";

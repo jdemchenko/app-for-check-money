@@ -438,7 +438,8 @@
 "applePay.step4" = "Дадаць дзеянне → пошук CheckMoney → Record expense.";
 "applePay.step5" = "Націсніце кожнае поле і выберыце з Транзакцыі: Amount → Amount, Merchant → Merchant, Card → Card or Pass. Currency можна пакінуць пустым.";
 "applePay.step6" = "Выключыце «Пацверджанне перад запускам» і «Паказаць пры запуску», захавайце.";
-"applePay.example.caption" = "Так выглядае правільна наладжаная аўтаматызацыя";
+"applePay.example.caption" = "Правільная налада: Record Amount at Merchant with Card or Pass";
+"applePay.example.alt" = "Аўтаматызацыя Wallet: пры дотыку любой карткі — Record Amount at Merchant with Card or Pass у CheckMoney";
 "applePay.merchantRules.reset" = "Скінуць запомненыя крамы";
 "applePay.merchantRules.confirmTitle" = "Скінуць запомненыя крамы?";
 "applePay.merchantRules.confirmBody" = "Запісы Apple Pay зноў будуць разбірацца па ўбудаваных правілах. Мінулыя запісы не зменяцца.";
