@@ -497,7 +497,7 @@
 "splash.card.investments.amount" = "120 €";
 
 "settings.language" = "Language";
-"settings.languageHint" = "Interface language. Voice parsing stays Russian-first.";
+"settings.languageHint" = "Interface language. Voice input detects the spoken language itself: Russian, Belarusian or English.";
 "language.system" = "System";
 "language.ru" = "Russian";
 "language.be" = "Belarusian";
@@ -641,7 +641,7 @@
 "onboarding.v2.start.title" = "Ready to start";
 "onboarding.v2.start.body" = "You are set. Settings, profile, and documents stay a tap away from Home.";
 "settings.languageAndTheme" = "App language and theme";
-"settings.languageAndThemeHint" = "Interface language and appearance. Voice parsing stays Russian-first.";
+"settings.languageAndThemeHint" = "Interface language and appearance. Voice input detects the spoken language itself: Russian, Belarusian or English.";
 
 "settings.dataSection" = "Data";
 "settings.deleteAllData" = "Delete all data";
