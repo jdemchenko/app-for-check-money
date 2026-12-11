@@ -372,7 +372,7 @@ struct MetalSurface: View {
 
     var body: some View {
         let dark = scheme == .dark
-        let specular: Double = (dark ? 0.16 : 0.6) * sheen
+        let specular: Double = (dark ? 0.12 : 0.45) * sheen
         ZStack {
             LinearGradient(
                 colors: AppTheme.metalPlateStops(scheme),
@@ -808,7 +808,7 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
     var listening: Bool
     @Environment(\.colorScheme) private var scheme
 
-    private var micSheen: Double { scheme == .dark ? 0.26 : 0.6 }
+    private var micSheen: Double { scheme == .dark ? 0.2 : 0.45 }
 
     func body(content: Content) -> some View {
         content

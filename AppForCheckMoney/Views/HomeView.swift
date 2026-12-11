@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import UIKit
+import CoreText
 
 struct HomeView: View {
     @Binding var selectedTab: AppTab
@@ -9,6 +10,7 @@ struct HomeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.launchHomePulseToken) private var launchHomePulseToken
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var layoutDirection
     @Query(sort: \MoneyTransaction.createdAt, order: .reverse)
     private var transactions: [MoneyTransaction]
     @Query(sort: \MoneyCategory.sortOrder)
@@ -290,7 +292,7 @@ struct HomeView: View {
         VStack(alignment: .leading, spacing: 0) {
             homeNavBar
 
-            AnimatedCurrencyLabel(amount: displayedBalance, code: displayCurrency)
+            AnimatedCurrencyLabel(amount: displayedBalance, code: displayCurrency, size: Self.balanceSize)
                 .foregroundStyle(.primary)
                 .minimumScaleFactor(0.5)
                 .lineLimit(1)
@@ -321,6 +323,9 @@ struct HomeView: View {
     }
 
     /// Brand mark scrolls with the plate it is engraved into; the buttons live in `homeActions`.
+    /// Balance point size; `AnimatedCurrencyLabel` draws the amount at this fixed size.
+    private static let balanceSize: CGFloat = 48
+
     /// Plate height laid out above the header: status bar plus any pull-down bounce.
     private static let plateBleed: CGFloat = 900
 
@@ -330,7 +335,12 @@ struct HomeView: View {
             Spacer(minLength: 0)
         }
         .frame(minHeight: AppTheme.touchMin)
-        .padding(.leading, -2)
+        // Mark's ink starts where the balance digits' ink starts, not at the text frame.
+        .padding(.leading, BalanceInk.leadingInset(
+            MoneyFormat.currency(balance, code: displayCurrency),
+            size: Self.balanceSize,
+            rightToLeft: layoutDirection == .rightToLeft
+        ))
     }
 
     private var homeActions: some View {
@@ -1290,3 +1300,28 @@ private struct PendingDraftBox: Identifiable {
 }
 
 /// Soft top scroll edge — Liquid Glass soft fade on iOS 26+, quiet canvas veil earlier.
+
+/// Side bearing of the balance amount: distance from the text frame's leading edge to the first
+/// inked pixel, measured with the same face the label uses (rounded semibold, tabular digits).
+private enum BalanceInk {
+    static func leadingInset(_ text: String, size: CGFloat, rightToLeft: Bool) -> CGFloat {
+        guard !text.isEmpty else { return 0 }
+        let base = UIFont.systemFont(ofSize: size, weight: .semibold).fontDescriptor
+        let rounded = base.withDesign(.rounded) ?? base
+        let tabular = rounded.addingAttributes([
+            .featureSettings: [[
+                UIFontDescriptor.FeatureKey.type: kNumberSpacingType,
+                UIFontDescriptor.FeatureKey.selector: kMonospacedNumbersSelector,
+            ]],
+        ])
+        let font = UIFont(descriptor: tabular, size: size)
+        let line = CTLineCreateWithAttributedString(
+            NSAttributedString(string: text, attributes: [.font: font])
+        )
+        let ink = CTLineGetBoundsWithOptions(line, .useGlyphPathBounds)
+        guard ink.width > 0 else { return 0 }
+        let width = CGFloat(CTLineGetTypographicBounds(line, nil, nil, nil))
+        let inset = rightToLeft ? width - ink.maxX : ink.minX
+        return min(max(0, inset), size * 0.25)
+    }
+}
