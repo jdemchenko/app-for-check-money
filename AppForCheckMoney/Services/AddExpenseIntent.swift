@@ -221,12 +221,17 @@ struct RecordExpenseIntent: AppIntent {
     @Parameter(title: "Card", default: "")
     var account: String
 
+    /// Transaction date if the automation passes one. Empty → now.
+    @Parameter(title: "Date")
+    var date: Date?
+
     /// Unlabeled summary slots get Transaction variables dropped in order, so every
     /// visible slot must have an obvious Transaction counterpart. Currency is optional
     /// (inferred from Amount text, then entry currency) and stays in the expanded section.
     static var parameterSummary: some ParameterSummary {
         Summary("Record \(\.$amount) at \(\.$merchant) with \(\.$account)") {
             \.$currency
+            \.$date
         }
     }
 
@@ -247,8 +252,15 @@ struct RecordExpenseIntent: AppIntent {
 
         let roundedAmount = resolved.amount
         let appCurrency = resolved.currency.appCurrency
-        let merchantNote = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
-        let accountId = resolveAccountId(account, accounts: accounts)
+        let party = IntentTransactionParsing.resolveParty(
+            merchant: merchant,
+            misplaced: resolved.currencyFieldWasText ? [currency] : [],
+            card: account,
+            accountNames: accounts.filter { !$0.isArchived }.map(\.name)
+        )
+        let merchantNote = party.merchant
+        let accountId = resolveAccountId(party.card, accounts: accounts)
+        let txDate = IntentTransactionParsing.resolveDate(date)
 
         if let existing = Self.findDuplicate(
             in: context,
@@ -264,14 +276,16 @@ struct RecordExpenseIntent: AppIntent {
             )
         }
 
-        var categoryId = CategoryMatcher.autoAssign(
+        var categoryId = merchantNote.isEmpty ? nil : CategoryMatcher.autoAssign(
             text: merchantNote,
             categories: categories,
             preferredType: .expense
         )?.id
 
         if categoryId == nil {
-            categoryId = CategoryMatcher.categories(for: .expense, in: categories).first?.id
+            let expense = CategoryMatcher.categories(for: .expense, in: categories)
+            categoryId = expense.first { $0.id == IntentTransactionParsing.fallbackExpenseCategoryId }?.id
+                ?? expense.min { $0.sortOrder < $1.sortOrder }?.id
                 ?? categories.first?.id
         }
         guard let categoryId else {
@@ -283,7 +297,7 @@ struct RecordExpenseIntent: AppIntent {
             type: .expense,
             categoryId: categoryId,
             note: merchantNote.isEmpty ? nil : merchantNote,
-            date: .now,
+            date: txDate,
             source: .applePay,
             currency: appCurrency,
             paymentMethod: .card,
@@ -314,7 +328,11 @@ struct RecordExpenseIntent: AppIntent {
     }
 
     /// Bind Wallet / Shortcuts text; ask only when empty or unparseable.
-    private func resolveAmountAndCurrency() async throws -> (amount: Double, currency: IntentAppCurrency) {
+    private func resolveAmountAndCurrency() async throws -> (
+        amount: Double,
+        currency: IntentAppCurrency,
+        currencyFieldWasText: Bool
+    ) {
         var amountRaw = amount.trimmingCharacters(in: .whitespacesAndNewlines)
         if amountRaw.isEmpty {
             amountRaw = try await $amount.requestValue()
@@ -332,10 +350,13 @@ struct RecordExpenseIntent: AppIntent {
         }
 
         let currencyRaw = currency.trimmingCharacters(in: .whitespacesAndNewlines)
-        let fromField = IntentTransactionParsing.normalizeCurrencyCode(currencyRaw)
+        // Longer than a code/symbol means a whole Transaction (merchant text) landed here.
+        let fieldIsText = currencyRaw.count > 4
+        let fromField = fieldIsText ? nil : IntentTransactionParsing.normalizeCurrencyCode(currencyRaw)
         let fromAmount = parsed.currencyHint
-        let resolved = IntentAppCurrency.parse(fromField ?? fromAmount)
-        return (parsed.value, resolved)
+        let fromText = fieldIsText ? IntentTransactionParsing.detectCurrencyCode(in: currencyRaw) : nil
+        let resolved = IntentAppCurrency.parse(fromField ?? fromAmount ?? fromText)
+        return (parsed.value, resolved, fieldIsText)
     }
 
     private func resolveAccountId(_ raw: String, accounts: [MoneyAccount]) -> String {

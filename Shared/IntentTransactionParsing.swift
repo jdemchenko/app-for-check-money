@@ -101,6 +101,104 @@ enum IntentTransactionParsing {
         }
     }
 
+    // MARK: - Merchant / card / date
+
+    /// Merchant text plus card text recovered from Shortcuts fields that may sit in the wrong slots.
+    struct ResolvedParty: Equatable {
+        var merchant: String
+        var card: String
+    }
+
+    /// Wallet card / pass display names (`Mastercard Virtual`, `Visa •• 1234`) are never merchants.
+    static func looksLikeCardLabel(_ raw: String, cardField: String = "", accountNames: [String] = []) -> Bool {
+        let text = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return false }
+        let norm = foldForCompare(text)
+        let cardNorm = foldForCompare(cardField)
+        if !cardNorm.isEmpty, norm == cardNorm { return true }
+        if accountNames.contains(where: { !foldForCompare($0).isEmpty && foldForCompare($0) == norm }) {
+            return true
+        }
+        let pattern = #"(?i)(?<![\p{L}])(mastercard|master card|visa|maestro|belcard|белкарт|amex|american express|unionpay|union pay|apple card|apple cash|virtual card|виртуальн\p{L}*)(?![\p{L}])|•|\*{2,}|(?<![\p{L}])card(?![\p{L}])|(?<![\p{L}])(карта|карточка|картка)(?![\p{L}])"#
+        if let re = try? NSRegularExpression(pattern: pattern),
+           re.firstMatch(in: text, options: [], range: NSRange(text.startIndex..., in: text)) != nil {
+            return true
+        }
+        return false
+    }
+
+    /// Picks the merchant from `merchant`, else from text that landed in another slot
+    /// (whole Transaction in Currency). Card labels found in Merchant move to `card`.
+    static func resolveParty(
+        merchant: String,
+        misplaced: [String],
+        card: String,
+        accountNames: [String] = []
+    ) -> ResolvedParty {
+        var cardOut = card.trimmingCharacters(in: .whitespacesAndNewlines)
+        let merchantTrim = merchant.trimmingCharacters(in: .whitespacesAndNewlines)
+
+        if let clean = merchantCandidate(merchantTrim, cardField: cardOut, accountNames: accountNames) {
+            return ResolvedParty(merchant: clean, card: cardOut)
+        }
+        if !merchantTrim.isEmpty, cardOut.isEmpty,
+           looksLikeCardLabel(merchantTrim, accountNames: accountNames) {
+            cardOut = merchantTrim
+        }
+        for raw in misplaced {
+            if let clean = merchantCandidate(raw, cardField: cardOut, accountNames: accountNames) {
+                return ResolvedParty(merchant: clean, card: cardOut)
+            }
+        }
+        return ResolvedParty(merchant: "", card: cardOut)
+    }
+
+    /// Transaction date when plausible; otherwise `now` (future or older than 60 days).
+    static func resolveDate(_ date: Date?, now: Date = Date()) -> Date {
+        guard let date else { return now }
+        if date > now.addingTimeInterval(10 * 60) { return now }
+        if date < now.addingTimeInterval(-60 * 24 * 60 * 60) { return now }
+        return date
+    }
+
+    /// Category used when merchant text matches nothing: «Other», never an arbitrary first row.
+    static let fallbackExpenseCategoryId = "other-expense"
+
+    private static func merchantCandidate(_ raw: String, cardField: String, accountNames: [String]) -> String? {
+        let lines = raw
+            .components(separatedBy: .newlines)
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+        for line in lines {
+            if looksLikeCardLabel(line, cardField: cardField, accountNames: accountNames) { continue }
+            if normalizeCurrencyCode(line) != nil, letterCount(line) <= 3 { continue }
+            if parseAmount(line) != nil, letterCount(stripCurrencyWords(line)) < 2 { continue }
+            if letterCount(line) < 2 { continue }
+            return line
+        }
+        return nil
+    }
+
+    private static func letterCount(_ s: String) -> Int {
+        s.unicodeScalars.filter { CharacterSet.letters.contains($0) }.count
+    }
+
+    private static func stripCurrencyWords(_ s: String) -> String {
+        guard let re = try? NSRegularExpression(
+            pattern: #"(?i)(BYN|BYR|USD|EUR|GBP|RUB|RUR|Br\b|бел\.?|руб\.?|р\.)"#
+        ) else { return s }
+        return re.stringByReplacingMatches(
+            in: s, options: [], range: NSRange(s.startIndex..., in: s), withTemplate: ""
+        )
+    }
+
+    private static func foldForCompare(_ s: String) -> String {
+        s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .components(separatedBy: CharacterSet.alphanumerics.inverted)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+    }
+
     // MARK: - Number helpers
 
     private static func round2(_ value: Double) -> Double {
