@@ -112,9 +112,20 @@ enum CurrencyAmountFormat {
         "\(plainSymbol(code: code)) · \(normalizeCode(code))"
     }
 
+    /// Prefer the in-app language (`settings.language`) over the system locale so
+    /// number grouping/decimals follow Profile → Language (ru / be / en).
+    static var appLocale: Locale {
+        switch UserDefaults.standard.string(forKey: "settings.language") {
+        case "ru": return Locale(identifier: "ru_BY")
+        case "be": return Locale(identifier: "be_BY")
+        case "en": return Locale(identifier: "en_GB")
+        default: return .autoupdatingCurrent
+        }
+    }
+
     static func formattedNumber(_ value: Double) -> String {
         let whole = value.truncatingRemainder(dividingBy: 1) == 0
-        return NumberFormatCache.decimal(minimumFractionDigits: whole ? 0 : 2)
+        return NumberFormatCache.decimal(minimumFractionDigits: whole ? 0 : 2, locale: appLocale)
             .string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
@@ -165,8 +176,7 @@ enum NumberFormatCache {
     private static var localeId = ""
     private static var decimals: [Int: NumberFormatter] = [:]
 
-    static func decimal(minimumFractionDigits: Int) -> NumberFormatter {
-        let locale = Locale.current
+    static func decimal(minimumFractionDigits: Int, locale: Locale) -> NumberFormatter {
         lock.lock()
         defer { lock.unlock() }
         if locale.identifier != localeId {
