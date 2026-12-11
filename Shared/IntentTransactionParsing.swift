@@ -103,6 +103,15 @@ enum IntentTransactionParsing {
 
     // MARK: - Merchant / card / date
 
+    /// Currency slot got Transaction text instead of a code: anything longer than a code/symbol,
+    /// or a short word that is not a currency (`Алми`, `Mila`). Empty → false.
+    static func currencyFieldHoldsText(_ raw: String) -> Bool {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return false }
+        if trimmed.count > 4 { return true }
+        return normalizeCurrencyCode(trimmed) == nil
+    }
+
     /// Merchant text plus card text recovered from Shortcuts fields that may sit in the wrong slots.
     struct ResolvedParty: Equatable {
         var merchant: String
