@@ -513,7 +513,7 @@
 "splash.card.investments.amount" = "120 €";
 
 "settings.language" = "Язык";
-"settings.languageHint" = "Язык интерфейса. Голосовой разбор остается русским.";
+"settings.languageHint" = "Язык интерфейса. Язык речи для голоса определяется сам: русский, белорусский или английский.";
 "language.system" = "Системный";
 "language.ru" = "Русский";
 "language.be" = "Беларуская";
@@ -657,7 +657,7 @@
 "onboarding.v2.start.title" = "Готово к старту";
 "onboarding.v2.start.body" = "Можно начинать. Настройки, профиль и документы всегда под рукой на главном экране.";
 "settings.languageAndTheme" = "Язык и тема приложения";
-"settings.languageAndThemeHint" = "Язык интерфейса и оформление. Голосовой разбор остается русским.";
+"settings.languageAndThemeHint" = "Язык интерфейса и оформление. Язык речи для голоса определяется сам: русский, белорусский или английский.";
 
 "settings.dataSection" = "Данные";
 "settings.deleteAllData" = "Удалить все данные";
