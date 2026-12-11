@@ -42,10 +42,23 @@ enum AppTheme {
     /// Soft fill for primary CTAs (~0.20 opacity of brand teal).
     static let accentSoftFill = accent.opacity(0.20)
     static let accentSoftFillPressed = accent.opacity(0.28)
-    /// Semantic money colors — expense red; income uses brand teal (not system green).
-    /// Reds keep ≥4.5:1 on the «19 fixed» cards (`#1C2228` dark / white light).
-    static let income = accent
-    static let expense = dynamic(dark: "D67A7A", light: "A84444")
+    /// Semantic money — emerald income / crimson expense, separate from brand teal.
+    /// Quiet Liquid Glass: richer than the old teal/coral wash, not neon.
+    /// WCAG AA on glass cards (`#1C2228` / white): income ≥6.5:1 light / ≥7.9:1 dark;
+    /// expense ≥6.5:1 light / ≥4.7:1 dark. Increase Contrast deepens / lifts further.
+    /// Sign (+/−) stays the non-color cue; hues stay deuteranopia-apart (green vs red).
+    static let income = dynamic(
+        dark: "3ECF7A",
+        light: "1A6B3C",
+        darkIncreased: "5AE08A",
+        lightIncreased: "145A32"
+    )
+    static let expense = dynamic(
+        dark: "EC5C5C",
+        light: "B42318",
+        darkIncreased: "FF6E6E",
+        lightIncreased: "9B1C14"
+    )
     static let positive = income
     static let negative = expense
 
@@ -94,9 +107,22 @@ enum AppTheme {
     // MARK: Scheme-aware surfaces («19 fixed»: metal header + glass cards)
 
     /// Resolves per trait collection, so it follows both the system theme and the in-app override.
-    static func dynamic(dark: String, light: String) -> Color {
+    /// Optional Increase Contrast pairs keep semantic money readable when the system asks for more contrast.
+    static func dynamic(
+        dark: String,
+        light: String,
+        darkIncreased: String? = nil,
+        lightIncreased: String? = nil
+    ) -> Color {
         Color(uiColor: UIColor { traits in
-            UIColor(hexString: traits.userInterfaceStyle == .dark ? dark : light)
+            let increased = traits.accessibilityContrast == .high
+            let hex: String
+            if traits.userInterfaceStyle == .dark {
+                hex = increased ? (darkIncreased ?? dark) : dark
+            } else {
+                hex = increased ? (lightIncreased ?? light) : light
+            }
+            return UIColor(hexString: hex)
         })
     }
 
@@ -148,12 +174,43 @@ enum AppTheme {
         scheme == .dark ? Color(hex: "DDE3E8") : Color(hex: "3F474E")
     }
 
+    /// Income on metal plates (≥4.5:1 on sheen-worst `#4A5157` / `#C3CAD1`).
     static func metalIncome(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "9AD6D6") : Color(hex: "245858")
+        metalSemantic(
+            scheme,
+            dark: "7ED9A4",
+            light: "1A5534",
+            darkIncreased: "8FE0B0",
+            lightIncreased: "124028"
+        )
     }
 
+    /// Expense on metal plates (≥4.5:1 on sheen-worst `#4A5157` / `#C3CAD1`).
     static func metalExpense(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "F2B0B0") : Color(hex: "8E3434")
+        metalSemantic(
+            scheme,
+            dark: "F6B4B4",
+            light: "7A2828",
+            darkIncreased: "FFB8B8",
+            lightIncreased: "681F1F"
+        )
+    }
+
+    /// Scheme from the view environment; Increase Contrast from the trait collection.
+    private static func metalSemantic(
+        _ scheme: ColorScheme,
+        dark: String,
+        light: String,
+        darkIncreased: String,
+        lightIncreased: String
+    ) -> Color {
+        Color(uiColor: UIColor { traits in
+            let increased = traits.accessibilityContrast == .high
+            if scheme == .dark {
+                return UIColor(hexString: increased ? darkIncreased : dark)
+            }
+            return UIColor(hexString: increased ? lightIncreased : light)
+        })
     }
 
     static func metalPrimary(_ scheme: ColorScheme) -> Color {
