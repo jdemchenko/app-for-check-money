@@ -126,8 +126,27 @@ enum AppTheme {
     /// Brushed graphite (dark) / light aluminium-chrome (light) header plate, top → bottom.
     static func metalPlateStops(_ scheme: ColorScheme) -> [Color] {
         scheme == .dark
-            ? [Color(hex: "3A4249"), Color(hex: "262C32"), Color(hex: "171B1F")]
-            : [Color(hex: "F8F9FA"), Color(hex: "DDE2E7"), Color(hex: "C6CDD4")]
+            ? [Color(hex: "3C444B"), Color(hex: "2C3339"), Color(hex: "22282D"), Color(hex: "191D21")]
+            : [Color(hex: "F6F7F9"), Color(hex: "E2E6EA"), Color(hex: "D3D9DE"), Color(hex: "C3CAD1")]
+    }
+
+    /// Soft light/dark streaks across the width — the anisotropic reflection of brushed metal.
+    static func metalAnisotropicBand(_ scheme: ColorScheme) -> [Color] {
+        let dark = scheme == .dark
+        let hi = Color.white.opacity(dark ? 0.07 : 0.45)
+        let lo = Color.black.opacity(dark ? 0.16 : 0.07)
+        return [lo, hi, Color.clear, hi.opacity(0.6), lo.opacity(0.8), hi.opacity(0.5)]
+    }
+
+    /// Inner bevel: dark top fading to a thin light rim along the bottom edge.
+    static func metalBevel(_ scheme: ColorScheme) -> [Color] {
+        let dark = scheme == .dark
+        return [
+            Color.black.opacity(dark ? 0.25 : 0.06),
+            Color.clear,
+            Color.clear,
+            Color.white.opacity(dark ? 0.30 : 0.95),
+        ]
     }
 
     /// Mic plate, center → rim. Light uses the lighter metal (`#9AA3AB → #3A444C`).
@@ -264,38 +283,59 @@ struct MetalCanvasBackground: View {
     }
 }
 
-/// Fine horizontal brushing; deterministic so it never shimmers between renders.
+/// Anisotropic brushing: fine vertical grain plus longer fibers, deterministic so it never shimmers.
 struct BrushedMetalTexture: View {
     var dark: Bool
 
     var body: some View {
         Canvas { context, size in
-            var y: CGFloat = 0
+            let grainBase: Double = dark ? 0.025 : 0.035
+            let grainSpan: Double = dark ? 0.045 : 0.05
+            var x: CGFloat = 0
             var index = 0
-            while y < size.height {
-                let seed = sin(Double(index) * 12.9898) * 43758.5453
-                let noise = seed - seed.rounded(.down)
-                let base: Double = dark ? 0.018 : 0.03
-                let span: Double = dark ? 0.03 : 0.035
-                let alpha: Double = base + noise * span
-                let tone: Color = noise > 0.5 ? .white : .black
+            while x < size.width {
+                let noise = BrushedMetalTexture.noise(index)
+                let alpha: Double = grainBase + noise * grainSpan
+                let tone: Color = noise > 0.52 ? .white : .black
                 context.fill(
-                    Path(CGRect(x: 0, y: y, width: size.width, height: 0.6)),
+                    Path(CGRect(x: x, y: 0, width: 0.5, height: size.height)),
                     with: .color(tone.opacity(alpha))
                 )
-                y += 1.4
+                x += 1
                 index += 1
+            }
+            let fiberAlpha: Double = dark ? 0.07 : 0.10
+            for fiber in 0..<140 {
+                let nx = BrushedMetalTexture.noise(fiber * 3 + 7)
+                let ny = BrushedMetalTexture.noise(fiber * 5 + 11)
+                let nl = BrushedMetalTexture.noise(fiber * 7 + 13)
+                let length = size.height * CGFloat(0.15 + nl * 0.5)
+                let rect = CGRect(
+                    x: size.width * CGFloat(nx),
+                    y: (size.height - length) * CGFloat(ny),
+                    width: 0.6,
+                    height: length
+                )
+                let tone: Color = fiber % 3 == 0 ? .black : .white
+                context.fill(Path(rect), with: .color(tone.opacity(fiberAlpha * (0.5 + nl))))
             }
         }
         .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
+
+    private static func noise(_ index: Int) -> Double {
+        let seed = sin(Double(index) * 12.9898) * 43758.5453
+        return seed - seed.rounded(.down)
+    }
 }
 
 /// Home header plate: purely decorative, sits behind the navbar row and balance.
+/// Opaque in every mode; Increase Contrast drops grain and sheen to keep the balance crisp.
 struct MetalHeaderPlate: View {
     var corner: CGFloat = 24
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let shape = UnevenRoundedRectangle(
@@ -304,11 +344,10 @@ struct MetalHeaderPlate: View {
             style: .continuous
         )
         let dark = scheme == .dark
-        let sheenTop: Double = dark ? 0.07 : 0.45
-        let sheenBottom: Double = dark ? 0.03 : 0.12
-        let sheen: [Color] = [Color.white.opacity(sheenTop), Color.clear, Color.white.opacity(sheenBottom)]
-        let edge: Color = dark ? Color.white.opacity(0.12) : Color.black.opacity(0.10)
-        let shadowOpacity: Double = dark ? 0.45 : 0.12
+        let detailed = contrast != .increased
+        let shadowOpacity: Double = dark ? 0.5 : 0.14
+        let specular: Double = dark ? 0.10 : 0.55
+        let outerEdge: Double = dark ? 0.55 : 0.16
         shape
             .fill(LinearGradient(
                 colors: AppTheme.metalPlateStops(scheme),
@@ -316,14 +355,35 @@ struct MetalHeaderPlate: View {
                 endPoint: .bottom
             ))
             .overlay {
-                BrushedMetalTexture(dark: dark)
+                if detailed {
+                    ZStack {
+                        shape.fill(LinearGradient(
+                            colors: AppTheme.metalAnisotropicBand(scheme),
+                            startPoint: .leading,
+                            endPoint: .trailing
+                        ))
+                        BrushedMetalTexture(dark: dark)
+                        shape.fill(EllipticalGradient(
+                            colors: [Color.white.opacity(specular), Color.clear],
+                            center: UnitPoint(x: 0.28, y: 0.62),
+                            startRadiusFraction: 0,
+                            endRadiusFraction: 0.55
+                        ))
+                    }
                     .clipShape(shape)
+                }
             }
             .overlay {
-                shape.fill(LinearGradient(colors: sheen, startPoint: .topLeading, endPoint: .bottomTrailing))
+                shape
+                    .stroke(LinearGradient(
+                        colors: AppTheme.metalBevel(scheme),
+                        startPoint: .top,
+                        endPoint: .bottom
+                    ), lineWidth: 1)
+                    .padding(1)
             }
             .overlay {
-                shape.stroke(edge, lineWidth: AppTheme.borderWidth)
+                shape.stroke(Color.black.opacity(outerEdge), lineWidth: 0.75)
             }
             .shadow(color: Color.black.opacity(shadowOpacity), radius: 14, y: 6)
             .allowsHitTesting(false)
@@ -331,27 +391,24 @@ struct MetalHeaderPlate: View {
     }
 }
 
-/// Compact 22×22 brand mark (replaces the «CheckMoney» wordmark on Home).
+/// Compact 22×22 brand mark: the app icon artwork (asset `BrandMark`), no wordmark.
 struct BrandMark: View {
     var size: CGFloat = 22
+    @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
-        shape
-            .fill(LinearGradient(
-                colors: [Color(hex: "4A535B"), Color(hex: "1A1F24")],
-                startPoint: .top,
-                endPoint: .bottom
-            ))
-            .overlay {
-                Image(systemName: "checkmark")
-                    .font(.system(size: size * 0.5, weight: .bold))
-                    .foregroundStyle(Color(hex: "ECF2F6"))
-            }
-            .overlay {
-                shape.strokeBorder(Color.white.opacity(0.22), lineWidth: 0.5)
-            }
+        let shape = RoundedRectangle(cornerRadius: size * 0.2237, style: .continuous)
+        let rim: Double = scheme == .dark ? 0.18 : 0.55
+        let shadow: Double = scheme == .dark ? 0.45 : 0.18
+        Image("BrandMark")
+            .resizable()
+            .interpolation(.high)
             .frame(width: size, height: size)
+            .clipShape(shape)
+            .overlay {
+                shape.strokeBorder(Color.white.opacity(rim), lineWidth: 0.5)
+            }
+            .shadow(color: Color.black.opacity(shadow), radius: 1.5, y: 1)
             .accessibilityHidden(true)
     }
 }
