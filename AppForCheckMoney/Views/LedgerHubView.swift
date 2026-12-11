@@ -66,7 +66,8 @@ struct LedgerHubView: View {
                 .padding(.horizontal, AppTheme.pageInset)
                 .padding(.vertical, AppTheme.spaceGroup)
             }
-                        .navigationTitle(L10n.string("ledger.title"))
+            .liquidScreen()
+            .navigationTitle(L10n.string("ledger.title"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -111,8 +112,8 @@ struct LedgerHubView: View {
             .padding(.horizontal, AppTheme.spaceItem)
             .padding(.vertical, 14)
             .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin, alignment: .leading)
+            .background { GlassCardBackground(corner: AppTheme.radiusGroup) }
             .contentShape(Rectangle())
-            
         }
         .buttonStyle(.plain)
         .quietPress()

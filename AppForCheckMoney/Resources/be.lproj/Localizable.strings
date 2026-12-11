@@ -2,6 +2,7 @@
 
 "tab.home" = "Галоуная";
 "tab.add" = "Дадаць";
+"home.addExpense" = "Дадаць выдатак";
 "tab.categories" = "Катэгорыі";
 "tab.history" = "Гісторыя";
 "tab.stats" = "Статыстыка";
@@ -274,7 +275,7 @@
 
 "home.monthCashflow" = "Даходы мінус выдаткі за месяц";
 
-"ledger.title" = "Рахункі і мэты";
+"ledger.title" = "Фінансы";
 "ledger.open" = "Адкрыць рахункі, мэты, даугі";
 "ledger.totalBalance" = "Усяго па курсе валют";
 "ledger.fxNote" = "Актуальныя або захаваныя курсы; без сеткі - запасны курс.";

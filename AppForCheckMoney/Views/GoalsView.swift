@@ -78,6 +78,7 @@ struct GoalsView: View {
                     }
                 }
             }
+            .metalListScreen()
             .checkMoneyFormKeyboard(focus: $createFocus, orderedFields: createFields)
             .navigationTitle(L10n.string("goals.title"))
             .navigationBarTitleDisplayMode(.inline)

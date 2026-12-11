@@ -23,113 +23,120 @@ struct StatsView: View {
     var body: some View {
         NavigationStack {
             List {
-                Section {
-                    Picker(L10n.string("stats.period"), selection: $period) {
-                        ForEach(StatsPeriod.allCases) { p in
-                            Text(p.title).tag(p)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
-                }
-
-                Section {
-                    totalsCard
-                } header: {
-                    Text(L10n.string("stats.overview"))
-                }
-
-                if snapshot.expenseCount > 0 || snapshot.income > 0 {
-                    Section {
-                        insightsRows
-                    } header: {
-                        Text(L10n.string("stats.insights"))
-                    }
-                }
-
-                if snapshot.categoryBreakdown.isEmpty && snapshot.dailySpend.isEmpty {
-                    Section {
-                        ContentUnavailableView(
-                            L10n.string("stats.empty"),
-                            systemImage: "chart.bar",
-                            description: Text(L10n.string("stats.emptyHint"))
-                        )
-                        .frame(maxWidth: .infinity)
-                        .listRowBackground(Color.clear)
-                    }
-                } else {
-                    if !snapshot.dailySpend.isEmpty {
-                        Section {
-                            dailyChartContent
-                        } header: {
-                            Text(L10n.string("stats.daily"))
-                        }
-                    }
-                    if !snapshot.top3.isEmpty {
-                        Section {
-                            ForEach(Array(snapshot.top3.enumerated()), id: \.element.id) { index, row in
-                                HStack(spacing: 10) {
-                                    Text("\(index + 1)")
-                                        .font(.caption.weight(.semibold).monospacedDigit())
-                                        .foregroundStyle(.tertiary)
-                                        .frame(width: 16, alignment: .trailing)
-                                    Image(systemName: row.symbolName)
-                                        .font(.footnote.weight(.semibold))
-                                        .foregroundStyle(.secondary)
-                                        .frame(width: 22)
-                                    Text(row.name)
-                                        .font(.body)
-                                        .lineLimit(1)
-                                    Spacer(minLength: 8)
-                                    BynText(percentLabel(row.share), style: .caption, weight: .medium, monospacedDigit: true)
-                                        .foregroundStyle(.secondary)
-                                    BynText(MoneyFormat.currency(row.amount, code: snapshot.displayCurrency), style: .body, weight: .semibold, monospacedDigit: true)
-                                }
-                                .frame(minHeight: AppTheme.touchMin)
-                            }
-                        } header: {
-                            Text(L10n.string("stats.top3"))
-                        }
-                    }
-                    if !snapshot.categoryBreakdown.isEmpty {
-                        Section {
-                            ForEach(snapshot.categoryBreakdown.prefix(8)) { row in
-                                VStack(alignment: .leading, spacing: 6) {
-                                    HStack(spacing: 10) {
-                                        Image(systemName: row.symbolName)
-                                            .font(.footnote.weight(.semibold))
-                                            .foregroundStyle(.secondary)
-                                            .frame(width: 22)
-                                        Text(row.name)
-                                            .font(.body)
-                                            .lineLimit(1)
-                                        Spacer(minLength: 8)
-                                        BynText(percentLabel(row.share), style: .caption, weight: .medium, monospacedDigit: true)
-                                            .foregroundStyle(.secondary)
-                                        BynText(MoneyFormat.currency(row.amount, code: snapshot.displayCurrency), style: .body, weight: .semibold, monospacedDigit: true)
-                                    }
-                                    ProgressView(value: min(max(row.share, 0), 1))
-                                        .tint(AppTheme.accent)
-                                }
-                                .padding(.vertical, 4)
-                            }
-                        } header: {
-                            Text(L10n.string("stats.byCategory"))
-                        }
-                    }
-                }
-
-                Section {
-                    Text(CurrencyConverter.ratesFootnote)
-                        .font(.caption2)
-                        .foregroundStyle(.tertiary)
-                }
+                Group { statsSections }
+                    .listRowBackground(GlassRowFill())
             }
             .listStyle(.insetGrouped)
+            .metalListScreen()
             .navigationTitle(L10n.string("tab.stats"))
             .navigationBarTitleDisplayMode(.large)
             .animation(AppTheme.springFluid, value: period)
             .id(currencySettings.displayCurrency.rawValue + period.rawValue)
+        }
+    }
+
+    @ViewBuilder
+    private var statsSections: some View {
+        Section {
+            Picker(L10n.string("stats.period"), selection: $period) {
+                ForEach(StatsPeriod.allCases) { p in
+                    Text(p.title).tag(p)
+                }
+            }
+            .pickerStyle(.segmented)
+            .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+        }
+
+        Section {
+            totalsCard
+        } header: {
+            Text(L10n.string("stats.overview"))
+        }
+
+        if snapshot.expenseCount > 0 || snapshot.income > 0 {
+            Section {
+                insightsRows
+            } header: {
+                Text(L10n.string("stats.insights"))
+            }
+        }
+
+        if snapshot.categoryBreakdown.isEmpty && snapshot.dailySpend.isEmpty {
+            Section {
+                ContentUnavailableView(
+                    L10n.string("stats.empty"),
+                    systemImage: "chart.bar",
+                    description: Text(L10n.string("stats.emptyHint"))
+                )
+                .frame(maxWidth: .infinity)
+                .listRowBackground(Color.clear)
+            }
+        } else {
+            if !snapshot.dailySpend.isEmpty {
+                Section {
+                    dailyChartContent
+                } header: {
+                    Text(L10n.string("stats.daily"))
+                }
+            }
+            if !snapshot.top3.isEmpty {
+                Section {
+                    ForEach(Array(snapshot.top3.enumerated()), id: \.element.id) { index, row in
+                        HStack(spacing: 10) {
+                            Text("\(index + 1)")
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .foregroundStyle(.tertiary)
+                                .frame(width: 16, alignment: .trailing)
+                            Image(systemName: row.symbolName)
+                                .font(.footnote.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(width: 22)
+                            Text(row.name)
+                                .font(.body)
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            BynText(percentLabel(row.share), style: .caption, weight: .medium, monospacedDigit: true)
+                                .foregroundStyle(.secondary)
+                            BynText(MoneyFormat.currency(row.amount, code: snapshot.displayCurrency), style: .body, weight: .semibold, monospacedDigit: true)
+                        }
+                        .frame(minHeight: AppTheme.touchMin)
+                    }
+                } header: {
+                    Text(L10n.string("stats.top3"))
+                }
+            }
+            if !snapshot.categoryBreakdown.isEmpty {
+                Section {
+                    ForEach(snapshot.categoryBreakdown.prefix(8)) { row in
+                        VStack(alignment: .leading, spacing: 6) {
+                            HStack(spacing: 10) {
+                                Image(systemName: row.symbolName)
+                                    .font(.footnote.weight(.semibold))
+                                    .foregroundStyle(.secondary)
+                                    .frame(width: 22)
+                                Text(row.name)
+                                    .font(.body)
+                                    .lineLimit(1)
+                                Spacer(minLength: 8)
+                                BynText(percentLabel(row.share), style: .caption, weight: .medium, monospacedDigit: true)
+                                    .foregroundStyle(.secondary)
+                                BynText(MoneyFormat.currency(row.amount, code: snapshot.displayCurrency), style: .body, weight: .semibold, monospacedDigit: true)
+                            }
+                            ProgressView(value: min(max(row.share, 0), 1))
+                                .tint(AppTheme.accent)
+                        }
+                        .padding(.vertical, 4)
+                    }
+                } header: {
+                    Text(L10n.string("stats.byCategory"))
+                }
+            }
+        }
+
+        Section {
+            Text(CurrencyConverter.ratesFootnote)
+                .font(.caption2)
+                .foregroundStyle(.tertiary)
         }
     }
 

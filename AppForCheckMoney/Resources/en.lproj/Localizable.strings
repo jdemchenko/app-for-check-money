@@ -2,6 +2,7 @@
 
 "tab.home" = "Home";
 "tab.add" = "Add";
+"home.addExpense" = "Add expense";
 "tab.categories" = "Categories";
 "tab.history" = "History";
 "tab.stats" = "Stats";
@@ -278,7 +279,7 @@
 
 "home.monthCashflow" = "Income minus expenses this month";
 
-"ledger.title" = "Accounts & goals";
+"ledger.title" = "Finances";
 "ledger.open" = "Open accounts, goals, debts";
 "ledger.totalBalance" = "Total at exchange rates";
 "ledger.fxNote" = "Live or saved rates; offline uses a built-in fallback.";

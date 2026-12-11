@@ -111,6 +111,7 @@ struct AccountsView: View {
                     }
                 }
             }
+            .metalListScreen()
             .checkMoneyFormKeyboard(focus: $createFocus, orderedFields: createFields)
             .navigationTitle(L10n.string("accounts.title"))
             .navigationBarTitleDisplayMode(.inline)

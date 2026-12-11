@@ -26,21 +26,25 @@ struct SettingsView: View {
     var body: some View {
         NavigationStack {
             Form {
-                languageAndThemeSection
-                currencySection
-                budgetsSection
-                documentsSection
-                ledgerSection
-                remindersSection
-                limitNoticesSection
-                securitySection
-                iCloudSyncSection
-                dataResetSection
-                siriSection
-                applePaySection
-                recurringSection
-                ratesSection
+                Group {
+                    languageAndThemeSection
+                    currencySection
+                    budgetsSection
+                    documentsSection
+                    ledgerSection
+                    remindersSection
+                    limitNoticesSection
+                    securitySection
+                    iCloudSyncSection
+                    dataResetSection
+                    siriSection
+                    applePaySection
+                    recurringSection
+                    ratesSection
+                }
+                .listRowBackground(GlassRowFill())
             }
+            .metalListScreen()
             .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("settings.title"))
             .navigationBarTitleDisplayMode(.large)
@@ -267,7 +271,7 @@ struct SettingsView: View {
             Button {
                 showLedger = true
             } label: {
-                Label(L10n.string("ledger.open"), systemImage: "wallet.pass")
+                Label(L10n.string("ledger.open"), systemImage: "briefcase")
             }
         } header: {
             Text(L10n.string("ledger.title"))
