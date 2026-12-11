@@ -16,6 +16,7 @@ struct SettingsView: View {
     @State private var showLedger = false
     @State private var showApplePayGuide = false
     @State private var showOnboardingReplay = false
+    @AppStorage(Haptics.enabledKey) private var hapticsEnabled = true
     @State private var openDocument: AppDocument?
     @State private var budgetText: String = ""
     @State private var categoryBudgetTexts: [String: String] = [:]
@@ -142,6 +143,10 @@ struct SettingsView: View {
                     Text(L10n.string(appearance.titleKey)).tag(appearance)
                 }
             }
+            Toggle(L10n.string("settings.haptics"), isOn: $hapticsEnabled)
+                .onChange(of: hapticsEnabled) { _, isOn in
+                    if isOn { Haptics.tap() }
+                }
             #if DEBUG
             Button(L10n.string("settings.showOnboarding")) {
                 showOnboardingReplay = true

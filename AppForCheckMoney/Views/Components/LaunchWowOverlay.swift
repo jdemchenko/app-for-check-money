@@ -722,10 +722,14 @@ struct AnimatedCurrencyLabel: View, Animatable {
     var size: CGFloat = 48
     var weight: Font.Weight = .semibold
     var design: Font.Design = .rounded
+    /// When false the label jumps straight to the target, so `.numericText` can roll the digits.
+    var countsUp: Bool = true
 
     var animatableData: Double {
         get { amount }
-        set { amount = newValue }
+        set {
+            if countsUp { amount = newValue }
+        }
     }
 
     var body: some View {
