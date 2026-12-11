@@ -45,7 +45,8 @@ struct AccountsView: View {
                     if activeAccounts.isEmpty {
                         ContentUnavailableView(
                             L10n.string("accounts.empty"),
-                            systemImage: "creditcard"
+                            systemImage: "creditcard",
+                            description: Text(L10n.string("accounts.emptyHint"))
                         )
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
@@ -197,6 +198,21 @@ struct AccountsView: View {
             .font(.subheadline.weight(.semibold))
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(accountSpokenLabel(account, native: native, display: display))
+    }
+
+    private func accountSpokenLabel(_ account: MoneyAccount, native: Double, display: Double) -> String {
+        var parts = [account.name]
+        if account.isPrimary {
+            parts.append(L10n.string("accounts.primaryBadge"))
+        }
+        parts.append(MoneyFormat.spoken(native, code: account.currency))
+        if account.currency != currencySettings.displayCurrency {
+            parts.append(MoneyFormat.spoken(display, code: currencySettings.displayCurrency))
+        }
+        parts.append(flagsLine(account).replacingOccurrences(of: " · ", with: ", "))
+        return CurrencyAmountFormat.plainifying(parts.joined(separator: ", "))
     }
 
     private func flagsLine(_ account: MoneyAccount) -> String {
@@ -254,8 +270,10 @@ struct AccountsView: View {
         settings.setAccountLimit(resolvedLimit, for: account.id)
         guard persist() else {
             modelContext.delete(account)
+            Haptics.error()
             return
         }
+        Haptics.saved()
         PhoneWatchSync.shared.pushSnapshot()
         if let resolvedLimit, resolvedLimit.alertsEnabled {
             Task { @MainActor in

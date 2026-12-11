@@ -226,22 +226,19 @@ struct AddTransactionView: View {
                         compact: true,
                         onEvent: handleMicSessionEvent
                     ) {
-                        ZStack {
-                            Circle()
-                                .fill(
-                                    speech.isListening || micSession.isLocked
-                                        ? AppTheme.accent
-                                        : Color(.secondarySystemFill)
-                                )
-                                .frame(width: 84, height: 84)
-                            Image(systemName: addMicGlyphName)
-                                .font(.system(size: 28, weight: .medium))
-                                .foregroundStyle(
-                                    speech.isListening || micSession.isLocked
-                                        ? Color.white
-                                        : Color.primary
-                                )
-                        }
+                        Image(systemName: addMicGlyphName)
+                            .font(.system(size: 28, weight: .medium))
+                            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                            .symbolEffect(
+                                .pulse,
+                                isActive: speech.isListening && !micSession.isLocked && !reduceMotion
+                            )
+                            .quietInteractiveGlassCircle(
+                                listening: speech.isListening || micSession.isLocked,
+                                diameter: 84
+                            )
+                            .animation(reduceMotion ? nil : AppTheme.springSnappy, value: speech.isListening)
+                            .animation(reduceMotion ? nil : AppTheme.springSnappy, value: micSession.isLocked)
                     }
                     .accessibilityValue(
                         micSession.isLocked

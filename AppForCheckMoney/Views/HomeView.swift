@@ -449,6 +449,11 @@ struct HomeView: View {
                         Image(systemName: "arrow.down.left")
                     }
                     .foregroundStyle(AppTheme.income)
+                    .accessibilityLabel(
+                        CurrencyAmountFormat.plainifying(
+                            L10n.string("a11y.income") + " " + MoneyFormat.spoken(income, code: displayCurrency)
+                        )
+                    )
 
                     Label {
                         BynText(MoneyFormat.currency(expense, code: displayCurrency), style: .subheadline, weight: .medium, monospacedDigit: true)
@@ -458,6 +463,11 @@ struct HomeView: View {
                         Image(systemName: "arrow.up.right")
                     }
                     .foregroundStyle(AppTheme.expense)
+                    .accessibilityLabel(
+                        CurrencyAmountFormat.plainifying(
+                            L10n.string("a11y.expense") + " " + MoneyFormat.spoken(expense, code: displayCurrency)
+                        )
+                    )
 
                     Spacer(minLength: 0)
                 }
@@ -630,12 +640,15 @@ struct HomeView: View {
             ) {
                 Image(systemName: micGlyphName)
                     .font(.system(size: 34, weight: .medium))
-                    .contentTransition(.symbolEffect(.replace))
-                    .symbolEffect(.pulse, isActive: speech.isListening && !micSession.isLocked)
+                    .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+                    .symbolEffect(
+                        .pulse,
+                        isActive: speech.isListening && !micSession.isLocked && !reduceMotion
+                    )
                     .quietInteractiveGlassCircle(listening: speech.isListening || micLaunchPulse)
-                    .animation(AppTheme.springSnappy, value: speech.isListening)
-                    .animation(AppTheme.springSnappy, value: micLaunchPulse)
-                    .animation(AppTheme.springSnappy, value: isRequestingMicPermission)
+                    .animation(reduceMotion ? nil : AppTheme.springSnappy, value: speech.isListening)
+                    .animation(reduceMotion ? nil : AppTheme.springSnappy, value: micLaunchPulse)
+                    .animation(reduceMotion ? nil : AppTheme.springSnappy, value: isRequestingMicPermission)
                     .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
             }
             .accessibilityValue(micAccessibilityValue)
@@ -1468,6 +1481,11 @@ struct ConfirmDraftSheet: View {
                     }
                     .disabled(!canSave)
                     .fontWeight(.semibold)
+                    .accessibilityHint(
+                        canSave
+                            ? L10n.string("common.save")
+                            : L10n.string("confirm.pickCategory")
+                    )
                 }
             }
             .onAppear {

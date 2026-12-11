@@ -102,6 +102,11 @@ private struct WidgetPalette {
 }
 
 private enum WidgetCopy {
+    static func appName(_ lang: String) -> String {
+        _ = lang
+        return "CheckMoney"
+    }
+
     static func balance(_ lang: String) -> String {
         switch lang {
         case "en": return "Balance"
@@ -259,7 +264,7 @@ struct CheckMoneyWidgetView: View {
     private var largeLayout: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 10) {
-                Text("CheckMoney")
+                Text(WidgetCopy.appName(lang))
                     .font(.caption.weight(.semibold))
                     .foregroundStyle(palette.accent.opacity(0.9))
 

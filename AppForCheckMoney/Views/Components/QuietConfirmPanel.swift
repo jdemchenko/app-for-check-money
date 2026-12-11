@@ -11,16 +11,20 @@ struct QuietConfirmPanel: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
             Text(title)
-                .font(.headline.weight(.semibold))
+                .font(AppTheme.TypeScale.headline)
             if let message, !message.isEmpty {
                 ExpandableText(text: message, collapsedLines: 4)
             }
             HStack(spacing: 10) {
-                Button(action: onCancel) {
+                Button {
+                    Haptics.tap()
+                    onCancel()
+                } label: {
                     Text(L10n.string("common.cancel"))
                         .font(AppTheme.TypeScale.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
@@ -29,8 +33,16 @@ struct QuietConfirmPanel: View {
                         .modifier(QuietConfirmButtonChrome(emphasized: false, destructive: false))
                 }
                 .quietPress()
+                .accessibilityHint(L10n.string("a11y.confirm.cancelHint"))
 
-                Button(action: onConfirm) {
+                Button {
+                    if confirmDestructive {
+                        Haptics.warning()
+                    } else {
+                        Haptics.saved()
+                    }
+                    onConfirm()
+                } label: {
                     Text(confirmTitle)
                         .font(AppTheme.TypeScale.subheadline.weight(.semibold))
                         .foregroundStyle(confirmDestructive ? AppTheme.expense : AppTheme.accent)
@@ -45,13 +57,20 @@ struct QuietConfirmPanel: View {
                         )
                 }
                 .quietPress()
+                .accessibilityHint(
+                    confirmDestructive
+                        ? L10n.string("a11y.confirm.destructiveHint")
+                        : L10n.string("a11y.confirm.confirmHint")
+                )
             }
         }
         .padding(20)
         .modifier(QuietConfirmPanelChrome(scheme: colorScheme, reduceTransparency: reduceTransparency))
         .padding(.horizontal, AppTheme.pageInset + 6)
-        .transition(.scale(scale: 0.97).combined(with: .opacity))
-        .animation(AppTheme.springFluid, value: title)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(.isModal)
+        .transition(reduceMotion ? .opacity : .scale(scale: 0.97).combined(with: .opacity))
+        .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.springFluid, value: title)
     }
 }
 

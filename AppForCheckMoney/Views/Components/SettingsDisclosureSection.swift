@@ -11,6 +11,8 @@ struct SettingsDisclosureSection<Leading: View, Content: View>: View {
     @ViewBuilder var leading: () -> Leading
     @ViewBuilder var content: () -> Content
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     init(
         title: String,
         subtitle: String? = nil,
@@ -32,8 +34,8 @@ struct SettingsDisclosureSection<Leading: View, Content: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Button {
-                var transaction = Transaction(animation: AppTheme.springFluid)
-                transaction.disablesAnimations = false
+                var transaction = Transaction(animation: reduceMotion ? nil : AppTheme.springFluid)
+                transaction.disablesAnimations = reduceMotion
                 withTransaction(transaction) {
                     isExpanded.toggle()
                 }

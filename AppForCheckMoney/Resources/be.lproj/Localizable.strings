@@ -309,6 +309,7 @@
 "accounts.create" = "Стварыць рахунак";
 "accounts.countFormat" = "%d актыўных";
 "accounts.empty" = "Пакуль няма рахункаў";
+"accounts.emptyHint" = "Дадайце наяўныя або карту - баланс з'явіцца на Галоўнай.";
 "accounts.includeInHome" = "Улічваць у суме на Галоўнай";
 "accounts.includeInHomeShort" = "на Галоўнай";
 "accounts.excludeFromHomeShort" = "не на Галоўнай";
@@ -353,7 +354,8 @@
 "goals.create" = "Стварыць мэту";
 "goals.countFormat" = "%d мэт";
 "goals.markDone" = "Адзначыць выкананай";
-"goals.empty" = "Пакуль няма мэт. Стварыце капілку - прагрэс з 0.";
+"goals.empty" = "Пакуль няма мэт";
+"goals.emptyHint" = "Стварыце капілку - прагрэс з 0.";
 "goals.sourceAccount" = "Рахунак спісання";
 "goals.sourceFormat" = "З рахунку: %@";
 "goals.topUp" = "Папоўніць";
@@ -374,6 +376,7 @@
 "debt.showSettled" = "Паказаць пагашаныя";
 "debt.openFormat" = "%d адкрытых";
 "debt.empty" = "Пакуль няма даўгоў";
+"debt.emptyHint" = "Дадайце, каму павінны або хто павінен вам.";
 "debt.summary" = "Зводка адкрытых";
 "debt.partialSettle" = "Пагасіць часткова";
 "debt.settleAmount" = "Сума пагашэння";
@@ -479,6 +482,8 @@
 "settings.categoryBudgetsHint" = "Месячны столяк для кожнай катэгорыі выдаткаў. Пустое поле - без ліміту.";
 "settings.categoryBudgetsNone" = "Не зададзены";
 "settings.categoryBudgetsCount" = "%d зададзена";
+"settings.categoryBudgetsEmpty" = "Няма катэгорый выдаткаў";
+"settings.categoryBudgetsEmptyHint" = "Дадайце катэгорыі выдаткаў, каб задаць месячныя ліміты.";
 
 "insights.burnRate" = "Доля выдаткаў ад даходу";
 "insights.burnRateDetail" = "%d%% даходу пайшло ў выдаткі";
@@ -685,6 +690,10 @@
 "a11y.mic.hintLock" = "Правядзіце ўверх, каб замацаваць запіс, або ўлева, каб адмяніць.";
 "a11y.mic.hintStop" = "Двойчы дакраніцеся, каб скончыць і захаваць.";
 "a11y.row.editHint" = "Двойчы дакраніцеся, каб змяніць.";
+"a11y.row.openHint" = "Двойчы дакраніцеся, каб адкрыць.";
+"a11y.confirm.cancelHint" = "Закрыць без змен.";
+"a11y.confirm.confirmHint" = "Пацвердзіць дзеянне.";
+"a11y.confirm.destructiveHint" = "Выдаліць без магчымасці адмены.";
 "a11y.menu" = "Меню";
 "settings.haptics" = "Тактыльны водгук";
 "onboarding.v3.demo.title" = "Проста скажыце «кава 5»";

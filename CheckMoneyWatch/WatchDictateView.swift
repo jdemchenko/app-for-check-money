@@ -31,7 +31,7 @@ struct WatchDictateView: View {
 
     var body: some View {
         VStack(spacing: 6) {
-            Text("CheckMoney")
+            Text(WatchL10n.tr(ru: "CheckMoney", be: "CheckMoney", en: "CheckMoney"))
                 .font(.caption2.weight(.semibold))
                 .foregroundStyle(.secondary)
 

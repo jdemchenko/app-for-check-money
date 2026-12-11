@@ -119,5 +119,10 @@ struct LedgerHubView: View {
         }
         .buttonStyle(.plain)
         .quietPress()
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(title)
+        .accessibilityValue(subtitle)
+        .accessibilityHint(L10n.string("a11y.row.openHint"))
+        .accessibilityAddTraits(.isButton)
     }
 }

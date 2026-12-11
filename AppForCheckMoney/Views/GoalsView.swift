@@ -32,7 +32,8 @@ struct GoalsView: View {
                     if goals.isEmpty {
                         ContentUnavailableView(
                             L10n.string("goals.empty"),
-                            systemImage: "target"
+                            systemImage: "target",
+                            description: Text(L10n.string("goals.emptyHint"))
                         )
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
@@ -197,7 +198,27 @@ struct GoalsView: View {
                     .font(.caption.weight(.semibold))
                 }
             }
+            .accessibilityElement(children: .contain)
+            .accessibilityLabel(goalSpokenLabel(goal, progress: progress, sourceName: source?.name))
         }
+    }
+
+    private func goalSpokenLabel(
+        _ goal: MoneyGoal,
+        progress: (current: Double, ratio: Double),
+        sourceName: String?
+    ) -> String {
+        var parts = [goal.name]
+        parts.append(MoneyFormat.spoken(progress.current, code: goal.currency))
+        parts.append(MoneyFormat.spoken(goal.targetAmount, code: goal.currency))
+        parts.append("\(Int((progress.ratio * 100).rounded()))%")
+        if goal.isCompleted {
+            parts.append(L10n.string("goals.markDone"))
+        }
+        if let sourceName {
+            parts.append(String(format: L10n.string("goals.sourceFormat"), sourceName))
+        }
+        return CurrencyAmountFormat.plainifying(parts.joined(separator: ", "))
     }
 
     private func topUpSheet(_ goal: MoneyGoal) -> some View {
@@ -228,7 +249,11 @@ struct GoalsView: View {
             targetAmount: target,
             currency: currency
         ))
-        guard persist() else { return }
+        guard persist() else {
+            Haptics.error()
+            return
+        }
+        Haptics.saved()
         name = ""
         targetText = ""
         createFocus = .name
@@ -241,8 +266,10 @@ struct GoalsView: View {
         modelContext.insert(tx)
         guard persist() else {
             modelContext.delete(tx)
+            Haptics.error()
             return
         }
+        Haptics.saved()
         PhoneWatchSync.shared.pushSnapshot()
         if let account = accounts.first(where: { $0.id == goal.accountId }) {
             let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions
