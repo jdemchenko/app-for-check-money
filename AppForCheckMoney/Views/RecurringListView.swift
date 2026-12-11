@@ -3,6 +3,7 @@ import SwiftData
 
 struct RecurringListView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.locale) private var locale
     @Query(sort: \RecurringRule.nextFireDate) private var rules: [RecurringRule]
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
 
@@ -10,6 +11,7 @@ struct RecurringListView: View {
     @State private var pendingDelete: RecurringRule?
 
     var body: some View {
+        let _ = locale
         NavigationStack {
             Group {
                 if rules.isEmpty {
@@ -95,7 +97,7 @@ struct RecurringListView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(cat?.displayName() ?? L10n.string("category.unknown"))
                     .font(.body.weight(.medium))
-                Text(rule.frequency.title + " · " + rule.nextFireDate.formatted(date: .abbreviated, time: .omitted))
+                Text(rule.frequency.title + " · " + rule.nextFireDate.formatted(.dateTime.year().month().day().locale(locale)))
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

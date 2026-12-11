@@ -71,6 +71,7 @@ jobs:
           want = {
               "en": ["Log an expense in ${applicationName}", "Add a spend in ${applicationName}"],
               "ru": ["Запиши расход в ${applicationName}", "Добавь трату в ${applicationName}", "Добавить расход в ${applicationName}"],
+              "be": ["Запішы выдатак у ${applicationName}", "Дадай трату ў ${applicationName}", "Дадаць выдатак у ${applicationName}"],
           }
           def strings(node):
               if isinstance(node, str):
@@ -99,6 +100,9 @@ jobs:
                       failed = True
           if keys["en"] != keys["ru"]:
               print("::error::en/ru AppShortcuts source keys differ:", sorted(keys["en"] ^ keys["ru"]))
+              failed = True
+          if "be" in keys and keys["en"] != keys["be"]:
+              print("::error::en/be AppShortcuts source keys differ:", sorted(keys["en"] ^ keys["be"]))
               failed = True
           sys.exit(1 if failed else 0)
           PY

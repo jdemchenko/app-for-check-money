@@ -665,6 +665,7 @@
 "a11y.mic.hint" = "Double tap, then say the amount and category, for example: coffee 5. Recording ends after a pause.";
 "a11y.mic.hintStop" = "Double tap to finish and save.";
 "a11y.row.editHint" = "Double tap to edit.";
+"a11y.menu" = "Menu";
 "settings.haptics" = "Haptics";
 "onboarding.v3.demo.title" = "Just say “coffee 5”";
 "onboarding.v3.demo.body" = "CheckMoney works out the amount and category. Tap the mic and watch.";

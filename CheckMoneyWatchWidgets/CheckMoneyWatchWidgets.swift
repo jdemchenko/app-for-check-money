@@ -84,7 +84,7 @@ struct TodaySpendWidgetView: View {
     private var todayLabel: String {
         let code = Locale.current.language.languageCode?.identifier ?? "ru"
         if code.hasPrefix("en") { return "Today" }
-        if code.hasPrefix("be") { return "Сення" }
+        if code.hasPrefix("be") { return "Сёння" }
         return "Сегодня"
     }
 
