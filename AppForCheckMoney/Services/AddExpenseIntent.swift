@@ -1,5 +1,4 @@
 import AppIntents
-import Intents
 import SwiftData
 import Foundation
 import UserNotifications
@@ -812,7 +811,9 @@ enum SiriPhraseHint {
     static let russianOpenFormPhrases = ["Добавить расход в Чек Мани"]
     static let englishOpenFormPhrases = ["Open new expense in Check Money"]
 
-    static var siriLanguageCode: String { INPreferences.siriLanguageCode() }
+    /// Device language stands in for Siri's: `INPreferences` needs the Siri entitlement,
+    /// which this app doesn't have, and calling it from a view body crashed Settings.
+    static var siriLanguageCode: String { Locale.preferredLanguages.first ?? "" }
 
     private static func isRussian(_ code: String) -> Bool {
         code.lowercased().hasPrefix("ru")
