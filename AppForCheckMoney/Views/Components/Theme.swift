@@ -455,10 +455,15 @@ struct MetalSurface: View {
 private struct MetalPlateEdges<S: Shape>: ViewModifier {
     let shape: S
     let rimLight: Bool
+    let cropTop: CGFloat
     @Environment(\.colorScheme) private var scheme
+
+    /// Room for the outer stroke's outside half, which `drawingGroup` would otherwise crop.
+    private static var strokeRoom: CGFloat { 1 }
 
     func body(content: Content) -> some View {
         let outerEdge: Double = scheme == .dark ? 0.55 : 0.16
+        let room: Edge.Set = cropTop > 0 ? [.horizontal, .bottom] : .all
         content
             .clipShape(shape)
             .overlay {
@@ -471,21 +476,30 @@ private struct MetalPlateEdges<S: Shape>: ViewModifier {
                     .padding(1)
             }
             .overlay {
+                shape.stroke(Color.black.opacity(outerEdge), lineWidth: 0.75)
+            }
+            .padding(.top, -cropTop)
+            // Static metal is flattened into one texture, so scrolling composites a bitmap
+            // instead of re-running the clip, gradients and grain; only the rim light moves.
+            .padding(room, Self.strokeRoom)
+            .drawingGroup()
+            .padding(room, -Self.strokeRoom)
+            .overlay {
                 if rimLight {
                     MetalRimLight(shape: shape, intensity: AppTheme.metalRimIntensity(scheme))
                 }
-            }
-            .overlay {
-                shape.stroke(Color.black.opacity(outerEdge), lineWidth: 0.75)
             }
     }
 }
 
 extension View {
     /// Clips to `shape` and adds the metal bevel (dark top, light bottom rim), the tilt rim light
-    /// and a thin outer edge.
-    func metalPlateEdges<S: Shape>(_ shape: S, rimLight: Bool = true) -> some View {
-        modifier(MetalPlateEdges(shape: shape, rimLight: rimLight))
+    /// and a thin outer edge. `content` must be plain drawing (gradients, Canvas): it is
+    /// rasterized with `drawingGroup`, which cannot host materials, glass or UIKit views.
+    /// `cropTop` points are cut off the top edge, strokes included, for plates that continue
+    /// above their visible part.
+    func metalPlateEdges<S: Shape>(_ shape: S, rimLight: Bool = true, cropTop: CGFloat = 0) -> some View {
+        modifier(MetalPlateEdges(shape: shape, rimLight: rimLight, cropTop: cropTop))
     }
 }
 
@@ -524,40 +538,69 @@ struct MetalHeaderPlate: View {
 
     /// Covers the status bar / Dynamic Island band above the header.
     private static let statusBand: CGFloat = 64
+    /// The visible plate is drawn this much taller and cropped, so its bevel and edge strokes
+    /// never draw a line where it meets the overscroll metal.
+    private static let seam: CGFloat = 8
+    private static let shadowRadius: CGFloat = 14
+    private static let shadowY: CGFloat = 6
+    /// Room around the shadow shape so `drawingGroup` keeps the whole blur.
+    private static let shadowRoom: CGFloat = 40
 
-    var body: some View {
-        let shape = UnevenRoundedRectangle(
+    private var shape: UnevenRoundedRectangle {
+        UnevenRoundedRectangle(
             bottomLeadingRadius: corner,
             bottomTrailingRadius: corner,
             style: .continuous
         )
-        let shadowOpacity: Double = scheme == .dark ? 0.5 : 0.14
+    }
+
+    var body: some View {
         GeometryReader { geo in
             let span = max(1, min(geo.size.height, geo.size.height - bleed + Self.statusBand))
-            ZStack(alignment: .bottom) {
+            // Only the visible span is clipped, shadowed and lit; the bleed above is plain fills
+            // that stay off screen until Home is pulled down.
+            VStack(spacing: 0) {
                 overscrollMetal
-                MetalSurface()
-                    .frame(height: span)
-                    .overlay {
-                        // Rim only on the visible contour; fades out before the screen's top edge.
-                        MetalRimLight(shape: shape, intensity: AppTheme.metalRimIntensity(scheme))
-                            .mask {
-                                LinearGradient(
-                                    stops: [
-                                        .init(color: .clear, location: 0),
-                                        .init(color: .white, location: 0.45),
-                                    ],
-                                    startPoint: .top,
-                                    endPoint: .bottom
-                                )
-                            }
-                    }
+                    .frame(height: max(0, geo.size.height - span))
+                visiblePlate(span: span)
+                    .background { plateShadow }
             }
         }
-        .metalPlateEdges(shape, rimLight: false)
-        .shadow(color: Color.black.opacity(shadowOpacity), radius: 14, y: 6)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+    }
+
+    private func visiblePlate(span: CGFloat) -> some View {
+        MetalSurface()
+            .frame(height: span + Self.seam)
+            .metalPlateEdges(shape, rimLight: false, cropTop: Self.seam)
+            .overlay {
+                // Rim only on the visible contour; fades out before the screen's top edge.
+                MetalRimLight(shape: shape, intensity: AppTheme.metalRimIntensity(scheme))
+                    .mask {
+                        LinearGradient(
+                            stops: [
+                                .init(color: .clear, location: 0),
+                                .init(color: .white, location: 0.45),
+                            ],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    }
+                    .drawingGroup()
+            }
+    }
+
+    /// Static shadow under the visible plate, rasterized once: a live shadow over the plate
+    /// re-rendered offscreen on every scroll frame and every tilt sample.
+    private var plateShadow: some View {
+        let shadowOpacity: Double = scheme == .dark ? 0.5 : 0.14
+        return shape
+            .fill(Color.black)
+            .shadow(color: Color.black.opacity(shadowOpacity), radius: Self.shadowRadius, y: Self.shadowY)
+            .padding([.horizontal, .bottom], Self.shadowRoom)
+            .drawingGroup()
+            .padding([.horizontal, .bottom], -Self.shadowRoom)
     }
 }
 
@@ -579,6 +622,7 @@ struct MetalCardBackground: View {
 /// Drawn opaque on the plate, so Reduce Transparency changes nothing; Increase Contrast deepens it.
 struct BrandMark: View {
     var size: CGFloat = 30
+    private static let rasterRoom: CGFloat = 4
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
@@ -614,6 +658,11 @@ struct BrandMark: View {
                 .mask { glyph }
         }
         .frame(width: size, height: size)
+        // Masks, blur and destinationOut are offscreen passes; flattened once they scroll as
+        // a bitmap. Room keeps the rim offset and blur from being cropped.
+        .padding(Self.rasterRoom)
+        .drawingGroup()
+        .padding(-Self.rasterRoom)
         .accessibilityHidden(true)
     }
 
@@ -932,23 +981,34 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
     @Environment(\.colorScheme) private var scheme
 
     private var micSheen: Double { scheme == .dark ? 0.04 : 0.09 }
+    private static let shadowRoom: CGFloat = 36
 
     func body(content: Content) -> some View {
         content
             .foregroundStyle(AppTheme.micGlyph(scheme))
             .frame(width: 112, height: 112)
             .background {
-                Circle()
-                    .fill(RadialGradient(
-                        colors: AppTheme.micPlateStops(scheme),
-                        center: UnitPoint(x: 0.42, y: 0.36),
-                        startRadius: 2,
-                        endRadius: 62
-                    ))
-                    .overlay {
-                        MetalConicSheen(intensity: micSheen)
-                    }
-                    .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.22), radius: 12, y: 6)
+                ZStack {
+                    // Static shadow caster under the opaque plate, rasterized once, so the
+                    // tilting sheen never re-renders the blur.
+                    Circle()
+                        .fill(Color.black)
+                        .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.22), radius: 12, y: 6)
+                        .padding(Self.shadowRoom)
+                        .drawingGroup()
+                        .padding(-Self.shadowRoom)
+                    Circle()
+                        .fill(RadialGradient(
+                            colors: AppTheme.micPlateStops(scheme),
+                            center: UnitPoint(x: 0.42, y: 0.36),
+                            startRadius: 2,
+                            endRadius: 62
+                        ))
+                        .overlay {
+                            MetalConicSheen(intensity: micSheen)
+                        }
+                        .drawingGroup()
+                }
             }
             .overlay {
                 if listening {

@@ -124,12 +124,9 @@ enum CurrencyAmountFormat {
     }
 
     static func formattedNumber(_ value: Double) -> String {
-        let formatter = NumberFormatter()
-        formatter.numberStyle = .decimal
-        formatter.minimumFractionDigits = value.truncatingRemainder(dividingBy: 1) == 0 ? 0 : 2
-        formatter.maximumFractionDigits = 2
-        formatter.locale = appLocale
-        return formatter.string(from: NSNumber(value: value)) ?? "\(value)"
+        let whole = value.truncatingRemainder(dividingBy: 1) == 0
+        return NumberFormatCache.decimal(minimumFractionDigits: whole ? 0 : 2, locale: appLocale)
+            .string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
     #if DEBUG
@@ -169,4 +166,30 @@ enum CurrencyAmountFormat {
         precondition(plainifying("12 \(BynCurrencySymbol.character)") == "12 \(BynCurrencySymbol.plainText)")
     }
     #endif
+}
+
+/// `NumberFormatter` is costly to build and amounts are formatted many times per frame of
+/// Home / History; formatters are reused per locale. `string(from:)` is thread-safe once
+/// configuration is done, and configuration only happens under the lock.
+enum NumberFormatCache {
+    private static let lock = NSLock()
+    private static var localeId = ""
+    private static var decimals: [Int: NumberFormatter] = [:]
+
+    static func decimal(minimumFractionDigits: Int, locale: Locale) -> NumberFormatter {
+        lock.lock()
+        defer { lock.unlock() }
+        if locale.identifier != localeId {
+            localeId = locale.identifier
+            decimals.removeAll()
+        }
+        if let cached = decimals[minimumFractionDigits] { return cached }
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = minimumFractionDigits
+        formatter.maximumFractionDigits = 2
+        formatter.locale = locale
+        decimals[minimumFractionDigits] = formatter
+        return formatter
+    }
 }

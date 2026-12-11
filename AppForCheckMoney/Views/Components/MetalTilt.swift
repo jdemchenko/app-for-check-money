@@ -3,8 +3,10 @@ import CoreMotion
 import UIKit
 
 /// One app-wide CoreMotion feed for metal sheen. Runs only while at least one sheen view is
-/// on screen, the app is active, Reduce Motion is off and the device has motion sensors
-/// (the simulator has none, so `tilt` stays `.zero` there and the sheen sits at its rest spot).
+/// visible (on screen and not scrolled out), the app is active, Reduce Motion is off and the
+/// device has motion sensors (the simulator has none, so `tilt` stays `.zero` there and the
+/// sheen sits at its rest spot). While a scroll view is moving, `tilt` holds still so the
+/// sheen layers never re-render on top of scrolling frames.
 final class MetalTiltMotion: ObservableObject {
     static let shared = MetalTiltMotion()
 
@@ -17,6 +19,7 @@ final class MetalTiltMotion: ObservableObject {
     private var baseline: (roll: Double, pitch: Double)?
     private var smoothed: CGSize = .zero
     private var observers: [NSObjectProtocol] = []
+    private var scrolling = false
 
     private static let interval: TimeInterval = 1.0 / 30.0
     /// Radians of tilt that move the sheen across its full range.
@@ -24,7 +27,9 @@ final class MetalTiltMotion: ObservableObject {
     private static let smoothing = 0.16
     /// Baseline slowly follows the hand so a new resting angle recentres the sheen.
     private static let baselineDrift = 0.004
-    private static let publishStep = 0.003
+    /// Smallest tilt change worth a re-render (~0.4° of light angle): hand tremor below it
+    /// would otherwise redraw the sheen on every 30 Hz sample.
+    static let publishStep = 0.008
 
     private init() {
         let center = NotificationCenter.default
@@ -55,6 +60,14 @@ final class MetalTiltMotion: ObservableObject {
     func release() {
         clients = max(0, clients - 1)
         refresh()
+    }
+
+    /// Freezes `tilt` while a scroll view moves; the light catches up softly when it stops.
+    func setScrolling(_ moving: Bool) {
+        guard moving != scrolling else { return }
+        scrolling = moving
+        guard !moving, manager.isDeviceMotionActive else { return }
+        withAnimation(.easeOut(duration: 0.25)) { tilt = smoothed }
     }
 
     private func refresh() {
@@ -91,6 +104,7 @@ final class MetalTiltMotion: ObservableObject {
         smoothed.width += (targetX - smoothed.width) * Self.smoothing
         smoothed.height += (targetY - smoothed.height) * Self.smoothing
 
+        guard !scrolling else { return }
         if abs(smoothed.width - tilt.width) > Self.publishStep
             || abs(smoothed.height - tilt.height) > Self.publishStep {
             tilt = smoothed
@@ -120,13 +134,34 @@ struct MetalTiltReader<Content: View>: View {
 
     @Environment(\.metalTilt) private var motion
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var onScreen = false
+    /// Outside a scroll view the visibility callback never fires, so the reader counts as visible.
+    @State private var scrolledIntoView = true
+    @State private var holding = false
 
     var body: some View {
         MetalTiltObserver(motion: motion, frozen: reduceMotion, content: content)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
-            .onAppear { motion.acquire() }
-            .onDisappear { motion.release() }
+            .onAppear {
+                onScreen = true
+                syncHold()
+            }
+            .onDisappear {
+                onScreen = false
+                syncHold()
+            }
+            .onScrollVisibilityChange(threshold: 0.01) { visible in
+                scrolledIntoView = visible
+                syncHold()
+            }
+    }
+
+    private func syncHold() {
+        let wanted = onScreen && scrolledIntoView
+        guard wanted != holding else { return }
+        holding = wanted
+        if wanted { motion.acquire() } else { motion.release() }
     }
 }
 
@@ -156,17 +191,19 @@ struct MetalRimLight<S: Shape>: View {
     var lineWidth: CGFloat = 1.5
 
     var body: some View {
+        let stops = MetalRimStops.make(intensity: intensity)
         MetalTiltReader { tilt in
             shape
                 .stroke(
                     AngularGradient(
-                        stops: MetalRimStops.make(intensity: intensity),
+                        stops: stops,
                         center: .center,
                         angle: MetalLight.angle(tilt)
                     ),
                     lineWidth: lineWidth
                 )
                 .clipShape(shape)
+                .drawingGroup()
         }
     }
 }
@@ -180,10 +217,11 @@ struct MetalConicSheen: View {
     private static let cool = Color(red: 0.78, green: 0.88, blue: 1.0)
 
     var body: some View {
+        let lobes = Self.lobes(intensity: intensity)
         MetalTiltReader { tilt in
             ZStack {
                 Circle().fill(AngularGradient(
-                    stops: Self.lobes(intensity: intensity),
+                    stops: lobes,
                     center: .center,
                     angle: .degrees(-35 + Double(tilt.width) * 55)
                 ))
