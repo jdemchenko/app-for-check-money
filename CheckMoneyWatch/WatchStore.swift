@@ -19,12 +19,13 @@ final class WatchStore: NSObject, ObservableObject {
         lastSavedLines.isEmpty ? nil : lastSavedLines.joined(separator: "\n")
     }
 
-    /// Watch UI language: `ru` / `be` / `en` from preferred languages.
+    /// Watch UI language: `ru` / `be` / `en` (same source as WatchL10n).
     static var uiLanguageCode: String {
-        let preferred = Locale.preferredLanguages.first
-            ?? Locale.current.language.languageCode?.identifier
-            ?? "en"
-        return SharedCategoryLocalization.normalizeLanguageCode(preferred)
+        switch WatchL10n.lang {
+        case .ru: return "ru"
+        case .be: return "be"
+        case .en: return "en"
+        }
     }
 
     private override init() {

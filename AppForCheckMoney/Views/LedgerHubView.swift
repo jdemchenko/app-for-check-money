@@ -4,6 +4,7 @@ import SwiftData
 /// Quiet hub for accounts, goals, debts, and the spaces shell.
 struct LedgerHubView: View {
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.locale) private var locale
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
     @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
     @Query(sort: \MoneyDebt.createdAt, order: .reverse) private var debts: [MoneyDebt]
@@ -26,6 +27,7 @@ struct LedgerHubView: View {
     private var openDebts: Int { debts.filter { !$0.isSettled }.count }
 
     var body: some View {
+        let _ = locale
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.spaceSection) {

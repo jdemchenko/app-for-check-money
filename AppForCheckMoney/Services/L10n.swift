@@ -43,21 +43,33 @@ enum AppLanguage: String, CaseIterable, Identifiable, Hashable {
 
 /// Thin wrapper over Localizable.strings (en / ru / be). Respects Profile language switch.
 enum L10n {
-    private static let languageDefaultsKey = "settings.language"
+    static let languageDefaultsKey = "settings.language"
 
     static var preferredLanguage: AppLanguage {
         AppLanguage.parse(UserDefaults.standard.string(forKey: languageDefaultsKey))
     }
 
-    /// Active UI language code (`ru` / `be` / `en`), respecting Settings override.
-    static func resolvedLanguageCode(fallbackLocale: Locale = .autoupdatingCurrent) -> String {
+    /// Resolved BCP-47 language code for UI (`ru` / `be` / `en` / …).
+    static var languageCode: String {
         if let explicit = preferredLanguage.localizationCode {
-            return SharedCategoryLocalization.normalizeLanguageCode(explicit)
+            return explicit
+        }
+        return Locale.autoupdatingCurrent.language.languageCode?.identifier ?? "en"
+    }
+
+    /// Normalized UI language for seed categories (`ru` / `be` / `en`).
+    static func resolvedLanguageCode(fallbackLocale: Locale = .autoupdatingCurrent) -> String {
+        if preferredLanguage.localizationCode != nil {
+            return SharedCategoryLocalization.normalizeLanguageCode(languageCode)
         }
         let system = fallbackLocale.language.languageCode?.identifier
-            ?? Locale.autoupdatingCurrent.language.languageCode?.identifier
-            ?? "en"
+            ?? languageCode
         return SharedCategoryLocalization.normalizeLanguageCode(system)
+    }
+
+    /// Locale for dates, numbers, currency speech — always follows the in-app language.
+    static var uiLocale: Locale {
+        preferredLanguage.locale
     }
 
     static func string(_ key: String) -> String {
@@ -73,7 +85,7 @@ enum L10n {
     }
 
     private static func localizationBundle() -> Bundle {
-        let short = resolvedLanguageCode()
+        let short = String(languageCode.prefix(2)).lowercased()
         if let path = Bundle.main.path(forResource: short, ofType: "lproj"),
            let bundle = Bundle(path: path) {
             return bundle
@@ -87,12 +99,17 @@ enum L10n {
 
     /// Russian / Belarusian UI → Slavic plural forms. Voice NLP stays RU-first separately.
     static var isRussian: Bool {
-        let code = resolvedLanguageCode()
-        return code == "ru" || code == "be"
+        let code = languageCode
+        return code.hasPrefix("ru") || code.hasPrefix("be")
     }
 
-    /// Russian one / few / many picker (1 / 2–4 / 5+ with teens).
-    static func russianPlural(_ count: Int, one: String, few: String, many: String) -> String {
+    /// True when the UI language is Belarusian (explicit or system).
+    static var isBelarusian: Bool {
+        languageCode.hasPrefix("be")
+    }
+
+    /// Russian / Belarusian one / few / many picker (1 / 2–4 / 5+ with teens).
+    static func slavicPlural(_ count: Int, one: String, few: String, many: String) -> String {
         let n = abs(count)
         let mod100 = n % 100
         let mod10 = n % 10
@@ -109,38 +126,79 @@ enum L10n {
         return "\(count) \(word)"
     }
 
-    /// «N запись / записи / записей» or «N entry / entries».
+    /// Backward-compatible alias.
+    static func russianPlural(_ count: Int, one: String, few: String, many: String) -> String {
+        slavicPlural(count, one: one, few: few, many: many)
+    }
+
+    /// «N запись / записи / записей» / «N запіс / запісы / запісаў» / «N entry / entries».
     static func batchEntryCount(_ count: Int) -> String {
+        if isBelarusian {
+            return slavicPlural(count, one: "запіс", few: "запісы", many: "запісаў")
+        }
         if isRussian {
-            return russianPlural(count, one: "запись", few: "записи", many: "записей")
+            return slavicPlural(count, one: "запись", few: "записи", many: "записей")
         }
         let word = abs(count) == 1 ? "entry" : "entries"
         return "\(count) \(word)"
     }
 
     static func goalsCount(_ count: Int) -> String {
+        if isBelarusian {
+            return slavicPlural(count, one: "мэта", few: "мэты", many: "мэт")
+        }
         if isRussian {
-            return russianPlural(count, one: "цель", few: "цели", many: "целей")
+            return slavicPlural(count, one: "цель", few: "цели", many: "целей")
         }
         return String(format: string("goals.countFormat"), count)
     }
 
     static func openDebtsCount(_ count: Int) -> String {
+        if isBelarusian {
+            return slavicPlural(count, one: "адкрыты", few: "адкрытых", many: "адкрытых")
+        }
         if isRussian {
-            return russianPlural(count, one: "открытый", few: "открытых", many: "открытых")
+            return slavicPlural(count, one: "открытый", few: "открытых", many: "открытых")
         }
         return String(format: string("debt.openFormat"), count)
     }
 
     static func activeAccountsCount(_ count: Int) -> String {
+        if isBelarusian {
+            return slavicPlural(count, one: "актыўны", few: "актыўных", many: "актыўных")
+        }
         if isRussian {
-            return russianPlural(count, one: "активный", few: "активных", many: "активных")
+            return slavicPlural(count, one: "активный", few: "активных", many: "активных")
         }
         return String(format: string("accounts.countFormat"), count)
     }
 
-    /// Category delete: «1 операция перейдет…» / «2 операции перейдут…».
+    /// Category delete: «1 операция перейдет…» / Belarusian / English.
     static func deleteReassignCount(_ count: Int) -> String {
+        if isBelarusian {
+            let n = abs(count)
+            let mod100 = n % 100
+            let mod10 = n % 10
+            let noun: String
+            let verb: String
+            if mod100 >= 11 && mod100 <= 14 {
+                noun = "аперацый"
+                verb = "пяройдуць"
+            } else {
+                switch mod10 {
+                case 1:
+                    noun = "аперацыя"
+                    verb = "пяройдзе"
+                case 2, 3, 4:
+                    noun = "аперацыі"
+                    verb = "пяройдуць"
+                default:
+                    noun = "аперацый"
+                    verb = "пяройдуць"
+                }
+            }
+            return "\(count) \(noun) \(verb) у «Іншае» (або «Іншы даход»). Базавыя катэгорыі выдаліць нельга."
+        }
         if isRussian {
             let n = abs(count)
             let mod100 = n % 100
@@ -183,8 +241,7 @@ enum MoneyFormat {
 
     /// VoiceOver: full currency name with the right plural («5 белорусских рублей»), never the PUA sign.
     static func spoken(_ value: Double, code: AppCurrency) -> String {
-        let locale = L10n.preferredLanguage.localizationCode.map { Locale(identifier: $0) } ?? .autoupdatingCurrent
-        return value.formatted(.currency(code: code.code).presentation(.fullName).locale(locale))
+        value.formatted(.currency(code: code.code).presentation(.fullName).locale(L10n.uiLocale))
     }
 
     /// Totals / balance in the Settings **display** currency.
@@ -206,13 +263,14 @@ enum MoneyFormat {
     }
 
     static func dayLabel(_ date: Date) -> String {
-        if Calendar.current.isDateInToday(date) {
+        let cal = Calendar.current
+        if cal.isDateInToday(date) {
             return L10n.string("date.today")
         }
-        if Calendar.current.isDateInYesterday(date) {
+        if cal.isDateInYesterday(date) {
             return L10n.string("date.yesterday")
         }
-        return date.formatted(date: .abbreviated, time: .omitted)
+        return date.formatted(.dateTime.year().month().day().locale(L10n.uiLocale))
     }
 }
 
@@ -267,3 +325,4 @@ enum StatsPeriod: String, CaseIterable, Identifiable {
         }
     }
 }
+

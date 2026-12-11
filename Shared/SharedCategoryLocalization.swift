@@ -98,8 +98,8 @@ enum SharedCategoryLocalization {
             symbolName: "circle.fill"
         ),
         "salary": .init(
-            ru: "Зарплата", en: "Salary", be: "Зарплата",
-            aliases: ["зарплата", "salary", "зп"],
+            ru: "Зарплата", en: "Salary", be: "Заробак",
+            aliases: ["зарплата", "salary", "зп", "заробак"],
             symbolName: "briefcase.fill"
         ),
         "freelance": .init(

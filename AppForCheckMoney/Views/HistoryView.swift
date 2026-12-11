@@ -4,6 +4,8 @@ import UniformTypeIdentifiers
 
 struct HistoryView: View {
     @Environment(\.modelContext) private var modelContext
+    /// Re-evaluate `L10n.string` chrome when the in-app language changes (root sets `\.locale`).
+    @Environment(\.locale) private var locale
     @Query(sort: \MoneyTransaction.date, order: .reverse)
     private var transactions: [MoneyTransaction]
     @Query(sort: \MoneyCategory.sortOrder)
@@ -119,6 +121,7 @@ struct HistoryView: View {
     }
 
     var body: some View {
+        let _ = locale
         NavigationStack {
             Group {
                 if grouped.isEmpty {

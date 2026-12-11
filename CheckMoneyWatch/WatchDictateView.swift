@@ -14,7 +14,7 @@ struct WatchDictateView: View {
     @FocusState private var sheetFocused: Bool
 
     private var languageCode: String { WatchStore.uiLanguageCode }
-    private var isRussian: Bool { languageCode == "ru" || languageCode == "be" }
+    private var isRussian: Bool { WatchL10n.usesSlavicCategoryNames }
 
     private var categories: [SharedCategoryDTO] {
         store.snapshot.categories.isEmpty
@@ -70,7 +70,7 @@ struct WatchDictateView: View {
                     }
                 }
             } else {
-                Text(isRussian ? "Пока пусто" : "Nothing yet")
+                Text(WatchL10n.tr(ru: "Пока пусто", be: "Пакуль пуста", en: "Nothing yet"))
                     .font(.caption2)
                     .foregroundStyle(.tertiary)
                     .multilineTextAlignment(.center)
@@ -93,16 +93,16 @@ struct WatchDictateView: View {
             NavigationStack {
                 Form {
                     TextField(
-                        isRussian ? "Сумма и категория..." : "Amount and category...",
+                        WatchL10n.tr(ru: "Сумма и категория...", be: "Сума і катэгорыя...", en: "Amount and category..."),
                         text: $sheetText
                     )
                     .focused($sheetFocused)
                     .textInputAutocapitalization(.never)
                 }
-                .navigationTitle(isRussian ? "Диктовка" : "Dictate")
+                .navigationTitle(WatchL10n.tr(ru: "Диктовка", be: "Дыктоўка", en: "Dictate"))
                 .toolbar {
                     ToolbarItem(placement: .confirmationAction) {
-                        Button(isRussian ? "Готово" : "Done") {
+                        Button(WatchL10n.tr(ru: "Готово", be: "Гатова", en: "Done")) {
                             let text = sheetText
                             showFallbackSheet = false
                             speech.complete(with: text)
@@ -127,7 +127,7 @@ struct WatchDictateView: View {
                 onCancel: {
                     showBatchConfirm = false
                     pendingDrafts = []
-                    statusLine = isRussian ? "Отменено" : "Cancelled"
+                    statusLine = WatchL10n.tr(ru: "Отменено", be: "Адменена", en: "Cancelled")
                 }
             )
         }
@@ -160,11 +160,11 @@ struct WatchDictateView: View {
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(.white)
         }
-        .accessibilityLabel(isRussian ? "Диктовка" : "Dictate")
+        .accessibilityLabel(WatchL10n.tr(ru: "Диктовка", be: "Дыктоўка", en: "Dictate"))
         .onTapGesture {
             guard !speech.isListening else { return }
             flashSaved = false
-            statusLine = isRussian ? "Говорите..." : "Listening..."
+            statusLine = WatchL10n.tr(ru: "Говорите...", be: "Гаварыце...", en: "Listening...")
             speech.start()
         }
         .sensoryFeedback(.impact(weight: .medium), trigger: speech.isListening)
@@ -174,7 +174,7 @@ struct WatchDictateView: View {
         showFallbackSheet = false
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            statusLine = isRussian ? "Не расслышала, еще раз" : "Didn't catch that, retry"
+            statusLine = WatchL10n.tr(ru: "Не расслышала, еще раз", be: "Не расчула, яшчэ раз", en: "Didn't catch that, retry")
             return
         }
 
@@ -193,7 +193,7 @@ struct WatchDictateView: View {
             return amount > 0 && amount.isFinite
         }
         guard !usable.isEmpty else {
-            statusLine = isRussian ? "Нет суммы, повторите" : "No amount, try again"
+            statusLine = WatchL10n.tr(ru: "Нет суммы, повторите", be: "Няма сумы, паўтарыце", en: "No amount, try again")
             return
         }
 
@@ -219,7 +219,7 @@ struct WatchDictateView: View {
         let count = store.saveDrafts(drafts, defaultCurrency: store.snapshot.displayCurrency)
         pendingDrafts = []
         guard count > 0 else {
-            statusLine = isRussian ? "Нет суммы, повторите" : "No amount, try again"
+            statusLine = WatchL10n.tr(ru: "Нет суммы, повторите", be: "Няма сумы, паўтарыце", en: "No amount, try again")
             return
         }
         flashSaved = true
@@ -271,12 +271,13 @@ private struct WatchBatchConfirmView: View {
                         )
                     }
                 } header: {
-                    Text(isRussian
-                          ? "Сохранить \(drafts.count)?"
-                          : "Save \(drafts.count)?")
+                    Text(WatchL10n.tr(
+                          ru: "Сохранить \(drafts.count)?",
+                          be: "Захаваць \(drafts.count)?",
+                          en: "Save \(drafts.count)?"))
                 } footer: {
                     HStack(spacing: 4) {
-                        Text(isRussian ? "Всего -" : "Total -")
+                        Text(WatchL10n.tr(ru: "Всего -", be: "Усяго -", en: "Total -"))
                             .font(.caption2)
                             .lineLimit(1)
                             .minimumScaleFactor(0.85)
@@ -292,10 +293,10 @@ private struct WatchBatchConfirmView: View {
             }
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(isRussian ? "Отмена" : "Cancel", action: onCancel)
+                    Button(WatchL10n.tr(ru: "Отмена", be: "Адмена", en: "Cancel"), action: onCancel)
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(isRussian ? "Сохранить" : "Save") {
+                    Button(WatchL10n.tr(ru: "Сохранить", be: "Захаваць", en: "Save")) {
                         onConfirm(drafts)
                     }
                 }

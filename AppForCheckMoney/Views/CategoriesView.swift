@@ -3,6 +3,8 @@ import SwiftData
 
 struct CategoriesView: View {
     @Environment(\.modelContext) private var modelContext
+    /// Re-evaluate `L10n.string` chrome when the in-app language changes (root sets `\.locale`).
+    @Environment(\.locale) private var locale
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
 
     @State private var editor: EditorState?
@@ -16,6 +18,7 @@ struct CategoriesView: View {
     private var custom: [MoneyCategory] { categories.filter { !$0.isDefault } }
 
     var body: some View {
+        let _ = locale
         NavigationStack {
             List {
                 if !defaults.isEmpty {
@@ -70,7 +73,7 @@ struct CategoriesView: View {
                     } label: {
                         Image(systemName: "ellipsis.circle")
                     }
-                    .accessibilityLabel(L10n.isRussian ? "Меню" : "Menu")
+                    .accessibilityLabel(L10n.string("a11y.menu"))
                 }
             }
             .sheet(item: $editor, onDismiss: {
