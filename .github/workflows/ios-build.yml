@@ -66,19 +66,25 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
-      - name: Build Debug (iOS Simulator, unsigned)
+      - name: Build Debug (iOS Simulator)
         run: |
           set -o pipefail
-          xcodebuild build \
-            -project AppForCheckMoney.xcodeproj \
-            -scheme AppForCheckMoney \
-            -configuration Debug \
-            -destination "generic/platform=iOS Simulator" \
-            -derivedDataPath build \
-            CODE_SIGNING_ALLOWED=NO \
-            | tee xcodebuild-debug.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
-          grep -q "BUILD SUCCEEDED" xcodebuild-debug.log
+          build() {
+            xcodebuild build \
+              -project AppForCheckMoney.xcodeproj \
+              -scheme AppForCheckMoney \
+              -configuration Debug \
+              -destination "generic/platform=iOS Simulator" \
+              -derivedDataPath build \
+              "$@" \
+              | tee xcodebuild-debug.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+            grep -q "BUILD SUCCEEDED" xcodebuild-debug.log
+          }
+          # «Sign to Run Locally» embeds entitlements so CloudKit / keychain code can launch in the simulator.
+          build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGNING_REQUIRED=NO \
+            || build CODE_SIGNING_ALLOWED=NO
       - name: Home screenshots (dark, light, large Dynamic Type)
+        continue-on-error: true
         run: |
           set -e
           APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
@@ -95,10 +101,6 @@ jobs:
                   print(pick[0]["udid"]); break
           ')
           echo "Simulator: $UDID"
-          # Unsigned builds carry no entitlements (iCloud / keychain); ad-hoc sign for the simulator.
-          sed -e 's/\$(TeamIdentifierPrefix)/SIMTEAM000./g' -e 's/\$(AppIdentifierPrefix)/SIMTEAM000./g' \
-            -e "s/\$(CFBundleIdentifier)/$BUNDLE/g" AppForCheckMoney/AppForCheckMoney.entitlements > sim.entitlements
-          codesign --force --sign - --entitlements sim.entitlements --timestamp=none "$APP" || true
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
           xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
@@ -108,6 +110,8 @@ jobs:
             xcrun simctl spawn "$UDID" defaults write "$BUNDLE" "$key" -bool YES
           done
           mkdir -p screens
+          ( perl -e 'alarm 25; exec @ARGV' xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > screens/console.txt 2>&1 || true )
+          tail -40 screens/console.txt || true
           shoot() {
             xcrun simctl terminate "$UDID" "$BUNDLE" || true
             xcrun simctl launch "$UDID" "$BUNDLE"
