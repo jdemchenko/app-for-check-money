@@ -424,6 +424,11 @@
 "siri.hint.quoted" = "«%@»";
 "siri.hint.or" = " або ";
 "siri.hint.footer" = "Siri разумее гэтыя фразы толькі на мове, выбранай у Налады → Siri → Мова; беларускай мовы ў Siri няма - фразы па-руску або па-англійску. Пасля ўсталявання ці абнаўлення адкрыйце CheckMoney і пачакайце хвіліну.";
+"siri.hint.openForm" = "Або проста адкрыць форму: %@.";
+"siri.check.language" = "Мова Siri на гэтым iPhone: %@";
+"siri.check.openSettings" = "Праверыць Siri для CheckMoney";
+"intent.openAdd.title" = "Новы расход";
+"intent.openAdd.description" = "Адкрыць CheckMoney на форме новага расходу.";
 
 "applePay.title" = "Аутазапіс Apple Pay";
 "applePay.body" = "У Камандах стварыце аутаматызацыю Транзакцыя з дзеяннем CheckMoney Record expense (iOS 17 і навейшыя).";

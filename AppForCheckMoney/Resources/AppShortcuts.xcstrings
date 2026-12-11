@@ -298,6 +298,50 @@
         }
       }
     },
+    "Open new expense in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Open new expense in ${applicationName}",
+              "Open a new expense in ${applicationName}"
+            ]
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Добавить расход в ${applicationName}",
+              "Открой новый расход в ${applicationName}",
+              "Открой расход в ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "New expense form in ${applicationName}" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New expense form in ${applicationName}"
+          }
+        },
+        "ru" : {
+          "stringSet" : {
+            "state" : "translated",
+            "values" : [
+              "Форма расхода в ${applicationName}",
+              "${applicationName} форма расхода"
+            ]
+          }
+        }
+      }
+    },
     "intent.spoken.title" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -345,6 +389,23 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Добавить расход"
+          }
+        }
+      }
+    },
+    "intent.openAdd.title" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "New expense"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Новый расход"
           }
         }
       }
