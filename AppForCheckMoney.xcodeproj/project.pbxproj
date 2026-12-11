@@ -99,7 +99,7 @@
 		A91000000000000000000003 /* SharedVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000006 /* SharedVoiceSettings.swift */; };
 		A2000000000000000000000D /* AmountWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001D /* AmountWords.swift */; };
 		A2000000000000000000000E /* WatchDictateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000004 /* WatchDictateView.swift */; };
-		A20000000000000000000010 /* WatchL10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000006 /* WatchL10n.swift */; };
+		A20000000000000000000010 /* WatchL10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000008 /* WatchL10n.swift */; };
 		A2000000000000000000000F /* WatchSpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000005 /* WatchSpeechRecognizer.swift */; };
 
 		A10000000000000000000023 /* Speech.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = B50000000000000000000001 /* Speech.framework */; };
