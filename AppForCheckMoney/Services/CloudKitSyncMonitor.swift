@@ -152,7 +152,8 @@ final class CloudKitSyncMonitor: ObservableObject {
     /// Prefer an honest waiting/importing line over a last-export timestamp on a fresh device.
     var lastSyncLine: String {
         let snap = currentSnapshot()
-        if Self.isWaitingForInitialImport(snap) || snap.isImporting {
+        // A routine import on a synced device keeps its timestamp; swapping lines would reflow Settings.
+        if Self.isWaitingForInitialImport(snap) || (snap.isImporting && snap.lastSyncAt == nil) {
             return L10n.string("icloud.status.waitingFirst")
         }
         if let lastSyncAt = snap.lastSyncAt {

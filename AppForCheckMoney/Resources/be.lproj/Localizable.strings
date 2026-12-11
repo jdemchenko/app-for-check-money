@@ -258,6 +258,7 @@
 "icloud.status.waitingFirst" = "Чакаем даныя з iCloud (першы імпорт)";
 "icloud.status.macWaitingHint" = "На Mac трымайце праграму адкрытай - імпорт iCloud часта ідзе толькі калі акно на экране.";
 "icloud.status.syncing" = "Сінхранізацыя";
+"icloud.status.notSynced" = "Яшчэ не сінхранізавана";
 "icloud.status.noAccount" = "Увайдзіце у iCloud у Наладах, каб сінк паміж прыладамі зарабіу.";
 "icloud.status.restricted" = "iCloud абмежаваны на гэтай прыладзе (Экранны час або MDM).";
 "icloud.status.temporary" = "iCloud часова недаступны. Кніга застаецца на гэтай прыладзе.";
@@ -419,7 +420,10 @@
 "intent.error.parseFailed" = "Не ўдалося знайсці суму ў фразе";
 
 "siri.hint.title" = "Siri";
-"siri.hint.body" = "Скажыце Siri: \"Запішы расход\", \"Дадай трату\" або \"Унясі расход\" - і імя \"Check Money\" або \"Чек Мани\". Затым на \"Што запісаць?\" адкажыце, напрыклад, \"кава 5\".";
+"siri.hint.body" = "Скажыце Siri: %@. Затым назавіце расход, напрыклад «кава 5».";
+"siri.hint.quoted" = "«%@»";
+"siri.hint.or" = " або ";
+"siri.hint.footer" = "Siri разумее гэтыя фразы толькі на сваёй мове (Налады → Siri → Мова); беларускай мовы ў Siri няма — фразы па-руску або па-англійску. Пасля ўсталёўкі ці абнаўлення адкрыйце CheckMoney і пачакайце хвіліну.";
 
 "applePay.title" = "Аутазапіс Apple Pay";
 "applePay.body" = "У Камандах стварыце аутаматызацыю Wallet → Транзакцыя з дзеяннем CheckMoney Record expense.";
@@ -434,6 +438,7 @@
 "applePay.step4" = "Дадаць дзеянне → пошук CheckMoney → Record expense.";
 "applePay.step5" = "Націсніце кожнае поле і выберыце з Транзакцыі: Amount → Amount, Merchant → Merchant, Card → Card or Pass. Currency можна пакінуць пустым.";
 "applePay.step6" = "Выключыце «Пацверджанне перад запускам» і «Паказаць пры запуску», захавайце.";
+"applePay.example.caption" = "Так выглядае правільна наладжаная аўтаматызацыя";
 "applePay.merchantRules.reset" = "Скінуць запомненыя крамы";
 "applePay.merchantRules.confirmTitle" = "Скінуць запомненыя крамы?";
 "applePay.merchantRules.confirmBody" = "Запісы Apple Pay зноў будуць разбірацца па ўбудаваных правілах. Мінулыя запісы не зменяцца.";

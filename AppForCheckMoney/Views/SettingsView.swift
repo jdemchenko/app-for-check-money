@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import SwiftData
 import UIKit
@@ -23,6 +24,7 @@ struct SettingsView: View {
     @State private var didDeleteAllData = false
     @State private var confirmResetMerchantRules = false
     @State private var merchantRuleCount = MerchantCategoryRules.count
+    @AppStorage("settings.siriTip.visible") private var showSiriTip = true
     @FocusState private var budgetFocused: Bool
 
     var body: some View {
@@ -359,13 +361,7 @@ struct SettingsView: View {
                 Text(syncMonitor.modeTitle)
                     .foregroundStyle(.secondary)
             }
-            if !syncMonitor.lastSyncLine.isEmpty {
-                Text(syncMonitor.lastSyncLine)
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityLabel(syncMonitor.lastSyncLine)
-            }
+            syncStatusRow
             if let reason = syncMonitor.unavailableReason {
                 Text(reason)
                     .font(.footnote)
@@ -377,14 +373,6 @@ struct SettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if syncMonitor.isImportingOrExporting || syncMonitor.waitingForCloudData {
-                HStack(spacing: 8) {
-                    ProgressView()
-                    Text(L10n.string("icloud.status.syncing"))
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                }
             }
             if syncMonitor.needsICloudSignIn {
                 if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -399,9 +387,41 @@ struct SettingsView: View {
         } footer: {
             Text(L10n.string("icloud.footer"))
         }
+        .transaction { $0.animation = nil }
         .onAppear {
             syncMonitor.retry()
         }
+    }
+
+    /// Always one row: the syncing indicator keeps its width and fades with opacity,
+    /// so sync start/finish never inserts a row or reflows the Settings list.
+    private var syncStatusRow: some View {
+        let isSyncing = syncMonitor.isImportingOrExporting || syncMonitor.waitingForCloudData
+        let line = syncMonitor.lastSyncLine.isEmpty
+            ? L10n.string("icloud.status.notSynced")
+            : syncMonitor.lastSyncLine
+        return HStack(spacing: 8) {
+            Text(line)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            HStack(spacing: 6) {
+                ProgressView()
+                    .controlSize(.small)
+                    .frame(width: 16, height: 16)
+                Text(L10n.string("icloud.status.syncing"))
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                    .fixedSize()
+            }
+            .opacity(isSyncing ? 1 : 0)
+            .accessibilityHidden(!isSyncing)
+        }
+        .frame(minHeight: 22)
+        .accessibilityElement(children: .combine)
     }
 
     private var dataResetSection: some View {
@@ -437,11 +457,16 @@ struct SettingsView: View {
 
     private var siriSection: some View {
         Section {
-            Text(L10n.string("siri.hint.body"))
+            if showSiriTip {
+                SiriTipView(intent: LogSpokenExpenseIntent(), isVisible: $showSiriTip)
+            }
+            Text(SiriPhraseHint.body())
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         } header: {
             Text(L10n.string("siri.hint.title"))
+        } footer: {
+            Text(L10n.string("siri.hint.footer"))
         }
     }
 

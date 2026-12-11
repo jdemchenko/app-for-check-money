@@ -262,6 +262,7 @@
 "icloud.status.waitingFirst" = "Waiting for iCloud data (first import)";
 "icloud.status.macWaitingHint" = "On Mac, keep the app open a bit - iCloud import often needs the window in front.";
 "icloud.status.syncing" = "Syncing";
+"icloud.status.notSynced" = "Not synced yet";
 "icloud.status.noAccount" = "Sign in to iCloud in Settings to sync across devices.";
 "icloud.status.restricted" = "iCloud is restricted on this device (Screen Time or MDM).";
 "icloud.status.temporary" = "iCloud is temporarily unavailable. Your ledger stays on this device.";
@@ -424,7 +425,10 @@
 "intent.error.parseFailed" = "Could not find an amount in that phrase";
 
 "siri.hint.title" = "Siri";
-"siri.hint.body" = "Say to Siri: \"Log an expense\", \"Add a spend\", or \"Record expense\" - plus \"Check Money\" or \"Чек Мани\". Then answer \"What should I log?\" with, for example, \"coffee 5\".";
+"siri.hint.body" = "Say to Siri: %@. Then name the expense, for example “coffee 5”.";
+"siri.hint.quoted" = "“%@”";
+"siri.hint.or" = " or ";
+"siri.hint.footer" = "Siri understands these phrases only in its own language (Settings → Siri → Language); Belarusian Siri isn’t available. After installing or updating, open CheckMoney once and wait a minute before asking Siri.";
 
 "applePay.title" = "Apple Pay auto-log";
 "applePay.body" = "In Shortcuts, create a Wallet Transaction automation that runs CheckMoney Record expense.";
@@ -439,6 +443,7 @@
 "applePay.step4" = "Add Action → search CheckMoney → Record expense.";
 "applePay.step5" = "Tap each field and pick from Transaction: Amount → Amount, Merchant → Merchant, Card → Card or Pass. Currency can stay empty.";
 "applePay.step6" = "Turn off Ask Before Running and Show When Run, then save.";
+"applePay.example.caption" = "A correctly set up automation";
 "applePay.merchantRules.reset" = "Reset learned stores";
 "applePay.merchantRules.confirmTitle" = "Reset learned stores?";
 "applePay.merchantRules.confirmBody" = "Apple Pay records will use built-in rules again. Your past records stay as they are.";

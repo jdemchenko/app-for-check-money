@@ -54,6 +54,47 @@ jobs:
             CODE_SIGNING_ALLOWED=NO \
             | tee xcodebuild-release.log | grep -E "error:|warning: .*(Theme|HomeView)|BUILD (SUCCEEDED|FAILED)" || true
           grep -q "BUILD SUCCEEDED" xcodebuild-release.log
+      - name: App Shortcuts in bundle (Siri phrases per locale)
+        run: |
+          set -e
+          APP=$(find build/Build/Products/Release-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+          META="$APP/Metadata.appintents"
+          ls -la "$META"
+          for name in LogSpokenExpenseIntent CheckMoneyShortcuts autoShortcuts; do
+            grep -rqa "$name" "$META" || { echo "::error::$name missing from Metadata.appintents"; exit 1; }
+          done
+          find "$APP" -name "AppShortcuts*" -print
+          python3 - "$APP" <<'PY'
+          import glob, json, subprocess, sys
+          app = sys.argv[1]
+          want = {
+              "en": ["Log an expense in ${applicationName}", "Add a spend in ${applicationName}"],
+              "ru": ["Запиши расход в ${applicationName}", "Добавь трату в ${applicationName}"],
+          }
+          def strings(node):
+              if isinstance(node, str):
+                  yield node
+              elif isinstance(node, dict):
+                  for v in node.values():
+                      yield from strings(v)
+              elif isinstance(node, list):
+                  for v in node:
+                      yield from strings(v)
+          failed = False
+          for loc, phrases in want.items():
+              found = set()
+              for f in glob.glob(f"{app}/{loc}.lproj/AppShortcuts*"):
+                  out = subprocess.run(["plutil", "-convert", "json", "-o", "-", f], capture_output=True, check=True).stdout
+                  data = json.loads(out)
+                  print(f"--- {f}")
+                  print(json.dumps(data, ensure_ascii=False, indent=1))
+                  found.update(strings(data))
+              for p in phrases:
+                  if p not in found:
+                      print(f"::error::{loc}.lproj AppShortcuts lacks: {p}")
+                      failed = True
+          sys.exit(1 if failed else 0)
+          PY
       - name: Upload log
         if: failure()
         uses: actions/upload-artifact@v4

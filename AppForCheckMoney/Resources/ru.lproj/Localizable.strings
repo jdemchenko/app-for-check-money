@@ -262,6 +262,7 @@
 "icloud.status.waitingFirst" = "Ждем данные из iCloud (первый импорт)";
 "icloud.status.macWaitingHint" = "На Mac держите приложение открытым - импорт iCloud часто идет только когда окно на экране.";
 "icloud.status.syncing" = "Синхронизация";
+"icloud.status.notSynced" = "Ещё не синхронизировано";
 "icloud.status.noAccount" = "Войдите в iCloud в Настройках, чтобы синк между устройствами заработал.";
 "icloud.status.restricted" = "iCloud ограничен на этом устройстве (Экранное время или MDM).";
 "icloud.status.temporary" = "iCloud временно недоступен. Книга остается на этом устройстве.";
@@ -423,7 +424,10 @@
 "intent.error.parseFailed" = "Не удалось найти сумму во фразе";
 
 "siri.hint.title" = "Siri";
-"siri.hint.body" = "Скажите Siri: \"Запиши расход\", \"Добавь трату\" или \"Внеси расход\" - и имя \"Check Money\" или \"Чек Мани\". Затем на \"Что записать?\" ответьте, например, \"кофе 5\".";
+"siri.hint.body" = "Скажите Siri: %@. Затем назовите расход, например «кофе 5».";
+"siri.hint.quoted" = "«%@»";
+"siri.hint.or" = " или ";
+"siri.hint.footer" = "Siri понимает эти фразы только на своём языке (Настройки → Siri → Язык); белорусского у Siri нет. После установки или обновления откройте CheckMoney и подождите минуту, прежде чем просить Siri.";
 
 "applePay.title" = "Автозапись Apple Pay";
 "applePay.body" = "В Командах создайте автоматизацию Wallet → Транзакция с действием CheckMoney Record expense.";
@@ -438,6 +442,7 @@
 "applePay.step4" = "Добавить действие → поиск CheckMoney → Record expense.";
 "applePay.step5" = "Нажмите каждое поле и выберите из Транзакции: Amount → Amount, Merchant → Merchant, Card → Card or Pass. Currency можно оставить пустым.";
 "applePay.step6" = "Выключите «Подтверждение перед запуском» и «Показать при запуске», сохраните.";
+"applePay.example.caption" = "Так выглядит правильно настроенная автоматизация";
 "applePay.merchantRules.reset" = "Сбросить запомненные магазины";
 "applePay.merchantRules.confirmTitle" = "Сбросить запомненные магазины?";
 "applePay.merchantRules.confirmBody" = "Записи Apple Pay снова будут разбираться по встроенным правилам. Прошлые записи не изменятся.";
