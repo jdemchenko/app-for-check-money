@@ -36,13 +36,16 @@ enum AppTheme {
 
     /// Single brand teal — mic teal `#5DA7A7` darkened ~9% in HSL (same hue/sat). No other green.
     static let brandHex = "539999"
-    static let accent = Color(hex: brandHex)
+    /// Light-theme ink for teal text/icons: `#539999` on white is ~3.3:1, `#2F6B6B` is ~6:1 (WCAG AA).
+    static let brandInkLightHex = "2F6B6B"
+    static let accent = dynamic(dark: brandHex, light: brandInkLightHex)
     /// Soft fill for primary CTAs (~0.20 opacity of brand teal).
     static let accentSoftFill = accent.opacity(0.20)
     static let accentSoftFillPressed = accent.opacity(0.28)
     /// Semantic money colors — expense red; income uses brand teal (not system green).
+    /// Reds keep ≥4.5:1 on the «19 fixed» cards (`#1C2228` dark / white light).
     static let income = accent
-    static let expense = Color.red
+    static let expense = dynamic(dark: "D67A7A", light: "A84444")
     static let positive = income
     static let negative = expense
 
@@ -88,15 +91,60 @@ enum AppTheme {
         .spring(response: 0.42, dampingFraction: 0.92)
     }
 
-    // MARK: Scheme-aware surfaces
+    // MARK: Scheme-aware surfaces («19 fixed»: metal header + glass cards)
+
+    /// Resolves per trait collection, so it follows both the system theme and the in-app override.
+    static func dynamic(dark: String, light: String) -> Color {
+        Color(uiColor: UIColor { traits in
+            UIColor(hexString: traits.userInterfaceStyle == .dark ? dark : light)
+        })
+    }
 
     static func canvas(_ scheme: ColorScheme) -> Color {
-        // System grouped background feel.
-        scheme == .dark ? Color.black : Color(hex: "F2F2F7")
+        scheme == .dark ? Color(hex: "0C0E10") : Color(hex: "E4E7EB")
+    }
+
+    /// Lower stop of the canvas gradient.
+    static func canvasLow(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: "15191D") : Color(hex: "F2F4F6")
+    }
+
+    /// Opaque card (Reduce Transparency and pre-glass fallbacks).
+    static func cardOpaque(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: "1C2228") : Color.white
+    }
+
+    /// Quiet tint laid over glass / material so cards read as graphite or aluminium, never loud.
+    static func cardTint(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: "1C2228").opacity(0.55) : Color.white.opacity(0.62)
     }
 
     static func elevatedFill(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "1C1C1E").opacity(0.82) : Color.white.opacity(0.94)
+        scheme == .dark ? Color(hex: "1C2228").opacity(0.82) : Color.white.opacity(0.94)
+    }
+
+    /// Brushed graphite (dark) / light aluminium-chrome (light) header plate, top → bottom.
+    static func metalPlateStops(_ scheme: ColorScheme) -> [Color] {
+        scheme == .dark
+            ? [Color(hex: "3A4249"), Color(hex: "262C32"), Color(hex: "171B1F")]
+            : [Color(hex: "F8F9FA"), Color(hex: "DDE2E7"), Color(hex: "C6CDD4")]
+    }
+
+    /// Mic plate, center → rim. Light uses the lighter metal (`#9AA3AB → #3A444C`).
+    static func micPlateStops(_ scheme: ColorScheme) -> [Color] {
+        scheme == .dark
+            ? [Color(hex: "3A434B"), Color(hex: "1E2429"), Color(hex: "0E1114")]
+            : [Color(hex: "B4BCC3"), Color(hex: "9AA3AB"), Color(hex: "3A444C")]
+    }
+
+    static func micGlyph(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: "ECF2F6") : Color(hex: "15191D")
+    }
+
+    static func chromeRing(_ scheme: ColorScheme) -> AngularGradient {
+        let hi = Color.white.opacity(scheme == .dark ? 0.85 : 0.95)
+        let lo = Color(hex: scheme == .dark ? "5C666F" : "7D8790")
+        return AngularGradient(colors: [hi, lo, hi.opacity(0.7), lo, hi], center: .center)
     }
 
     static func labelSecondary(_ scheme: ColorScheme) -> Color {
@@ -187,14 +235,133 @@ extension Color {
     }
 }
 
+extension UIColor {
+    convenience init(hexString: String) {
+        var int: UInt64 = 0
+        Scanner(string: hexString).scanHexInt64(&int)
+        self.init(
+            red: CGFloat((int >> 16) & 0xff) / 255,
+            green: CGFloat((int >> 8) & 0xff) / 255,
+            blue: CGFloat(int & 0xff) / 255,
+            alpha: 1
+        )
+    }
+}
+
 // MARK: - Atmosphere
+
+/// Quiet graphite / aluminium canvas behind every screen.
+struct MetalCanvasBackground: View {
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        LinearGradient(
+            colors: [AppTheme.canvas(scheme), AppTheme.canvasLow(scheme)],
+            startPoint: .top,
+            endPoint: .bottom
+        )
+        .ignoresSafeArea()
+    }
+}
+
+/// Fine horizontal brushing; deterministic so it never shimmers between renders.
+struct BrushedMetalTexture: View {
+    var dark: Bool
+
+    var body: some View {
+        Canvas { context, size in
+            var y: CGFloat = 0
+            var index = 0
+            while y < size.height {
+                let seed = sin(Double(index) * 12.9898) * 43758.5453
+                let noise = seed - seed.rounded(.down)
+                let base: Double = dark ? 0.018 : 0.03
+                let span: Double = dark ? 0.03 : 0.035
+                let alpha: Double = base + noise * span
+                let tone: Color = noise > 0.5 ? .white : .black
+                context.fill(
+                    Path(CGRect(x: 0, y: y, width: size.width, height: 0.6)),
+                    with: .color(tone.opacity(alpha))
+                )
+                y += 1.4
+                index += 1
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Home header plate: purely decorative, sits behind the navbar row and balance.
+struct MetalHeaderPlate: View {
+    var corner: CGFloat = 24
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(
+            bottomLeadingRadius: corner,
+            bottomTrailingRadius: corner,
+            style: .continuous
+        )
+        let dark = scheme == .dark
+        let sheenTop: Double = dark ? 0.07 : 0.45
+        let sheenBottom: Double = dark ? 0.03 : 0.12
+        let sheen: [Color] = [Color.white.opacity(sheenTop), Color.clear, Color.white.opacity(sheenBottom)]
+        let edge: Color = dark ? Color.white.opacity(0.12) : Color.black.opacity(0.10)
+        let shadowOpacity: Double = dark ? 0.45 : 0.12
+        shape
+            .fill(LinearGradient(
+                colors: AppTheme.metalPlateStops(scheme),
+                startPoint: .top,
+                endPoint: .bottom
+            ))
+            .overlay {
+                BrushedMetalTexture(dark: dark)
+                    .clipShape(shape)
+            }
+            .overlay {
+                shape.fill(LinearGradient(colors: sheen, startPoint: .topLeading, endPoint: .bottomTrailing))
+            }
+            .overlay {
+                shape.stroke(edge, lineWidth: AppTheme.borderWidth)
+            }
+            .shadow(color: Color.black.opacity(shadowOpacity), radius: 14, y: 6)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Compact 22×22 brand mark (replaces the «CheckMoney» wordmark on Home).
+struct BrandMark: View {
+    var size: CGFloat = 22
+
+    var body: some View {
+        let shape = RoundedRectangle(cornerRadius: size * 0.28, style: .continuous)
+        shape
+            .fill(LinearGradient(
+                colors: [Color(hex: "4A535B"), Color(hex: "1A1F24")],
+                startPoint: .top,
+                endPoint: .bottom
+            ))
+            .overlay {
+                Image(systemName: "checkmark")
+                    .font(.system(size: size * 0.5, weight: .bold))
+                    .foregroundStyle(Color(hex: "ECF2F6"))
+            }
+            .overlay {
+                shape.strokeBorder(Color.white.opacity(0.22), lineWidth: 0.5)
+            }
+            .frame(width: size, height: size)
+            .accessibilityHidden(true)
+    }
+}
 
 struct AtmosphereBackground: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         ZStack {
-            AppTheme.canvas(scheme)
+            MetalCanvasBackground()
             // Soft depth layer — one accent wash, no purple clutter.
             RadialGradient(
                 colors: [
@@ -222,7 +389,109 @@ struct AtmosphereBackground: View {
 
 // MARK: - Glass surfaces (iOS 26 Liquid Glass + dual-path)
 
-/// Grouped-section surface (system secondary fill). Prefer Form/List when possible.
+/// Quiet glass card: Liquid Glass on iOS 26, material before that, opaque with Reduce Transparency.
+struct GlassCardBackground: View {
+    var corner: CGFloat = AppTheme.radiusGroup
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        let shape = AppTheme.continuousRect(corner)
+        ZStack {
+            if reduceTransparency {
+                shape.fill(AppTheme.cardOpaque(scheme))
+            } else {
+                glassLayer(shape)
+            }
+        }
+        .overlay {
+            shape.strokeBorder(AppTheme.glassStroke(scheme), lineWidth: 0.75)
+        }
+        .allowsHitTesting(false)
+    }
+
+    @ViewBuilder
+    private func glassLayer(_ shape: RoundedRectangle) -> some View {
+        if #available(iOS 26.0, *) {
+            shape
+                .fill(AppTheme.cardTint(scheme))
+                .glassEffect(.regular, in: shape)
+        } else {
+            shape
+                .fill(.ultraThinMaterial)
+                .overlay { shape.fill(AppTheme.cardTint(scheme)) }
+        }
+    }
+}
+
+/// Row fill for inset-grouped List/Form: the list clips section corners, so rows join into one card.
+struct GlassRowFill: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        if reduceTransparency {
+            Rectangle().fill(AppTheme.cardOpaque(scheme))
+        } else {
+            Rectangle()
+                .fill(.ultraThinMaterial)
+                .overlay { Rectangle().fill(AppTheme.cardTint(scheme)) }
+        }
+    }
+}
+
+/// Round 44×44 glass navbar button (Home: Finances / Settings / Add).
+struct GlassCircleButton: View {
+    let systemImage: String
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage)
+                .font(.system(size: 17, weight: .semibold))
+                .foregroundStyle(AppTheme.accent)
+                .frame(width: AppTheme.touchMin, height: AppTheme.touchMin)
+                .background { GlassCircleBackground() }
+                .contentShape(Circle())
+        }
+        .buttonStyle(QuietPressButtonStyle(pressedScale: 0.94))
+        .accessibilityLabel(label)
+    }
+}
+
+private struct GlassCircleBackground: View {
+    @Environment(\.colorScheme) private var scheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+
+    var body: some View {
+        ZStack {
+            if reduceTransparency {
+                Circle().fill(AppTheme.cardOpaque(scheme))
+            } else {
+                glassLayer
+            }
+        }
+        .overlay {
+            Circle().strokeBorder(AppTheme.glassStroke(scheme), lineWidth: 0.75)
+        }
+    }
+
+    @ViewBuilder
+    private var glassLayer: some View {
+        if #available(iOS 26.0, *) {
+            Circle()
+                .fill(AppTheme.cardTint(scheme))
+                .glassEffect(.regular, in: Circle())
+        } else {
+            Circle()
+                .fill(.ultraThinMaterial)
+                .overlay { Circle().fill(AppTheme.cardTint(scheme)) }
+        }
+    }
+}
+
+/// Grouped-section surface on quiet glass. Prefer Form/List when possible.
 struct GlassPanel<Content: View>: View {
     var padding: CGFloat = 16
     /// Prefer `radiusGroup` (16) to match system insetGrouped sections.
@@ -230,12 +499,11 @@ struct GlassPanel<Content: View>: View {
     @ViewBuilder var content: Content
 
     var body: some View {
-        let shape = AppTheme.continuousRect(corner)
         content
             .padding(padding)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background {
-                shape.fill(Color(.secondarySystemGroupedBackground))
+                GlassCardBackground(corner: corner)
             }
     }
 }
@@ -258,10 +526,16 @@ extension View {
         modifier(GlassFieldBackground())
     }
 
-    /// System grouped canvas — standard Settings/Health look (no custom atmosphere).
+    /// Metal canvas behind scroll content («19 fixed»).
     func liquidScreen() -> some View {
-        background(Color(.systemGroupedBackground).ignoresSafeArea())
+        background { MetalCanvasBackground() }
             .scrollContentBackground(.hidden)
+    }
+
+    /// Same canvas for List/Form screens; pair with `GlassRowFill` / `ListRowGlassBackground` rows.
+    func metalListScreen() -> some View {
+        scrollContentBackground(.hidden)
+            .background { MetalCanvasBackground() }
     }
 
     /// Keep system nav bar visible (HIG); soft edge only on iOS 26+.
@@ -321,22 +595,42 @@ extension View {
     }
 }
 
+/// Metal mic plate with a chrome ring; listening swaps the ring to a soft teal.
 private struct QuietInteractiveGlassCircle: ViewModifier {
     var listening: Bool
+    @Environment(\.colorScheme) private var scheme
 
     func body(content: Content) -> some View {
         content
+            .foregroundStyle(AppTheme.micGlyph(scheme))
             .frame(width: 112, height: 112)
             .background {
                 Circle()
-                    .fill(listening ? AppTheme.accent : Color(.secondarySystemFill))
+                    .fill(RadialGradient(
+                        colors: AppTheme.micPlateStops(scheme),
+                        center: UnitPoint(x: 0.42, y: 0.36),
+                        startRadius: 2,
+                        endRadius: 62
+                    ))
+                    .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.22), radius: 12, y: 6)
             }
             .overlay {
+                if listening {
+                    Circle()
+                        .strokeBorder(AppTheme.accent, lineWidth: 3)
+                        .shadow(color: AppTheme.accent.opacity(0.45), radius: 8)
+                } else {
+                    Circle()
+                        .strokeBorder(AppTheme.chromeRing(scheme), lineWidth: 3)
+                }
+            }
+            .overlay(alignment: .topTrailing) {
                 Circle()
-                    .strokeBorder(
-                        listening ? AppTheme.accent.opacity(0.55) : Color(.separator),
-                        lineWidth: AppTheme.borderWidth
-                    )
+                    .fill(AppTheme.accent)
+                    .frame(width: 9, height: 9)
+                    .overlay { Circle().strokeBorder(Color.white.opacity(0.35), lineWidth: 0.5) }
+                    .offset(x: -10, y: 10)
+                    .accessibilityHidden(true)
             }
     }
 }
@@ -346,9 +640,8 @@ private struct QuietGlassSurface: ViewModifier {
     var interactive: Bool
 
     func body(content: Content) -> some View {
-        let shape = AppTheme.continuousRect(corner)
         content.background {
-            shape.fill(Color(.secondarySystemGroupedBackground))
+            GlassCardBackground(corner: corner)
         }
     }
 }
@@ -464,9 +757,7 @@ struct QuietSectionLabel: View {
 
 struct ListRowGlassBackground: View {
     var body: some View {
-        AppTheme.continuousRect(AppTheme.radiusControl)
-            .fill(Color(.secondarySystemGroupedBackground))
-            .padding(.vertical, 2)
+        GlassRowFill()
     }
 }
 

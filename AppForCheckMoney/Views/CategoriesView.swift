@@ -51,6 +51,7 @@ struct CategoriesView: View {
                 }
             }
             .listStyle(.insetGrouped)
+            .metalListScreen()
             .navigationTitle(L10n.string("tab.categories"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {

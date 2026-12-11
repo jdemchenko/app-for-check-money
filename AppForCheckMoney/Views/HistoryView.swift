@@ -173,9 +173,10 @@ struct HistoryView: View {
                         }
                     }
                     .listStyle(.insetGrouped)
+                    .scrollContentBackground(.hidden)
                 }
             }
-            .background(Color(.systemGroupedBackground).ignoresSafeArea())
+            .background { MetalCanvasBackground() }
             .navigationTitle(L10n.string("tab.history"))
             .navigationBarTitleDisplayMode(.large)
             // Pinned top search stays above the keyboard on small phones (not .searchable under tab bar).
@@ -353,8 +354,7 @@ struct HistoryView: View {
         .padding(.horizontal, 12)
         .padding(.vertical, 10)
         .background {
-            AppTheme.continuousRect(AppTheme.cornerMedium)
-                .fill(.ultraThinMaterial)
+            GlassCardBackground(corner: AppTheme.radiusControl)
         }
         .padding(.horizontal, AppTheme.pageInset)
         .padding(.bottom, 8)

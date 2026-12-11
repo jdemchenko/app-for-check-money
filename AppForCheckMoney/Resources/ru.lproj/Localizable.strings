@@ -2,6 +2,7 @@
 
 "tab.home" = "Главная";
 "tab.add" = "Добавить";
+"home.addExpense" = "Добавить трату";
 "tab.categories" = "Категории";
 "tab.history" = "История";
 "tab.stats" = "Статистика";
@@ -278,7 +279,7 @@
 
 "home.monthCashflow" = "Доходы минус расходы за месяц";
 
-"ledger.title" = "Счета и цели";
+"ledger.title" = "Финансы";
 "ledger.open" = "Открыть счета, цели, долги";
 "ledger.totalBalance" = "Всего по курсу валют";
 "ledger.fxNote" = "Актуальные или сохраненные курсы; без сети - запасной курс.";

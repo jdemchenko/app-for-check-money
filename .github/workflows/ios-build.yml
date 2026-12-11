@@ -1,0 +1,149 @@
+name: iOS build
+
+on:
+  pull_request:
+    paths:
+      - "AppForCheckMoney/**"
+      - "AppForCheckMoney.xcodeproj/**"
+      - "Shared/**"
+      - "CheckMoneyPhoneWidgets/**"
+      - "CheckMoneyWatch/**"
+      - "CheckMoneyWatchWidgets/**"
+      - "scripts/**"
+      - ".github/workflows/ios-build.yml"
+  workflow_dispatch:
+
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  selftests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Logic self-tests
+        run: |
+          set -e
+          for f in scripts/*-selftest.mjs; do
+            echo "::group::$f"
+            node "$f"
+            echo "::endgroup::"
+          done
+
+  release-build:
+    # Release uses whole-module optimization; earlier compiler crashes only showed up here.
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode version
+        run: xcodebuild -version
+      - name: Build Release (iOS Simulator, unsigned)
+        run: |
+          set -o pipefail
+          xcodebuild build \
+            -project AppForCheckMoney.xcodeproj \
+            -scheme AppForCheckMoney \
+            -configuration Release \
+            -destination "generic/platform=iOS Simulator" \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee xcodebuild-release.log | grep -E "error:|warning: .*(Theme|HomeView)|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" xcodebuild-release.log
+      - name: Upload log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-release-log
+          path: xcodebuild-release.log
+
+  debug-build-screens:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Debug (iOS Simulator)
+        run: |
+          set -o pipefail
+          build() {
+            xcodebuild build \
+              -project AppForCheckMoney.xcodeproj \
+              -scheme AppForCheckMoney \
+              -configuration Debug \
+              -destination "generic/platform=iOS Simulator" \
+              -derivedDataPath build \
+              "$@" \
+              | tee xcodebuild-debug.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+            grep -q "BUILD SUCCEEDED" xcodebuild-debug.log
+          }
+          # «Sign to Run Locally» embeds entitlements so CloudKit / keychain code can launch in the simulator.
+          build CODE_SIGN_IDENTITY=- CODE_SIGN_STYLE=Manual DEVELOPMENT_TEAM= PROVISIONING_PROFILE_SPECIFIER= CODE_SIGNING_REQUIRED=NO \
+            || build CODE_SIGNING_ALLOWED=NO
+      - name: Home screenshots (dark, light, large Dynamic Type)
+        continue-on-error: true
+        run: |
+          set -e
+          APP=$(find build/Build/Products/Debug-iphonesimulator -maxdepth 1 -name "*.app" | head -1)
+          BUNDLE=com.jdemchenko.CheckMoney
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          runtimes = sorted((r for r in data if "iOS" in r), reverse=True)
+          for r in runtimes:
+              phones = [d for d in data[r] if d["name"].startswith("iPhone")]
+              pro = [d for d in phones if "Pro" in d["name"] and "Max" not in d["name"]]
+              pick = (pro or phones)
+              if pick:
+                  print(pick[0]["udid"]); break
+          ')
+          echo "Simulator: $UDID"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 || true
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant microphone "$BUNDLE" || true
+          # simctl has no speech-recognition service; pre-grant it so the system alert does not cover Home.
+          TCC="$HOME/Library/Developer/CoreSimulator/Devices/$UDID/data/Library/TCC/TCC.db"
+          sqlite3 "$TCC" "INSERT OR REPLACE INTO access (service, client, client_type, auth_value, auth_reason, auth_version, indirect_object_identifier, flags, last_modified) VALUES ('kTCCServiceSpeechRecognition', '$BUNDLE', 0, 2, 2, 1, 'UNUSED', 0, strftime('%s','now'));" || true
+          for key in settings.onboarding.done launch.wow.played applePay.offer.shown initialBalance.prompt.shown app.currency.bareRuble.promptDone; do
+            xcrun simctl spawn "$UDID" defaults write "$BUNDLE" "$key" -bool YES
+          done
+          mkdir -p screens
+          ( perl -e 'alarm 25; exec @ARGV' xcrun simctl launch --console-pty "$UDID" "$BUNDLE" > screens/console.txt 2>&1 || true )
+          tail -40 screens/console.txt || true
+          shoot() {
+            xcrun simctl terminate "$UDID" "$BUNDLE" || true
+            xcrun simctl launch "$UDID" "$BUNDLE"
+            sleep 8
+            xcrun simctl io "$UDID" screenshot "screens/$1.png"
+          }
+          xcrun simctl ui "$UDID" appearance dark
+          shoot home-dark
+          xcrun simctl ui "$UDID" appearance light
+          shoot home-light
+          xcrun simctl ui "$UDID" content_size accessibility-large
+          shoot home-light-ax-large
+          xcrun simctl ui "$UDID" appearance dark
+          shoot home-dark-ax-large
+          xcrun simctl ui "$UDID" content_size large
+      - name: Crash reports
+        if: always()
+        run: |
+          mkdir -p screens
+          find ~/Library/Logs/DiagnosticReports -newer xcodebuild-debug.log \( -name "*CheckMoney*" -o -name "*AppForCheckMoney*" \) -exec cp {} screens/ \; 2>/dev/null || true
+          for f in screens/*.ips; do [ -f "$f" ] && head -c 6000 "$f" && echo; done || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: home-screens
+          path: screens/
+      - name: Upload log
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xcodebuild-debug-log
+          path: xcodebuild-debug.log

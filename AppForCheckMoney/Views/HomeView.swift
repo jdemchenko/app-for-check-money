@@ -104,8 +104,10 @@ struct HomeView: View {
         NavigationStack {
             ScrollView {
                 VStack(spacing: AppTheme.spaceSection) {
-                    // First viewport: brand + balance + one CTA (hold-to-talk). No dashboard dump.
-                    firstViewport
+                    // First viewport: metal header (navbar + balance) + one CTA (hold-to-talk).
+                    homeHeader
+                    quickMic
+                        .frame(maxWidth: .infinity)
                     if let quietFeedback {
                         ExpandableText(text: quietFeedback, collapsedLines: 2)
                             .padding(.horizontal, 4)
@@ -116,41 +118,14 @@ struct HomeView: View {
                 }
                 .animation(AppTheme.springFluid, value: quietFeedback)
                 .padding(.horizontal, AppTheme.pageInset)
-                .padding(.top, 8)
                 .padding(.bottom, 48)
             }
             .liquidScreen()
-            // Brand lives in the first viewport hero — keep nav chrome quiet.
-            // No custom toolbarBackground: it fights Liquid Glass and draws a hard gray strip.
+            // Own navbar row inside the metal header (scroll content starts below the
+            // status bar / Dynamic Island safe area), so the system bar is hidden here.
             .navigationTitle("")
-            .navigationBarTitleDisplayMode(.inline)
+            .toolbar(.hidden, for: .navigationBar)
             .quietTopScrollEdge()
-            .toolbar {
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showLedger = true
-                    } label: {
-                        Image(systemName: "wallet.pass")
-                    }
-                    .accessibilityLabel(L10n.string("ledger.title"))
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showSettings = true
-                    } label: {
-                        Image(systemName: "gearshape")
-                    }
-                    .accessibilityLabel(L10n.string("settings.title"))
-                }
-                ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        showManualAdd = true
-                    } label: {
-                        Image(systemName: "plus")
-                    }
-                    .accessibilityLabel(L10n.string("tab.add"))
-                }
-            }
             .onAppear(perform: handleHomeAppear)
             .sheet(item: pendingDraftBox) { box in
                 confirmDraftSheet(for: box)
@@ -302,13 +277,12 @@ struct HomeView: View {
 
     // MARK: - Sections
 
-    /// Brand-forward balance + hold-to-talk. No card chrome in the hero.
-    private var firstViewport: some View {
-        VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
-            Text(L10n.string("app.name"))
-                .font(AppTheme.TypeScale.largeTitle)
-                .foregroundStyle(.primary)
-                .accessibilityAddTraits(.isHeader)
+    /// Metal header: navbar row (mark + 3 glass buttons), then balance below it.
+    /// The plate is a decorative background; it never takes touches.
+    private var homeHeader: some View {
+        // No extra gap under the navbar: the BYN glyph font already adds tall line ascent.
+        VStack(alignment: .leading, spacing: 0) {
+            homeNavBar
 
             AnimatedCurrencyLabel(amount: displayedBalance, code: displayCurrency)
                 .foregroundStyle(.primary)
@@ -325,16 +299,47 @@ struct HomeView: View {
                 style: .subheadline
             )
             .themeTertiary()
-            .lineLimit(1)
+            .lineLimit(2)
             .minimumScaleFactor(0.7)
-
-            quickMic
-                .frame(maxWidth: .infinity)
-                .padding(.top, AppTheme.spaceTight)
+            .padding(.top, AppTheme.spaceTight)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.top, 8)
-        .padding(.bottom, 12)
+        .padding(.bottom, AppTheme.spaceGroup)
+        .background(alignment: .bottom) {
+            // Bleeds to the screen edges and up under the status bar / Dynamic Island,
+            // so pull-to-bounce never reveals a gap above the plate.
+            MetalHeaderPlate()
+                .padding(.horizontal, -AppTheme.pageInset)
+                .padding(.top, -400)
+        }
+    }
+
+    private var homeNavBar: some View {
+        HStack(spacing: AppTheme.spaceTight) {
+            BrandMark(size: 22)
+            Spacer(minLength: AppTheme.spaceTight)
+            GlassCircleButton(
+                systemImage: "briefcase",
+                label: L10n.string("ledger.title")
+            ) {
+                showLedger = true
+            }
+            GlassCircleButton(
+                systemImage: "gearshape",
+                label: L10n.string("settings.title")
+            ) {
+                showSettings = true
+            }
+            GlassCircleButton(
+                systemImage: "plus",
+                label: L10n.string("home.addExpense")
+            ) {
+                showManualAdd = true
+            }
+        }
+        .frame(minHeight: AppTheme.touchMin)
+        .padding(.leading, -2)
+        .padding(.trailing, -4)
     }
 
     /// Below-fold glance: income/expense, today, budgets — one quiet panel, not hero clutter.
@@ -456,8 +461,7 @@ struct HomeView: View {
             .padding(16)
         }
         .background {
-            RoundedRectangle(cornerRadius: AppTheme.radiusGroup, style: .continuous)
-                .fill(Color(.secondarySystemGroupedBackground))
+            GlassCardBackground(corner: AppTheme.radiusGroup)
         }
         .overlay {
             AppTheme.continuousRect(AppTheme.radiusGroup)
@@ -520,7 +524,6 @@ struct HomeView: View {
         VStack(spacing: 12) {
             Image(systemName: speech.isListening ? "waveform" : "mic.fill")
                 .font(.system(size: 34, weight: .medium))
-                .foregroundStyle(speech.isListening ? AppTheme.accent : Color.primary)
                 .contentTransition(.symbolEffect(.replace))
                 .symbolEffect(.pulse, isActive: speech.isListening)
                 .quietInteractiveGlassCircle(listening: speech.isListening || micLaunchPulse)
@@ -664,8 +667,7 @@ struct HomeView: View {
                 }
                 .padding(.vertical, 4)
                 .background {
-                    RoundedRectangle(cornerRadius: AppTheme.radiusGroup, style: .continuous)
-                        .fill(Color(.secondarySystemGroupedBackground))
+                    GlassCardBackground(corner: AppTheme.radiusGroup)
                 }
             }
         }

@@ -131,6 +131,7 @@ struct DebtsView: View {
                     }
                 }
             }
+            .metalListScreen()
             .checkMoneyFormKeyboard(focus: $createFocus, orderedFields: createFields)
             .navigationTitle(L10n.string("debt.title"))
             .navigationBarTitleDisplayMode(.inline)
