@@ -130,7 +130,8 @@ struct HomeView: View {
             // status bar / Dynamic Island safe area), so the system bar is hidden here.
             .navigationTitle("")
             .toolbar(.hidden, for: .navigationBar)
-            .quietTopScrollEdge()
+            // No system soft edge here: it dimmed a dark band over the plate while dragging.
+            .homeTopScrollEdge()
             .onAppear(perform: handleHomeAppear)
             .sheet(item: pendingDraftBox) { box in
                 confirmDraftSheet(for: box)
@@ -313,16 +314,19 @@ struct HomeView: View {
         .background(alignment: .bottom) {
             // Bleeds to the screen edges and up under the status bar / Dynamic Island,
             // so pull-to-bounce never reveals a gap above the plate.
-            MetalHeaderPlate()
+            MetalHeaderPlate(bleed: Self.plateBleed)
                 .padding(.horizontal, -AppTheme.pageInset)
-                .padding(.top, -400)
+                .padding(.top, -Self.plateBleed)
         }
     }
 
     /// Brand mark scrolls with the plate it is engraved into; the buttons live in `homeActions`.
+    /// Plate height laid out above the header: status bar plus any pull-down bounce.
+    private static let plateBleed: CGFloat = 900
+
     private var homeNavBar: some View {
         HStack(spacing: AppTheme.spaceTight) {
-            BrandMark(size: 22)
+            BrandMark(size: 30)
             Spacer(minLength: 0)
         }
         .frame(minHeight: AppTheme.touchMin)

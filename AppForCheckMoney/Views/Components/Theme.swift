@@ -133,21 +133,38 @@ enum AppTheme {
     /// Soft light/dark streaks across the width — the anisotropic reflection of brushed metal.
     static func metalAnisotropicBand(_ scheme: ColorScheme) -> [Color] {
         let dark = scheme == .dark
-        let hi = Color.white.opacity(dark ? 0.07 : 0.45)
-        let lo = Color.black.opacity(dark ? 0.16 : 0.07)
+        let hi = Color.white.opacity(dark ? 0.05 : 0.32)
+        let lo = Color.black.opacity(dark ? 0.10 : 0.045)
         return [lo, hi, Color.clear, hi.opacity(0.6), lo.opacity(0.8), hi.opacity(0.5)]
+    }
+
+    /// Text and ink on metal plates (≥4.5:1 incl. the sheen streak; bars ≥3:1).
+    static func metalSecondary(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: "DDE3E8") : Color(hex: "3F474E")
+    }
+
+    static func metalIncome(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: "9AD6D6") : Color(hex: "245858")
+    }
+
+    static func metalExpense(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: "F2B0B0") : Color(hex: "8E3434")
+    }
+
+    static func metalPrimary(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? .white : Color(hex: "111417")
     }
 
     /// Recessed floor of the engraved logo — a shade below the plate, same metal family.
     static func engravedFloor(_ scheme: ColorScheme, strong: Bool) -> [Color] {
         if scheme == .dark {
             return strong
-                ? [Color(hex: "0B0D0F"), Color(hex: "15191C")]
-                : [Color(hex: "171B1F"), Color(hex: "242A2F")]
+                ? [Color(hex: "07090A"), Color(hex: "101315")]
+                : [Color(hex: "101316"), Color(hex: "1C2125")]
         }
         return strong
-            ? [Color(hex: "8C959D"), Color(hex: "A3ABB2")]
-            : [Color(hex: "AEB6BD"), Color(hex: "C6CDD3")]
+            ? [Color(hex: "7E8891"), Color(hex: "97A0A8")]
+            : [Color(hex: "9EA7AF"), Color(hex: "B7BFC6")]
     }
 
     /// Inner bevel: dark top fading to a thin light rim along the bottom edge.
@@ -298,11 +315,13 @@ struct MetalCanvasBackground: View {
 /// Anisotropic brushing: fine vertical grain plus longer fibers, deterministic so it never shimmers.
 struct BrushedMetalTexture: View {
     var dark: Bool
+    @Environment(\.displayScale) private var displayScale
 
     var body: some View {
         Canvas { context, size in
-            let grainBase: Double = dark ? 0.025 : 0.035
-            let grainSpan: Double = dark ? 0.045 : 0.05
+            let hairline = 1 / max(displayScale, 1)
+            let grainBase: Double = dark ? 0.010 : 0.014
+            let grainSpan: Double = dark ? 0.018 : 0.022
             var x: CGFloat = 0
             var index = 0
             while x < size.width {
@@ -310,14 +329,14 @@ struct BrushedMetalTexture: View {
                 let alpha: Double = grainBase + noise * grainSpan
                 let tone: Color = noise > 0.52 ? .white : .black
                 context.fill(
-                    Path(CGRect(x: x, y: 0, width: 0.5, height: size.height)),
+                    Path(CGRect(x: x, y: 0, width: hairline, height: size.height)),
                     with: .color(tone.opacity(alpha))
                 )
                 x += 1
                 index += 1
             }
-            let fiberAlpha: Double = dark ? 0.07 : 0.10
-            for fiber in 0..<140 {
+            let fiberAlpha: Double = dark ? 0.03 : 0.045
+            for fiber in 0..<90 {
                 let nx = BrushedMetalTexture.noise(fiber * 3 + 7)
                 let ny = BrushedMetalTexture.noise(fiber * 5 + 11)
                 let nl = BrushedMetalTexture.noise(fiber * 7 + 13)
@@ -325,7 +344,7 @@ struct BrushedMetalTexture: View {
                 let rect = CGRect(
                     x: size.width * CGFloat(nx),
                     y: (size.height - length) * CGFloat(ny),
-                    width: 0.6,
+                    width: hairline,
                     height: length
                 )
                 let tone: Color = fiber % 3 == 0 ? .black : .white
@@ -342,50 +361,46 @@ struct BrushedMetalTexture: View {
     }
 }
 
-/// Home header plate: purely decorative, sits behind the navbar row and balance.
-/// Opaque in every mode; Increase Contrast drops grain and sheen to keep the balance crisp.
-struct MetalHeaderPlate: View {
-    var corner: CGFloat = 24
+/// The shared brushed metal: plate gradient, quiet grain, anisotropic streaks and the
+/// tilt sheen (one `MetalTiltMotion` feed). Opaque in every mode, so Reduce Transparency
+/// changes nothing; Increase Contrast drops grain and sheen to keep text on it crisp.
+struct MetalSurface: View {
+    /// Scales the tilt sheen; cards with dense text use a quieter sheen than the header.
+    var sheen: Double = 1
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        let shape = UnevenRoundedRectangle(
-            bottomLeadingRadius: corner,
-            bottomTrailingRadius: corner,
-            style: .continuous
-        )
         let dark = scheme == .dark
-        let detailed = contrast != .increased
-        let shadowOpacity: Double = dark ? 0.5 : 0.14
-        let specular: Double = dark ? 0.10 : 0.55
-        let outerEdge: Double = dark ? 0.55 : 0.16
-        shape
-            .fill(LinearGradient(
+        let specular: Double = (dark ? 0.16 : 0.6) * sheen
+        ZStack {
+            LinearGradient(
                 colors: AppTheme.metalPlateStops(scheme),
                 startPoint: .top,
                 endPoint: .bottom
-            ))
-            .overlay {
-                if detailed {
-                    ZStack {
-                        shape.fill(LinearGradient(
-                            colors: AppTheme.metalAnisotropicBand(scheme),
-                            startPoint: .leading,
-                            endPoint: .trailing
-                        ))
-                        BrushedMetalTexture(dark: dark)
-                        MetalTiltSheen(
-                            shape: shape,
-                            rest: UnitPoint(x: 0.28, y: 0.62),
-                            travel: 0.22,
-                            intensity: specular,
-                            radius: 0.55
-                        )
-                    }
-                    .clipShape(shape)
-                }
+            )
+            if contrast != .increased {
+                LinearGradient(
+                    colors: AppTheme.metalAnisotropicBand(scheme),
+                    startPoint: .leading,
+                    endPoint: .trailing
+                )
+                BrushedMetalTexture(dark: dark)
+                MetalTiltSheen(shape: Rectangle(), style: .brushed, intensity: specular)
             }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+private struct MetalPlateEdges<S: Shape>: ViewModifier {
+    let shape: S
+    @Environment(\.colorScheme) private var scheme
+
+    func body(content: Content) -> some View {
+        let outerEdge: Double = scheme == .dark ? 0.55 : 0.16
+        content
+            .clipShape(shape)
             .overlay {
                 shape
                     .stroke(LinearGradient(
@@ -398,25 +413,76 @@ struct MetalHeaderPlate: View {
             .overlay {
                 shape.stroke(Color.black.opacity(outerEdge), lineWidth: 0.75)
             }
-            .shadow(color: Color.black.opacity(shadowOpacity), radius: 14, y: 6)
+    }
+}
+
+extension View {
+    /// Clips to `shape` and adds the metal bevel (dark top, light bottom rim) and thin outer edge.
+    func metalPlateEdges<S: Shape>(_ shape: S) -> some View {
+        modifier(MetalPlateEdges(shape: shape))
+    }
+}
+
+/// Home header plate: purely decorative, sits behind the navbar row and balance.
+/// `bleed` is the part laid out above the header: the metal covers the visible span
+/// (header plus status bar), the rest is the plate's top tone so overscroll never shows a gap.
+struct MetalHeaderPlate: View {
+    var corner: CGFloat = 24
+    var bleed: CGFloat = 0
+    @Environment(\.colorScheme) private var scheme
+
+    /// Covers the status bar / Dynamic Island band above the header.
+    private static let statusBand: CGFloat = 64
+
+    var body: some View {
+        let shape = UnevenRoundedRectangle(
+            bottomLeadingRadius: corner,
+            bottomTrailingRadius: corner,
+            style: .continuous
+        )
+        let shadowOpacity: Double = scheme == .dark ? 0.5 : 0.14
+        GeometryReader { geo in
+            let span = max(1, min(geo.size.height, geo.size.height - bleed + Self.statusBand))
+            ZStack(alignment: .bottom) {
+                Rectangle().fill(AppTheme.metalPlateStops(scheme)[0])
+                MetalSurface()
+                    .frame(height: span)
+            }
+        }
+        .metalPlateEdges(shape)
+        .shadow(color: Color.black.opacity(shadowOpacity), radius: 14, y: 6)
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// Metal card for list rows (Stats Overview / By day): same metal as the Home header.
+/// Put text on it with the `metal*` tokens, which keep WCAG AA on every part of the plate.
+struct MetalCardBackground: View {
+    var corner: CGFloat = AppTheme.cornerMedium
+
+    var body: some View {
+        MetalSurface(sheen: 0.7)
+            .metalPlateEdges(RoundedRectangle(cornerRadius: corner, style: .continuous))
             .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 }
 
-/// 22×22 CheckMoney check (asset `BrandMarkGlyph`, traced from the app icon) engraved into the
+/// CheckMoney check (asset `BrandMarkGlyph`, traced from the app icon) engraved into the
 /// header metal: recessed floor, inner shadow from the top-left, light rim along bottom/right.
 /// Drawn opaque on the plate, so Reduce Transparency changes nothing; Increase Contrast deepens it.
 struct BrandMark: View {
-    var size: CGFloat = 22
+    var size: CGFloat = 30
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         let dark = scheme == .dark
         let strong = contrast == .increased
-        let rim: Double = dark ? (strong ? 0.45 : 0.28) : (strong ? 1.0 : 0.9)
-        let shade: Double = dark ? (strong ? 0.95 : 0.8) : (strong ? 0.6 : 0.42)
+        let depth = size / 22
+        let rim: Double = dark ? (strong ? 0.5 : 0.34) : (strong ? 1.0 : 0.95)
+        let shade: Double = dark ? (strong ? 0.95 : 0.85) : (strong ? 0.65 : 0.5)
         let floor = LinearGradient(
             colors: AppTheme.engravedFloor(scheme, strong: strong),
             startPoint: .topLeading,
@@ -425,7 +491,7 @@ struct BrandMark: View {
         ZStack {
             glyph
                 .foregroundStyle(Color.white.opacity(rim))
-                .offset(x: 0.6, y: 0.7)
+                .offset(x: 0.6 * depth, y: 0.7 * depth)
             glyph
                 .foregroundStyle(floor)
             Rectangle()
@@ -434,7 +500,7 @@ struct BrandMark: View {
                     ZStack {
                         Rectangle()
                         glyph
-                            .offset(x: 1.1, y: 1.3)
+                            .offset(x: 1.1 * depth, y: 1.3 * depth)
                             .blendMode(.destinationOut)
                     }
                     .compositingGroup()
@@ -669,6 +735,11 @@ extension View {
     func quietTopScrollEdge() -> some View {
         modifier(QuietTopScrollEdge())
     }
+
+    /// Home draws its own metal under the status bar, so the system top edge effect stays off.
+    func homeTopScrollEdge() -> some View {
+        modifier(HomeTopScrollEdge())
+    }
 }
 
 /// Soft top scroll edge on iOS 26+; earlier OS keeps the standard navigation bar.
@@ -678,6 +749,16 @@ struct QuietTopScrollEdge: ViewModifier {
             content.scrollEdgeEffectStyle(.soft, for: .top)
         } else {
             content.toolbarBackground(.visible, for: .navigationBar)
+        }
+    }
+}
+
+struct HomeTopScrollEdge: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.scrollEdgeEffectHidden(true, for: .top)
+        } else {
+            content
         }
     }
 }
@@ -727,7 +808,7 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
     var listening: Bool
     @Environment(\.colorScheme) private var scheme
 
-    private var micSheen: Double { scheme == .dark ? 0.2 : 0.55 }
+    private var micSheen: Double { scheme == .dark ? 0.26 : 0.6 }
 
     func body(content: Content) -> some View {
         content
@@ -742,14 +823,7 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
                         endRadius: 62
                     ))
                     .overlay {
-                        MetalTiltSheen(
-                            shape: Circle(),
-                            rest: UnitPoint(x: 0.38, y: 0.3),
-                            travel: 0.28,
-                            intensity: micSheen,
-                            radius: 0.62,
-                            streakAngle: 135
-                        )
+                        MetalTiltSheen(shape: Circle(), style: .conic, intensity: micSheen)
                     }
                     .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.22), radius: 12, y: 6)
             }
