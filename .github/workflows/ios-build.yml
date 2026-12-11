@@ -191,6 +191,14 @@ jobs:
           shoot stats-dark-ax-large -screenshotTab stats
           shoot stats-daily-dark-ax-large -screenshotTab stats -screenshotScroll daily
           xcrun simctl ui "$UDID" content_size large
+          # Onboarding signature moment, final frame of the «кофе 5» demo.
+          xcrun simctl spawn "$UDID" defaults write "$BUNDLE" settings.onboarding.done -bool NO
+          shoot onboarding-demo-dark -screenshotOnboardingDemo YES
+          xcrun simctl ui "$UDID" appearance light
+          shoot onboarding-demo-light -screenshotOnboardingDemo YES
+          xcrun simctl ui "$UDID" content_size accessibility-large
+          shoot onboarding-demo-light-ax-large -screenshotOnboardingDemo YES
+          xcrun simctl ui "$UDID" content_size large
       - name: Crash reports
         if: always()
         run: |

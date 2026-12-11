@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// First-launch quiet Liquid Glass onboarding (also re-openable from Settings).
 struct OnboardingView: View {
@@ -6,13 +7,14 @@ struct OnboardingView: View {
 
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @EnvironmentObject private var settings: AppSettingsStore
     @ObservedObject private var currencySettings = CurrencySettings.shared
 
     @State private var page = 0
     @State private var showApplePayGuide = false
 
-    private let lastPageIndex = 4
+    private let lastPageIndex = 3
     /// Room for custom page dots between content and the action button.
     private var dotsReserve: CGFloat {
         dynamicTypeSize.isAccessibilitySize ? 36 : 28
@@ -50,15 +52,14 @@ struct OnboardingView: View {
                             introPage(minHeight: pageMinHeight).tag(0)
                             capturePage(minHeight: pageMinHeight).tag(1)
                             applePayPage(minHeight: pageMinHeight).tag(2)
-                            privacyPage(minHeight: pageMinHeight).tag(3)
-                            startPage(minHeight: pageMinHeight).tag(4)
+                            startPage(minHeight: pageMinHeight).tag(3)
                         }
                         // System dots sit inside the TabView and collide with glass cards -
                         // we draw dots below the pages instead.
                         .tabViewStyle(.page(indexDisplayMode: .never))
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
-                    .animation(AppTheme.springFluid, value: page)
+                    .animation(reduceMotion ? nil : AppTheme.springFluid, value: page)
 
                     pageDots
                         .frame(height: dotsReserve)
@@ -83,13 +84,14 @@ struct OnboardingView: View {
     private var pageDots: some View {
         HStack(spacing: 8) {
             ForEach(0...lastPageIndex, id: \.self) { index in
-                Circle()
+                Capsule()
                     .fill(index == page ? AppTheme.accent : Color.secondary.opacity(0.35))
-                    .frame(width: index == page ? 8 : 6, height: index == page ? 8 : 6)
+                    .frame(width: index == page ? 20 : 7, height: 7)
                     .accessibilityHidden(true)
             }
         }
         .frame(maxWidth: .infinity)
+        .animation(reduceMotion ? nil : AppTheme.springSnappy, value: page)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(
             String(format: L10n.string("onboarding.pageFormat"), page + 1, lastPageIndex + 1)
@@ -100,7 +102,7 @@ struct OnboardingView: View {
         Group {
             if page < lastPageIndex {
                 GlassActionButton(title: L10n.string("onboarding.next")) {
-                    withAnimation(AppTheme.springFluid) {
+                    withAnimation(reduceMotion ? nil : AppTheme.springFluid) {
                         page = min(lastPageIndex, page + 1)
                     }
                 }
@@ -114,13 +116,14 @@ struct OnboardingView: View {
 
     // MARK: - Pages
 
+    /// The signature moment: «кофе 5» becomes a saved row in front of the user.
     private func introPage(minHeight: CGFloat) -> some View {
         onboardingScrollCard(minHeight: minHeight) {
-            iconBadge("mic.fill")
             titleBlock(
-                title: L10n.string("onboarding.v2.intro.title"),
-                body: L10n.string("onboarding.v2.intro.body")
+                title: L10n.string("onboarding.v3.demo.title"),
+                body: L10n.string("onboarding.v3.demo.body")
             )
+            OnboardingVoiceDemo()
         }
     }
 
@@ -186,16 +189,6 @@ struct OnboardingView: View {
         }
     }
 
-    private func privacyPage(minHeight: CGFloat) -> some View {
-        onboardingScrollCard(minHeight: minHeight) {
-            iconBadge("lock.shield.fill")
-            titleBlock(
-                title: L10n.string("onboarding.v2.privacy.title"),
-                body: L10n.string("onboarding.v2.privacy.body")
-            )
-        }
-    }
-
     private func startPage(minHeight: CGFloat) -> some View {
         onboardingScrollCard(minHeight: minHeight) {
             iconBadge("checkmark.circle.fill")
@@ -203,6 +196,27 @@ struct OnboardingView: View {
                 title: L10n.string("onboarding.v2.start.title"),
                 body: L10n.string("onboarding.v2.start.body")
             )
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: "lock.shield.fill")
+                    .font(.title3)
+                    .foregroundStyle(AppTheme.accent)
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(L10n.string("onboarding.v2.privacy.title"))
+                        .font(AppTheme.TypeScale.subheadline.weight(.semibold))
+                    Text(L10n.string("onboarding.v2.privacy.body"))
+                        .font(AppTheme.TypeScale.footnote)
+                        .themeSecondary()
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .padding(14)
+            .background {
+                AppTheme.continuousRect(AppTheme.radiusControl)
+                    .fill(Color(.tertiarySystemFill))
+            }
+            .accessibilityElement(children: .combine)
         }
     }
 
@@ -294,6 +308,216 @@ struct OnboardingView: View {
         }
         currencySettings.applyBareRubleDefaultIfNeeded()
         onFinish()
+    }
+}
+
+/// First-run demo: tap the mic, watch «кофе 5» turn into a saved row. Nothing is written,
+/// and no microphone or speech permission is asked here.
+private struct OnboardingVoiceDemo: View {
+    private enum Stage {
+        case idle
+        case listening
+        case saved
+    }
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+    @Namespace private var morph
+
+    @State private var stage: Stage = .idle
+    @State private var typed = ""
+    @State private var spentToday: Double = 0
+    @State private var run: Task<Void, Never>?
+
+    private static let demoAmount: Double = 5
+
+    private var phrase: String { L10n.string("onboarding.demo.phrase") }
+
+    var body: some View {
+        VStack(spacing: 18) {
+            micButton
+
+            ZStack {
+                switch stage {
+                case .idle:
+                    Text(L10n.string("onboarding.demo.tap"))
+                        .font(AppTheme.TypeScale.footnote.weight(.medium))
+                        .themeTertiary()
+                        .transition(.opacity)
+                case .listening:
+                    phraseBubble
+                case .saved:
+                    resultRow
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 72)
+
+            todayLine
+                .opacity(stage == .saved ? 1 : 0)
+                .accessibilityHidden(stage != .saved)
+
+            if stage == .saved {
+                HStack(spacing: 12) {
+                    Text(L10n.string("onboarding.demo.done"))
+                        .font(AppTheme.TypeScale.footnote)
+                        .themeSecondary()
+                        .fixedSize(horizontal: false, vertical: true)
+                    Spacer(minLength: 0)
+                    Button(L10n.string("onboarding.demo.replay")) {
+                        play()
+                    }
+                    .font(AppTheme.TypeScale.footnote.weight(.semibold))
+                    .foregroundStyle(AppTheme.accent)
+                    .frame(minHeight: AppTheme.touchMin)
+                }
+                .transition(.opacity)
+            }
+        }
+        .padding(.top, 4)
+        .onAppear(perform: showFinalStateForScreenshotsIfNeeded)
+        .onDisappear { run?.cancel() }
+    }
+
+    private var micButton: some View {
+        Button(action: play) {
+            Image(systemName: stage == .listening ? "waveform" : "mic.fill")
+                .font(.system(size: 30, weight: .medium))
+                .contentTransition(.symbolEffect(.replace))
+                .symbolEffect(.variableColor.iterative, isActive: stage == .listening && !reduceMotion)
+                .quietInteractiveGlassCircle(listening: stage == .listening)
+                .scaleEffect(stage == .listening && !reduceMotion ? 1.05 : 1)
+                .animation(AppTheme.springSnappy, value: stage)
+        }
+        .buttonStyle(QuietPressButtonStyle(pressedScale: 0.95))
+        .accessibilityLabel(L10n.string("onboarding.demo.a11yLabel"))
+        .accessibilityHint(L10n.string("onboarding.demo.a11yHint"))
+    }
+
+    private var phraseBubble: some View {
+        Text("«" + typed + "»")
+            .font(AppTheme.TypeScale.title3)
+            .foregroundStyle(.primary)
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+            .background {
+                AppTheme.continuousRect(AppTheme.radiusGroup)
+                    .fill(Color(.tertiarySystemFill))
+                    .matchedGeometryEffect(id: "card", in: morph)
+            }
+            .transition(.opacity)
+            .accessibilityLabel(typed)
+    }
+
+    private var resultRow: some View {
+        HStack(spacing: AppTheme.spaceItem) {
+            CategoryGlyph(symbolName: "fork.knife", colorHex: "8E8E93", size: 36)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L10n.string("onboarding.demo.category"))
+                    .font(AppTheme.TypeScale.body.weight(.medium))
+                Text(phrase + " · " + L10n.string("date.today"))
+                    .font(AppTheme.TypeScale.footnote)
+                    .themeSecondary()
+            }
+            Spacer(minLength: 8)
+            BynText(
+                "−" + MoneyFormat.currency(Self.demoAmount, code: .byn),
+                style: .body,
+                weight: .semibold,
+                monospacedDigit: true
+            )
+        }
+        .padding(.horizontal, 14)
+        .padding(.vertical, 10)
+        .background {
+            AppTheme.continuousRect(AppTheme.radiusGroup)
+                .fill(AppTheme.accent.opacity(colorScheme == .dark ? 0.18 : 0.10))
+                .overlay {
+                    AppTheme.continuousRect(AppTheme.radiusGroup)
+                        .strokeBorder(AppTheme.selectionStroke(colorScheme), lineWidth: AppTheme.borderWidth)
+                }
+                .matchedGeometryEffect(id: "card", in: morph)
+        }
+        .transition(.opacity)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(spokenResult)
+    }
+
+    private var todayLine: some View {
+        HStack {
+            Text(L10n.string("onboarding.demo.today"))
+                .font(AppTheme.TypeScale.footnote.weight(.medium))
+                .themeSecondary()
+            Spacer(minLength: 8)
+            BynText(
+                MoneyFormat.currency(spentToday, code: .byn),
+                style: .footnote,
+                weight: .semibold,
+                monospacedDigit: true
+            )
+            .contentTransition(reduceMotion ? .identity : .numericText(value: spentToday))
+        }
+        .padding(.horizontal, 4)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(
+            L10n.string("onboarding.demo.today") + ", " + MoneyFormat.spoken(spentToday, code: .byn)
+        )
+    }
+
+    private var spokenResult: String {
+        L10n.string("onboarding.demo.category") + ", "
+            + L10n.string("a11y.expense") + " "
+            + MoneyFormat.spoken(Self.demoAmount, code: .byn)
+    }
+
+    private func play() {
+        run?.cancel()
+        Haptics.micDown()
+        if reduceMotion {
+            typed = phrase
+            spentToday = Self.demoAmount
+            withAnimation(.easeOut(duration: 0.2)) { stage = .saved }
+            Haptics.saved()
+            announceResult()
+            return
+        }
+        typed = ""
+        spentToday = 0
+        withAnimation(AppTheme.springSnappy) { stage = .listening }
+        Haptics.prepare()
+        run = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(420))
+            for character in phrase {
+                guard !Task.isCancelled else { return }
+                typed.append(character)
+                try? await Task.sleep(for: .milliseconds(95))
+            }
+            try? await Task.sleep(for: .milliseconds(420))
+            guard !Task.isCancelled else { return }
+            Haptics.micUp()
+            withAnimation(AppTheme.springFluid) { stage = .saved }
+            Haptics.saved()
+            try? await Task.sleep(for: .milliseconds(220))
+            guard !Task.isCancelled else { return }
+            withAnimation(AppTheme.springSnappy) { spentToday = Self.demoAmount }
+            announceResult()
+        }
+    }
+
+    private func announceResult() {
+        guard UIAccessibility.isVoiceOverRunning else { return }
+        let text = L10n.string("onboarding.demo.a11yDone") + " " + spokenResult
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) {
+            UIAccessibility.post(notification: .announcement, argument: text)
+        }
+    }
+
+    private func showFinalStateForScreenshotsIfNeeded() {
+        #if DEBUG
+        guard UserDefaults.standard.bool(forKey: "screenshotOnboardingDemo") else { return }
+        typed = phrase
+        spentToday = Self.demoAmount
+        stage = .saved
+        #endif
     }
 }
 
