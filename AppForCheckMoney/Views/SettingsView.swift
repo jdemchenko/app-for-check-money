@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import SwiftData
 import UIKit
@@ -458,6 +459,23 @@ struct SettingsView: View {
             Text(SiriPhraseHint.body())
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
+            Text(SiriPhraseHint.openFormLine())
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Text(SiriPhraseHint.languageLine())
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            } label: {
+                Label(L10n.string("siri.check.openSettings"), systemImage: "gearshape")
+            }
+            ShortcutsLink()
+                .shortcutsLinkStyle(.automaticOutline)
+                .frame(maxWidth: .infinity)
         } header: {
             Text(L10n.string("siri.hint.title"))
         } footer: {

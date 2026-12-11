@@ -429,6 +429,11 @@
 "siri.hint.quoted" = "“%@”";
 "siri.hint.or" = " or ";
 "siri.hint.footer" = "Siri understands these phrases only in its own language (Settings → Siri → Language); Belarusian Siri isn’t available. After installing or updating, open CheckMoney once and wait a minute before asking Siri.";
+"siri.hint.openForm" = "Or just open the form: %@.";
+"siri.check.language" = "iPhone language (Siri usually matches): %@";
+"siri.check.openSettings" = "Check Siri for CheckMoney";
+"intent.openAdd.title" = "New expense";
+"intent.openAdd.description" = "Open CheckMoney on the new expense form.";
 
 "applePay.title" = "Apple Pay auto-log";
 "applePay.body" = "In Shortcuts, create a Transaction automation that runs CheckMoney Record expense (iOS 17 or later).";

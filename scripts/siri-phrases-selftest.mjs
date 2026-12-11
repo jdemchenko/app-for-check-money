@@ -69,11 +69,11 @@ for (const [, intent, body] of shortcutBlocks) {
   }
 }
 
-const hintRu = swift.match(/static let russianPhrases = \[([^\]]*)\]/)?.[1] ?? "";
-const hintEn = swift.match(/static let englishPhrases = \[([^\]]*)\]/)?.[1] ?? "";
 const listOf = (s) => [...s.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
-const ruHint = listOf(hintRu);
-const enHint = listOf(hintEn);
+const hintList = (name) => listOf(swift.match(new RegExp(`static let ${name} = \\[([^\\]]*)\\]`))?.[1] ?? "");
+const ruHint = [...hintList("russianPhrases"), ...hintList("russianOpenFormPhrases")];
+const enHint = [...hintList("englishPhrases"), ...hintList("englishOpenFormPhrases")];
+check(hintList("russianOpenFormPhrases").length > 0, "open-form hint phrases not found");
 check(ruHint.length > 0 && enHint.length > 0, "SiriPhraseHint phrase lists not found");
 
 const aliases = [...infoPlist.matchAll(/<key>INAlternativeAppName<\/key>\s*<string>([^<]+)<\/string>/g)].map((m) => m[1]);
@@ -98,7 +98,13 @@ for (const lang of ["en", "ru", "be"]) {
   check((body.match(/%@/g) ?? []).length === 1, `${lang}: siri.hint.body needs exactly one %@`);
   const quoted = strings.match(/^"siri\.hint\.quoted" = "(.*)";$/m)?.[1] ?? "";
   check((quoted.match(/%@/g) ?? []).length === 1, `${lang}: siri.hint.quoted needs exactly one %@`);
-  check(/^"intent\.spoken\.ask" = /m.test(strings), `${lang}: intent.spoken.ask missing`);
+  for (const key of ["intent.spoken.ask", "intent.openAdd.title", "siri.check.openSettings"]) {
+    check(new RegExp(`^"${key.replaceAll(".", "\\.")}" = `, "m").test(strings), `${lang}: ${key} missing`);
+  }
+  for (const key of ["siri.hint.openForm", "siri.check.language"]) {
+    const v = strings.match(new RegExp(`^"${key.replaceAll(".", "\\.")}" = "(.*)";$`, "m"))?.[1] ?? "";
+    check((v.match(/%@/g) ?? []).length === 1, `${lang}: ${key} needs exactly one %@`);
+  }
 }
 
 // Build 104 crashed on opening Settings: no Siri entitlement for INPreferences, and

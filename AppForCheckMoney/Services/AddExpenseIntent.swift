@@ -687,6 +687,33 @@ struct OpenVoiceExpenseIntent: AppIntent {
     }
 }
 
+/// Simplest Siri entry: no parameters at all, opens the manual “Add expense” sheet.
+struct OpenAddExpenseIntent: AppIntent {
+    static var title: LocalizedStringResource = .init(
+        "intent.openAdd.title",
+        defaultValue: "New expense"
+    )
+    static var description: IntentDescription {
+        IntentDescription(.init(
+            "intent.openAdd.description",
+            defaultValue: "Open CheckMoney on the new expense form."
+        ))
+    }
+
+    static var isDiscoverable: Bool { true }
+    static var openAppWhenRun: Bool { true }
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Open the new expense form")
+    }
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        SharedWidgetQuickActionStore.save(.text)
+        return .result()
+    }
+}
+
 @MainActor
 private func republishWidgetSnapshot(context: ModelContext) {
     let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
@@ -758,6 +785,19 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
             ),
             systemImageName: "plus.circle"
         )
+        AppShortcut(
+            intent: OpenAddExpenseIntent(),
+            phrases: [
+                "Open new expense in \(.applicationName)",
+                "New expense form in \(.applicationName)",
+            ],
+            shortTitle: LocalizedStringResource(
+                "intent.openAdd.title",
+                defaultValue: "New expense",
+                table: "AppShortcuts"
+            ),
+            systemImageName: "square.and.pencil"
+        )
     }
 }
 
@@ -767,15 +807,40 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
 enum SiriPhraseHint {
     static let russianPhrases = ["Запиши расход в Чек Мани", "Добавь трату в Чек Мани"]
     static let englishPhrases = ["Log an expense in Check Money", "Add a spend in Check Money"]
-
-    static func phrases(siriLanguageCode: String) -> [String] {
-        siriLanguageCode.lowercased().hasPrefix("ru") ? russianPhrases : englishPhrases
-    }
+    /// No-parameter entry (OpenAddExpenseIntent): opens the form, nothing to answer.
+    static let russianOpenFormPhrases = ["Добавить расход в Чек Мани"]
+    static let englishOpenFormPhrases = ["Open new expense in Check Money"]
 
     /// Device language stands in for Siri's: `INPreferences` needs the Siri entitlement,
     /// which this app doesn't have, and calling it from a view body crashed Settings.
+    static var siriLanguageCode: String { Locale.preferredLanguages.first ?? "" }
+
+    private static func isRussian(_ code: String) -> Bool {
+        code.lowercased().hasPrefix("ru")
+    }
+
+    static func phrases(siriLanguageCode: String) -> [String] {
+        isRussian(siriLanguageCode) ? russianPhrases : englishPhrases
+    }
+
+    static func openFormPhrases(siriLanguageCode: String) -> [String] {
+        isRussian(siriLanguageCode) ? russianOpenFormPhrases : englishOpenFormPhrases
+    }
+
     static var currentPhrases: [String] {
-        phrases(siriLanguageCode: Locale.preferredLanguages.first ?? "en")
+        phrases(siriLanguageCode: siriLanguageCode)
+    }
+
+    static func openFormLine() -> String {
+        let quoted = openFormPhrases(siriLanguageCode: siriLanguageCode)
+            .map { String(format: L10n.string("siri.hint.quoted"), $0) }
+            .joined(separator: L10n.string("siri.hint.or"))
+        return String(format: L10n.string("siri.hint.openForm"), quoted)
+    }
+
+    static func languageLine() -> String {
+        let code = siriLanguageCode
+        return String(format: L10n.string("siri.check.language"), code.isEmpty ? "-" : code)
     }
 
     static func body() -> String {
