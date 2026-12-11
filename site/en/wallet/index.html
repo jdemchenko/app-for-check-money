@@ -15,7 +15,7 @@
     body{margin:0;background-color:inherit}
   </style>
   <title>Wallet auto-log - CheckMoney</title>
-  <meta name="description" content="CheckMoney: Wallet Transaction automation → Record expense.">
+  <meta name="description" content="CheckMoney: Shortcuts Transaction automation → Record expense (iOS 17+).">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/en/wallet/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/wallet/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/wallet/">
@@ -41,7 +41,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://checkmoney.mellowapps.app/en/wallet/">
   <meta property="og:title" content="Wallet auto-log - CheckMoney">
-  <meta property="og:description" content="Wallet → Transaction automation with Record expense.">
+  <meta property="og:description" content="Shortcuts Transaction automation with Record expense.">
   <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="../../styles.css?v=cm33proof">
@@ -90,23 +90,23 @@
 
   <main class="wrap page-main prose">
     <h1>Wallet auto-log</h1>
-    <p class="lead">Create a Wallet automation once. Map Transaction fields into Record expense.</p>
+    <p class="lead">Create a Shortcuts automation once (iOS 17 or later). No shortcut file to install.</p>
     <p><strong>For terminal tap-to-pay (iPhone or Apple Watch). Online and in-app - add by voice or by hand.</strong></p>
 
     <div class="panel">
       <h2>Steps</h2>
       <ol>
-        <li>Shortcuts → Automation → plus.</li>
-        <li>Choose Wallet → Transaction (card to reader).</li>
-        <li>Pick a card or Any Card → Next.</li>
-        <li>Add Action → search CheckMoney → Record expense.</li>
-        <li>Tap each field and pick from Transaction: Amount → Amount, Merchant → Merchant, Card → Card or Pass. Currency can stay empty.</li>
-        <li>Turn off Ask Before Running and Show When Run, then save.</li>
+        <li>Shortcuts → Automation → + → Transaction.</li>
+        <li>Choose Any Card (or your cards), select Run Immediately, turn off Notify When Run → Next.</li>
+        <li>New Blank Automation → Add Action → search CheckMoney → Record expense.</li>
+        <li>Fill in Transaction variables: after Record - Amount, after at - Merchant, after with - Card or Pass.</li>
+        <li>Exactly one variable per field. If a field already has something, clear it first, then pick. Empty grey bars are line wraps, not fields. Currency and Date can stay empty.</li>
+        <li>Tap Done. Test with one tap-to-pay at a terminal - the record shows up in History with the store name.</li>
       </ol>
       <figure class="guide-shot">
         <picture>
           <source srcset="../../assets/wallet/shortcut-record.webp" type="image/webp">
-          <img src="../../assets/wallet/shortcut-record.jpg" width="800" height="605" loading="lazy" decoding="async" alt="Finished Shortcuts automation: When Any Card is tapped, then the CheckMoney Record action with Amount, Merchant and Card or Pass">
+          <img src="../../assets/wallet/shortcut-record.jpg" width="800" height="631" loading="lazy" decoding="async" alt="Finished Shortcuts automation: When Any Card is tapped, then CheckMoney Record Amount at Merchant with Card or Pass">
         </picture>
         <figcaption>This is how the finished automation should look</figcaption>
       </figure>

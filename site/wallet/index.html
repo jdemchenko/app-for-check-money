@@ -15,7 +15,7 @@
     body{margin:0;background-color:inherit}
   </style>
   <title>Автозапись Wallet - CheckMoney</title>
-  <meta name="description" content="CheckMoney: автоматизация Wallet → Транзакция → Record expense.">
+  <meta name="description" content="CheckMoney: автоматизация Команд Транзакция → Record expense (iOS 17+).">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/wallet/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/wallet/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/wallet/">
@@ -41,7 +41,7 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://checkmoney.mellowapps.app/wallet/">
   <meta property="og:title" content="Автозапись Wallet - CheckMoney">
-  <meta property="og:description" content="Автоматизация Wallet → Транзакция → Record expense.">
+  <meta property="og:description" content="Автоматизация Команд Транзакция → Record expense.">
   <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <script>document.documentElement.classList.add("js");</script>
   <link rel="stylesheet" href="../styles.css?v=cm33proof">
@@ -90,23 +90,23 @@
 
   <main class="wrap page-main prose">
     <h1>Автозапись Wallet</h1>
-    <p class="lead">Соберите автоматизацию Wallet один раз. Привяжите поля Транзакции к Record expense.</p>
+    <p class="lead">Соберите автоматизацию в Командах один раз (iOS 17 и новее). Файл команды ставить не нужно.</p>
     <p><strong>Для оплаты на терминале (iPhone или Apple Watch). Онлайн и в приложениях - добавьте голосом или вручную.</strong></p>
 
     <div class="panel">
       <h2>Шаги</h2>
       <ol>
-        <li>Команды → Автоматизация → плюс.</li>
-        <li>Выберите Wallet → Транзакция (карта к считывателю).</li>
-        <li>Карта или «Любая карта» → Далее.</li>
-        <li>Добавить действие → поиск CheckMoney → Record expense.</li>
-        <li>Нажмите каждое поле и выберите из Транзакции: Amount → Amount, Merchant → Merchant, Card → Card or Pass. Currency можно оставить пустым.</li>
-        <li>Выключите «Подтверждение перед запуском» и «Показать при запуске», сохраните.</li>
+        <li>Команды → Автоматизация → «+» → Транзакция.</li>
+        <li>Выберите «Любая карта» (или свои карты), отметьте «Запускать немедленно», выключите «Уведомлять при запуске» → Далее.</li>
+        <li>«Новая пустая автоматизация» → «Добавить действие» → найдите CheckMoney → Record expense.</li>
+        <li>Подставьте переменные Транзакции: после Record - Amount, после at - Merchant, после with - Card or Pass.</li>
+        <li>В каждом поле ровно одна переменная. Если в поле уже что-то есть, сначала очистите его, потом выберите. Пустые серые полосы - это перенос строки, не поле. Currency и Date можно не заполнять.</li>
+        <li>Нажмите «Готово». Проверьте одной оплатой на терминале - запись появится в Истории с названием магазина.</li>
       </ol>
       <figure class="guide-shot">
         <picture>
           <source srcset="../assets/wallet/shortcut-record.webp" type="image/webp">
-          <img src="../assets/wallet/shortcut-record.jpg" width="800" height="605" loading="lazy" decoding="async" alt="Готовая автоматизация в Командах: When Any Card is tapped, затем действие CheckMoney Record с полями Amount, Merchant и Card or Pass">
+          <img src="../assets/wallet/shortcut-record.jpg" width="800" height="631" loading="lazy" decoding="async" alt="Готовая автоматизация в Командах: When Any Card is tapped, затем CheckMoney Record Amount at Merchant with Card or Pass">
         </picture>
         <figcaption>Так должна выглядеть готовая автоматизация</figcaption>
       </figure>
