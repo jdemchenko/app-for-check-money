@@ -173,11 +173,13 @@ jobs:
             echo "::error::crash report after opening Settings"; exit 1
           fi
           shoot home-dark
+          shoot home-overscroll-dark -screenshotOverscroll 320
           shoot history-dark -screenshotTab history
           shoot stats-dark -screenshotTab stats
           shoot stats-daily-dark -screenshotTab stats -screenshotScroll daily
           xcrun simctl ui "$UDID" appearance light
           shoot home-light
+          shoot home-overscroll-light -screenshotOverscroll 320
           shoot history-light -screenshotTab history
           shoot stats-light -screenshotTab stats
           shoot stats-daily-light -screenshotTab stats -screenshotScroll daily

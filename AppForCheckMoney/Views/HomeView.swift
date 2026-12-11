@@ -121,6 +121,9 @@ struct HomeView: View {
                 .animation(AppTheme.springFluid, value: quietFeedback)
                 .padding(.horizontal, AppTheme.pageInset)
                 .padding(.bottom, 48)
+                #if DEBUG
+                .offset(y: Self.screenshotOverscroll)
+                #endif
             }
             // Pinned over the scroll: the header row reserves their slot, content slides under.
             .overlay(alignment: .topTrailing) {
@@ -326,8 +329,15 @@ struct HomeView: View {
     /// Balance point size; `AnimatedCurrencyLabel` draws the amount at this fixed size.
     private static let balanceSize: CGFloat = 48
 
+    #if DEBUG
+    /// CI screenshots: `-screenshotOverscroll 320` shows Home as if pulled down by that many points.
+    private static var screenshotOverscroll: CGFloat {
+        CGFloat(UserDefaults.standard.double(forKey: "screenshotOverscroll"))
+    }
+    #endif
+
     /// Plate height laid out above the header: status bar plus any pull-down bounce.
-    private static let plateBleed: CGFloat = 900
+    private static let plateBleed: CGFloat = 1600
 
     private var homeNavBar: some View {
         HStack(spacing: AppTheme.spaceTight) {
