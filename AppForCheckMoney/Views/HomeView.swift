@@ -1094,6 +1094,12 @@ struct HomeView: View {
         }
         Task { await speech.prepare() }
         runDebugSelfChecksIfNeeded()
+        #if DEBUG
+        // CI smoke test: `-screenshotSheet settings` opens Settings, which crashed in build 104.
+        if UserDefaults.standard.string(forKey: "screenshotSheet") == "settings" {
+            showSettings = true
+        }
+        #endif
     }
 
     private func runDebugSelfChecksIfNeeded() {

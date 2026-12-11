@@ -165,6 +165,13 @@ jobs:
             xcrun simctl io "$UDID" screenshot "screens/$name.png"
           }
           xcrun simctl ui "$UDID" appearance dark
+          touch settings-marker
+          shoot settings-dark -screenshotSheet settings
+          xcrun simctl spawn "$UDID" launchctl list | grep -q "$BUNDLE" \
+            || { echo "::error::app is not running after opening Settings"; exit 1; }
+          if find ~/Library/Logs/DiagnosticReports -newer settings-marker -name "*CheckMoney*" | grep -q .; then
+            echo "::error::crash report after opening Settings"; exit 1
+          fi
           shoot home-dark
           shoot history-dark -screenshotTab history
           shoot stats-dark -screenshotTab stats
