@@ -57,6 +57,16 @@ enum L10n {
         return Locale.autoupdatingCurrent.language.languageCode?.identifier ?? "en"
     }
 
+    /// Normalized UI language for seed categories (`ru` / `be` / `en`).
+    static func resolvedLanguageCode(fallbackLocale: Locale = .autoupdatingCurrent) -> String {
+        if preferredLanguage.localizationCode != nil {
+            return SharedCategoryLocalization.normalizeLanguageCode(languageCode)
+        }
+        let system = fallbackLocale.language.languageCode?.identifier
+            ?? languageCode
+        return SharedCategoryLocalization.normalizeLanguageCode(system)
+    }
+
     /// Locale for dates, numbers, currency speech — always follows the in-app language.
     static var uiLocale: Locale {
         preferredLanguage.locale

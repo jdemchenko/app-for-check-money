@@ -17,7 +17,7 @@ enum WatchL10n {
         return .en
     }
 
-    /// Category / seed names still use RU vs EN until the categories worker lands `nameBe`.
+    /// Slavic UI copy (ru/be). Seed category titles use SharedCategoryLocalization by languageCode.
     static var usesSlavicCategoryNames: Bool {
         switch lang {
         case .ru, .be: return true
