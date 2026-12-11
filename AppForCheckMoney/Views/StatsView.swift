@@ -28,6 +28,10 @@ struct StatsView: View {
                         .listRowBackground(GlassRowFill())
                 }
                 .listStyle(.insetGrouped)
+                .onScrollPhaseChange { _, phase in
+                    MetalTiltMotion.shared.setScrolling(phase.isScrolling)
+                }
+                .onDisappear { MetalTiltMotion.shared.setScrolling(false) }
                 #if DEBUG
                 .task { await scrollForScreenshot(proxy) }
                 #endif

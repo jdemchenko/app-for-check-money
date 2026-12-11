@@ -52,52 +52,69 @@ struct HomeView: View {
     @State private var budgetCelebrateShown = false
     @State private var budgetUnderGlow = false
 
-    private var monthTransactions: [MoneyTransaction] {
-        let cal = Calendar.current
-        let now = Date.now
-        guard let start = cal.date(from: cal.dateComponents([.year, .month], from: now)),
-              let end = cal.date(byAdding: DateComponents(month: 1, day: -1), to: start)
-        else { return transactions }
-        let endOfDay = cal.date(bySettingHour: 23, minute: 59, second: 59, of: end) ?? end
-        return transactions.filter { $0.date >= start && $0.date <= endOfDay }
-    }
-
     private var displayCurrency: AppCurrency { currencySettings.displayCurrency }
 
-    private var income: Double {
-        monthTransactions
-            .filter { $0.type == .income }
-            .reduce(0) { $0 + $1.amountIn(displayCurrency) }
+    /// Every Home total from one pass over the ledger. `body` builds it once per update;
+    /// summing through separate filtered computed properties walked all SwiftData rows
+    /// about ten times per render.
+    private struct HomeSummary {
+        var income = 0.0
+        var expense = 0.0
+        var todayExpense = 0.0
+        /// Month expenses in the budget currency, total and per budgeted category.
+        var budgetSpent = 0.0
+        var categorySpent: [String: Double] = [:]
+        /// Sum of accounts flagged «include in Home», in display currency.
+        var balance = 0.0
+        /// Month cashflow (income − expense) in display currency.
+        var monthCashflow: Double { income - expense }
     }
 
-    private var expense: Double {
-        monthTransactions
-            .filter { $0.type == .expense }
-            .reduce(0) { $0 + $1.amountIn(displayCurrency) }
-    }
-
-    /// Month cashflow (income − expense) in display currency.
-    private var monthCashflow: Double { income - expense }
-
-    /// Home total = sum of accounts flagged «include in Home», in display currency.
-    private var ledgerTotal: Double {
-        AccountLedger.totals(
+    private func makeSummary() -> HomeSummary {
+        let cal = Calendar.current
+        let now = Date.now
+        let todayStart = cal.startOfDay(for: now)
+        var month: ClosedRange<Date>?
+        if let start = cal.date(from: cal.dateComponents([.year, .month], from: now)),
+           let end = cal.date(byAdding: DateComponents(month: 1, day: -1), to: start) {
+            let endOfDay = cal.date(bySettingHour: 23, minute: 59, second: 59, of: end) ?? end
+            if start <= endOfDay { month = start...endOfDay }
+        }
+        let display = displayCurrency
+        let budgetCurrency = settings.budgetCurrency
+        let budgetedIds = Set(settings.categoryBudgets.keys)
+        var summary = HomeSummary()
+        for tx in transactions {
+            let date = tx.date
+            let type = tx.type
+            if type == .expense, date >= todayStart {
+                summary.todayExpense += tx.amountIn(display)
+            }
+            guard month?.contains(date) ?? true else { continue }
+            switch type {
+            case .income:
+                summary.income += tx.amountIn(display)
+            case .expense:
+                summary.expense += tx.amountIn(display)
+                let inBudget = tx.amountIn(budgetCurrency)
+                summary.budgetSpent += inBudget
+                let categoryId = tx.categoryId
+                if budgetedIds.contains(categoryId) {
+                    summary.categorySpent[categoryId, default: 0] += inBudget
+                }
+            }
+        }
+        summary.balance = AccountLedger.totals(
             accounts: accounts,
             transactions: transactions,
-            displayCurrency: displayCurrency,
+            displayCurrency: display,
             includeInHomeOnly: true
         ).totalDisplay
+        return summary
     }
 
-    private var balance: Double { ledgerTotal }
-
-    private var todayExpense: Double {
-        let cal = Calendar.current
-        let start = cal.startOfDay(for: .now)
-        return transactions
-            .filter { $0.type == .expense && $0.date >= start }
-            .reduce(0) { $0 + $1.amountIn(displayCurrency) }
-    }
+    /// For actions; views read `HomeSummary.balance` from the render's single pass.
+    private var balance: Double { makeSummary().balance }
 
     private var recent: [MoneyTransaction] {
         Array(transactions.prefix(6))
@@ -108,11 +125,12 @@ struct HomeView: View {
     }
 
     var body: some View {
+        let summary = makeSummary()
         NavigationStack {
             ScrollView {
                 VStack(spacing: AppTheme.spaceSection) {
                     // First viewport: metal header (navbar + balance) + one CTA (hold-to-talk).
-                    homeHeader
+                    homeHeader(summary)
                     quickMic
                         .frame(maxWidth: .infinity)
                     if let quietFeedback {
@@ -120,7 +138,7 @@ struct HomeView: View {
                             .padding(.horizontal, 4)
                             .transition(.opacity.combined(with: .move(edge: .top)))
                     }
-                    secondaryGlance
+                    secondaryGlance(summary)
                     recentBlock
                 }
                 .animation(AppTheme.springFluid, value: quietFeedback)
@@ -130,6 +148,11 @@ struct HomeView: View {
                 .offset(y: Self.screenshotOverscroll)
                 #endif
             }
+            // Metal sheen holds still while the list moves, so no sheen layer redraws mid-scroll.
+            .onScrollPhaseChange { _, phase in
+                MetalTiltMotion.shared.setScrolling(phase.isScrolling)
+            }
+            .onDisappear { MetalTiltMotion.shared.setScrolling(false) }
             // Pinned over the scroll: the header row reserves their slot, content slides under.
             .overlay(alignment: .topTrailing) {
                 homeActions
@@ -189,7 +212,7 @@ struct HomeView: View {
                 consumeIncomingDraft()
                 consumeWidgetQuickAction()
                 if !heroAppeared, launchHomePulseToken == 0 {
-                    displayedBalance = balance
+                    displayedBalance = summary.balance
                     balanceBlur = 0
                     balanceReveal = 1
                 }
@@ -201,7 +224,7 @@ struct HomeView: View {
                 guard token > 0 else { return }
                 runHeroReveal()
             }
-            .onChange(of: balance) { _, newValue in
+            .onChange(of: summary.balance) { _, newValue in
                 guard !reduceMotion else {
                     displayedBalance = newValue
                     return
@@ -306,10 +329,12 @@ struct HomeView: View {
 
     /// Metal header: navbar row (mark + 3 glass buttons), then balance below it.
     /// The plate is a decorative background; it never takes touches.
-    private var homeHeader: some View {
+    private func homeHeader(_ summary: HomeSummary) -> some View {
+        let balance = summary.balance
+        let monthCashflow = summary.monthCashflow
         // No extra gap under the navbar: the BYN glyph font already adds tall line ascent.
-        VStack(alignment: .leading, spacing: 0) {
-            homeNavBar
+        return VStack(alignment: .leading, spacing: 0) {
+            homeNavBar(balance: balance)
 
             AnimatedCurrencyLabel(
                 amount: displayedBalance,
@@ -369,7 +394,7 @@ struct HomeView: View {
     /// Plate height laid out above the header: status bar plus any pull-down bounce.
     private static let plateBleed: CGFloat = 1600
 
-    private var homeNavBar: some View {
+    private func homeNavBar(balance: Double) -> some View {
         HStack(spacing: AppTheme.spaceTight) {
             BrandMark(size: 30)
             Spacer(minLength: 0)
@@ -408,8 +433,12 @@ struct HomeView: View {
     }
 
     /// Below-fold glance: income/expense, today, budgets — one quiet panel, not hero clutter.
-    private var secondaryGlance: some View {
-        Group {
+    private func secondaryGlance(_ summary: HomeSummary) -> some View {
+        let income = summary.income
+        let expense = summary.expense
+        let todayExpense = summary.todayExpense
+        let categoryRows = activeCategoryBudgetRows(summary)
+        return Group {
             VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
                 HStack(spacing: 20) {
                     Label {
@@ -449,7 +478,7 @@ struct HomeView: View {
                 }
 
                 if settings.budgetEnabled, settings.budgetAmount > 0 {
-                    let spent = monthBudgetSpent
+                    let spent = summary.budgetSpent
                     let limit = settings.budgetAmount
                     let progress = min(1, max(0, spent / limit))
                     VStack(alignment: .leading, spacing: 6) {
@@ -485,12 +514,12 @@ struct HomeView: View {
                     }
                 }
 
-                if !activeCategoryBudgetRows.isEmpty {
+                if !categoryRows.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
                         Text(L10n.string("budget.categories"))
                             .font(.caption.weight(.medium))
                             .themeSecondary()
-                        ForEach(activeCategoryBudgetRows.prefix(3), id: \.id) { row in
+                        ForEach(categoryRows.prefix(3), id: \.id) { row in
                             HStack {
                                 Text(row.name)
                                     .font(.caption)
@@ -547,27 +576,18 @@ struct HomeView: View {
         var progress: Double { min(1, max(0, spent / max(limit, 0.0001))) }
     }
 
-    private var activeCategoryBudgetRows: [CategoryBudgetRow] {
+    private func activeCategoryBudgetRows(_ summary: HomeSummary) -> [CategoryBudgetRow] {
         settings.categoryBudgets.keys.compactMap { id -> CategoryBudgetRow? in
             guard let limit = settings.categoryBudget(for: id) else { return nil }
             let cat = categories.first { $0.id == id }
-            let spent = monthTransactions
-                .filter { $0.type == .expense && $0.categoryId == id }
-                .reduce(0.0) { $0 + $1.amountIn(settings.budgetCurrency) }
             return CategoryBudgetRow(
                 id: id,
                 name: cat?.displayName() ?? L10n.string("category.unknown"),
-                spent: spent,
+                spent: summary.categorySpent[id] ?? 0,
                 limit: limit
             )
         }
         .sorted { $0.progress > $1.progress }
-    }
-
-    private var monthBudgetSpent: Double {
-        monthTransactions
-            .filter { $0.type == .expense }
-            .reduce(0) { $0 + $1.amountIn(settings.budgetCurrency) }
     }
 
     /// Hold to talk — the single primary CTA in the first viewport.
@@ -1162,7 +1182,7 @@ struct HomeView: View {
     private func maybeCelebrateBudgetUnderLimit() {
         guard settings.budgetEnabled, settings.budgetAmount > 0 else { return }
         guard !budgetCelebrateShown else { return }
-        let spent = monthBudgetSpent
+        let spent = makeSummary().budgetSpent
         guard spent > 0, spent < settings.budgetAmount else { return }
         budgetCelebrateShown = true
         budgetUnderGlow = true
@@ -1449,7 +1469,20 @@ private struct PendingDraftBox: Identifiable {
 /// Side bearing of the balance amount: distance from the text frame's leading edge to the first
 /// inked pixel, measured with the same face the label uses (rounded semibold, tabular digits).
 private enum BalanceInk {
+    /// Glyph-path bounds are costly and Home re-renders often with the same balance string.
+    @MainActor private static var cache: [String: CGFloat] = [:]
+
+    @MainActor
     static func leadingInset(_ text: String, size: CGFloat, rightToLeft: Bool) -> CGFloat {
+        let key = "\(size)|\(rightToLeft)|\(text)"
+        if let cached = cache[key] { return cached }
+        let inset = measure(text, size: size, rightToLeft: rightToLeft)
+        if cache.count > 32 { cache.removeAll() }
+        cache[key] = inset
+        return inset
+    }
+
+    private static func measure(_ text: String, size: CGFloat, rightToLeft: Bool) -> CGFloat {
         guard !text.isEmpty else { return 0 }
         let base = UIFont.systemFont(ofSize: size, weight: .semibold).fontDescriptor
         let rounded = base.withDesign(.rounded) ?? base
