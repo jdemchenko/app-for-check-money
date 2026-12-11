@@ -695,3 +695,26 @@
 "onboarding.demo.a11yLabel" = "Show a voice entry example";
 "onboarding.demo.a11yHint" = "The phrase “coffee 5” becomes an expense. It is only an example, nothing is saved.";
 "onboarding.demo.a11yDone" = "This is how a voice entry looks.";
+
+/* Settings hub stacks (build 115) */
+"settings.hub.appearance" = "Appearance and language";
+"settings.hub.appearance.subtitle" = "Interface language and theme";
+"settings.hub.money" = "Money";
+"settings.hub.money.subtitle" = "Currency, accounts, limits, goals, debts, recurring";
+"settings.hub.voiceSiri" = "Voice and Siri";
+"settings.hub.voiceSiri.subtitle" = "Siri phrases and Shortcuts";
+"settings.hub.applePay" = "Apple Pay and auto-log";
+"settings.hub.applePay.subtitle" = "Setup guide and remembered stores";
+"settings.hub.data" = "Data and iCloud";
+"settings.hub.data.subtitle" = "Sync, import and export";
+"settings.hub.notifications" = "Notifications and haptics";
+"settings.hub.notifications.subtitle" = "Reminders, account limits, vibration";
+"settings.hub.about" = "About";
+"settings.hub.about.subtitle" = "Version, documents and support";
+"settings.hub.advanced" = "Advanced";
+"settings.hub.advanced.subtitle" = "Lock, data reset and diagnostics";
+"settings.search.prompt" = "Search settings";
+"settings.search.results" = "Results";
+"settings.status.cardLabel" = "CheckMoney and iCloud status";
+"settings.importExport.hint" = "JSON keeps accounts, categories, transactions, debts, goals and recurring. CSV is transactions only. Import and export are also in History.";
+"settings.voiceSiri.voiceNote" = "Voice entry is on the Home screen: hold the mic and say the amount and category.";

@@ -1,7 +1,111 @@
 import AppIntents
 import SwiftUI
 import SwiftData
+import UniformTypeIdentifiers
 import UIKit
+
+/// Top-level Settings stacks (HIG Form/List hub → NavigationLink destinations).
+enum SettingsHubDestination: String, CaseIterable, Hashable, Identifiable {
+    case appearance
+    case money
+    case voiceSiri
+    case applePay
+    case data
+    case notifications
+    case about
+    case advanced
+
+    var id: String { rawValue }
+
+    var titleKey: String {
+        switch self {
+        case .appearance: return "settings.hub.appearance"
+        case .money: return "settings.hub.money"
+        case .voiceSiri: return "settings.hub.voiceSiri"
+        case .applePay: return "settings.hub.applePay"
+        case .data: return "settings.hub.data"
+        case .notifications: return "settings.hub.notifications"
+        case .about: return "settings.hub.about"
+        case .advanced: return "settings.hub.advanced"
+        }
+    }
+
+    var subtitleKey: String {
+        switch self {
+        case .appearance: return "settings.hub.appearance.subtitle"
+        case .money: return "settings.hub.money.subtitle"
+        case .voiceSiri: return "settings.hub.voiceSiri.subtitle"
+        case .applePay: return "settings.hub.applePay.subtitle"
+        case .data: return "settings.hub.data.subtitle"
+        case .notifications: return "settings.hub.notifications.subtitle"
+        case .about: return "settings.hub.about.subtitle"
+        case .advanced: return "settings.hub.advanced.subtitle"
+        }
+    }
+
+    var systemImage: String {
+        switch self {
+        case .appearance: return "paintbrush"
+        case .money: return "banknote"
+        case .voiceSiri: return "mic"
+        case .applePay: return "wallet.pass"
+        case .data: return "icloud"
+        case .notifications: return "bell"
+        case .about: return "info.circle"
+        case .advanced: return "ellipsis.circle"
+        }
+    }
+
+    /// Extra tokens for `.searchable` (existing setting titles / synonyms).
+    var searchKeys: [String] {
+        switch self {
+        case .appearance:
+            return [
+                "settings.language", "settings.appearance", "settings.languageAndTheme",
+            ]
+        case .money:
+            return [
+                "field.currency", "settings.displayCurrency", "settings.entryCurrency",
+                "settings.bareRubleTitle", "settings.budgetsSection", "settings.categoryBudgets",
+                "ledger.title", "recurring.title", "settings.ratesTitle", "budget.enabled",
+            ]
+        case .voiceSiri:
+            return ["siri.hint.title", "siri.check.openSettings"]
+        case .applePay:
+            return ["applePay.title", "applePay.showSteps", "applePay.openShortcuts"]
+        case .data:
+            return [
+                "icloud.title", "export.share", "import.title", "export.json", "export.csv",
+            ]
+        case .notifications:
+            return [
+                "reminder.title", "limit.noticesSection", "settings.haptics",
+            ]
+        case .about:
+            return [
+                "docs.section", "about.appName", "docs.privacy.title", "docs.security.title",
+                "docs.terms.title", "about.website",
+            ]
+        case .advanced:
+            return [
+                "lock.title", "settings.dataSection", "settings.deleteAllData",
+                "settings.showOnboarding",
+            ]
+        }
+    }
+
+    static var primary: [SettingsHubDestination] {
+        [.appearance, .money]
+    }
+
+    static var secondary: [SettingsHubDestination] {
+        [.voiceSiri, .applePay, .data, .notifications, .about]
+    }
+
+    static var trailing: [SettingsHubDestination] {
+        [.advanced]
+    }
+}
 
 struct SettingsView: View {
     @ObservedObject private var currencySettings = CurrencySettings.shared
@@ -11,7 +115,14 @@ struct SettingsView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
+    @Query(sort: \MoneyTransaction.date, order: .reverse) private var transactions: [MoneyTransaction]
+    @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
+    @Query(sort: \MoneyDebt.createdAt, order: .reverse) private var debts: [MoneyDebt]
+    @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
+    @Query(sort: \RecurringRule.createdAt, order: .reverse) private var recurringRules: [RecurringRule]
 
+    @State private var path = NavigationPath()
+    @State private var searchText = ""
     @State private var showRecurring = false
     @State private var showLedger = false
     @State private var showApplePayGuide = false
@@ -27,24 +138,21 @@ struct SettingsView: View {
     @State private var merchantRuleCount = MerchantCategoryRules.count
     @FocusState private var budgetFocused: Bool
 
+    @State private var exportURL: URL?
+    @State private var showShare = false
+    @State private var exportError: String?
+    @State private var importMessage: String?
+    @State private var showImporter = false
+    @State private var pendingImportPayload: LedgerBackup.Payload?
+    @State private var pendingCSVRows: [CSVImportRow]?
+    @State private var showImportModePicker = false
+
     var body: some View {
-        NavigationStack {
+        NavigationStack(path: $path) {
             Form {
                 Group {
-                    languageAndThemeSection
-                    currencySection
-                    budgetsSection
-                    documentsSection
-                    ledgerSection
-                    remindersSection
-                    limitNoticesSection
-                    securitySection
-                    iCloudSyncSection
-                    dataResetSection
-                    siriSection
-                    applePaySection
-                    recurringSection
-                    ratesSection
+                    iCloudStatusCard
+                    hubSections
                 }
                 .listRowBackground(GlassRowFill())
             }
@@ -52,13 +160,24 @@ struct SettingsView: View {
             .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("settings.title"))
             .navigationBarTitleDisplayMode(.large)
+            .searchable(
+                text: $searchText,
+                placement: .navigationBarDrawer(displayMode: .automatic),
+                prompt: Text(L10n.string("settings.search.prompt"))
+            )
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.close")) { dismiss() }
                 }
             }
+            .navigationDestination(for: SettingsHubDestination.self) { destination in
+                destinationView(destination)
+            }
             .task { rates.refreshIfNeeded() }
-            .onAppear { bootstrapBudgetFields() }
+            .onAppear {
+                bootstrapBudgetFields()
+                openScreenshotPathIfNeeded()
+            }
             .checkMoneyAppearance(settings)
             .confirmationDialog(
                 L10n.string("settings.deleteAllData.confirmTitle"),
@@ -92,6 +211,63 @@ struct SettingsView: View {
                 Button(L10n.string("common.ok"), role: .cancel) {}
             } message: {
                 Text(L10n.string("settings.deleteAllData.done"))
+            }
+            .confirmationDialog(
+                L10n.string("import.modeTitle"),
+                isPresented: $showImportModePicker,
+                titleVisibility: .visible
+            ) {
+                Button(L10n.string("import.modeMerge")) {
+                    commitPendingImport(mode: .merge)
+                }
+                Button(L10n.string("import.modeReplace"), role: .destructive) {
+                    commitPendingImport(mode: .replace)
+                }
+                Button(L10n.string("common.cancel"), role: .cancel) {
+                    pendingImportPayload = nil
+                    pendingCSVRows = nil
+                }
+            } message: {
+                Text(L10n.string("import.modeHint"))
+            }
+            .alert(
+                L10n.string("export.share"),
+                isPresented: Binding(
+                    get: { exportError != nil },
+                    set: { if !$0 { exportError = nil } }
+                )
+            ) {
+                Button(L10n.string("common.ok"), role: .cancel) { exportError = nil }
+            } message: {
+                Text(exportError ?? "")
+            }
+            .alert(
+                L10n.string("import.title"),
+                isPresented: Binding(
+                    get: { importMessage != nil },
+                    set: { if !$0 { importMessage = nil } }
+                )
+            ) {
+                Button(L10n.string("common.ok"), role: .cancel) { importMessage = nil }
+            } message: {
+                Text(importMessage ?? "")
+            }
+            .sheet(isPresented: $showShare) {
+                if let exportURL {
+                    ShareSheet(items: [exportURL])
+                }
+            }
+            .fileImporter(
+                isPresented: $showImporter,
+                allowedContentTypes: [.json, .commaSeparatedText, .plainText],
+                allowsMultipleSelection: false
+            ) { result in
+                switch result {
+                case .success(let urls):
+                    if let url = urls.first { importFile(from: url) }
+                case .failure:
+                    importMessage = L10n.string("import.failed")
+                }
             }
             .sheet(isPresented: $showRecurring) {
                 RecurringListView()
@@ -129,267 +305,94 @@ struct SettingsView: View {
         }
     }
 
-    // MARK: - Sections
+    // MARK: - Hub
 
-    private var languageAndThemeSection: some View {
-        Section {
-            Picker(L10n.string("settings.language"), selection: $settings.preferredLanguage) {
-                ForEach(AppLanguage.allCases, id: \.self) { lang in
-                    Text(L10n.string(lang.titleKey)).tag(lang)
+    @ViewBuilder
+    private var hubSections: some View {
+        let query = searchText.trimmingCharacters(in: .whitespacesAndNewlines)
+        if query.isEmpty {
+            Section {
+                ForEach(SettingsHubDestination.primary) { dest in
+                    hubLink(dest)
                 }
             }
-            Picker(L10n.string("settings.appearance"), selection: $settings.appearance) {
-                ForEach(AppAppearance.allCases, id: \.self) { appearance in
-                    Text(L10n.string(appearance.titleKey)).tag(appearance)
+            Section {
+                ForEach(SettingsHubDestination.secondary) { dest in
+                    hubLink(dest)
                 }
             }
-            Toggle(L10n.string("settings.haptics"), isOn: $hapticsEnabled)
-                .onChange(of: hapticsEnabled) { _, isOn in
-                    if isOn { Haptics.tap() }
+            Section {
+                ForEach(SettingsHubDestination.trailing) { dest in
+                    hubLink(dest)
                 }
-            #if DEBUG
-            Button(L10n.string("settings.showOnboarding")) {
-                showOnboardingReplay = true
             }
-            #endif
-        } header: {
-            Text(L10n.string("settings.languageAndTheme"))
-        } footer: {
-            Text(L10n.string("settings.languageAndThemeHint"))
+        } else {
+            Section {
+                ForEach(filteredDestinations(query: query)) { dest in
+                    hubLink(dest)
+                }
+            } header: {
+                Text(L10n.string("settings.search.results"))
+            }
         }
     }
 
-    private var currencySection: some View {
-        Section {
-            NavigationLink {
-                CurrencyPickerForm(
-                    title: L10n.string("settings.displayCurrency"),
-                    selection: $currencySettings.displayCurrency
-                )
-            } label: {
-                LabeledContent(L10n.string("settings.displayCurrency")) {
-                    BynText(currencySettings.displayCurrency.settingsSummary, style: .body)
+    private func hubLink(_ destination: SettingsHubDestination) -> some View {
+        NavigationLink(value: destination) {
+            Label {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(L10n.string(destination.titleKey))
+                    Text(L10n.string(destination.subtitleKey))
+                        .font(.footnote)
                         .foregroundStyle(.secondary)
+                        .lineLimit(2)
                 }
+            } icon: {
+                Image(systemName: destination.systemImage)
             }
-            NavigationLink {
-                CurrencyPickerForm(
-                    title: L10n.string("settings.entryCurrency"),
-                    selection: $currencySettings.entryCurrency
-                )
-            } label: {
-                LabeledContent(L10n.string("settings.entryCurrency")) {
-                    BynText(currencySettings.entryCurrency.settingsSummary, style: .body)
-                        .foregroundStyle(.secondary)
-                }
-            }
-            NavigationLink {
-                BareRubleSettingsForm()
-            } label: {
-                LabeledContent(L10n.string("settings.bareRubleTitle")) {
-                    Text(
-                        currencySettings.bareRubleCurrency == .rub
-                            ? L10n.string("settings.bareRubleRub")
-                            : L10n.string("settings.bareRubleByn")
-                    )
-                    .foregroundStyle(.secondary)
-                    .lineLimit(1)
-                }
-            }
-        } header: {
-            Text(L10n.string("field.currency"))
-        } footer: {
-            Text(L10n.string("settings.displayCurrencyHint"))
+        }
+        .accessibilityLabel(L10n.string(destination.titleKey))
+        .accessibilityHint(L10n.string(destination.subtitleKey))
+        .accessibilityIdentifier("settings.hub.\(destination.rawValue)")
+    }
+
+    private func filteredDestinations(query: String) -> [SettingsHubDestination] {
+        let needle = query.lowercased()
+        return SettingsHubDestination.allCases.filter { dest in
+            let haystacks = ([dest.titleKey, dest.subtitleKey] + dest.searchKeys)
+                .map { L10n.string($0).lowercased() }
+            return haystacks.contains { $0.contains(needle) }
+                || dest.rawValue.lowercased().contains(needle)
         }
     }
 
-    private var budgetsSection: some View {
+    /// Compact iCloud / sync status. Sync line layout stays fixed (PR #82 / #84).
+    private var iCloudStatusCard: some View {
         Section {
-            Toggle(L10n.string("budget.enabled"), isOn: $settings.budgetEnabled)
-            if settings.budgetEnabled {
-                TextField(L10n.string("budget.amount"), text: $budgetText)
-                    .keyboardType(.decimalPad)
-                    .focused($budgetFocused)
-                    .onChange(of: budgetText) { _, newValue in
-                        let normalized = newValue
-                            .replacingOccurrences(of: ",", with: ".")
-                            .trimmingCharacters(in: .whitespacesAndNewlines)
-                        if normalized.isEmpty {
-                            settings.budgetAmount = 0
-                        } else if let value = Double(normalized), value > 0 {
-                            settings.budgetAmount = value
+            NavigationLink(value: SettingsHubDestination.data) {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack(spacing: 12) {
+                        Image(systemName: "icloud.fill")
+                            .font(.title2)
+                            .foregroundStyle(AppTheme.accent)
+                            .frame(width: 36, height: 36)
+                            .accessibilityHidden(true)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.string("about.appName"))
+                                .font(.headline)
+                            Text(syncMonitor.modeTitle)
+                                .font(.subheadline)
+                                .foregroundStyle(.secondary)
                         }
+                        Spacer(minLength: 0)
                     }
-                    .onAppear { budgetFocused = true }
-                Picker(L10n.string("field.currency"), selection: $settings.budgetCurrency) {
-                    ForEach(AppCurrency.allCases) { code in
-                        Text(code.code).tag(code)
-                    }
+                    syncStatusRow
                 }
+                .padding(.vertical, 2)
             }
-            NavigationLink {
-                CategoryBudgetsView(categoryBudgetTexts: $categoryBudgetTexts)
-            } label: {
-                HStack {
-                    Text(L10n.string("settings.categoryBudgets"))
-                    Spacer()
-                    Text(categoryBudgetsSummary)
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
-                }
-            }
-        } header: {
-            Text(L10n.string("settings.budgetsSection"))
-        } footer: {
-            Text(L10n.string("settings.budgetsSectionHint"))
-        }
-    }
-
-    private var categoryBudgetsSummary: String {
-        let expense = categories.filter { $0.kind.matches(.expense) }
-        let setCount = expense.reduce(0) { partial, cat in
-            partial + (settings.categoryBudget(for: cat.id) != nil ? 1 : 0)
-        }
-        if setCount == 0 {
-            return L10n.string("settings.categoryBudgetsNone")
-        }
-        return String(format: L10n.string("settings.categoryBudgetsCount"), setCount)
-    }
-
-    private var documentsSection: some View {
-        Section {
-            LabeledContent(L10n.string("about.appName"), value: appVersionLine)
-            Text(L10n.string("about.developerLine"))
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-            Link(destination: developerWebsiteURL) {
-                Label(L10n.string("about.website"), systemImage: "arrow.up.right")
-            }
-            ForEach(AppDocument.allCases) { doc in
-                Button {
-                    openDocument = doc
-                } label: {
-                    HStack {
-                        Text(L10n.string(doc.titleKey))
-                            .foregroundStyle(.primary)
-                        Spacer()
-                        Image(systemName: "chevron.right")
-                            .font(.caption.weight(.semibold))
-                            .foregroundStyle(.tertiary)
-                    }
-                    .frame(minHeight: AppTheme.touchMin)
-                }
-            }
-        } header: {
-            Text(L10n.string("docs.section"))
-        } footer: {
-            Text(L10n.string("docs.sectionHint"))
-        }
-    }
-
-    private var ledgerSection: some View {
-        Section {
-            Button {
-                showLedger = true
-            } label: {
-                Label(L10n.string("ledger.open"), systemImage: "briefcase")
-            }
-        } header: {
-            Text(L10n.string("ledger.title"))
-        }
-    }
-
-    private var remindersSection: some View {
-        Section {
-            Toggle(L10n.string("reminder.enabled"), isOn: $settings.reminderEnabled)
-                .onChange(of: settings.reminderEnabled) { _, enabled in
-                    guard enabled else { return }
-                    Task { @MainActor in
-                        let granted = await ReminderService.requestAuthorization()
-                        if !granted { settings.reminderDeniedBanner = true }
-                    }
-                }
-            if settings.reminderEnabled {
-                Stepper(
-                    value: $settings.reminderHour,
-                    in: 0...23
-                ) {
-                    Text(String(format: L10n.string("reminder.hourFormat"), settings.reminderHour))
-                }
-            }
-            if settings.reminderDeniedBanner {
-                Text(L10n.string("reminder.denied"))
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    Link(L10n.string("limit.openSystemSettings"), destination: url)
-                }
-            }
-        } header: {
-            Text(L10n.string("reminder.title"))
-        } footer: {
-            Text(L10n.string("reminder.hint"))
-        }
-    }
-
-    private var limitNoticesSection: some View {
-        Section {
-            Toggle(L10n.string("limit.noticesEnabled"), isOn: $settings.limitNoticesEnabled)
-                .onChange(of: settings.limitNoticesEnabled) { _, enabled in
-                    guard enabled else { return }
-                    Task { @MainActor in
-                        let granted = await ReminderService.requestAuthorization()
-                        if !granted { settings.reminderDeniedBanner = true }
-                    }
-                }
-        } header: {
-            Text(L10n.string("limit.noticesSection"))
-        } footer: {
-            Text(L10n.string("limit.noticesHint"))
-        }
-    }
-
-    private var securitySection: some View {
-        Section {
-            Toggle(AppLockService.biometryLabel, isOn: $settings.lockEnabled)
-        } header: {
-            Text(L10n.string("lock.title"))
-        } footer: {
-            Text(L10n.string("lock.hint"))
-        }
-    }
-
-    private var iCloudSyncSection: some View {
-        Section {
-            LabeledContent(L10n.string("icloud.mode.label")) {
-                Text(syncMonitor.modeTitle)
-                    .foregroundStyle(.secondary)
-            }
-            syncStatusRow
-            if let reason = syncMonitor.unavailableReason {
-                Text(reason)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if let macHint = syncMonitor.macSyncHint {
-                Text(macHint)
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            if syncMonitor.needsICloudSignIn {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    Link(L10n.string("icloud.openSystemSettings"), destination: url)
-                }
-            }
-            Button(L10n.string("icloud.retry")) {
-                syncMonitor.retry()
-            }
-        } header: {
-            Text(L10n.string("icloud.title"))
-        } footer: {
-            Text(L10n.string("icloud.footer"))
+            .accessibilityIdentifier("settings.hub.icloudCard")
+            .accessibilityLabel(L10n.string("settings.status.cardLabel"))
+            .accessibilityValue(syncMonitor.modeTitle)
         }
         .transaction { $0.animation = nil }
         .onAppear {
@@ -426,101 +429,188 @@ struct SettingsView: View {
         }
         .frame(minHeight: 22)
         .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("settings.icloud.syncStatus")
     }
 
-    private var dataResetSection: some View {
-        Section {
-            Button(L10n.string("settings.deleteAllData"), role: .destructive) {
-                deleteAllError = nil
-                confirmDeleteAllData = true
-            }
-            if let errorMessage = deleteAllError {
-                Text(errorMessage)
-                    .font(.footnote)
-                    .foregroundStyle(AppTheme.expense)
-            }
-        } header: {
-            Text(L10n.string("settings.dataSection"))
-        } footer: {
-            Text(L10n.string("settings.deleteAllData.footer"))
-        }
-    }
-
-    private func performDeleteAllData() {
-        do {
-            try LedgerDataReset.wipeAll(in: modelContext, settings: settings)
-            budgetText = ""
-            categoryBudgetTexts = [:]
-            bootstrapBudgetFields()
-            deleteAllError = nil
-            didDeleteAllData = true
-        } catch {
-            deleteAllError = L10n.string("store.saveFailed")
-        }
-    }
-
-    private var siriSection: some View {
-        Section {
-            Text(SiriPhraseHint.body())
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text(SiriPhraseHint.openFormLine())
-                .font(.subheadline)
-                .foregroundStyle(.secondary)
-            Text(SiriPhraseHint.languageLine())
-                .font(.footnote)
-                .foregroundStyle(.secondary)
-                .textSelection(.enabled)
-            Button {
-                if let url = URL(string: UIApplication.openSettingsURLString) {
-                    UIApplication.shared.open(url)
-                }
-            } label: {
-                Label(L10n.string("siri.check.openSettings"), systemImage: "gearshape")
-            }
-            ShortcutsLink()
-                .shortcutsLinkStyle(.automaticOutline)
-                .frame(maxWidth: .infinity)
-        } header: {
-            Text(L10n.string("siri.hint.title"))
-        } footer: {
-            Text(L10n.string("siri.hint.footer"))
-        }
-    }
-
-    private var applePaySection: some View {
-        Section {
-            Button {
-                showApplePayGuide = true
-            } label: {
-                Label(L10n.string("applePay.showSteps"), systemImage: "list.number")
-            }
-            Button {
-                openShortcutsApp()
-            } label: {
-                Label(L10n.string("applePay.openShortcuts"), systemImage: "arrow.up.forward.app")
-            }
-            Button(role: .destructive) {
-                confirmResetMerchantRules = true
-            } label: {
-                LabeledContent {
-                    Text("\(merchantRuleCount)")
-                        .monospacedDigit()
-                } label: {
-                    Label(L10n.string("applePay.merchantRules.reset"), systemImage: "arrow.counterclockwise")
+    @ViewBuilder
+    private func destinationView(_ destination: SettingsHubDestination) -> some View {
+        Form {
+            Group {
+                switch destination {
+                case .appearance:
+                    appearanceSections
+                case .money:
+                    moneySections
+                case .voiceSiri:
+                    siriSection
+                case .applePay:
+                    applePaySection
+                case .data:
+                    dataSections
+                case .notifications:
+                    notificationsSections
+                case .about:
+                    documentsSection
+                case .advanced:
+                    advancedSections
                 }
             }
-            .disabled(merchantRuleCount == 0)
-            .onAppear { merchantRuleCount = MerchantCategoryRules.count }
+            .listRowBackground(GlassRowFill())
+        }
+        .metalListScreen()
+        .checkMoneyDecimalKeyboardDismiss()
+        .navigationTitle(L10n.string(destination.titleKey))
+        .navigationBarTitleDisplayMode(.inline)
+        .accessibilityIdentifier("settings.stack.\(destination.rawValue)")
+    }
+
+    // MARK: - Appearance
+
+    private var appearanceSections: some View {
+        Section {
+            Picker(L10n.string("settings.language"), selection: $settings.preferredLanguage) {
+                ForEach(AppLanguage.allCases, id: \.self) { lang in
+                    Text(L10n.string(lang.titleKey)).tag(lang)
+                }
+            }
+            .accessibilityIdentifier("settings.language")
+            Picker(L10n.string("settings.appearance"), selection: $settings.appearance) {
+                ForEach(AppAppearance.allCases, id: \.self) { appearance in
+                    Text(L10n.string(appearance.titleKey)).tag(appearance)
+                }
+            }
+            .accessibilityIdentifier("settings.appearance")
         } header: {
-            Text(L10n.string("applePay.title"))
+            Text(L10n.string("settings.languageAndTheme"))
         } footer: {
-            Text(
-                L10n.string("applePay.body")
-                    + "\n" + L10n.string("applePay.walletNote")
-                    + "\n" + L10n.string("applePay.terminalOnlyNote")
-                    + "\n" + L10n.string("applePay.merchantRules.footer")
-            )
+            Text(L10n.string("settings.languageAndThemeHint"))
+        }
+    }
+
+    // MARK: - Money
+
+    private var moneySections: some View {
+        Group {
+            currencySection
+            budgetsSection
+            ledgerSection
+            recurringSection
+            ratesSection
+        }
+    }
+
+    private var currencySection: some View {
+        Section {
+            NavigationLink {
+                CurrencyPickerForm(
+                    title: L10n.string("settings.displayCurrency"),
+                    selection: $currencySettings.displayCurrency
+                )
+            } label: {
+                LabeledContent(L10n.string("settings.displayCurrency")) {
+                    BynText(currencySettings.displayCurrency.settingsSummary, style: .body)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityIdentifier("settings.displayCurrency")
+            NavigationLink {
+                CurrencyPickerForm(
+                    title: L10n.string("settings.entryCurrency"),
+                    selection: $currencySettings.entryCurrency
+                )
+            } label: {
+                LabeledContent(L10n.string("settings.entryCurrency")) {
+                    BynText(currencySettings.entryCurrency.settingsSummary, style: .body)
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .accessibilityIdentifier("settings.entryCurrency")
+            NavigationLink {
+                BareRubleSettingsForm()
+            } label: {
+                LabeledContent(L10n.string("settings.bareRubleTitle")) {
+                    Text(
+                        currencySettings.bareRubleCurrency == .rub
+                            ? L10n.string("settings.bareRubleRub")
+                            : L10n.string("settings.bareRubleByn")
+                    )
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                }
+            }
+            .accessibilityIdentifier("settings.bareRuble")
+        } header: {
+            Text(L10n.string("field.currency"))
+        } footer: {
+            Text(L10n.string("settings.displayCurrencyHint"))
+        }
+    }
+
+    private var budgetsSection: some View {
+        Section {
+            Toggle(L10n.string("budget.enabled"), isOn: $settings.budgetEnabled)
+                .accessibilityIdentifier("settings.budget.enabled")
+            if settings.budgetEnabled {
+                TextField(L10n.string("budget.amount"), text: $budgetText)
+                    .keyboardType(.decimalPad)
+                    .focused($budgetFocused)
+                    .onChange(of: budgetText) { _, newValue in
+                        let normalized = newValue
+                            .replacingOccurrences(of: ",", with: ".")
+                            .trimmingCharacters(in: .whitespacesAndNewlines)
+                        if normalized.isEmpty {
+                            settings.budgetAmount = 0
+                        } else if let value = Double(normalized), value > 0 {
+                            settings.budgetAmount = value
+                        }
+                    }
+                    .onAppear { budgetFocused = true }
+                Picker(L10n.string("field.currency"), selection: $settings.budgetCurrency) {
+                    ForEach(AppCurrency.allCases) { code in
+                        Text(code.code).tag(code)
+                    }
+                }
+            }
+            NavigationLink {
+                CategoryBudgetsView(categoryBudgetTexts: $categoryBudgetTexts)
+            } label: {
+                HStack {
+                    Text(L10n.string("settings.categoryBudgets"))
+                    Spacer()
+                    Text(categoryBudgetsSummary)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .accessibilityIdentifier("settings.categoryBudgets")
+        } header: {
+            Text(L10n.string("settings.budgetsSection"))
+        } footer: {
+            Text(L10n.string("settings.budgetsSectionHint"))
+        }
+    }
+
+    private var categoryBudgetsSummary: String {
+        let expense = categories.filter { $0.kind.matches(.expense) }
+        let setCount = expense.reduce(0) { partial, cat in
+            partial + (settings.categoryBudget(for: cat.id) != nil ? 1 : 0)
+        }
+        if setCount == 0 {
+            return L10n.string("settings.categoryBudgetsNone")
+        }
+        return String(format: L10n.string("settings.categoryBudgetsCount"), setCount)
+    }
+
+    private var ledgerSection: some View {
+        Section {
+            Button {
+                showLedger = true
+            } label: {
+                Label(L10n.string("ledger.open"), systemImage: "briefcase")
+            }
+            .accessibilityIdentifier("settings.ledger.open")
+        } header: {
+            Text(L10n.string("ledger.title"))
         }
     }
 
@@ -531,6 +621,7 @@ struct SettingsView: View {
             } label: {
                 Label(L10n.string("recurring.manage"), systemImage: "arrow.clockwise")
             }
+            .accessibilityIdentifier("settings.recurring.manage")
         } header: {
             Text(L10n.string("recurring.title"))
         }
@@ -551,6 +642,7 @@ struct SettingsView: View {
                     Label(L10n.string("settings.ratesRefresh"), systemImage: "arrow.clockwise")
                 }
             }
+            .accessibilityIdentifier("settings.rates.refresh")
         } header: {
             Text(L10n.string("settings.ratesTitle"))
         } footer: {
@@ -558,7 +650,537 @@ struct SettingsView: View {
         }
     }
 
+    // MARK: - Siri
+
+    private var siriSection: some View {
+        Section {
+            Text(L10n.string("settings.voiceSiri.voiceNote"))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Text(SiriPhraseHint.body())
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Text(SiriPhraseHint.openFormLine())
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+            Text(SiriPhraseHint.languageLine())
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .textSelection(.enabled)
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            } label: {
+                Label(L10n.string("siri.check.openSettings"), systemImage: "gearshape")
+            }
+            .accessibilityIdentifier("settings.siri.openSettings")
+            ShortcutsLink()
+                .shortcutsLinkStyle(.automaticOutline)
+                .frame(maxWidth: .infinity)
+        } header: {
+            Text(L10n.string("siri.hint.title"))
+        } footer: {
+            Text(L10n.string("siri.hint.footer"))
+        }
+    }
+
+    // MARK: - Apple Pay
+
+    private var applePaySection: some View {
+        Section {
+            Button {
+                showApplePayGuide = true
+            } label: {
+                Label(L10n.string("applePay.showSteps"), systemImage: "list.number")
+            }
+            .accessibilityIdentifier("settings.applePay.guide")
+            Button {
+                openShortcutsApp()
+            } label: {
+                Label(L10n.string("applePay.openShortcuts"), systemImage: "arrow.up.forward.app")
+            }
+            .accessibilityIdentifier("settings.applePay.shortcuts")
+            Button(role: .destructive) {
+                confirmResetMerchantRules = true
+            } label: {
+                LabeledContent {
+                    Text("\(merchantRuleCount)")
+                        .monospacedDigit()
+                } label: {
+                    Label(L10n.string("applePay.merchantRules.reset"), systemImage: "arrow.counterclockwise")
+                }
+            }
+            .disabled(merchantRuleCount == 0)
+            .accessibilityIdentifier("settings.applePay.resetMerchants")
+            .onAppear { merchantRuleCount = MerchantCategoryRules.count }
+        } header: {
+            Text(L10n.string("applePay.title"))
+        } footer: {
+            Text(
+                L10n.string("applePay.body")
+                    + "\n" + L10n.string("applePay.walletNote")
+                    + "\n" + L10n.string("applePay.terminalOnlyNote")
+                    + "\n" + L10n.string("applePay.merchantRules.footer")
+            )
+        }
+    }
+
+    // MARK: - Data & iCloud
+
+    private var dataSections: some View {
+        Group {
+            iCloudSyncSection
+            importExportSection
+        }
+    }
+
+    private var iCloudSyncSection: some View {
+        Section {
+            LabeledContent(L10n.string("icloud.mode.label")) {
+                Text(syncMonitor.modeTitle)
+                    .foregroundStyle(.secondary)
+            }
+            syncStatusRow
+            if let reason = syncMonitor.unavailableReason {
+                Text(reason)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if let macHint = syncMonitor.macSyncHint {
+                Text(macHint)
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            if syncMonitor.needsICloudSignIn {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link(L10n.string("icloud.openSystemSettings"), destination: url)
+                }
+            }
+            Button(L10n.string("icloud.retry")) {
+                syncMonitor.retry()
+            }
+            .accessibilityIdentifier("settings.icloud.retry")
+        } header: {
+            Text(L10n.string("icloud.title"))
+        } footer: {
+            Text(L10n.string("icloud.footer"))
+        }
+        .transaction { $0.animation = nil }
+        .onAppear {
+            syncMonitor.retry()
+        }
+    }
+
+    private var importExportSection: some View {
+        Section {
+            Button {
+                showImporter = true
+            } label: {
+                Label(L10n.string("import.title"), systemImage: "square.and.arrow.down")
+            }
+            .accessibilityIdentifier("settings.import")
+            Button {
+                exportJSONBackup()
+            } label: {
+                Label(L10n.string("export.json"), systemImage: "square.and.arrow.up")
+            }
+            .accessibilityIdentifier("settings.export.json")
+            Button {
+                exportCSV()
+            } label: {
+                Label(L10n.string("export.csv"), systemImage: "tablecells")
+            }
+            .accessibilityIdentifier("settings.export.csv")
+        } header: {
+            Text(L10n.string("export.share"))
+        } footer: {
+            Text(L10n.string("settings.importExport.hint"))
+        }
+    }
+
+    // MARK: - Notifications & haptics
+
+    private var notificationsSections: some View {
+        Group {
+            remindersSection
+            limitNoticesSection
+            Section {
+                Toggle(L10n.string("settings.haptics"), isOn: $hapticsEnabled)
+                    .onChange(of: hapticsEnabled) { _, isOn in
+                        if isOn { Haptics.tap() }
+                    }
+                    .accessibilityIdentifier("settings.haptics")
+            } header: {
+                Text(L10n.string("settings.haptics"))
+            }
+        }
+    }
+
+    private var remindersSection: some View {
+        Section {
+            Toggle(L10n.string("reminder.enabled"), isOn: $settings.reminderEnabled)
+                .onChange(of: settings.reminderEnabled) { _, enabled in
+                    guard enabled else { return }
+                    Task { @MainActor in
+                        let granted = await ReminderService.requestAuthorization()
+                        if !granted { settings.reminderDeniedBanner = true }
+                    }
+                }
+                .accessibilityIdentifier("settings.reminder.enabled")
+            if settings.reminderEnabled {
+                Stepper(
+                    value: $settings.reminderHour,
+                    in: 0...23
+                ) {
+                    Text(String(format: L10n.string("reminder.hourFormat"), settings.reminderHour))
+                }
+            }
+            if settings.reminderDeniedBanner {
+                Text(L10n.string("reminder.denied"))
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link(L10n.string("limit.openSystemSettings"), destination: url)
+                }
+            }
+        } header: {
+            Text(L10n.string("reminder.title"))
+        } footer: {
+            Text(L10n.string("reminder.hint"))
+        }
+    }
+
+    private var limitNoticesSection: some View {
+        Section {
+            Toggle(L10n.string("limit.noticesEnabled"), isOn: $settings.limitNoticesEnabled)
+                .onChange(of: settings.limitNoticesEnabled) { _, enabled in
+                    guard enabled else { return }
+                    Task { @MainActor in
+                        let granted = await ReminderService.requestAuthorization()
+                        if !granted { settings.reminderDeniedBanner = true }
+                    }
+                }
+                .accessibilityIdentifier("settings.limit.notices")
+        } header: {
+            Text(L10n.string("limit.noticesSection"))
+        } footer: {
+            Text(L10n.string("limit.noticesHint"))
+        }
+    }
+
+    // MARK: - About
+
+    private var documentsSection: some View {
+        Section {
+            LabeledContent(L10n.string("about.appName"), value: appVersionLine)
+                .accessibilityIdentifier("settings.about.version")
+            Text(L10n.string("about.developerLine"))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            Link(destination: developerWebsiteURL) {
+                Label(L10n.string("about.website"), systemImage: "arrow.up.right")
+            }
+            if let mail = URL(string: "mailto:checkmoney@mellowapps.app") {
+                Link(L10n.string("docs.contact.email"), destination: mail)
+            }
+            ForEach(AppDocument.allCases) { doc in
+                Button {
+                    openDocument = doc
+                } label: {
+                    HStack {
+                        Text(L10n.string(doc.titleKey))
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(.tertiary)
+                    }
+                    .frame(minHeight: AppTheme.touchMin)
+                }
+                .accessibilityIdentifier("settings.docs.\(doc.rawValue)")
+            }
+        } header: {
+            Text(L10n.string("docs.section"))
+        } footer: {
+            Text(L10n.string("docs.sectionHint"))
+        }
+    }
+
+    // MARK: - Advanced
+
+    private var advancedSections: some View {
+        Group {
+            securitySection
+            dataResetSection
+            #if DEBUG
+            Section {
+                Button(L10n.string("settings.showOnboarding")) {
+                    showOnboardingReplay = true
+                }
+                .accessibilityIdentifier("settings.debug.onboarding")
+            } header: {
+                Text(L10n.string("settings.hub.advanced"))
+            }
+            #endif
+        }
+    }
+
+    private var securitySection: some View {
+        Section {
+            Toggle(AppLockService.biometryLabel, isOn: $settings.lockEnabled)
+                .accessibilityIdentifier("settings.lock")
+        } header: {
+            Text(L10n.string("lock.title"))
+        } footer: {
+            Text(L10n.string("lock.hint"))
+        }
+    }
+
+    private var dataResetSection: some View {
+        Section {
+            Button(L10n.string("settings.deleteAllData"), role: .destructive) {
+                deleteAllError = nil
+                confirmDeleteAllData = true
+            }
+            .accessibilityIdentifier("settings.deleteAllData")
+            if let errorMessage = deleteAllError {
+                Text(errorMessage)
+                    .font(.footnote)
+                    .foregroundStyle(AppTheme.expense)
+            }
+        } header: {
+            Text(L10n.string("settings.dataSection"))
+        } footer: {
+            Text(L10n.string("settings.deleteAllData.footer"))
+        }
+    }
+
+    // MARK: - Import / export
+
+    private func exportCSV() {
+        guard !transactions.isEmpty else {
+            exportError = L10n.string("export.empty")
+            return
+        }
+        let csv = CSVExport.makeCSV(
+            transactions: transactions,
+            categories: categories,
+            from: nil,
+            to: nil
+        )
+        do {
+            exportURL = try CSVExport.writeTempFile(csv: csv)
+            showShare = true
+        } catch {
+            exportError = L10n.string("export.failed")
+        }
+    }
+
+    private func exportJSONBackup() {
+        let payload = LedgerBackup.makePayload(
+            accounts: accounts,
+            categories: categories,
+            transactions: transactions,
+            debts: debts,
+            goals: goals,
+            recurring: recurringRules
+        )
+        do {
+            exportURL = try LedgerBackup.writeTempFile(payload)
+            showShare = true
+        } catch {
+            exportError = L10n.string("export.failed")
+        }
+    }
+
+    private func importFile(from url: URL) {
+        guard AppLockService.allowsDataWrites else {
+            importMessage = L10n.string("lock.unlockToSave")
+            return
+        }
+        let accessed = url.startAccessingSecurityScopedResource()
+        defer { if accessed { url.stopAccessingSecurityScopedResource() } }
+
+        let ext = url.pathExtension.lowercased()
+        if ext == "json" {
+            do {
+                pendingImportPayload = try LedgerBackup.decodeFile(url: url)
+                pendingCSVRows = nil
+                showImportModePicker = true
+            } catch {
+                importMessage = (error as? LocalizedError)?.errorDescription
+                    ?? L10n.string("import.failed")
+            }
+            return
+        }
+
+        do {
+            let rows = try CSVImport.parseFile(url: url)
+            pendingCSVRows = rows
+            pendingImportPayload = nil
+            showImportModePicker = true
+        } catch {
+            importMessage = (error as? LocalizedError)?.errorDescription
+                ?? L10n.string("import.failed")
+        }
+    }
+
+    private func commitPendingImport(mode: LedgerBackup.Mode) {
+        if let payload = pendingImportPayload {
+            applyBackup(payload, mode: mode)
+        } else if let rows = pendingCSVRows {
+            applyCSVImport(rows, mode: mode)
+        }
+        pendingImportPayload = nil
+        pendingCSVRows = nil
+    }
+
+    private func applyBackup(_ payload: LedgerBackup.Payload, mode: LedgerBackup.Mode) {
+        do {
+            let result = try LedgerBackup.apply(
+                payload,
+                mode: mode,
+                in: modelContext,
+                existingAccounts: accounts,
+                existingCategories: categories,
+                existingTransactions: transactions,
+                existingDebts: debts,
+                existingGoals: goals,
+                existingRecurring: recurringRules
+            )
+            PhoneWatchSync.shared.pushSnapshot()
+            importMessage = String(
+                format: L10n.string("import.backupSuccessFormat"),
+                result.accounts,
+                result.categories,
+                result.transactions,
+                result.debts,
+                result.goals,
+                result.recurring,
+                result.skippedDuplicates
+            )
+        } catch {
+            importMessage = (error as? LocalizedError)?.errorDescription
+                ?? L10n.string("import.failed")
+        }
+    }
+
+    private func applyCSVImport(_ rows: [CSVImportRow], mode: LedgerBackup.Mode) {
+        if mode == .replace {
+            for tx in transactions {
+                modelContext.delete(tx)
+            }
+        }
+
+        let existingIds = mode == .replace
+            ? Set<String>()
+            : Set(transactions.map(\.id))
+        var inserted = 0
+        var skipped = 0
+        var created: [MoneyTransaction] = []
+
+        for row in rows {
+            let categoryId = resolveCategoryId(name: row.categoryName, type: row.type)
+            let accountId = resolveAccountId(row.account)
+            let duplicate = transactions.contains { tx in
+                existingIds.contains(tx.id)
+                    && abs(tx.amount - row.amount) < 0.001
+                    && Calendar.current.isDate(tx.date, inSameDayAs: row.date)
+                    && (tx.note ?? "") == (row.note ?? "")
+                    && (tx.accountId.isEmpty ? AccountIDs.cashBYN : tx.accountId) == accountId
+            }
+            if mode == .merge, duplicate {
+                skipped += 1
+                continue
+            }
+            let tx = MoneyTransaction(
+                amount: row.amount,
+                type: row.type,
+                categoryId: categoryId,
+                note: row.note,
+                date: row.date,
+                source: .manual,
+                currency: row.currency,
+                paymentMethod: row.payment,
+                accountId: accountId
+            )
+            modelContext.insert(tx)
+            created.append(tx)
+            inserted += 1
+        }
+        do {
+            try modelContext.save()
+            PhoneWatchSync.shared.pushSnapshot()
+            if skipped > 0 {
+                importMessage = String(
+                    format: L10n.string("import.successWithSkipFormat"),
+                    inserted,
+                    skipped
+                )
+            } else {
+                importMessage = String(format: L10n.string("import.successFormat"), inserted)
+            }
+        } catch {
+            for tx in created { modelContext.delete(tx) }
+            importMessage = L10n.string("store.saveFailed")
+        }
+    }
+
+    private func resolveCategoryId(name: String, type: TransactionType) -> String {
+        let norm = TextNormalizer.normalize(name)
+        if !norm.isEmpty {
+            if let match = categories.first(where: {
+                TextNormalizer.normalize($0.nameRu) == norm
+                    || TextNormalizer.normalize($0.nameEn) == norm
+                    || TextNormalizer.normalize($0.displayName()) == norm
+            }) {
+                return match.id
+            }
+            if let fuzzy = categories.first(where: {
+                TextNormalizer.normalize($0.nameRu).contains(norm)
+                    || TextNormalizer.normalize($0.nameEn).contains(norm)
+                    || norm.contains(TextNormalizer.normalize($0.nameRu))
+            }) {
+                return fuzzy.id
+            }
+        }
+        return CategoryMatcher.categories(for: type, in: categories).first?.id
+            ?? categories.first?.id
+            ?? "other"
+    }
+
+    private func resolveAccountId(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.isEmpty { return AccountCatalog.primaryId(in: accounts) }
+        if accounts.contains(where: { $0.id == trimmed && !$0.isArchived }) {
+            return trimmed
+        }
+        let norm = TextNormalizer.normalize(trimmed)
+        if let byName = accounts.first(where: {
+            !$0.isArchived && TextNormalizer.normalize($0.name) == norm
+        }) {
+            return byName.id
+        }
+        return AccountCatalog.primaryId(in: accounts)
+    }
+
     // MARK: - Helpers
+
+    private func performDeleteAllData() {
+        do {
+            try LedgerDataReset.wipeAll(in: modelContext, settings: settings)
+            budgetText = ""
+            categoryBudgetTexts = [:]
+            bootstrapBudgetFields()
+            deleteAllError = nil
+            didDeleteAllData = true
+        } catch {
+            deleteAllError = L10n.string("store.saveFailed")
+        }
+    }
 
     private var appVersionLine: String {
         let marketing = Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "-"
@@ -594,6 +1216,19 @@ struct SettingsView: View {
             }
         }
         categoryBudgetTexts = texts
+    }
+
+    /// CI: `-screenshotSettingsPath money` (with `-screenshotSheet settings`) opens a stack.
+    private func openScreenshotPathIfNeeded() {
+        #if DEBUG
+        guard let raw = UserDefaults.standard.string(forKey: "screenshotSettingsPath"),
+              let destination = SettingsHubDestination(rawValue: raw),
+              path.isEmpty
+        else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            path.append(destination)
+        }
+        #endif
     }
 }
 
