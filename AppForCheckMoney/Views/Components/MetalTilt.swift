@@ -177,7 +177,7 @@ private struct MetalTiltSheenLayer<S: Shape>: View {
                 endPoint: end
             ))
             shape.fill(LinearGradient(
-                stops: MetalSheenStops.band(center: center, wide: 0.035, intensity: intensity, fringe: false),
+                stops: MetalSheenStops.band(center: center, wide: 0.026, intensity: intensity, fringe: false),
                 startPoint: start,
                 endPoint: end
             ))
@@ -241,9 +241,9 @@ enum MetalSheenStops {
             raw += [
                 (c - 0.11, .clear),
                 (c - 0.05, warm.opacity(intensity * 0.18)),
-                (c - 0.012, Color.white.opacity(intensity * 0.45)),
+                (c - 0.009, Color.white.opacity(intensity * 0.45)),
                 (c, Color.white.opacity(intensity)),
-                (c + 0.012, Color.white.opacity(intensity * 0.45)),
+                (c + 0.009, Color.white.opacity(intensity * 0.45)),
                 (c + 0.05, cool.opacity(intensity * 0.18)),
                 (c + 0.11, .clear),
             ]
