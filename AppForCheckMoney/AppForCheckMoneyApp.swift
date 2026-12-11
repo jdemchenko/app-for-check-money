@@ -117,6 +117,18 @@ private struct AppRootHost: View {
 
     private var isUnlocked: Bool { !settings.lockEnabled || unlocked }
 
+    private var transactionsSignature: [String] {
+        transactions.map { tx -> String in
+            "\(tx.id):\(tx.amount):\(tx.type.rawValue):\(tx.accountId):\(tx.currency.rawValue):\(tx.date.timeIntervalSince1970)"
+        }
+    }
+
+    private var accountsSignature: [String] {
+        accounts.map { account -> String in
+            "\(account.id):\(account.includeInHome):\(account.isArchived):\(account.openingBalance):\(account.currency.rawValue)"
+        }
+    }
+
     /// After onboarding: optional LaunchWow.
     private var canShowLaunchWow: Bool {
         isUnlocked
@@ -125,6 +137,11 @@ private struct AppRootHost: View {
     }
 
     var body: some View {
+        observedRoot
+    }
+
+    // Split so Release type-checking of the long modifier chain stays within limits.
+    private var rootStack: some View {
         ZStack {
             RootTabView()
                 .environment(\.launchHomePulseToken, launchWow.homePulseToken)
@@ -198,6 +215,10 @@ private struct AppRootHost: View {
         // Locale only — do NOT `.id(language)` here: that recreates TabView/Navigation
         // and drops Settings sheet + scroll/section state (resets to Home).
         .environment(\.locale, settings.preferredLanguage.locale)
+    }
+
+    private var lifecycleRoot: some View {
+        rootStack
         .onAppear {
             settings.refreshResolvedColorScheme()
             syncLockState()
@@ -279,6 +300,10 @@ private struct AppRootHost: View {
                 break
             }
         }
+    }
+
+    private var observedRoot: some View {
+        lifecycleRoot
         .onReceive(NotificationCenter.default.publisher(for: CloudKitSyncMonitor.cloudStoreSettledNotification)) { _ in
             settleCloudKitLedger()
         }
@@ -307,17 +332,13 @@ private struct AppRootHost: View {
         .onChange(of: transactions.count) { _, _ in
             publishWidget()
         }
-        .onChange(of: transactions.map {
-            "\($0.id):\($0.amount):\($0.type.rawValue):\($0.accountId):\($0.currency.rawValue):\($0.date.timeIntervalSince1970)"
-        }) { _, _ in
+        .onChange(of: transactionsSignature) { _, _ in
             publishWidget()
         }
         .onChange(of: accounts.count) { _, _ in
             publishWidget()
         }
-        .onChange(of: accounts.map {
-            "\($0.id):\($0.includeInHome):\($0.isArchived):\($0.openingBalance):\($0.currency.rawValue)"
-        }) { _, _ in
+        .onChange(of: accountsSignature) { _, _ in
             publishWidget()
         }
         .onChange(of: currencySettings.displayCurrency) { _, _ in
