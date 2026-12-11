@@ -171,33 +171,51 @@ struct MetalRimLight<S: Shape>: View {
     }
 }
 
-/// Small soft glint just inside the upper arc of a round metal button.
-struct MetalTopGlint: View {
+/// Chrome sheen for the round mic plate: two opposite conic lobes (spun-metal look) and a soft
+/// hotspot, rotating with roll and drifting with pitch.
+struct MetalConicSheen: View {
     var intensity: Double
+
+    private static let warm = Color(red: 1.0, green: 0.9, blue: 0.78)
+    private static let cool = Color(red: 0.78, green: 0.88, blue: 1.0)
 
     var body: some View {
         MetalTiltReader { tilt in
-            GeometryReader { geo in
-                let radius = min(geo.size.width, geo.size.height) / 2
-                let angle = Angle.degrees(-110 + Double(tilt.width) * 35)
-                let reach = radius * (0.74 - tilt.height * 0.08)
-                Ellipse()
-                    .fill(RadialGradient(
-                        colors: [Color.white.opacity(intensity), Color.white.opacity(0)],
-                        center: .center,
-                        startRadius: 0,
-                        endRadius: radius * 0.24
-                    ))
-                    .frame(width: radius * 0.5, height: radius * 0.16)
-                    .rotationEffect(angle + .degrees(90))
-                    .position(
-                        x: geo.size.width / 2 + CGFloat(cos(angle.radians)) * reach,
-                        y: geo.size.height / 2 + CGFloat(sin(angle.radians)) * reach
-                    )
-                    .blur(radius: 1.5)
+            ZStack {
+                Circle().fill(AngularGradient(
+                    stops: Self.lobes(intensity: intensity),
+                    center: .center,
+                    angle: .degrees(-35 + Double(tilt.width) * 55)
+                ))
+                Circle().fill(EllipticalGradient(
+                    colors: [Color.white.opacity(intensity * 0.55), Color.clear],
+                    center: UnitPoint(
+                        x: 0.38 - tilt.width * 0.22,
+                        y: 0.3 - tilt.height * 0.22
+                    ),
+                    startRadiusFraction: 0,
+                    endRadiusFraction: 0.42
+                ))
+                .blendMode(.plusLighter)
             }
             .clipShape(Circle())
         }
+    }
+
+    private static func lobes(intensity: Double) -> [Gradient.Stop] {
+        var stops: [Gradient.Stop] = [.init(color: .clear, location: 0)]
+        for c in [0.25, 0.75] {
+            stops += [
+                .init(color: .clear, location: c - 0.11),
+                .init(color: warm.opacity(intensity * 0.18), location: c - 0.05),
+                .init(color: Color.white.opacity(intensity * 0.45), location: c - 0.009),
+                .init(color: Color.white.opacity(intensity), location: c),
+                .init(color: Color.white.opacity(intensity * 0.45), location: c + 0.009),
+                .init(color: cool.opacity(intensity * 0.18), location: c + 0.05),
+                .init(color: .clear, location: c + 0.11),
+            ]
+        }
+        return stops + [.init(color: .clear, location: 1)]
     }
 }
 
