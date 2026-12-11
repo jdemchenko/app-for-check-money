@@ -27,6 +27,7 @@ enum SeedData {
         }
         context.delete(category)
         SharedCategoryLearning.clearCategory(catId)
+        MerchantCategoryRules.clearCategory(catId)
         try? context.save()
         return txs.count
     }

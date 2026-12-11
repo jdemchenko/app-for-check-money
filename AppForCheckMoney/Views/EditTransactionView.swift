@@ -158,6 +158,10 @@ struct EditTransactionView: View {
         let normalized = amountText.replacingOccurrences(of: ",", with: ".")
         guard let amount = Double(normalized), amount > 0 else { return }
         guard !categoryId.isEmpty else { return }
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if type == .expense, categoryId != transaction.categoryId, !trimmedNote.isEmpty {
+            MerchantCategoryRules.remember(merchant: trimmedNote, categoryId: categoryId)
+        }
         transaction.amount = (amount * 100).rounded() / 100
         transaction.type = type
         transaction.categoryId = categoryId

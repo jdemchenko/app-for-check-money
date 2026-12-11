@@ -18,7 +18,7 @@ function foldForCompare(s) {
 }
 
 const CARD_RE =
-  /(?<![\p{L}])(mastercard|master card|visa|maestro|belcard|белкарт|amex|american express|unionpay|union pay|apple card|apple cash|virtual card|виртуальн\p{L}*)(?![\p{L}])|•|\*{2,}|(?<![\p{L}])card(?![\p{L}])|(?<![\p{L}])(карта|карточка|картка)(?![\p{L}])/iu;
+  /(?<![\p{L}])(mastercard|master card|visa|maestro|belcard|белкарт|amex|american express|unionpay|union pay|apple card|apple cash|virtual card|виртуальн\p{L}*)(?![\p{L}])|•{2,}|\*{2,}|(?<![\p{L}])card(?![\p{L}])|(?<![\p{L}])(карта|карточка|картка)(?![\p{L}])/iu;
 
 function looksLikeCardLabel(raw, cardField = "", accountNames = []) {
   const text = String(raw ?? "").trim();
@@ -242,6 +242,8 @@ for (const s of ["Mastercard Virtual", "Visa •• 1234", "Apple Cash", "Кар
 for (const s of ["Евроопт", "Green", "Starbucks", "Картофан", "Yandex Go", "Кофейня Зерно"]) {
   eq(`not card ${s}`, looksLikeCardLabel(s), false);
 }
+eq("single bullet is noise, not card", looksLikeCardLabel("GREEN•7"), false);
+eq("merchant with bullet noise", resolveParty({ merchant: "EUROOPT•45", card: "Mastercard Virtual" }).merchant, "EUROOPT•45");
 eq("account name is card", looksLikeCardLabel("Приор", "", ["Приор"]), true);
 
 // Correct mapping

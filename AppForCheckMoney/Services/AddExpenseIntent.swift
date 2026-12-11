@@ -277,8 +277,11 @@ struct RecordExpenseIntent: AppIntent {
         }
 
         let expenseCategories = CategoryMatcher.categories(for: .expense, in: categories)
-        var categoryId: String?
-        if IntentTransactionParsing.isGroceryMerchant(merchantNote) {
+        var categoryId: String? = merchantNote.isEmpty ? nil : MerchantCategoryRules.categoryId(
+            for: merchantNote,
+            validIds: Set(expenseCategories.map(\.id))
+        )
+        if categoryId == nil, IntentTransactionParsing.isGroceryMerchant(merchantNote) {
             categoryId = IntentTransactionParsing.groceryCategoryId(in: expenseCategories.map {
                 (id: $0.id, names: [$0.displayName(), $0.nameRu, $0.nameEn])
             })

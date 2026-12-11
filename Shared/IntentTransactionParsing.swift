@@ -119,7 +119,7 @@ enum IntentTransactionParsing {
         if accountNames.contains(where: { !foldForCompare($0).isEmpty && foldForCompare($0) == norm }) {
             return true
         }
-        let pattern = #"(?i)(?<![\p{L}])(mastercard|master card|visa|maestro|belcard|белкарт|amex|american express|unionpay|union pay|apple card|apple cash|virtual card|виртуальн\p{L}*)(?![\p{L}])|•|\*{2,}|(?<![\p{L}])card(?![\p{L}])|(?<![\p{L}])(карта|карточка|картка)(?![\p{L}])"#
+        let pattern = #"(?i)(?<![\p{L}])(mastercard|master card|visa|maestro|belcard|белкарт|amex|american express|unionpay|union pay|apple card|apple cash|virtual card|виртуальн\p{L}*)(?![\p{L}])|•{2,}|\*{2,}|(?<![\p{L}])card(?![\p{L}])|(?<![\p{L}])(карта|карточка|картка)(?![\p{L}])"#
         if let re = try? NSRegularExpression(pattern: pattern),
            re.firstMatch(in: text, options: [], range: NSRange(text.startIndex..., in: text)) != nil {
             return true

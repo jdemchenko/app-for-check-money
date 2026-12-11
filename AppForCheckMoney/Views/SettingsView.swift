@@ -21,6 +21,8 @@ struct SettingsView: View {
     @State private var confirmDeleteAllData = false
     @State private var deleteAllError: String?
     @State private var didDeleteAllData = false
+    @State private var confirmResetMerchantRules = false
+    @State private var merchantRuleCount = MerchantCategoryRules.count
     @FocusState private var budgetFocused: Bool
 
     var body: some View {
@@ -67,6 +69,19 @@ struct SettingsView: View {
                 Button(L10n.string("common.cancel"), role: .cancel) {}
             } message: {
                 Text(L10n.string("settings.deleteAllData.confirmBody"))
+            }
+            .confirmationDialog(
+                L10n.string("applePay.merchantRules.confirmTitle"),
+                isPresented: $confirmResetMerchantRules,
+                titleVisibility: .visible
+            ) {
+                Button(L10n.string("applePay.merchantRules.reset"), role: .destructive) {
+                    MerchantCategoryRules.resetAll()
+                    merchantRuleCount = MerchantCategoryRules.count
+                }
+                Button(L10n.string("common.cancel"), role: .cancel) {}
+            } message: {
+                Text(L10n.string("applePay.merchantRules.confirmBody"))
             }
             .alert(
                 L10n.string("settings.deleteAllData"),
@@ -442,6 +457,18 @@ struct SettingsView: View {
             } label: {
                 Label(L10n.string("applePay.openShortcuts"), systemImage: "arrow.up.forward.app")
             }
+            Button(role: .destructive) {
+                confirmResetMerchantRules = true
+            } label: {
+                LabeledContent {
+                    Text("\(merchantRuleCount)")
+                        .monospacedDigit()
+                } label: {
+                    Label(L10n.string("applePay.merchantRules.reset"), systemImage: "arrow.counterclockwise")
+                }
+            }
+            .disabled(merchantRuleCount == 0)
+            .onAppear { merchantRuleCount = MerchantCategoryRules.count }
         } header: {
             Text(L10n.string("applePay.title"))
         } footer: {
@@ -449,6 +476,7 @@ struct SettingsView: View {
                 L10n.string("applePay.body")
                     + "\n" + L10n.string("applePay.walletNote")
                     + "\n" + L10n.string("applePay.terminalOnlyNote")
+                    + "\n" + L10n.string("applePay.merchantRules.footer")
             )
         }
     }
