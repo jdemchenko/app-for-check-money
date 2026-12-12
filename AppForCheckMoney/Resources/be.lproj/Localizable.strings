@@ -376,6 +376,15 @@
 "settings.calmMode.section" = "Тон апавяшчэнняў";
 "settings.calmMode.hint" = "Перавышэнне ліміту і вяхі - мяккімі словамі, без чырвоных трывог. Без рэкламы і трэкераў.";
 "a11y.voice.calmMode" = "Спакойны рэжым";
+"a11y.voice.mic" = "Мікрафон";
+"a11y.voice.balance" = "Балянс";
+"a11y.voice.goal" = "Мэта";
+"a11y.voice.account" = "Рахунак";
+"a11y.voice.category" = "Катэгорыя";
+"a11y.voice.transaction" = "Аперацыя";
+"a11y.voice.sharedTxn" = "Агульная аперацыя";
+"a11y.feature.keyboard" = "Поўны доступ з клавіятуры: Tab паміж элементамі, Enter для актывацыі.";
+"a11y.feature.switchControl" = "Кіраванне пераключальнікамі: кнопкі і дзеянні VoiceOver.";
 
 "goals.title" = "Мэты";
 "goals.add" = "Новая мэта";

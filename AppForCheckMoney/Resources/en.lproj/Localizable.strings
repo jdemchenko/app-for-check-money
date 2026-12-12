@@ -380,6 +380,15 @@
 "settings.calmMode.section" = "Notice tone";
 "settings.calmMode.hint" = "Limit notices and milestones use soft wording - no red alarms. No ads or trackers.";
 "a11y.voice.calmMode" = "Calm mode";
+"a11y.voice.mic" = "Microphone";
+"a11y.voice.balance" = "Balance";
+"a11y.voice.goal" = "Goal";
+"a11y.voice.account" = "Account";
+"a11y.voice.category" = "Category";
+"a11y.voice.transaction" = "Transaction";
+"a11y.voice.sharedTxn" = "Shared transaction";
+"a11y.feature.keyboard" = "Full Keyboard Access: Tab between controls, Enter to activate.";
+"a11y.feature.switchControl" = "Switch Control: buttons and VoiceOver custom actions are available.";
 
 "goals.title" = "Goals";
 "goals.add" = "New goal";

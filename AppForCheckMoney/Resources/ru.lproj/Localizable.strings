@@ -380,6 +380,15 @@
 "settings.calmMode.section" = "Тон уведомлений";
 "settings.calmMode.hint" = "Превышение лимита и вехи - мягкими словами, без красных тревог. Без рекламы и трекеров.";
 "a11y.voice.calmMode" = "Спокойный режим";
+"a11y.voice.mic" = "Микрофон";
+"a11y.voice.balance" = "Баланс";
+"a11y.voice.goal" = "Цель";
+"a11y.voice.account" = "Счет";
+"a11y.voice.category" = "Категория";
+"a11y.voice.transaction" = "Операция";
+"a11y.voice.sharedTxn" = "Общая операция";
+"a11y.feature.keyboard" = "Полный доступ с клавиатуры: Tab между элементами, Enter для активации.";
+"a11y.feature.switchControl" = "Управление выключателями: элементы с кнопками и действиями VoiceOver.";
 
 "goals.title" = "Цели";
 "goals.add" = "Новая цель";

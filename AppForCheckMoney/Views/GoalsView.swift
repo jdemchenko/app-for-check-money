@@ -202,6 +202,31 @@ struct GoalsView: View {
             }
             .accessibilityElement(children: .contain)
             .accessibilityLabel(goalSpokenLabel(goal, progress: progress, sourceName: source?.name))
+            .accessibilityHint(L10n.string("a11y.row.openHint"))
+            .accessibilityInputLabels([
+                goal.name,
+                L10n.string("goals.title"),
+                L10n.string("a11y.voice.goal"),
+            ])
+            .accessibilityAction(named: L10n.string("goals.topUp")) {
+                topUpGoal = goal
+                topUpText = ""
+            }
+            .accessibilityAction(named: L10n.string("common.edit")) {
+                editingGoal = goal
+            }
+            .accessibilityAction(named: L10n.string("common.delete")) {
+                pendingDelete = goal
+            }
+            .accessibilityAction(named: L10n.string("goals.markDone")) {
+                guard !goal.isCompleted, progress.ratio >= 1 else { return }
+                goal.isCompleted = true
+                try? modelContext.save()
+                QuietMilestoneService.noteGoalAchieved(
+                    goalId: goal.id,
+                    goalName: goal.name
+                )
+            }
         }
     }
 

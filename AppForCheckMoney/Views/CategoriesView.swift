@@ -176,6 +176,11 @@ struct CategoriesView: View {
         .accessibilityLabel(categorySpokenLabel(cat))
         .accessibilityHint(L10n.string("a11y.row.editHint"))
         .accessibilityValue(cat.isDefault ? L10n.string("categories.defaults") : L10n.string("categories.custom"))
+        .accessibilityInputLabels([
+            cat.displayName(),
+            L10n.string("tab.categories"),
+            L10n.string("a11y.voice.category"),
+        ])
     }
 
     private func categoryRegularRow(_ cat: MoneyCategory) -> some View {

@@ -353,6 +353,11 @@ struct HomeView: View {
                 .accessibilityLabel(L10n.string("a11y.balance"))
                 .accessibilityValue(MoneyFormat.spoken(balance, code: displayCurrency))
                 .accessibilityAddTraits(.isHeader)
+                .accessibilitySortPriority(100)
+                .accessibilityInputLabels([
+                    L10n.string("a11y.balance"),
+                    L10n.string("a11y.voice.balance"),
+                ])
 
             BynText(
                 L10n.string("home.monthCashflow")
@@ -1323,9 +1328,14 @@ struct HomeView: View {
         Task { await speech.prepare() }
         runDebugSelfChecksIfNeeded()
         #if DEBUG
-        // CI smoke test: `-screenshotSheet settings` opens Settings, which crashed in build 104.
-        if UserDefaults.standard.string(forKey: "screenshotSheet") == "settings" {
+        // CI smoke: `-screenshotSheet settings|ledger` opens key sheets without tapping chrome.
+        switch UserDefaults.standard.string(forKey: "screenshotSheet") {
+        case "settings":
             showSettings = true
+        case "ledger":
+            showLedger = true
+        default:
+            break
         }
         applyVoiceLockScreenshotOverrideIfNeeded()
         #endif

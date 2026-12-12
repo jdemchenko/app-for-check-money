@@ -23,6 +23,7 @@ struct RootTabView: View {
         switch UserDefaults.standard.string(forKey: "screenshotTab") {
         case "history": return .history
         case "stats": return .stats
+        case "categories": return .categories
         default: break
         }
         #endif
