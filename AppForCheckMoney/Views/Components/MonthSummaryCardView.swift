@@ -98,7 +98,8 @@ struct MonthSummaryCardView: View {
         let ink = AppTheme.metalMoneyInk(
             isIncome: isIncome,
             scheme: colorScheme,
-            differentiateWithoutColor: differentiateWithoutColor
+            differentiateWithoutColor: differentiateWithoutColor,
+            increased: increased
         )
         return VStack(alignment: .leading, spacing: 2) {
             HStack(spacing: 4) {
@@ -128,7 +129,8 @@ struct MonthSummaryCardView: View {
         let ink = AppTheme.metalMoneyInk(
             isIncome: !up,
             scheme: colorScheme,
-            differentiateWithoutColor: differentiateWithoutColor
+            differentiateWithoutColor: differentiateWithoutColor,
+            increased: increased
         )
         return Label {
             BynText(

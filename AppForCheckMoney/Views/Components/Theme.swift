@@ -169,45 +169,50 @@ enum AppTheme {
         scheme == .dark ? 0.07 : 0.2
     }
 
-    /// Income on metal plates (Overview / By day). Tuned to read as the same emerald as
-    /// `income` (`#3ECF7A` / `#1A6B3C`), not a mint wash — still ≥4.5:1 on plate stops and
-    /// sheen-worst `#4A5157` / `#C3CAD1`.
-    static func metalIncome(_ scheme: ColorScheme) -> Color {
+    /// Income on metal plates (Overview / Month summary / By day / share PNG).
+    /// Tuned to the same emerald family as `income` (`#3ECF7A` / `#1A6B3C`), not a mint
+    /// wash — ≥4.5:1 on plate stops and sheen-worst `#4A5157` / `#C3CAD1`.
+    static func metalIncome(_ scheme: ColorScheme, increased: Bool? = nil) -> Color {
         metalSemantic(
             scheme,
             dark: "5AE08A",
             light: "145A32",
             darkIncreased: "6FE0A0",
-            lightIncreased: "0F4828"
+            lightIncreased: "0F4828",
+            increased: increased
         )
     }
 
-    /// Expense on metal plates. Same family as `expense` (`#EC5C5C` / `#B42318`); dark stays
-    /// a bright crimson (not dusty rose) so Overview amounts keep AA on graphite metal.
-    static func metalExpense(_ scheme: ColorScheme) -> Color {
+    /// Expense on metal plates (Overview / Month summary / share / daily bars).
+    /// Same crimson family as `expense` (`#EC5C5C` / `#B42318`); dark stays a bright
+    /// crimson (not dusty rose) so Month summary + Overview keep AA on graphite metal.
+    static func metalExpense(_ scheme: ColorScheme, increased: Bool? = nil) -> Color {
         metalSemantic(
             scheme,
             dark: "FFAEAE",
             light: "9B1C14",
             darkIncreased: "FFC0C0",
-            lightIncreased: "681F1F"
+            lightIncreased: "681F1F",
+            increased: increased
         )
     }
 
-    /// Scheme from the view environment; Increase Contrast from the trait collection.
+    /// Scheme from the view environment. Pass `increased` for ImageRenderer / share bitmaps
+    /// where trait-collection contrast may not match the SwiftUI environment.
     private static func metalSemantic(
         _ scheme: ColorScheme,
         dark: String,
         light: String,
         darkIncreased: String,
-        lightIncreased: String
+        lightIncreased: String,
+        increased: Bool? = nil
     ) -> Color {
         Color(uiColor: UIColor { traits in
-            let increased = traits.accessibilityContrast == .high
+            let useIncreased = increased ?? (traits.accessibilityContrast == .high)
             if scheme == .dark {
-                return UIColor(hexString: increased ? darkIncreased : dark)
+                return UIColor(hexString: useIncreased ? darkIncreased : dark)
             }
-            return UIColor(hexString: increased ? lightIncreased : light)
+            return UIColor(hexString: useIncreased ? lightIncreased : light)
         })
     }
 
@@ -288,13 +293,18 @@ enum AppTheme {
     }
 
     /// Metal-plate income / expense; same DwC rule as `moneyInk`.
+    /// Pass `increased` from `@Environment(\.colorSchemeContrast)` so Month summary share
+    /// PNGs and in-app metal cards stay in lockstep with Increase Contrast.
     static func metalMoneyInk(
         isIncome: Bool,
         scheme: ColorScheme,
-        differentiateWithoutColor: Bool
+        differentiateWithoutColor: Bool,
+        increased: Bool = false
     ) -> Color {
-        if differentiateWithoutColor { return metalPrimary(scheme) }
-        return isIncome ? metalIncome(scheme) : metalExpense(scheme)
+        if differentiateWithoutColor { return metalPrimary(scheme, increased: increased) }
+        return isIncome
+            ? metalIncome(scheme, increased: increased)
+            : metalExpense(scheme, increased: increased)
     }
 
     /// SF Symbol that is not color-only: down-left = income, up-right = expense.

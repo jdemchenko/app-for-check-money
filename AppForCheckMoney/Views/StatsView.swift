@@ -302,7 +302,8 @@ struct StatsView: View {
                                 AppTheme.metalMoneyInk(
                                     isIncome: true,
                                     scheme: colorScheme,
-                                    differentiateWithoutColor: differentiateWithoutColor
+                                    differentiateWithoutColor: differentiateWithoutColor,
+                                    increased: increased
                                 )
                             )
                             .lineLimit(1)
@@ -315,7 +316,8 @@ struct StatsView: View {
                             AppTheme.metalMoneyInk(
                                 isIncome: true,
                                 scheme: colorScheme,
-                                differentiateWithoutColor: differentiateWithoutColor
+                                differentiateWithoutColor: differentiateWithoutColor,
+                                increased: increased
                             )
                         )
                 }
@@ -329,7 +331,8 @@ struct StatsView: View {
                                 AppTheme.metalMoneyInk(
                                     isIncome: false,
                                     scheme: colorScheme,
-                                    differentiateWithoutColor: differentiateWithoutColor
+                                    differentiateWithoutColor: differentiateWithoutColor,
+                                    increased: increased
                                 )
                             )
                             .lineLimit(1)
@@ -342,7 +345,8 @@ struct StatsView: View {
                             AppTheme.metalMoneyInk(
                                 isIncome: false,
                                 scheme: colorScheme,
-                                differentiateWithoutColor: differentiateWithoutColor
+                                differentiateWithoutColor: differentiateWithoutColor,
+                                increased: increased
                             )
                         )
                 }
@@ -368,7 +372,8 @@ struct StatsView: View {
                     AppTheme.metalMoneyInk(
                         isIncome: !deltaIsExpenseUp,
                         scheme: colorScheme,
-                        differentiateWithoutColor: differentiateWithoutColor
+                        differentiateWithoutColor: differentiateWithoutColor,
+                        increased: increased
                     )
                 )
                 .labelStyle(.titleAndIcon)
@@ -431,6 +436,7 @@ struct StatsView: View {
     }
 
     private var dailyChartContent: some View {
+        let increased = contrast == .increased
         let days = Array(snapshot.dailySpend.suffix(14))
         let maxExpense = max(days.map(\.expense).max() ?? 1, 1)
         return Group {
@@ -448,14 +454,14 @@ struct StatsView: View {
                     }
                     .foregroundStyle(AppTheme.metalPrimary(colorScheme))
                     ProgressView(value: only.expense / maxExpense)
-                        .tint(AppTheme.metalExpense(colorScheme))
+                        .tint(AppTheme.metalExpense(colorScheme, increased: increased))
                 }
             } else {
                 HStack(alignment: .bottom, spacing: 4) {
                     ForEach(days) { day in
                         VStack(spacing: 4) {
                             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .fill(AppTheme.metalExpense(colorScheme))
+                                .fill(AppTheme.metalExpense(colorScheme, increased: increased))
                                 .frame(
                                     width: days.count <= 4 ? 22 : nil,
                                     height: max(4, CGFloat(day.expense / maxExpense) * 88)
