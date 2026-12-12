@@ -143,7 +143,10 @@ const share = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Services/MonthSummaryShare.swift"),
   "utf8"
 );
-check(share.includes("colorSchemeContrast"), "Month summary share PNG inherits Increase Contrast");
+check(
+  share.includes("forceIncreasedContrast"),
+  "Month summary share PNG passes Increase Contrast explicitly"
+);
 
 const milestone = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Views/Components/QuietMilestoneOverlay.swift"),

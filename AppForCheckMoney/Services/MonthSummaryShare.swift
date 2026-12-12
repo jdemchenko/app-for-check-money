@@ -31,15 +31,14 @@ enum MonthSummaryShare {
         snapshot: StatsSnapshot,
         colorScheme: ColorScheme
     ) -> MonthSummaryShareImage? {
-        let contrast: ColorSchemeContrast =
-            UITraitCollection.current.accessibilityContrast == .high ? .increased : .standard
+        let increased = UITraitCollection.current.accessibilityContrast == .high
         let content = MonthSummaryCardView(
             snapshot: snapshot,
             shareLayout: true,
-            colorScheme: colorScheme
+            colorScheme: colorScheme,
+            forceIncreasedContrast: increased
         )
         .environment(\.colorScheme, colorScheme)
-        .environment(\.colorSchemeContrast, contrast)
         .environment(\.locale, L10n.uiLocale)
         .frame(width: canvasSize.width, height: canvasSize.height)
 

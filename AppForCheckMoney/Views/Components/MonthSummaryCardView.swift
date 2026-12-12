@@ -7,12 +7,14 @@ struct MonthSummaryCardView: View {
     /// Fixed layout for ImageRenderer share bitmaps; flexible for in-app list.
     var shareLayout: Bool = false
     var colorScheme: ColorScheme = .dark
+    /// Optional override for ImageRenderer share PNGs (`\.colorSchemeContrast` is not writable).
+    var forceIncreasedContrast: Bool? = nil
 
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.locale) private var locale
 
-    private var increased: Bool { contrast == .increased }
+    private var increased: Bool { forceIncreasedContrast ?? (contrast == .increased) }
 
     var body: some View {
         let _ = locale
