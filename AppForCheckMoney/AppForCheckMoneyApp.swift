@@ -106,6 +106,7 @@ private struct AppRootHost: View {
     @Query private var transactions: [MoneyTransaction]
     @Query private var recurringRules: [RecurringRule]
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
+    @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @ObservedObject private var launchWow = LaunchWowStore.shared
     @ObservedObject private var syncMonitor = CloudKitSyncMonitor.shared
@@ -173,6 +174,9 @@ private struct AppRootHost: View {
 
             LimitNoticeBannerOverlay()
                 .zIndex(7)
+
+            QuietMilestoneOverlay()
+                .zIndex(7.5)
         }
         .sheet(isPresented: $showBareRublePrompt, onDismiss: {
             considerInitialBalancePrompt()
@@ -252,6 +256,7 @@ private struct AppRootHost: View {
                     transactions: transactions,
                     settings: settings
                 )
+                evaluateQuietMilestones()
             }
             publishWidget()
             // Refresh Siri / Spotlight phrase bindings after install or locale changes.
@@ -293,6 +298,7 @@ private struct AppRootHost: View {
                         transactions: transactions,
                         settings: settings
                     )
+                    evaluateQuietMilestones()
                 }
                 launchWow.onBecameActive(unlocked: isUnlocked, reduceMotion: reduceMotion)
                 publishWidget()
@@ -336,6 +342,7 @@ private struct AppRootHost: View {
         syncObservedRoot
         .onChange(of: transactions.count) { _, _ in
             publishWidget()
+            evaluateQuietMilestones()
         }
         .onChange(of: transactionsSignature) { _, _ in
             publishWidget()
@@ -456,6 +463,15 @@ private struct AppRootHost: View {
             displayCurrency: currencySettings.displayCurrency,
             settings: settings,
             accounts: accounts
+        )
+    }
+
+    private func evaluateQuietMilestones() {
+        QuietMilestoneService.evaluateAmbient(
+            accounts: accounts,
+            transactions: transactions,
+            goals: goals,
+            settings: settings
         )
     }
 

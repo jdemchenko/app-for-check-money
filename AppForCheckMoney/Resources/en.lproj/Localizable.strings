@@ -69,6 +69,22 @@
 "stats.empty" = "No data yet";
 "stats.emptyHint" = "Add a few expenses to see the breakdown.";
 "stats.ops" = "ops";
+"stats.monthSummary" = "Month summary";
+"stats.shareMonth" = "Share month card";
+"stats.shareMonthHint" = "Exports a quiet picture with totals and top categories. Account names are not included.";
+"stats.shareMonthPrivacy" = "The shared picture shows totals and categories only - not account names.";
+"stats.shareMonthFooter" = "Totals only - no account names";
+
+"milestone.limitHeld.title" = "Limit held";
+"milestone.limitHeld.body" = "Last month stayed within the plan. Quiet win.";
+"milestone.goalAchieved.title" = "Goal reached";
+"milestone.goalAchieved.body" = "Target amount is there. Mark it done when you like.";
+"milestone.goalAchieved.bodyNamed" = "«%@» is funded. Mark it done when you like.";
+"milestone.firstWeek.title" = "First week logged";
+"milestone.firstWeek.body" = "Seven days with notes. That is enough to see a pattern.";
+"a11y.milestone.limitHeld" = "Quiet milestone: monthly limit held";
+"a11y.milestone.goalAchieved" = "Quiet milestone: goal reached";
+"a11y.milestone.firstWeek" = "Quiet milestone: first week of records";
 
 "field.amount" = "Amount";
 "field.type" = "Type";

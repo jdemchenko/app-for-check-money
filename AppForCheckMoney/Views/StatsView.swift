@@ -16,6 +16,7 @@ struct StatsView: View {
 
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @State private var period: StatsPeriod = .month
+    @State private var sharePayload: MonthSummaryShareImage?
     @ScaledMetric(relativeTo: .title) private var totalsSize: CGFloat = 36
 
     private var snapshot: StatsSnapshot {
@@ -25,6 +26,34 @@ struct StatsView: View {
             period: period,
             displayCurrency: currencySettings.displayCurrency
         )
+    }
+
+    /// Calendar-month snapshot for the shareable «Month summary» card (independent of the picker).
+    private var monthSnapshot: StatsSnapshot {
+        StatsEngine.snapshot(
+            transactions: transactions,
+            categories: categories,
+            period: .month,
+            displayCurrency: currencySettings.displayCurrency
+        )
+    }
+
+    private var canShareMonth: Bool {
+        monthSnapshot.transactionCount > 0
+            || monthSnapshot.expense > 0
+            || monthSnapshot.income > 0
+    }
+
+    private var shareRenderToken: String {
+        [
+            currencySettings.displayCurrency.rawValue,
+            colorScheme == .dark ? "d" : "l",
+            contrast == .increased ? "c" : "n",
+            differentiateWithoutColor ? "w" : "c",
+            String(monthSnapshot.transactionCount),
+            String(Int(monthSnapshot.expense * 100)),
+            String(Int(monthSnapshot.income * 100)),
+        ].joined(separator: "|")
     }
 
     var body: some View {
@@ -47,8 +76,40 @@ struct StatsView: View {
             .metalListScreen()
             .navigationTitle(L10n.string("tab.stats"))
             .navigationBarTitleDisplayMode(.large)
+            .toolbar { monthShareToolbar }
+            .task(id: shareRenderToken) {
+                guard canShareMonth else {
+                    sharePayload = nil
+                    return
+                }
+                sharePayload = MonthSummaryShare.makeImage(
+                    snapshot: monthSnapshot,
+                    colorScheme: colorScheme
+                )
+            }
             .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.springFluid, value: period)
             .id(currencySettings.displayCurrency.rawValue + period.rawValue)
+        }
+    }
+
+    @ToolbarContentBuilder
+    private var monthShareToolbar: some ToolbarContent {
+        ToolbarItem(placement: .topBarTrailing) {
+            if let sharePayload, canShareMonth {
+                ShareLink(
+                    item: sharePayload,
+                    preview: SharePreview(
+                        L10n.string("stats.monthSummary"),
+                        image: Image(uiImage: sharePayload.image)
+                    )
+                ) {
+                    Image(systemName: "square.and.arrow.up")
+                        .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityLabel(L10n.string("stats.shareMonth"))
+                .accessibilityHint(L10n.string("stats.shareMonthHint"))
+            }
         }
     }
 
@@ -80,6 +141,36 @@ struct StatsView: View {
                 .listRowBackground(MetalCardBackground())
         } header: {
             Text(L10n.string("stats.overview"))
+        }
+
+        if canShareMonth {
+            Section {
+                MonthSummaryCardView(
+                    snapshot: monthSnapshot,
+                    shareLayout: false,
+                    colorScheme: colorScheme
+                )
+                .listRowBackground(MetalCardBackground())
+
+                if let sharePayload {
+                    ShareLink(
+                        item: sharePayload,
+                        preview: SharePreview(
+                            L10n.string("stats.monthSummary"),
+                            image: Image(uiImage: sharePayload.image)
+                        )
+                    ) {
+                        Label(L10n.string("stats.shareMonth"), systemImage: "square.and.arrow.up")
+                            .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin, alignment: .leading)
+                    }
+                    .accessibilityHint(L10n.string("stats.shareMonthHint"))
+                }
+            } header: {
+                Text(L10n.string("stats.monthSummary"))
+            } footer: {
+                Text(L10n.string("stats.shareMonthPrivacy"))
+                    .font(.caption2)
+            }
         }
 
         if snapshot.expenseCount > 0 || snapshot.income > 0 {

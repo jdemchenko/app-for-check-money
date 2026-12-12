@@ -54,6 +54,10 @@
 		A87000000000000000000001 /* CurrencyChipPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B87000000000000000000001 /* CurrencyChipPicker.swift */; };
 		A10000000000000000000030 /* AccountLimitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002A /* AccountLimitService.swift */; };
 		A10000000000000000000032 /* LimitNoticeBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002C /* LimitNoticeBanner.swift */; };
+		AD0100000000000000000011 /* MonthSummaryCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0100000000000000000001 /* MonthSummaryCardView.swift */; };
+		AD0100000000000000000012 /* MonthSummaryShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0100000000000000000002 /* MonthSummaryShare.swift */; };
+		AD0200000000000000000011 /* QuietMilestoneService.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0200000000000000000001 /* QuietMilestoneService.swift */; };
+		AD0200000000000000000012 /* QuietMilestoneOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = AD0200000000000000000002 /* QuietMilestoneOverlay.swift */; };
 		A10000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* Assets.xcassets */; };
 		A10000000000000000000011 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000011 /* Localizable.strings */; };
 		A10000000000000000000040 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000043 /* AppShortcuts.xcstrings */; };
@@ -258,6 +262,10 @@
 		B87000000000000000000001 /* CurrencyChipPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CurrencyChipPicker.swift; sourceTree = "<group>"; };
 		B1000000000000000000002A /* AccountLimitService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountLimitService.swift; sourceTree = "<group>"; };
 		B1000000000000000000002C /* LimitNoticeBanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LimitNoticeBanner.swift; sourceTree = "<group>"; };
+		AD0100000000000000000001 /* MonthSummaryCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthSummaryCardView.swift; sourceTree = "<group>"; };
+		AD0100000000000000000002 /* MonthSummaryShare.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MonthSummaryShare.swift; sourceTree = "<group>"; };
+		AD0200000000000000000001 /* QuietMilestoneService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietMilestoneService.swift; sourceTree = "<group>"; };
+		AD0200000000000000000002 /* QuietMilestoneOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuietMilestoneOverlay.swift; sourceTree = "<group>"; };
 		B10000000000000000000010 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		B10000000000000000000012 /* en */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = en; path = en.lproj/Localizable.strings; sourceTree = "<group>"; };
 		B10000000000000000000013 /* ru */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = ru; path = ru.lproj/Localizable.strings; sourceTree = "<group>"; };
@@ -473,6 +481,8 @@
 				AP00000000000000000003 /* ApplePayOfferStore.swift */,
 				B90000000000000000000002 /* ReminderService.swift */,
 				B1000000000000000000002A /* AccountLimitService.swift */,
+				AD0100000000000000000002 /* MonthSummaryShare.swift */,
+				AD0200000000000000000001 /* QuietMilestoneService.swift */,
 				B90000000000000000000003 /* IncomingDraftStore.swift */,
 				B90000000000000000000004 /* AddExpenseIntent.swift */,
 				B60000000000000000000006 /* WidgetSnapshotStore.swift */,
@@ -542,6 +552,8 @@
 				B10000000000000000000029 /* AccountLimitFields.swift */,
 				B87000000000000000000001 /* CurrencyChipPicker.swift */,
 				B1000000000000000000002C /* LimitNoticeBanner.swift */,
+				AD0100000000000000000001 /* MonthSummaryCardView.swift */,
+				AD0200000000000000000002 /* QuietMilestoneOverlay.swift */,
 				B40000000000000000000007 /* BareRublePromptSheet.swift */,
 				IB00000000000000000002 /* InitialBalancePromptSheet.swift */,
 				AP00000000000000000002 /* ApplePayOfferSheet.swift */,
@@ -907,6 +919,10 @@
 				A87000000000000000000001 /* CurrencyChipPicker.swift in Sources */,
 				A10000000000000000000030 /* AccountLimitService.swift in Sources */,
 				A10000000000000000000032 /* LimitNoticeBanner.swift in Sources */,
+				AD0100000000000000000011 /* MonthSummaryCardView.swift in Sources */,
+				AD0100000000000000000012 /* MonthSummaryShare.swift in Sources */,
+				AD0200000000000000000011 /* QuietMilestoneService.swift in Sources */,
+				AD0200000000000000000012 /* QuietMilestoneOverlay.swift in Sources */,
 				A10000000000000000000020 /* TextNormalizer.swift in Sources */,
 				A10000000000000000000021 /* SharedCategoryMatcher.swift in Sources */,
 				ACL000000000000000000011 /* SharedCategoryLocalization.swift in Sources */,

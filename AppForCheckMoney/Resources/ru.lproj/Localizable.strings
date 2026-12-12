@@ -69,6 +69,22 @@
 "stats.empty" = "Пока нет данных";
 "stats.emptyHint" = "Добавьте несколько расходов, чтобы увидеть разбивку.";
 "stats.ops" = "оп.";
+"stats.monthSummary" = "Итоги месяца";
+"stats.shareMonth" = "Поделиться карточкой месяца";
+"stats.shareMonthHint" = "Экспортирует тихую картинку с итогами и топ категориями. Названия счетов не попадают в файл.";
+"stats.shareMonthPrivacy" = "В картинке только итоги и категории - без названий счетов.";
+"stats.shareMonthFooter" = "Только итоги - без названий счетов";
+
+"milestone.limitHeld.title" = "Лимит выдержан";
+"milestone.limitHeld.body" = "Прошлый месяц уложился в план. Тихая победа.";
+"milestone.goalAchieved.title" = "Цель достигнута";
+"milestone.goalAchieved.body" = "Нужная сумма уже есть. Отметьте, когда удобно.";
+"milestone.goalAchieved.bodyNamed" = "«%@» уже накоплена. Отметьте, когда удобно.";
+"milestone.firstWeek.title" = "Первая неделя записей";
+"milestone.firstWeek.body" = "Семь дней с заметками. Уже достаточно, чтобы увидеть рисунок.";
+"a11y.milestone.limitHeld" = "Тихая веха: месячный лимит выдержан";
+"a11y.milestone.goalAchieved" = "Тихая веха: цель достигнута";
+"a11y.milestone.firstWeek" = "Тихая веха: первая неделя записей";
 
 "field.amount" = "Сумма";
 "field.type" = "Тип";
