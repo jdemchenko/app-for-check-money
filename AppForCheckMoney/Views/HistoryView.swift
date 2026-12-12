@@ -146,37 +146,7 @@ struct HistoryView: View {
                         .frame(maxWidth: .infinity)
                     }
                 } else {
-                    List {
-                        ForEach(grouped, id: \.day) { group in
-                            Section {
-                                ForEach(group.items, id: \.id) { tx in
-                                    Button {
-                                        selected = tx
-                                    } label: {
-                                        TransactionRowView(
-                                            transaction: tx,
-                                            category: categories.first { $0.id == tx.categoryId },
-                                            displayCurrency: currencySettings.displayCurrency
-                                        )
-                                    }
-                                    .buttonStyle(.plain)
-                                    .listRowBackground(ListRowGlassBackground())
-                                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
-                                        Button {
-                                            pendingDelete = tx
-                                        } label: {
-                                            Label(L10n.string("common.delete"), systemImage: "trash")
-                                        }
-                                        .tint(AppTheme.expense)
-                                    }
-                                }
-                            } header: {
-                                dayHeader(group.day, items: group.items)
-                            }
-                        }
-                    }
-                    .listStyle(.insetGrouped)
-                    .scrollContentBackground(.hidden)
+                    historyList
                 }
             }
             .background { MetalCanvasBackground() }
@@ -283,21 +253,14 @@ struct HistoryView: View {
             }
             .overlay {
                 if pendingDelete != nil {
-                    ZStack {
-                        Color.black.opacity(0.28)
-                            .ignoresSafeArea()
-                            .onTapGesture { pendingDelete = nil }
-                        QuietConfirmPanel(
-                            title: L10n.string("history.deleteConfirm"),
-                            message: L10n.string("history.deleteHint"),
-                            confirmTitle: L10n.string("common.delete"),
-                            confirmDestructive: true,
-                            onConfirm: { confirmPendingDelete() },
-                            onCancel: { pendingDelete = nil }
-                        )
-                    }
-                    .transition(.opacity)
-                    .zIndex(10)
+                    QuietConfirmOverlay(
+                        title: L10n.string("history.deleteConfirm"),
+                        message: L10n.string("history.deleteHint"),
+                        confirmTitle: L10n.string("common.delete"),
+                        confirmDestructive: true,
+                        onConfirm: { confirmPendingDelete() },
+                        onCancel: { pendingDelete = nil }
+                    )
                 }
             }
             .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
@@ -418,6 +381,71 @@ struct HistoryView: View {
         PhoneWatchSync.shared.pushSnapshot()
         if selected?.id == tx.id { selected = nil }
         pendingDelete = nil
+    }
+
+    private var historyList: some View {
+        List {
+            ForEach(grouped, id: \.day) { group in
+                Section {
+                    ForEach(group.items, id: \.id) { tx in
+                        historyRow(tx)
+                    }
+                } header: {
+                    dayHeader(group.day, items: group.items)
+                }
+            }
+        }
+        .listStyle(.insetGrouped)
+        .scrollContentBackground(.hidden)
+        .accessibilityRotor(L10n.string("a11y.rotor.transactions")) {
+            ForEach(filtered, id: \.id) { tx in
+                AccessibilityRotorEntry(historyRotorLabel(tx), id: tx.id)
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func historyRow(_ tx: MoneyTransaction) -> some View {
+        Button {
+            Haptics.tap()
+            selected = tx
+        } label: {
+            TransactionRowView(
+                transaction: tx,
+                category: categories.first { $0.id == tx.categoryId },
+                displayCurrency: currencySettings.displayCurrency
+            )
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(ListRowGlassBackground())
+        .accessibilityHint(historyRowHint)
+        .accessibilityAction(named: L10n.string("common.edit")) {
+            editing = tx
+        }
+        .accessibilityAction(named: L10n.string("common.delete")) {
+            pendingDelete = tx
+        }
+        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+            Button {
+                pendingDelete = tx
+            } label: {
+                Label(L10n.string("common.delete"), systemImage: "trash")
+            }
+            .tint(AppTheme.expense)
+        }
+    }
+
+    private var historyRowHint: String {
+        L10n.string("a11y.row.openHint") + " " + L10n.string("a11y.feature.swipeDelete")
+    }
+
+    private func historyRotorLabel(_ tx: MoneyTransaction) -> String {
+        let cat = categories.first { $0.id == tx.categoryId }?.displayName()
+            ?? L10n.string("category.unknown")
+        let kind = L10n.string(tx.type == .income ? "a11y.income" : "a11y.expense")
+        return CurrencyAmountFormat.plainifying(
+            [cat, kind, MoneyFormat.spoken(tx.amount, code: tx.currency)].joined(separator: ", ")
+        )
     }
 
     private var hasActiveFilters: Bool {

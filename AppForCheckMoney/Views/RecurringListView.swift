@@ -54,27 +54,25 @@ struct RecurringListView: View {
                     .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
                 }
             }
-            .confirmationDialog(
-                L10n.string("recurring.deleteConfirm"),
-                isPresented: Binding(
-                    get: { pendingDelete != nil },
-                    set: { if !$0 { pendingDelete = nil } }
-                ),
-                titleVisibility: .visible
-            ) {
-                Button(L10n.string("common.delete"), role: .destructive) {
-                    if let rule = pendingDelete {
-                        modelContext.delete(rule)
-                        try? modelContext.save()
-                    }
-                    pendingDelete = nil
+            .overlay {
+                if pendingDelete != nil {
+                    QuietConfirmOverlay(
+                        title: L10n.string("recurring.deleteConfirm"),
+                        message: L10n.string("common.deleteHint"),
+                        confirmTitle: L10n.string("common.delete"),
+                        confirmDestructive: true,
+                        onConfirm: {
+                            if let rule = pendingDelete {
+                                modelContext.delete(rule)
+                                try? modelContext.save()
+                            }
+                            pendingDelete = nil
+                        },
+                        onCancel: { pendingDelete = nil }
+                    )
                 }
-                Button(L10n.string("common.cancel"), role: .cancel) {
-                    pendingDelete = nil
-                }
-            } message: {
-                Text(L10n.string("common.deleteHint"))
             }
+            .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
             .sheet(isPresented: $showCreate) {
                 RecurringEditorSheet(categories: categories)
                     .presentationDetents([.large, .medium])
@@ -88,6 +86,8 @@ struct RecurringListView: View {
 
     private func recurringRow(_ rule: RecurringRule) -> some View {
         let cat = categories.first { $0.id == rule.categoryId }
+        let title = cat?.displayName() ?? L10n.string("category.unknown")
+        let when = rule.frequency.title + " · " + rule.nextFireDate.formatted(.dateTime.year().month().day().locale(locale))
         return HStack(spacing: 12) {
             CategoryGlyph(
                 symbolName: cat?.symbolName ?? "arrow.triangle.2.circlepath",
@@ -95,9 +95,9 @@ struct RecurringListView: View {
                 size: 36
             )
             VStack(alignment: .leading, spacing: 2) {
-                Text(cat?.displayName() ?? L10n.string("category.unknown"))
+                Text(title)
                     .font(.body.weight(.medium))
-                Text(rule.frequency.title + " · " + rule.nextFireDate.formatted(.dateTime.year().month().day().locale(locale)))
+                Text(when)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -113,8 +113,24 @@ struct RecurringListView: View {
                 }
             ))
             .labelsHidden()
+            .accessibilityLabel(L10n.string("recurring.title"))
         }
         .padding(.vertical, 4)
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(
+            CurrencyAmountFormat.plainifying(
+                [
+                    title,
+                    L10n.string(rule.type == .income ? "a11y.income" : "a11y.expense"),
+                    MoneyFormat.spoken(rule.amount, code: rule.currency),
+                    when.replacingOccurrences(of: " · ", with: ", "),
+                ].joined(separator: ", ")
+            )
+        )
+        .accessibilityHint(L10n.string("a11y.feature.swipeDelete"))
+        .accessibilityAction(named: L10n.string("common.delete")) {
+            pendingDelete = rule
+        }
     }
 }
 

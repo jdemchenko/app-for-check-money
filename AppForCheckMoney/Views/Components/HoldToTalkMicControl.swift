@@ -82,7 +82,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
     private var accessibilityHint: String {
         switch session.phase {
         case .idle:
-            return L10n.string("a11y.mic.hint")
+            return L10n.string("a11y.mic.hint") + " " + L10n.string("a11y.feature.holdMic")
         case .holding:
             return L10n.string("a11y.mic.hintLock")
         case .locked:

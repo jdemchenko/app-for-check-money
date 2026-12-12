@@ -3,6 +3,9 @@ import SwiftData
 
 struct StatsView: View {
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     /// Re-evaluate `L10n.string` chrome when the in-app language changes (root sets `\.locale`).
     @Environment(\.locale) private var locale
     @Query(sort: \MoneyTransaction.date, order: .reverse)
@@ -12,6 +15,7 @@ struct StatsView: View {
 
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @State private var period: StatsPeriod = .month
+    @ScaledMetric(relativeTo: .title) private var totalsSize: CGFloat = 36
 
     private var snapshot: StatsSnapshot {
         StatsEngine.snapshot(
@@ -42,7 +46,7 @@ struct StatsView: View {
             .metalListScreen()
             .navigationTitle(L10n.string("tab.stats"))
             .navigationBarTitleDisplayMode(.large)
-            .animation(AppTheme.springFluid, value: period)
+            .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.springFluid, value: period)
             .id(currencySettings.displayCurrency.rawValue + period.rawValue)
         }
     }
@@ -171,26 +175,35 @@ struct StatsView: View {
     }
 
     private var totalsCard: some View {
-        VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
+        let increased = contrast == .increased
+        return VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
-                BynText(MoneyFormat.currency(snapshot.balance, code: snapshot.displayCurrency), size: 36, weight: .semibold, design: .rounded, monospacedDigit: true)
-                    .foregroundStyle(AppTheme.metalPrimary(colorScheme))
-                    .minimumScaleFactor(0.55)
-                    .lineLimit(1)
+                BynText(
+                    MoneyFormat.currency(snapshot.balance, code: snapshot.displayCurrency),
+                    size: totalsSize,
+                    weight: .semibold,
+                    design: .rounded,
+                    monospacedDigit: true
+                )
+                    .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
+                    .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.7 : 0.55)
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    .fixedSize(horizontal: false, vertical: true)
                     .layoutPriority(1)
                 Spacer(minLength: 8)
                 Text("\(snapshot.transactionCount) \(L10n.string("stats.ops"))")
                     .font(.caption.weight(.medium))
-                    .foregroundStyle(AppTheme.metalSecondary(colorScheme))
-                    .lineLimit(1)
+                    .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                    .lineLimit(2)
                     .minimumScaleFactor(0.8)
+                    .fixedSize(horizontal: false, vertical: true)
             }
 
             HStack(spacing: 16) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.string("home.income"))
                         .font(.caption)
-                        .foregroundStyle(AppTheme.metalSecondary(colorScheme))
+                        .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
                     BynText(MoneyFormat.currency(snapshot.income, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
                         .foregroundStyle(AppTheme.metalIncome(colorScheme))
                         .lineLimit(1)
@@ -199,7 +212,7 @@ struct StatsView: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(L10n.string("home.expense"))
                         .font(.caption)
-                        .foregroundStyle(AppTheme.metalSecondary(colorScheme))
+                        .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
                     BynText(MoneyFormat.currency(snapshot.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
                         .foregroundStyle(AppTheme.metalExpense(colorScheme))
                         .lineLimit(1)

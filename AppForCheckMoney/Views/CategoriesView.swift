@@ -5,6 +5,8 @@ struct CategoriesView: View {
     @Environment(\.modelContext) private var modelContext
     /// Re-evaluate `L10n.string` chrome when the in-app language changes (root sets `\.locale`).
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
 
     @State private var editor: EditorState?
@@ -55,6 +57,11 @@ struct CategoriesView: View {
             }
             .listStyle(.insetGrouped)
             .metalListScreen()
+            .accessibilityRotor(L10n.string("a11y.rotor.categories")) {
+                ForEach(categories, id: \.id) { cat in
+                    AccessibilityRotorEntry(cat.displayName(), id: cat.id)
+                }
+            }
             .navigationTitle(L10n.string("tab.categories"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar {
@@ -92,35 +99,35 @@ struct CategoriesView: View {
                 .presentationDetents([.medium, .large])
                 .presentationDragIndicator(.visible)
             }
-            .confirmationDialog(
-                L10n.string("categories.restore"),
-                isPresented: $showRestoreConfirm,
-                titleVisibility: .visible
-            ) {
-                Button(L10n.string("categories.restore"), role: .destructive) {
-                    SeedData.restoreDefaults(in: modelContext)
-                    PhoneWatchSync.shared.pushSnapshot()
+            .overlay {
+                if showRestoreConfirm {
+                    QuietConfirmOverlay(
+                        title: L10n.string("categories.restoreConfirm"),
+                        message: L10n.string("categories.restoreHint"),
+                        confirmTitle: L10n.string("categories.restore"),
+                        confirmDestructive: true,
+                        onConfirm: {
+                            showRestoreConfirm = false
+                            SeedData.restoreDefaults(in: modelContext)
+                            PhoneWatchSync.shared.pushSnapshot()
+                        },
+                        onCancel: { showRestoreConfirm = false }
+                    )
+                } else if pendingDelete != nil {
+                    QuietConfirmOverlay(
+                        title: pendingDelete.map {
+                            String(format: L10n.string("categories.deleteConfirm"), $0.displayName())
+                        } ?? L10n.string("categories.delete"),
+                        message: deleteMessage,
+                        confirmTitle: L10n.string("categories.delete"),
+                        confirmDestructive: true,
+                        onConfirm: { confirmPendingDelete() },
+                        onCancel: { pendingDelete = nil }
+                    )
                 }
-                Button(L10n.string("common.cancel"), role: .cancel) {}
             }
-            .confirmationDialog(
-                pendingDelete.map { String(format: L10n.string("categories.deleteConfirm"), $0.displayName()) }
-                    ?? L10n.string("categories.delete"),
-                isPresented: Binding(
-                    get: { pendingDelete != nil },
-                    set: { if !$0 { pendingDelete = nil } }
-                ),
-                titleVisibility: .visible
-            ) {
-                Button(L10n.string("categories.delete"), role: .destructive) {
-                    confirmPendingDelete()
-                }
-                Button(L10n.string("common.cancel"), role: .cancel) {
-                    pendingDelete = nil
-                }
-            } message: {
-                Text(deleteMessage)
-            }
+            .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
+            .animation(.easeOut(duration: 0.2), value: showRestoreConfirm)
         }
     }
 
@@ -133,12 +140,19 @@ struct CategoriesView: View {
 
     private func categoryButton(_ cat: MoneyCategory, canDelete: Bool) -> some View {
         Button {
+            Haptics.tap()
             editor = .edit(cat)
         } label: {
             categoryRow(cat)
         }
         .buttonStyle(.plain)
         .listRowBackground(ListRowGlassBackground())
+        .accessibilityAction(named: L10n.string("common.edit")) {
+            editor = .edit(cat)
+        }
+        .accessibilityAction(named: L10n.string("common.delete")) {
+            if canDelete { requestDelete(cat) }
+        }
         .contextMenu {
             if canDelete {
                 Button(role: .destructive) {
@@ -151,6 +165,20 @@ struct CategoriesView: View {
     }
 
     private func categoryRow(_ cat: MoneyCategory) -> some View {
+        Group {
+            if dynamicTypeSize.isAccessibilitySize {
+                categoryAccessibilityRow(cat)
+            } else {
+                categoryRegularRow(cat)
+            }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(categorySpokenLabel(cat))
+        .accessibilityHint(L10n.string("a11y.row.editHint"))
+        .accessibilityValue(cat.isDefault ? L10n.string("categories.defaults") : L10n.string("categories.custom"))
+    }
+
+    private func categoryRegularRow(_ cat: MoneyCategory) -> some View {
         HStack(spacing: 12) {
             CategoryGlyph(symbolName: cat.symbolName, colorHex: cat.colorHex, size: 36)
             VStack(alignment: .leading, spacing: 2) {
@@ -166,10 +194,26 @@ struct CategoriesView: View {
             Image(systemName: "chevron.right")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(.tertiary)
+                .accessibilityHidden(true)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(categorySpokenLabel(cat))
-        .accessibilityHint(L10n.string("a11y.row.editHint"))
+    }
+
+    private func categoryAccessibilityRow(_ cat: MoneyCategory) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .center, spacing: AppTheme.spaceTight) {
+                CategoryGlyph(symbolName: cat.symbolName, colorHex: cat.colorHex, size: 36)
+                Text(cat.displayName())
+                    .font(.body.weight(.medium))
+                    .foregroundStyle(.primary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Text(cat.keywords.prefix(5).joined(separator: ", ").nilIfEmpty ?? "-")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .animation(reduceMotion ? nil : AppTheme.springSoft, value: dynamicTypeSize)
     }
 
     private func categorySpokenLabel(_ cat: MoneyCategory) -> String {

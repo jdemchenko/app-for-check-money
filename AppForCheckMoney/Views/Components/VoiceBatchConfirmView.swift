@@ -18,6 +18,7 @@ struct VoiceBatchConfirmView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
     @State private var revealed = false
     @State private var editableDrafts: [VoiceDraft] = []
     @State private var pickingRow: Int?
@@ -123,7 +124,7 @@ struct VoiceBatchConfirmView: View {
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity)
                             .frame(minHeight: AppTheme.touchMin)
-                            .modifier(BatchConfirmButtonChrome(emphasized: false, destructive: false))
+                            .modifier(QuietConfirmButtonChrome(emphasized: false, destructive: false))
                     }
                     .quietPress()
 
@@ -141,10 +142,9 @@ struct VoiceBatchConfirmView: View {
                     } label: {
                         Text(L10n.string("common.save"))
                             .font(AppTheme.TypeScale.subheadline.weight(.semibold))
-                            .foregroundStyle(.white)
                             .frame(maxWidth: .infinity)
                             .frame(minHeight: AppTheme.touchMin)
-                            .modifier(BatchConfirmButtonChrome(emphasized: true, destructive: false))
+                            .modifier(QuietConfirmButtonChrome(emphasized: true, destructive: false, filled: true))
                     }
                     .quietPress()
                     .disabled(!canSave)
@@ -158,9 +158,10 @@ struct VoiceBatchConfirmView: View {
                 .padding(.horizontal, 18)
                 .padding(.vertical, 14)
             }
-            .modifier(BatchConfirmPanelChrome(
+            .modifier(QuietConfirmPanelChrome(
                 scheme: colorScheme,
-                reduceTransparency: reduceTransparency
+                reduceTransparency: reduceTransparency,
+                increasedContrast: contrast == .increased
             ))
             .padding(.horizontal, AppTheme.pageInset)
             .transition(.scale(scale: 0.97).combined(with: .opacity))
@@ -457,55 +458,3 @@ struct VoiceBatchConfirmView: View {
     }
 }
 
-// MARK: - Chrome (mirrors QuietConfirmPanel, kept local to avoid access-level churn)
-
-private struct BatchConfirmButtonChrome: ViewModifier {
-    var emphasized: Bool
-    var destructive: Bool
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
-
-    func body(content: Content) -> some View {
-        let shape = AppTheme.continuousRect(AppTheme.radiusControl)
-        if emphasized {
-            // Primary filled Save — solid accent (not purple glow).
-            content.background {
-                shape.fill(destructive ? AppTheme.expense : AppTheme.accent)
-            }
-        } else if #available(iOS 26.0, *), !reduceTransparency {
-            content
-                .glassEffect(.regular, in: shape)
-                .overlay {
-                    shape.strokeBorder(AppTheme.hairline(scheme), lineWidth: AppTheme.borderWidth)
-                }
-        } else {
-            content.background {
-                shape
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        shape.strokeBorder(AppTheme.hairline(scheme), lineWidth: AppTheme.borderWidth)
-                    }
-            }
-        }
-    }
-}
-
-private struct BatchConfirmPanelChrome: ViewModifier {
-    var scheme: ColorScheme
-    var reduceTransparency: Bool
-
-    func body(content: Content) -> some View {
-        let shape = AppTheme.continuousRect(AppTheme.radiusPanel)
-        if #available(iOS 26.0, *), !reduceTransparency {
-            content.glassEffect(.regular, in: shape)
-        } else {
-            content.background {
-                shape
-                    .fill(.ultraThinMaterial)
-                    .overlay {
-                        shape.strokeBorder(AppTheme.hairline(scheme), lineWidth: AppTheme.borderWidth)
-                    }
-            }
-        }
-    }
-}

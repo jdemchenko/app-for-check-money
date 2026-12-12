@@ -5,11 +5,13 @@ import SwiftData
 struct LedgerHubView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
     @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
     @Query(sort: \MoneyDebt.createdAt, order: .reverse) private var debts: [MoneyDebt]
     @Query private var transactions: [MoneyTransaction]
     @ObservedObject private var currencySettings = CurrencySettings.shared
+    @ScaledMetric(relativeTo: .title) private var totalsSize: CGFloat = 36
 
     @State private var showAccounts = false
     @State private var showGoals = false
@@ -35,9 +37,16 @@ struct LedgerHubView: View {
                         Text(L10n.string("ledger.totalBalance"))
                             .font(.footnote.weight(.medium))
                             .themeSecondary()
-                        BynText(MoneyFormat.currency(totals.totalDisplay, code: totals.displayCurrency), size: 36, weight: .semibold, design: .rounded, monospacedDigit: true)
-                            .minimumScaleFactor(0.55)
-                            .lineLimit(1)
+                        BynText(
+                            MoneyFormat.currency(totals.totalDisplay, code: totals.displayCurrency),
+                            size: totalsSize,
+                            weight: .semibold,
+                            design: .rounded,
+                            monospacedDigit: true
+                        )
+                            .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.7 : 0.55)
+                            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                            .fixedSize(horizontal: false, vertical: true)
                         Text(L10n.string("ledger.homeTotalHint"))
                             .font(.caption2)
                             .themeTertiary()

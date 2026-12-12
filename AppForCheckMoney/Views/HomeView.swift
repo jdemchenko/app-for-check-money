@@ -10,7 +10,10 @@ struct HomeView: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.launchHomePulseToken) private var launchHomePulseToken
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.layoutDirection) private var layoutDirection
+    /// Hero money scales with Dynamic Type; BYN glyph stays on the attributed run.
+    @ScaledMetric(relativeTo: .largeTitle) private var balanceSize: CGFloat = 48
     @Query(sort: \MoneyTransaction.createdAt, order: .reverse)
     private var transactions: [MoneyTransaction]
     @Query(sort: \MoneyCategory.sortOrder)
@@ -308,21 +311,14 @@ struct HomeView: View {
         let cat = categories.first { $0.id == draft.categoryId }?.displayName() ?? "-"
         let detail = [amount, freq, cat, draft.note].filter { !$0.isEmpty }.joined(separator: " · ")
 
-        ZStack {
-            Color.black.opacity(0.28)
-                .ignoresSafeArea()
-                .onTapGesture { pendingRecurring = nil }
-            QuietConfirmPanel(
-                title: L10n.string("voice.recurringTitle"),
-                message: detail,
-                confirmTitle: L10n.string("voice.recurringSave"),
-                confirmDestructive: false,
-                onConfirm: { saveRecurring(draft) },
-                onCancel: { pendingRecurring = nil }
-            )
-        }
-        .transition(.opacity.combined(with: .scale(scale: 0.98)))
-        .zIndex(10)
+        QuietConfirmOverlay(
+            title: L10n.string("voice.recurringTitle"),
+            message: detail,
+            confirmTitle: L10n.string("voice.recurringSave"),
+            confirmDestructive: false,
+            onConfirm: { saveRecurring(draft) },
+            onCancel: { pendingRecurring = nil }
+        )
     }
 
     // MARK: - Sections
@@ -339,15 +335,17 @@ struct HomeView: View {
             AnimatedCurrencyLabel(
                 amount: displayedBalance,
                 code: displayCurrency,
-                size: Self.balanceSize,
+                size: balanceSize,
                 countsUp: heroCounting
             )
                 .foregroundStyle(.primary)
                 .contentTransition(
                     reduceMotion || heroCounting ? .identity : .numericText(value: displayedBalance)
                 )
-                .minimumScaleFactor(0.5)
-                .lineLimit(1)
+                .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.72 : 0.5)
+                .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .blur(radius: balanceBlur)
                 .opacity(balanceReveal)
                 .offset(y: (1 - balanceReveal) * 10)
@@ -380,10 +378,6 @@ struct HomeView: View {
         }
     }
 
-    /// Brand mark scrolls with the plate it is engraved into; the buttons live in `homeActions`.
-    /// Balance point size; `AnimatedCurrencyLabel` draws the amount at this fixed size.
-    private static let balanceSize: CGFloat = 48
-
     #if DEBUG
     /// CI screenshots: `-screenshotOverscroll 320` shows Home as if pulled down by that many points.
     private static var screenshotOverscroll: CGFloat {
@@ -403,7 +397,7 @@ struct HomeView: View {
         // Mark's ink starts where the balance digits' ink starts, not at the text frame.
         .padding(.leading, BalanceInk.leadingInset(
             MoneyFormat.currency(balance, code: displayCurrency),
-            size: Self.balanceSize,
+            size: balanceSize,
             rightToLeft: layoutDirection == .rightToLeft
         ))
     }

@@ -12,13 +12,16 @@ struct QuietConfirmPanel: View {
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
         VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
             Text(title)
                 .font(AppTheme.TypeScale.headline)
+                .foregroundStyle(AppTheme.quietConfirmTitle(colorScheme, increased: contrast == .increased))
             if let message, !message.isEmpty {
                 ExpandableText(text: message, collapsedLines: 4)
+                    .foregroundStyle(AppTheme.quietConfirmBody(colorScheme, increased: contrast == .increased))
             }
             HStack(spacing: 10) {
                 Button {
@@ -65,7 +68,13 @@ struct QuietConfirmPanel: View {
             }
         }
         .padding(20)
-        .modifier(QuietConfirmPanelChrome(scheme: colorScheme, reduceTransparency: reduceTransparency))
+        .modifier(
+            QuietConfirmPanelChrome(
+                scheme: colorScheme,
+                reduceTransparency: reduceTransparency,
+                increasedContrast: contrast == .increased
+            )
+        )
         .padding(.horizontal, AppTheme.pageInset + 6)
         .accessibilityElement(children: .contain)
         .accessibilityAddTraits(.isModal)
@@ -74,15 +83,62 @@ struct QuietConfirmPanel: View {
     }
 }
 
-private struct QuietConfirmButtonChrome: ViewModifier {
+/// Dimmed backdrop + QuietConfirmPanel. Use for every destructive / reset confirm.
+struct QuietConfirmOverlay: View {
+    let title: String
+    var message: String? = nil
+    let confirmTitle: String
+    var confirmDestructive: Bool = true
+    /// When false, tapping the dimmer does nothing (e.g. irreversible data wipe).
+    var dismissOnBackdropTap: Bool = true
+    let onConfirm: () -> Void
+    let onCancel: () -> Void
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.28)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    guard dismissOnBackdropTap else { return }
+                    onCancel()
+                }
+                .accessibilityHidden(true)
+            QuietConfirmPanel(
+                title: title,
+                message: message,
+                confirmTitle: confirmTitle,
+                confirmDestructive: confirmDestructive,
+                onConfirm: onConfirm,
+                onCancel: onCancel
+            )
+        }
+        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98)))
+        .zIndex(10)
+    }
+}
+
+struct QuietConfirmButtonChrome: ViewModifier {
     var emphasized: Bool
     var destructive: Bool
+    /// Solid accent fill for primary Save (VoiceBatch). QuietConfirm uses glass only.
+    var filled: Bool = false
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     func body(content: Content) -> some View {
         let shape = AppTheme.continuousRect(AppTheme.radiusControl)
-        if #available(iOS 26.0, *), !reduceTransparency {
+        let strokeOpacity: Double = contrast == .increased ? 0.55 : 0.35
+        let border = AppTheme.quietBorderWidth(increased: contrast == .increased)
+        if filled {
+            content
+                .foregroundStyle(.white)
+                .background {
+                    shape.fill(destructive ? AppTheme.expense : AppTheme.accent)
+                }
+        } else if #available(iOS 26.0, *), !reduceTransparency {
             content.glassEffect(
                 emphasized ? .regular.interactive() : .regular,
                 in: shape
@@ -90,10 +146,27 @@ private struct QuietConfirmButtonChrome: ViewModifier {
             .overlay {
                 if emphasized {
                     shape.strokeBorder(
-                        (destructive ? AppTheme.expense : AppTheme.accent).opacity(0.35),
-                        lineWidth: AppTheme.borderWidth
+                        (destructive ? AppTheme.expense : AppTheme.accent).opacity(strokeOpacity),
+                        lineWidth: border
                     )
+                } else if contrast == .increased {
+                    shape.strokeBorder(AppTheme.hairline(scheme, increased: true), lineWidth: border)
                 }
+            }
+        } else if reduceTransparency {
+            content.background {
+                shape
+                    .fill(AppTheme.cardOpaque(scheme))
+                    .overlay {
+                        shape.strokeBorder(
+                            emphasized
+                                ? (destructive ? AppTheme.expense : AppTheme.accent).opacity(
+                                    contrast == .increased ? 0.5 : 0.32
+                                )
+                                : AppTheme.hairline(scheme, increased: contrast == .increased),
+                            lineWidth: border
+                        )
+                    }
             }
         } else {
             content.background {
@@ -102,9 +175,11 @@ private struct QuietConfirmButtonChrome: ViewModifier {
                     .overlay {
                         shape.strokeBorder(
                             emphasized
-                                ? (destructive ? AppTheme.expense : AppTheme.accent).opacity(0.32)
-                                : AppTheme.hairline(scheme),
-                            lineWidth: AppTheme.borderWidth
+                                ? (destructive ? AppTheme.expense : AppTheme.accent).opacity(
+                                    contrast == .increased ? 0.5 : 0.32
+                                )
+                                : AppTheme.hairline(scheme, increased: contrast == .increased),
+                            lineWidth: border
                         )
                     }
             }
@@ -112,20 +187,41 @@ private struct QuietConfirmButtonChrome: ViewModifier {
     }
 }
 
-private struct QuietConfirmPanelChrome: ViewModifier {
+struct QuietConfirmPanelChrome: ViewModifier {
     var scheme: ColorScheme
     var reduceTransparency: Bool
+    var increasedContrast: Bool
 
     func body(content: Content) -> some View {
         let shape = AppTheme.continuousRect(AppTheme.radiusPanel)
+        let border = AppTheme.quietBorderWidth(increased: increasedContrast)
         if #available(iOS 26.0, *), !reduceTransparency {
             content.glassEffect(.regular, in: shape)
+                .overlay {
+                    if increasedContrast {
+                        shape.strokeBorder(AppTheme.hairline(scheme, increased: true), lineWidth: border)
+                    }
+                }
+        } else if reduceTransparency {
+            content.background {
+                shape
+                    .fill(AppTheme.cardOpaque(scheme))
+                    .overlay {
+                        shape.strokeBorder(
+                            AppTheme.hairline(scheme, increased: increasedContrast),
+                            lineWidth: border
+                        )
+                    }
+            }
         } else {
             content.background {
                 shape
                     .fill(.ultraThinMaterial)
                     .overlay {
-                        shape.strokeBorder(AppTheme.hairline(scheme), lineWidth: AppTheme.borderWidth)
+                        shape.strokeBorder(
+                            AppTheme.hairline(scheme, increased: increasedContrast),
+                            lineWidth: border
+                        )
                     }
             }
         }

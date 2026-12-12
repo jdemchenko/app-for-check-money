@@ -29,6 +29,7 @@ struct AccountsView: View {
     @State private var editingId: String?
     @State private var saveError: String?
     @State private var limitPermissionDenied = false
+    @State private var pendingDelete: MoneyAccount?
     @EnvironmentObject private var settings: AppSettingsStore
     @FocusState private var createFocus: CreateFocus?
 
@@ -134,6 +135,25 @@ struct AccountsView: View {
                     )
                 }
             }
+            .overlay {
+                if let account = pendingDelete {
+                    QuietConfirmOverlay(
+                        title: String(
+                            format: L10n.string("accounts.deleteConfirm"),
+                            account.name
+                        ),
+                        message: L10n.string("accounts.deleteHint"),
+                        confirmTitle: L10n.string("common.delete"),
+                        confirmDestructive: true,
+                        onConfirm: {
+                            pendingDelete = nil
+                            delete(account)
+                        },
+                        onCancel: { pendingDelete = nil }
+                    )
+                }
+            }
+            .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
             .onAppear {
                 AccountCatalog.ensurePrimary(in: accounts)
                 try? modelContext.save()
@@ -193,7 +213,7 @@ struct AccountsView: View {
                 }
                 Button(L10n.string("accounts.archive")) { archive(account) }
                     .foregroundStyle(.secondary)
-                Button(L10n.string("common.delete"), role: .destructive) { delete(account) }
+                Button(L10n.string("common.delete"), role: .destructive) { pendingDelete = account }
             }
             .font(.subheadline.weight(.semibold))
         }
