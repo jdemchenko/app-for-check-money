@@ -28,7 +28,7 @@ struct QuietConfirmPanel: View {
                     Haptics.tap()
                     onCancel()
                 } label: {
-                    Text(L10n.string("common.cancel"))
+                    L10n.text("common.cancel")
                         .font(AppTheme.TypeScale.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: AppTheme.touchMin)

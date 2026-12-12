@@ -80,10 +80,10 @@ struct PersistentStoreFailureView: View {
             Image(systemName: "externaldrive.badge.exclamationmark")
                 .font(.system(size: 44, weight: .light))
                 .foregroundStyle(.secondary)
-            Text(L10n.string("store.failedTitle"))
+            L10n.text("store.failedTitle")
                 .font(.title2.weight(.semibold))
                 .multilineTextAlignment(.center)
-            Text(L10n.string("store.failedBody"))
+            L10n.text("store.failedBody")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
@@ -221,6 +221,7 @@ private struct AppRootHost: View {
         .checkMoneyAppearance(settings)
         // Locale only — do NOT `.id(language)` here: that recreates TabView/Navigation
         // and drops Settings sheet + scroll/section state (resets to Home).
+        // Single source of truth with L10n.uiLocale / preferredLanguage UserDefaults.
         .environment(\.locale, settings.preferredLanguage.locale)
     }
 

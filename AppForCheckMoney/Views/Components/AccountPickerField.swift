@@ -12,30 +12,34 @@ struct AccountPickerField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
-            Text(label)
+            Text(verbatim: label)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             if options.isEmpty {
-                Text(L10n.string("accounts.empty"))
+                L10n.text("accounts.empty")
                     .font(.subheadline)
                     .themeTertiary()
             } else if options.count <= 3 {
-                Picker(label, selection: $selectedId) {
+                Picker(selection: $selectedId) {
                     ForEach(options, id: \.id) { account in
-                        Text(chipTitle(account)).tag(account.id)
+                        Text(verbatim: chipTitle(account)).tag(account.id)
                     }
+                } label: {
+                    Text(verbatim: label)
                 }
                 .pickerStyle(.segmented)
             } else {
-                Picker(label, selection: $selectedId) {
+                Picker(selection: $selectedId) {
                     ForEach(options, id: \.id) { account in
                         Label {
-                            Text("\(account.name) · \(account.currency.code)")
+                            Text(verbatim: "\(account.name) · \(account.currency.code)")
                         } icon: {
                             Image(systemName: account.symbolName)
                         }
                         .tag(account.id)
                     }
+                } label: {
+                    Text(verbatim: label)
                 }
                 .pickerStyle(.menu)
             }

@@ -34,7 +34,7 @@ struct InitialBalancePromptSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(L10n.string("initialBalance.subtitle"))
+                    L10n.text("initialBalance.subtitle")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .listRowBackground(Color.clear)
@@ -60,18 +60,20 @@ struct InitialBalancePromptSheet: View {
                         .foregroundStyle(.secondary)
                     }
                 } header: {
-                    Text(L10n.string("accounts.opening"))
+                    L10n.text("accounts.opening")
                 }
 
                 Section {
-                    Picker(L10n.string("field.account"), selection: $accountChoice) {
-                        Text(L10n.string("initialBalance.account.general")).tag(AccountChoice.general)
-                        Text(L10n.string("initialBalance.account.cash")).tag(AccountChoice.cash)
-                        Text(L10n.string("initialBalance.account.card")).tag(AccountChoice.card)
+                    Picker(selection: $accountChoice) {
+                        L10n.text("initialBalance.account.general").tag(AccountChoice.general)
+                        L10n.text("initialBalance.account.cash").tag(AccountChoice.cash)
+                        L10n.text("initialBalance.account.card").tag(AccountChoice.card)
+                    } label: {
+                        L10n.text("field.account")
                     }
                     .disabled(isSaving)
                 } footer: {
-                    Text(L10n.string("initialBalance.hint"))
+                    L10n.text("initialBalance.hint")
                 }
             }
             .checkMoneyDecimalKeyboardDismiss()
@@ -84,7 +86,7 @@ struct InitialBalancePromptSheet: View {
                     Button {
                         save()
                     } label: {
-                        Text(L10n.string("common.save"))
+                        L10n.text("common.save")
                     }
                     .disabled(!canSave)
                     .buttonStyle(BrandPrimaryButtonStyle())
@@ -92,7 +94,7 @@ struct InitialBalancePromptSheet: View {
                     Button {
                         skip()
                     } label: {
-                        Text(L10n.string("common.skip"))
+                        L10n.text("common.skip")
                     }
                     .disabled(isSaving)
                     .buttonStyle(BrandPrimaryButtonStyle(secondary: true))

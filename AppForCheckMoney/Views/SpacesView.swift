@@ -125,7 +125,7 @@ struct SpacesView: View {
     private func sharedGoalsSection(_ state: SharedBudgetState) -> some View {
         Section {
             if state.goals.isEmpty {
-                Text(L10n.string("share.goal.empty"))
+                L10n.text("share.goal.empty")
                     .font(AppTheme.TypeScale.footnote)
                     .themeSecondary()
                     .accessibilityIdentifier("share.goal.empty")
@@ -148,16 +148,16 @@ struct SpacesView: View {
             Button {
                 Task { await createSharedGoal() }
             } label: {
-                Text(L10n.string("share.goal.create"))
+                L10n.text("share.goal.create")
                     .frame(maxWidth: .infinity)
                     .frame(minHeight: AppTheme.touchMin)
             }
             .disabled(shareService.isBusy || parsedGoalTarget() == nil || goalName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             .accessibilityIdentifier("share.goal.create")
         } header: {
-            Text(L10n.string("share.goal.section"))
+            L10n.text("share.goal.section")
         } footer: {
-            Text(L10n.string("share.goal.footer"))
+            L10n.text("share.goal.footer")
         }
     }
 
@@ -257,7 +257,7 @@ struct SpacesView: View {
                 } header: {
                     Text(goal.name)
                 } footer: {
-                    Text(L10n.string("share.goal.contributeFooter"))
+                    L10n.text("share.goal.contributeFooter")
                 }
             }
             .metalListScreen()
@@ -295,7 +295,7 @@ struct SpacesView: View {
                 privacyCard
 
                 VStack(alignment: .leading, spacing: AppTheme.spaceTight) {
-                    Text(L10n.string("share.create.nameLabel"))
+                    L10n.text("share.create.nameLabel")
                         .font(AppTheme.TypeScale.subheadline.weight(.semibold))
                     TextField(L10n.string("share.create.namePlaceholder"), text: $draftName)
                         .textFieldStyle(.roundedBorder)
@@ -309,7 +309,7 @@ struct SpacesView: View {
                         await shareService.createBudget(name: finalName, currency: .byn)
                     }
                 } label: {
-                    Text(L10n.string("share.create.cta"))
+                    L10n.text("share.create.cta")
                         .font(AppTheme.TypeScale.subheadline.weight(.semibold))
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: AppTheme.touchMin)
@@ -320,7 +320,7 @@ struct SpacesView: View {
                 .accessibilityHint(L10n.string("share.create.hint"))
 
                 if syncMonitor.accountStatus == .noAccount || syncMonitor.accountStatus == .restricted {
-                    Text(L10n.string("share.status.unavailable"))
+                    L10n.text("share.status.unavailable")
                         .font(AppTheme.TypeScale.footnote)
                         .themeSecondary()
                         .accessibilityIdentifier("share.unavailable")
@@ -342,7 +342,7 @@ struct SpacesView: View {
                 Button {
                     confirmClear = true
                 } label: {
-                    Text(L10n.string("share.action.clear"))
+                    L10n.text("share.action.clear")
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: AppTheme.touchMin)
                 }
@@ -351,7 +351,7 @@ struct SpacesView: View {
                     draftName = ""
                     shareService.clearLocalAfterDisconnect()
                 } label: {
-                    Text(L10n.string("share.create.cta"))
+                    L10n.text("share.create.cta")
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: AppTheme.touchMin)
                 }
@@ -394,9 +394,9 @@ struct SpacesView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
             } header: {
-                Text(L10n.string("share.section.budget"))
+                L10n.text("share.section.budget")
             } footer: {
-                Text(L10n.string("share.privacy.footer"))
+                L10n.text("share.privacy.footer")
             }
 
             if state.role == .owner {
@@ -411,7 +411,7 @@ struct SpacesView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 } footer: {
-                    Text(L10n.string("share.invite.footer"))
+                    L10n.text("share.invite.footer")
                 }
             }
 
@@ -444,9 +444,11 @@ struct SpacesView: View {
                 sharedGoalsSection(state)
 
                 Section {
-                    Picker(L10n.string("share.field.type"), selection: $isExpense) {
-                        Text(L10n.string("type.expense")).tag(true)
-                        Text(L10n.string("type.income")).tag(false)
+                    Picker(selection: $isExpense) {
+                        L10n.text("type.expense").tag(true)
+                        L10n.text("type.income").tag(false)
+                    } label: {
+                        L10n.text("share.field.type")
                     }
                     .pickerStyle(.segmented)
                     .accessibilityLabel(L10n.string("share.field.type"))
@@ -461,20 +463,20 @@ struct SpacesView: View {
                     Button {
                         Task { await submitTransaction() }
                     } label: {
-                        Text(L10n.string("share.action.addTx"))
+                        L10n.text("share.action.addTx")
                             .frame(maxWidth: .infinity)
                             .frame(minHeight: AppTheme.touchMin)
                     }
                     .disabled(shareService.isBusy || parsedAmount() == nil)
                     .accessibilityIdentifier("share.addTx")
                 } header: {
-                    Text(L10n.string("share.section.add"))
+                    L10n.text("share.section.add")
                 }
             }
 
             Section {
                 if state.transactions.isEmpty {
-                    Text(L10n.string("share.empty.transactions"))
+                    L10n.text("share.empty.transactions")
                         .font(AppTheme.TypeScale.footnote)
                         .themeSecondary()
                         .accessibilityIdentifier("share.emptyTx")
@@ -484,7 +486,7 @@ struct SpacesView: View {
                     }
                 }
             } header: {
-                Text(L10n.string("share.section.transactions"))
+                L10n.text("share.section.transactions")
             }
 
             Section {
@@ -520,7 +522,7 @@ struct SpacesView: View {
                 }
                 Divider().opacity(0.35)
                 budgetFactRow(title: L10n.string("share.field.role")) {
-                    Text(L10n.string(state.role == .owner ? "share.role.owner" : "share.role.participant"))
+                    L10n.verbatim(L10n.string(state.role == .owner ? "share.role.owner" : "share.role.participant"))
                         .font(AppTheme.TypeScale.body)
                         .themeSecondary()
                 }
@@ -626,9 +628,9 @@ struct SpacesView: View {
     private var privacyCard: some View {
         GlassPanel {
             VStack(alignment: .leading, spacing: AppTheme.spaceTight) {
-                Text(L10n.string("share.privacy.title"))
+                L10n.text("share.privacy.title")
                     .font(AppTheme.TypeScale.subheadline.weight(.semibold))
-                Text(L10n.string("share.privacy.body"))
+                L10n.text("share.privacy.body")
                     .font(AppTheme.TypeScale.footnote)
                     .themeSecondary()
                     .fixedSize(horizontal: false, vertical: true)

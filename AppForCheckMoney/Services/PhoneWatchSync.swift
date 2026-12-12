@@ -193,6 +193,11 @@ final class PhoneWatchSync: NSObject, ObservableObject {
             )
         }
 
+        let languageCode: String = {
+            if let code = settings.preferredLanguage.localizationCode { return code }
+            return Locale.autoupdatingCurrent.language.languageCode?.identifier ?? "ru"
+        }()
+
         return WatchSnapshot(
             updatedAt: .now,
             displayCurrencyRaw: display.rawValue,
@@ -209,7 +214,8 @@ final class PhoneWatchSync: NSObject, ObservableObject {
             budgetEnabled: settings.budgetEnabled,
             budgetAmount: settings.budgetAmount,
             budgetSpent: budgetSpent,
-            budgetCurrencyRaw: budgetCurrency.rawValue
+            budgetCurrencyRaw: budgetCurrency.rawValue,
+            languageCode: SharedCategoryLocalization.normalizeLanguageCode(languageCode)
         )
     }
 }

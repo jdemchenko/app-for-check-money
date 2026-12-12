@@ -168,30 +168,40 @@ struct RecurringEditorSheet: View {
                     TextField(L10n.string("field.amount"), text: $amountText)
                         .keyboardType(.decimalPad)
                         .focused($focus, equals: .amount)
-                    Picker(L10n.string("field.type"), selection: $type) {
-                        Text(L10n.string("type.expense")).tag(TransactionType.expense)
-                        Text(L10n.string("type.income")).tag(TransactionType.income)
+                    Picker(selection: $type) {
+                        L10n.text("type.expense").tag(TransactionType.expense)
+                        L10n.text("type.income").tag(TransactionType.income)
+                    } label: {
+                        L10n.text("field.type")
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: type) { _, _ in
                         categoryId = available.first?.id ?? ""
                     }
-                    Picker(L10n.string("field.category"), selection: $categoryId) {
+                    Picker(selection: $categoryId) {
                         ForEach(available, id: \.id) { cat in
-                            Text(cat.displayName()).tag(cat.id)
+                            Text(verbatim: cat.displayName()).tag(cat.id)
                         }
+                    } label: {
+                        L10n.text("field.category")
                     }
-                    Picker(L10n.string("recurring.frequency"), selection: $frequency) {
+                    Picker(selection: $frequency) {
                         ForEach(RecurringFrequency.allCases) { f in
-                            Text(f.title).tag(f)
+                            Text(verbatim: f.title).tag(f)
                         }
+                    } label: {
+                        L10n.text("recurring.frequency")
                     }
                     .pickerStyle(.segmented)
-                    DatePicker(L10n.string("recurring.next"), selection: $nextFire, displayedComponents: .date)
-                    Picker(L10n.string("field.payment"), selection: $paymentMethod) {
+                    DatePicker(selection: $nextFire, displayedComponents: .date) {
+                        L10n.text("recurring.next")
+                    }
+                    Picker(selection: $paymentMethod) {
                         ForEach(PaymentMethod.allCases) { m in
-                            Text(m.title).tag(m)
+                            Text(verbatim: m.title).tag(m)
                         }
+                    } label: {
+                        L10n.text("field.payment")
                     }
                     .pickerStyle(.segmented)
                     AccountPickerField(accounts: accounts, selectedId: $accountId)

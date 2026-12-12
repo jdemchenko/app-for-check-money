@@ -495,7 +495,7 @@ struct HomeView: View {
 
                 if todayExpense > 0 {
                     HStack {
-                        Text(L10n.string("home.today"))
+                        L10n.text("home.today")
                             .font(.caption.weight(.medium))
                             .themeSecondary()
                         Spacer(minLength: 8)
@@ -517,7 +517,7 @@ struct HomeView: View {
                     let calm = settings.calmModeEnabled
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
-                            Text(L10n.string("budget.title"))
+                            L10n.text("budget.title")
                                 .font(.caption.weight(.medium))
                                 .themeSecondary()
                             Spacer(minLength: 8)
@@ -570,7 +570,7 @@ struct HomeView: View {
                         .accessibilityLabel(L10n.string("budget.title"))
                         .accessibilityValue("\(Int((progress * 100).rounded()))%")
                         if overPlan {
-                            Text(L10n.string(calm ? "budget.calm.overHint" : "budget.overHint"))
+                            L10n.verbatim(L10n.string(calm ? "budget.calm.overHint" : "budget.overHint"))
                                 .font(.caption2)
                                 .themeTertiary()
                                 .fixedSize(horizontal: false, vertical: true)
@@ -581,7 +581,7 @@ struct HomeView: View {
 
                 if !categoryRows.isEmpty {
                     VStack(alignment: .leading, spacing: 8) {
-                        Text(L10n.string("budget.categories"))
+                        L10n.text("budget.categories")
                             .font(.caption.weight(.medium))
                             .themeSecondary()
                         ForEach(categoryRows.prefix(3), id: \.id) { row in
@@ -744,7 +744,7 @@ struct HomeView: View {
             .frame(maxWidth: 280)
 
             if VoiceLockTipStore.shouldShow, micSession.isIdle, !speech.isListening {
-                Text(L10n.string("voice.lockTip"))
+                L10n.text("voice.lockTip")
                     .font(AppTheme.TypeScale.caption.weight(.medium))
                     .themeTertiary()
                     .multilineTextAlignment(.center)
@@ -781,7 +781,7 @@ struct HomeView: View {
             Button {
                 pasteClipboardDraft()
             } label: {
-                Text(L10n.string("home.pasteDraft"))
+                L10n.text("home.pasteDraft")
                     .font(.caption.weight(.medium))
                     .themeTertiary()
             }
@@ -1405,7 +1405,7 @@ struct HomeView: View {
             _ = micSession.touchBegan()
         case "hint":
             _ = micSession.touchBegan()
-            _ = micSession.touchMoved(translation: CGSize(width: 0, height: -MicHoldSession.lockThreshold * 0.55))
+            _ = micSession.touchMoved(translation: CGSize(width: MicHoldSession.lockThreshold * 0.55, height: 0))
         case "locked":
             _ = micSession.beginLocked()
         case "cancel":
@@ -1529,12 +1529,12 @@ struct ConfirmDraftSheet: View {
                         ContentUnavailableView(
                             L10n.string("confirm.noCategories"),
                             systemImage: "folder.badge.questionmark",
-                            description: Text(L10n.string("confirm.noCategoriesHint"))
+                            description: L10n.text("confirm.noCategoriesHint")
                         )
                         .frame(minHeight: 120)
                     } else {
                         if categoryId.isEmpty {
-                            Text(L10n.string("confirm.pickCategory"))
+                            L10n.text("confirm.pickCategory")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }

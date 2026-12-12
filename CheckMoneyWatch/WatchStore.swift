@@ -39,6 +39,7 @@ final class WatchStore: NSObject, ObservableObject {
             snapshot = snap
             SharedBareRubleCurrency.applySynced(snap.bareRubleCurrencyRaw)
             SharedCategoryLearning.replaceAll(snap.learnedCategoryWeights)
+            WatchL10n.applySyncedLanguageCode(snap.languageCode)
         } else if snapshot.categories.isEmpty {
             snapshot = .empty
         }

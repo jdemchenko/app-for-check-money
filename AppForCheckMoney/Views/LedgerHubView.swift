@@ -34,7 +34,7 @@ struct LedgerHubView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: AppTheme.spaceSection) {
                     VStack(alignment: .leading, spacing: AppTheme.spaceTight) {
-                        Text(L10n.string("ledger.totalBalance"))
+                        L10n.text("ledger.totalBalance")
                             .font(.footnote.weight(.medium))
                             .themeSecondary()
                         BynText(
@@ -47,7 +47,7 @@ struct LedgerHubView: View {
                             .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.7 : 0.55)
                             .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
                             .fixedSize(horizontal: false, vertical: true)
-                        Text(L10n.string("ledger.homeTotalHint"))
+                        L10n.text("ledger.homeTotalHint")
                             .font(.caption2)
                             .themeTertiary()
                             .fixedSize(horizontal: false, vertical: true)

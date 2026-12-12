@@ -93,7 +93,15 @@ enum WatchWidgetCopy {
     }
 
     static var lang: String {
-        Locale.current.language.languageCode?.identifier ?? "ru"
+        // Same key as WatchL10n.syncedLanguageDefaultsKey (Watch app writes it).
+        if let synced = UserDefaults.standard.string(forKey: "watch.ui.languageCode"),
+           !synced.isEmpty {
+            return synced
+        }
+        if let code = LocalSyncStore.readSnapshot()?.languageCode, !code.isEmpty {
+            return code
+        }
+        return Locale.current.language.languageCode?.identifier ?? "ru"
     }
 }
 

@@ -147,7 +147,7 @@ assert(
   versions.every((v) => v === versions[0]),
   `all targets share one build number (got ${[...new Set(versions)].join(",")})`
 );
-assert(Number(versions[0]) >= 149, `build number >= 149 (got ${versions[0]})`);
+assert(Number(versions[0]) >= 151, `build number >= 151 (got ${versions[0]})`);
 
 // --- Docs list shared record types for Production deploy ---
 for (const type of ["CMSharedBudget", "CMSharedTxn", "CMSharedGoal"]) {

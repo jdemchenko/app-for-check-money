@@ -183,10 +183,12 @@ struct StatsView: View {
     @ViewBuilder
     private var statsSections: some View {
         Section {
-            Picker(L10n.string("stats.period"), selection: $period) {
+            Picker(selection: $period) {
                 ForEach(StatsPeriod.allCases) { p in
-                    Text(p.title).tag(p)
+                    Text(verbatim: p.title).tag(p)
                 }
+            } label: {
+                L10n.text("stats.period")
             }
             .pickerStyle(.segmented)
             .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
@@ -196,7 +198,7 @@ struct StatsView: View {
             totalsCard
                 .listRowBackground(MetalCardBackground())
         } header: {
-            Text(L10n.string("stats.overview"))
+            L10n.text("stats.overview")
         }
 
         if showsMonthSummary {
@@ -211,7 +213,7 @@ struct StatsView: View {
             Section {
                 insightsRows
             } header: {
-                Text(L10n.string("stats.insights"))
+                L10n.text("stats.insights")
             }
         }
 
@@ -232,7 +234,7 @@ struct StatsView: View {
                         .listRowBackground(MetalCardBackground())
                         .id(Self.dailyRowID)
                 } header: {
-                    Text(L10n.string("stats.daily"))
+                    L10n.text("stats.daily")
                 }
             }
             if !snapshot.top3.isEmpty {
@@ -260,7 +262,7 @@ struct StatsView: View {
                         .accessibilityLabel(statsRowSpokenLabel(rank: index + 1, row: row, currency: snapshot.displayCurrency))
                     }
                 } header: {
-                    Text(L10n.string("stats.top3"))
+                    L10n.text("stats.top3")
                 }
             }
             if !snapshot.categoryBreakdown.isEmpty {
@@ -288,7 +290,7 @@ struct StatsView: View {
                         .accessibilityLabel(statsRowSpokenLabel(rank: nil, row: row, currency: snapshot.displayCurrency))
                     }
                 } header: {
-                    Text(L10n.string("stats.byCategory"))
+                    L10n.text("stats.byCategory")
                 }
             }
         }
@@ -313,7 +315,7 @@ struct StatsView: View {
                         .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
                         .frame(width: 12)
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.string("stats.monthSummary"))
+                        L10n.text("stats.monthSummary")
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
                         Text(monthReferenceDate.formatted(.dateTime.month(.wide).year().locale(L10n.uiLocale)))
@@ -403,10 +405,10 @@ struct StatsView: View {
                     }
                 }
         )
-        .accessibilityAction(named: Text(L10n.string("stats.monthPrevious"))) {
+        .accessibilityAction(named: L10n.text("stats.monthPrevious")) {
             shiftMonth(by: -1)
         }
-        .accessibilityAction(named: Text(L10n.string("stats.monthNext"))) {
+        .accessibilityAction(named: L10n.text("stats.monthNext")) {
             shiftMonth(by: 1)
         }
     }
@@ -487,7 +489,7 @@ struct StatsView: View {
             HStack(spacing: 16) {
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.string("home.income"))
+                        L10n.text("home.income")
                             .font(.caption)
                             .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
                         BynText(MoneyFormat.currency(snapshot.income, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
@@ -516,7 +518,7 @@ struct StatsView: View {
                 }
                 Label {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(L10n.string("home.expense"))
+                        L10n.text("home.expense")
                             .font(.caption)
                             .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
                         BynText(MoneyFormat.currency(snapshot.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
@@ -634,7 +636,7 @@ struct StatsView: View {
         let maxExpense = max(days.map(\.expense).max() ?? 1, 1)
         return Group {
             if days.isEmpty {
-                Text(L10n.string("stats.dailyEmpty"))
+                L10n.text("stats.dailyEmpty")
                     .font(.footnote)
                     .foregroundStyle(AppTheme.metalSecondary(colorScheme))
             } else if days.count == 1, let only = days.first {

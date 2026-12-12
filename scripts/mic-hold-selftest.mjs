@@ -1,11 +1,13 @@
 #!/usr/bin/env node
 /**
- * Mirrors MicHoldSession thresholds / phase transitions (Telegram-style lock).
+ * Mirrors MicHoldSession thresholds / phase transitions.
+ * Lock = trailing (right in LTR) slide; cancel = leading (left in LTR) on release.
  * Keep in sync with AppForCheckMoney/Services/MicHoldSession.swift.
  */
 
 const LOCK = 72;
 const CANCEL = 72;
+const LOCK_RELEASE = 0.85;
 const HINT_START = 0.22;
 
 function session() {
@@ -15,7 +17,7 @@ function session() {
 function lockProgress(s) {
   if (s.phase === "locked") return 1;
   if (s.phase !== "holding") return 0;
-  return Math.min(1, Math.max(0, -s.ty / LOCK));
+  return Math.min(1, Math.max(0, s.tx / LOCK));
 }
 
 function cancelProgress(s) {
@@ -39,7 +41,7 @@ function touchMoved(s, tx, ty) {
   if (s.phase !== "holding") return null;
   s.tx = tx;
   s.ty = ty;
-  if (-ty >= LOCK) {
+  if (tx >= LOCK) {
     s.phase = "locked";
     s.tx = 0;
     s.ty = 0;
@@ -51,6 +53,12 @@ function touchMoved(s, tx, ty) {
 function touchEnded(s) {
   if (s.phase === "idle") return null;
   if (s.phase === "locked") return null;
+  if (s.tx >= LOCK * LOCK_RELEASE) {
+    s.phase = "locked";
+    s.tx = 0;
+    s.ty = 0;
+    return "locked";
+  }
   const cancel = -s.tx >= CANCEL;
   s.phase = "idle";
   s.tx = 0;
@@ -104,7 +112,7 @@ function check(cond, msg) {
   const s = session();
   check(touchBegan(s) === "began", "finger down starts holding");
   check(s.phase === "holding", "phase holding after began");
-  check(showLockHint(s) === true, "lock hint visible immediately on hold");
+  check(showLockHint(s) === true, "lock affordance visible immediately on hold");
   check(touchEnded(s) === "finished", "release without swipe finishes");
   check(s.phase === "idle", "idle after release finish");
 }
@@ -112,12 +120,14 @@ function check(cond, msg) {
 {
   const s = session();
   touchBegan(s);
-  check(touchMoved(s, 0, -LOCK * 0.15) == null, "small up does not lock");
+  check(touchMoved(s, LOCK * 0.15, 0) == null, "small right does not lock");
   check(lockProgress(s) < HINT_START, "pull animation still below ramp fraction");
-  check(showLockHint(s) === true, "hint chrome still visible below ramp");
-  check(touchMoved(s, 0, -LOCK * 0.55) == null, "mid lift still holding");
-  check(lockProgress(s) >= HINT_START, "hint progress after partial lift");
-  check(touchMoved(s, 0, -LOCK) === "locked", "threshold locks");
+  check(showLockHint(s) === true, "lock chrome still visible below ramp");
+  check(touchMoved(s, LOCK * 0.55, 0) == null, "mid slide still holding");
+  check(lockProgress(s) >= HINT_START, "hint progress after partial slide");
+  check(touchMoved(s, 0, -LOCK) == null, "upward swipe no longer locks");
+  check(s.phase === "holding", "still holding after upward swipe");
+  check(touchMoved(s, LOCK, 0) === "locked", "trailing threshold locks");
   check(s.phase === "locked", "phase locked");
   check(showLockHint(s) === true, "lock chrome stays while locked");
   check(touchEnded(s) == null, "finger up while locked is ignored");
@@ -127,9 +137,18 @@ function check(cond, msg) {
 {
   const s = session();
   touchBegan(s);
+  touchMoved(s, LOCK * LOCK_RELEASE, 0);
+  check(s.phase === "holding", "at release factor still holding mid-drag");
+  check(touchEnded(s) === "locked", "release on lock target commits lock");
+  check(s.phase === "locked", "locked after release on target");
+}
+
+{
+  const s = session();
+  touchBegan(s);
   touchMoved(s, -CANCEL, 0);
   check(cancelProgress(s) >= 1, "cancel progress at threshold");
-  check(touchEnded(s) === "cancelled", "left swipe cancels on release");
+  check(touchEnded(s) === "cancelled", "leading swipe cancels on release");
 }
 
 {
@@ -142,7 +161,7 @@ function check(cond, msg) {
 {
   const s = session();
   touchBegan(s);
-  touchMoved(s, 0, -LOCK);
+  touchMoved(s, LOCK, 0);
   check(s.phase === "locked", "locked before background");
   check(abandonForBackground(s) === "finished", "background abandon finishes locked session");
   check(s.phase === "idle", "idle after background abandon");
@@ -173,6 +192,20 @@ const swift = fs.readFileSync(
 );
 check(swift.includes("lockThreshold: CGFloat = 72"), "Swift lockThreshold = 72");
 check(swift.includes("cancelThreshold: CGFloat = 72"), "Swift cancelThreshold = 72");
+check(swift.includes("lockReleaseFactor: CGFloat = 0.85"), "Swift lockReleaseFactor = 0.85");
+check(
+  /translation\.width \/ Self\.lockThreshold/.test(swift),
+  "Swift lockProgress uses trailing width"
+);
+check(
+  /translation\.width >= Self\.lockThreshold/.test(swift),
+  "Swift locks on trailing threshold mid-drag"
+);
+check(
+  /lockThreshold \* Self\.lockReleaseFactor/.test(swift),
+  "Swift release-on-lock uses lockReleaseFactor"
+);
+check(!/-translation\.height \/ Self\.lockThreshold/.test(swift), "Swift no longer locks on upward height");
 check(swift.includes("lockedSilenceNanoseconds: UInt64 = 60_000_000_000"), "Swift locked silence 60s");
 check(swift.includes("func abandonForBackground()"), "Swift abandonForBackground exists");
 check(
@@ -232,14 +265,27 @@ check(
   "HomeView micGestureDisabled does not freeze on .failed"
 );
 check(home.includes("VoiceLockTipStore.shouldShow"), "HomeView shows one-shot lock tip");
+check(
+  home.includes("width: MicHoldSession.lockThreshold * 0.55"),
+  "screenshot hint mode uses trailing lock progress"
+);
 
 const holdUI = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Views/Components/HoldToTalkMicControl.swift"),
   "utf8"
 );
-check(holdUI.includes("voice.lockHint"), "HoldToTalk shows swipe-up hint copy");
+check(holdUI.includes("voice.lockHint"), "HoldToTalk shows right-to-lock hint copy");
 check(holdUI.includes("voice.lockRecording"), "VoiceOver lock recording action");
-check(holdUI.includes("stopButton"), "Locked mode has explicit Stop button");
+check(holdUI.includes("lockAffordance"), "HoldToTalk shows trailing lock affordance");
+check(!holdUI.includes("stopButton"), "Locked mode has no separate Stop capsule");
+check(
+  /width: MicHoldSession\.lockThreshold/.test(holdUI),
+  "VoiceOver lock action slides trailing threshold"
+);
+check(
+  !holdUI.includes('offset(y: compact ? -72 : -88)'),
+  "lock chrome no longer sits above mic (balance header clear)"
+);
 
 const add = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/AddTransactionView.swift"), "utf8");
 check(add.includes("abandonMicForBackground"), "AddTransaction abandons mic on background");
@@ -252,19 +298,28 @@ check(reset.includes("VoiceLockTipStore.clearForDataReset()"), "data reset clear
 
 const pbx = fs.readFileSync(path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"), "utf8");
 check(pbx.includes("VoiceLockTipStore.swift in Sources"), "VoiceLockTipStore in pbxproj Sources");
-check(/CURRENT_PROJECT_VERSION = 149;/.test(pbx), "build number is 149");
+check(/CURRENT_PROJECT_VERSION = 151;/.test(pbx), "build number is 151");
 
 const ru = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/ru.lproj/Localizable.strings"), "utf8");
 const en = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/en.lproj/Localizable.strings"), "utf8");
 const be = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/be.lproj/Localizable.strings"), "utf8");
-for (const key of ["voice.lockHint", "voice.lockTip", "voice.lockRecording"]) {
+for (const key of ["voice.lockHint", "voice.lockTip", "voice.lockRecording", "voice.stop"]) {
   check(ru.includes(`"${key}"`), `ru has ${key}`);
   check(en.includes(`"${key}"`), `en has ${key}`);
   check(be.includes(`"${key}"`), `be has ${key}`);
 }
-check(ru.includes("Проведите вверх, чтобы закрепить"), "ru lockHint copy");
-check(en.includes("Swipe up to lock"), "en lockHint copy");
-check(be.includes("Правядзіце ўверх, каб замацаваць"), "be lockHint copy");
+check(ru.includes("Вправо, чтобы закрепить"), "ru lockHint copy");
+check(en.includes("Right to lock"), "en lockHint copy");
+check(be.includes("Управа, каб замацаваць"), "be lockHint copy");
+check(ru.includes('"voice.stop" = "Остановить запись"'), "ru VO stop label");
+check(en.includes('"voice.stop" = "Stop recording"'), "en VO stop label");
+check(be.includes('"voice.stop" = "Спыніць запіс"'), "be VO stop label");
+check(!ru.includes("нажмите стоп или корзину"), "ru locked hint no orphan Stop capsule");
+check(!en.includes("tap stop or trash"), "en locked hint no orphan Stop capsule");
+check(!/"voice\.lockHint" = "[^"]*ё/.test(ru), "ru lockHint has no yo");
+check(!/"voice\.lockTip" = "[^"]*ё/.test(ru), "ru lockTip has no yo");
+check(!/"home\.quickEntryLocked" = "[^"]*ё/.test(ru), "ru quickEntryLocked has no yo");
+check(!/"voice\.stop" = "[^"]*ё/.test(ru), "ru voice.stop has no yo");
 
 if (failed) {
   console.error(`\nmic-hold-selftest: ${failed} failure(s)`);
