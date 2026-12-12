@@ -81,7 +81,8 @@ enum SettingsHubDestination: String, CaseIterable, Hashable, Identifiable {
             ]
         case .notifications:
             return [
-                "reminder.title", "limit.noticesSection", "settings.haptics",
+                "reminder.title", "limit.noticesSection", "liveActivity.section",
+                "liveActivity.enabled", "settings.haptics",
             ]
         case .about:
             return [
@@ -904,6 +905,7 @@ struct SettingsView: View {
         Group {
             remindersSection
             limitNoticesSection
+            liveActivitySection
             Section {
                 Toggle(L10n.string("settings.haptics"), isOn: $hapticsEnabled)
                     .onChange(of: hapticsEnabled) { _, isOn in
@@ -913,6 +915,24 @@ struct SettingsView: View {
             } header: {
                 Text(L10n.string("settings.haptics"))
             }
+        }
+    }
+
+    private var liveActivitySection: some View {
+        Section {
+            Toggle(L10n.string("liveActivity.enabled"), isOn: $settings.liveActivityEnabled)
+                .onChange(of: settings.liveActivityEnabled) { _, enabled in
+                    guard enabled else { return }
+                    // Kick ActivityKit with the current ledger via the same path as expense saves.
+                    NotificationCenter.default.post(name: .checkMoneyLiveActivityShouldRefresh, object: nil)
+                }
+                .accessibilityIdentifier("settings.liveActivity.enabled")
+                .accessibilityLabel(L10n.string("liveActivity.enabled"))
+                .accessibilityHint(L10n.string("liveActivity.hint"))
+        } header: {
+            Text(L10n.string("liveActivity.section"))
+        } footer: {
+            Text(L10n.string("liveActivity.hint"))
         }
     }
 

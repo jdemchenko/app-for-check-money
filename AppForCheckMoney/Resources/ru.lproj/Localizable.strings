@@ -858,3 +858,8 @@
 "share.error.missingZone" = "Не найдена зона общего бюджета. Примите приглашение еще раз.";
 
 /* Spaces shell - aligned with live share */
+
+/* Live Activity / Dynamic Island */
+"liveActivity.section" = "Live Activity";
+"liveActivity.enabled" = "Показывать темп дня на экране блокировки";
+"liveActivity.hint" = "Dynamic Island и экран блокировки показывают траты за сегодня и остаток дневного и недельного темпа от месячного лимита. По умолчанию выкл. Обновляется при новой трате.";

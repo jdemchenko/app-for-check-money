@@ -371,6 +371,20 @@ private struct AppRootHost: View {
             PhoneWatchSync.shared.pushSnapshot()
             CheckMoneyShortcuts.updateAppShortcutParameters()
         }
+        .onChange(of: settings.liveActivityEnabled) { _, enabled in
+            if enabled {
+                publishWidget()
+            }
+        }
+        .onChange(of: settings.budgetEnabled) { _, _ in
+            publishWidget()
+        }
+        .onChange(of: settings.budgetAmount) { _, _ in
+            publishWidget()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .checkMoneyLiveActivityShouldRefresh)) { _ in
+            publishWidget()
+        }
         .onChange(of: launchWow.phase) { _, _ in
             considerBareRublePrompt()
             considerInitialBalancePrompt()
