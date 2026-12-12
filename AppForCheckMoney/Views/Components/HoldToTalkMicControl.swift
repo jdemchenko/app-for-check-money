@@ -2,6 +2,8 @@ import SwiftUI
 
 /// Quiet Telegram-style hold / lock / cancel chrome around a mic glyph.
 /// Callers own `SpeechRecognizer`; this view only reports session events.
+/// While holding: trash hint on the leading side, lock target on the trailing side.
+/// While locked: trash cancels; primary glyph (stop) finishes — no separate Stop capsule.
 struct HoldToTalkMicControl<Glyph: View>: View {
     @Binding var session: MicHoldSession
     var disabled: Bool = false
@@ -16,24 +18,24 @@ struct HoldToTalkMicControl<Glyph: View>: View {
 
     var body: some View {
         ZStack {
-            if session.showLockHint {
-                lockHint
-                    .offset(y: compact ? -72 : -88)
-                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
-            }
-
             if session.isLocked {
                 cancelTrash
-                    .offset(x: compact ? -78 : -96)
+                    .offset(x: leadingOffset)
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
 
-                stopButton
-                    .offset(x: compact ? 78 : 96)
+                lockAffordance(locked: true)
+                    .offset(x: trailingOffset)
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
-            } else if session.isHolding, session.cancelProgress > 0.15 {
-                cancelHint
-                    .offset(x: compact ? -78 : -96)
-                    .opacity(Double(min(1, session.cancelProgress)))
+            } else if session.isHolding {
+                if session.cancelProgress > 0.15 {
+                    cancelHint
+                        .offset(x: leadingOffset)
+                        .opacity(Double(min(1, session.cancelProgress)))
+                }
+
+                lockAffordance(locked: false)
+                    .offset(x: trailingOffset)
+                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
             }
 
             glyph()
@@ -42,7 +44,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                 .contentShape(Circle())
                 .gesture(session.isLocked ? nil : holdGesture)
                 .onTapGesture {
-                    // Locked: primary mic tap still stops (Stop capsule is the obvious affordance).
+                    // Locked: primary mic (stop glyph) finishes the utterance.
                     guard !disabled, session.isLocked else { return }
                     emitStop()
                 }
@@ -68,6 +70,18 @@ struct HoldToTalkMicControl<Glyph: View>: View {
         .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.springSnappy, value: session.phase)
         .animation(reduceMotion ? .easeOut(duration: 0.12) : AppTheme.springSnappy, value: session.lockProgress)
         .animation(reduceMotion ? .easeOut(duration: 0.12) : AppTheme.springSnappy, value: session.cancelProgress)
+    }
+
+    private var sideOffset: CGFloat { compact ? 78 : 96 }
+
+    /// Leading side (cancel / trash) — RTL-aware.
+    private var leadingOffset: CGFloat {
+        layoutDirection == .rightToLeft ? sideOffset : -sideOffset
+    }
+
+    /// Trailing side (lock target) — RTL-aware.
+    private var trailingOffset: CGFloat {
+        layoutDirection == .rightToLeft ? -sideOffset : sideOffset
     }
 
     private var scale: CGFloat {
@@ -98,63 +112,41 @@ struct HoldToTalkMicControl<Glyph: View>: View {
         }
     }
 
-    private var lockHint: some View {
-        let pull = session.isLocked ? 1.0 : Double(session.lockProgress)
-        return VStack(spacing: 6) {
-            Image(systemName: session.isLocked ? "lock.fill" : "lock.open")
+    @ViewBuilder
+    private func lockAffordance(locked: Bool) -> some View {
+        let pull = locked ? 1.0 : Double(session.lockProgress)
+        VStack(spacing: 4) {
+            Image(systemName: locked ? "lock.fill" : "lock.open")
                 .font(.system(size: compact ? 16 : 18, weight: .semibold))
-                .foregroundStyle(session.isLocked ? AppTheme.accent : Color.secondary)
+                .foregroundStyle(locked || session.lockProgress >= 1 ? AppTheme.accent : Color.secondary)
                 .scaleEffect(reduceMotion ? 1 : (0.92 + 0.08 * pull))
-                .offset(y: reduceMotion || session.isLocked ? 0 : (1 - session.lockProgress) * 10)
+                .frame(width: 44, height: 44)
+                .background {
+                    Circle()
+                        .fill(.ultraThinMaterial)
+                        .overlay {
+                            Circle()
+                                .strokeBorder(
+                                    (locked ? AppTheme.accent : Color.primary).opacity(locked ? 0.28 : 0.08),
+                                    lineWidth: AppTheme.borderWidth
+                                )
+                        }
+                }
+                .offset(x: reduceMotion || locked ? 0 : (1 - session.lockProgress) * -6)
 
-            if !session.isLocked {
-                Image(systemName: "chevron.up")
-                    .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color.secondary.opacity(0.9))
-                    .opacity(0.45 + 0.55 * pull)
-                    .offset(y: reduceMotion ? 0 : (1 - session.lockProgress) * 8)
-
+            if !locked {
                 L10n.text("voice.lockHint")
                     .font(AppTheme.TypeScale.caption2.weight(.medium))
                     .foregroundStyle(Color.secondary)
                     .multilineTextAlignment(.center)
                     .lineLimit(2)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: compact ? 148 : 168)
+                    .frame(maxWidth: compact ? 88 : 100)
+                    .opacity(0.55 + 0.45 * pull)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .background {
-            Capsule(style: .continuous)
-                .fill(.ultraThinMaterial)
-                .overlay {
-                    Capsule(style: .continuous)
-                        .strokeBorder(Color.primary.opacity(0.08), lineWidth: AppTheme.borderWidth)
-                }
-        }
-        .opacity(session.isLocked ? 1 : Double(min(1, max(0.72, 0.72 + 0.28 * session.lockProgress))))
+        .opacity(locked ? 1 : Double(min(1, max(0.78, 0.78 + 0.22 * session.lockProgress))))
         .accessibilityHidden(true)
-    }
-
-    private var stopButton: some View {
-        Button(action: emitStop) {
-            L10n.text("voice.stop")
-                .font(.system(size: compact ? 13 : 14, weight: .semibold))
-                .foregroundStyle(AppTheme.accent)
-                .padding(.horizontal, compact ? 12 : 14)
-                .frame(minHeight: 44)
-                .background {
-                    Capsule(style: .continuous)
-                        .fill(.ultraThinMaterial)
-                        .overlay {
-                            Capsule(style: .continuous)
-                                .strokeBorder(AppTheme.accent.opacity(0.28), lineWidth: AppTheme.borderWidth)
-                        }
-                }
-        }
-        .buttonStyle(.plain)
-        .accessibilityLabel(L10n.string("voice.stop"))
     }
 
     private var cancelTrash: some View {
@@ -214,7 +206,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
     }
 
     private func directedTranslation(_ raw: CGSize) -> CGSize {
-        // Cancel always slides toward the leading edge (RTL-aware).
+        // Cancel → leading; lock → trailing (RTL-aware).
         let x = layoutDirection == .rightToLeft ? -raw.width : raw.width
         return CGSize(width: x, height: raw.height)
     }
@@ -243,7 +235,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
         if session.isHolding {
             var copy = session
             if let event = copy.touchMoved(
-                translation: CGSize(width: 0, height: -MicHoldSession.lockThreshold)
+                translation: CGSize(width: MicHoldSession.lockThreshold, height: 0)
             ) {
                 session = copy
                 onEvent(event)
