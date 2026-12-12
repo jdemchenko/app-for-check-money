@@ -402,6 +402,16 @@ struct HistoryView: View {
                 AccessibilityRotorEntry(historyRotorLabel(tx), id: tx.id)
             }
         }
+        .accessibilityRotor(L10n.string("a11y.rotor.income")) {
+            ForEach(filtered.filter { $0.type == .income }, id: \.id) { tx in
+                AccessibilityRotorEntry(historyRotorLabel(tx), id: tx.id)
+            }
+        }
+        .accessibilityRotor(L10n.string("a11y.rotor.expense")) {
+            ForEach(filtered.filter { $0.type == .expense }, id: \.id) { tx in
+                AccessibilityRotorEntry(historyRotorLabel(tx), id: tx.id)
+            }
+        }
     }
 
     @ViewBuilder

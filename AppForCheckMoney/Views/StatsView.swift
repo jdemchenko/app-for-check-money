@@ -6,6 +6,7 @@ struct StatsView: View {
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     /// Re-evaluate `L10n.string` chrome when the in-app language changes (root sets `\.locale`).
     @Environment(\.locale) private var locale
     @Query(sort: \MoneyTransaction.date, order: .reverse)
@@ -200,38 +201,86 @@ struct StatsView: View {
             }
 
             HStack(spacing: 16) {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.string("home.income"))
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
-                    BynText(MoneyFormat.currency(snapshot.income, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
-                        .foregroundStyle(AppTheme.metalIncome(colorScheme))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.string("home.income"))
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                        BynText(MoneyFormat.currency(snapshot.income, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
+                            .foregroundStyle(
+                                AppTheme.metalMoneyInk(
+                                    isIncome: true,
+                                    scheme: colorScheme,
+                                    differentiateWithoutColor: differentiateWithoutColor
+                                )
+                            )
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                } icon: {
+                    Image(systemName: AppTheme.moneyKindSymbol(isIncome: true))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(
+                            AppTheme.metalMoneyInk(
+                                isIncome: true,
+                                scheme: colorScheme,
+                                differentiateWithoutColor: differentiateWithoutColor
+                            )
+                        )
                 }
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.string("home.expense"))
-                        .font(.caption)
-                        .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
-                    BynText(MoneyFormat.currency(snapshot.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
-                        .foregroundStyle(AppTheme.metalExpense(colorScheme))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.7)
+                Label {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.string("home.expense"))
+                            .font(.caption)
+                            .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                        BynText(MoneyFormat.currency(snapshot.expense, code: snapshot.displayCurrency), style: .subheadline, weight: .semibold, monospacedDigit: true)
+                            .foregroundStyle(
+                                AppTheme.metalMoneyInk(
+                                    isIncome: false,
+                                    scheme: colorScheme,
+                                    differentiateWithoutColor: differentiateWithoutColor
+                                )
+                            )
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                    }
+                } icon: {
+                    Image(systemName: AppTheme.moneyKindSymbol(isIncome: false))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(
+                            AppTheme.metalMoneyInk(
+                                isIncome: false,
+                                scheme: colorScheme,
+                                differentiateWithoutColor: differentiateWithoutColor
+                            )
+                        )
                 }
                 Spacer(minLength: 0)
             }
+            .labelStyle(.titleAndIcon)
 
             if let delta = snapshot.expenseDelta, period != .all {
                 let priorLabel = period == .week
                     ? L10n.string("stats.vsLastWeek")
                     : L10n.string("stats.vsLastMonth")
                 let sign = delta > 0 ? "+" : ""
-                BynText("\(priorLabel) \(sign)\(MoneyFormat.currency(delta, code: snapshot.displayCurrency))", style: .caption, monospacedDigit: true)
-                    .foregroundStyle(
-                        delta > 0 ? AppTheme.metalExpense(colorScheme) : AppTheme.metalIncome(colorScheme)
+                let deltaIsExpenseUp = delta > 0
+                Label {
+                    BynText("\(priorLabel) \(sign)\(MoneyFormat.currency(delta, code: snapshot.displayCurrency))", style: .caption, monospacedDigit: true)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                } icon: {
+                    Image(systemName: AppTheme.moneyKindSymbol(isIncome: !deltaIsExpenseUp))
+                        .font(.caption2.weight(.semibold))
+                }
+                .foregroundStyle(
+                    AppTheme.metalMoneyInk(
+                        isIncome: !deltaIsExpenseUp,
+                        scheme: colorScheme,
+                        differentiateWithoutColor: differentiateWithoutColor
                     )
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
+                )
+                .labelStyle(.titleAndIcon)
             }
         }
         .padding(.vertical, 4)
@@ -337,17 +386,31 @@ struct StatsView: View {
     }
 
     private func insightRow(title: String, value: String, emphasizeExpense: Bool? = nil) -> some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(alignment: .firstTextBaseline, spacing: 8) {
             Text(title)
                 .font(.body)
-                .foregroundStyle(.secondary)
+                .foregroundStyle(AppTheme.labelSecondary(colorScheme, increased: contrast == .increased))
             Spacer(minLength: 8)
+            if let emphasizeExpense {
+                Image(systemName: AppTheme.moneyKindSymbol(isIncome: !emphasizeExpense))
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(
+                        AppTheme.moneyInk(
+                            isIncome: !emphasizeExpense,
+                            differentiateWithoutColor: differentiateWithoutColor
+                        )
+                    )
+                    .accessibilityHidden(true)
+            }
             BynText(value, style: .body, weight: .semibold, monospacedDigit: true)
                 .multilineTextAlignment(.trailing)
                 .foregroundStyle(
-                    emphasizeExpense == true
-                        ? AppTheme.expense
-                        : (emphasizeExpense == false ? AppTheme.income : Color.primary)
+                    emphasizeExpense == nil
+                        ? Color.primary
+                        : AppTheme.moneyInk(
+                            isIncome: emphasizeExpense == false,
+                            differentiateWithoutColor: differentiateWithoutColor
+                        )
                 )
         }
         .frame(minHeight: AppTheme.touchMin)

@@ -106,9 +106,43 @@ const theme = fs.readFileSync(
 );
 check(theme.includes("quietBorderWidth"), "Theme quietBorderWidth for Increase Contrast");
 check(theme.includes("hairline(_ scheme: ColorScheme, increased"), "Theme hairline Increase Contrast");
+check(theme.includes("moneyInk(isIncome"), "Theme moneyInk Differentiate Without Color");
+check(theme.includes("metalMoneyInk"), "Theme metalMoneyInk Differentiate Without Color");
+check(theme.includes("struct QuietTrackHatch"), "Theme QuietTrackHatch for over-budget DwC");
+check(
+  theme.includes("colorSchemeContrast") && theme.includes("labelSecondary(scheme, increased:"),
+  "themeSecondary respects Increase Contrast"
+);
+
+check(home.includes("accessibilityDifferentiateWithoutColor"), "Home reads Differentiate Without Color");
+check(home.includes("QuietTrackHatch"), "Home budget track hatches when DwC + over");
+check(stats.includes("accessibilityDifferentiateWithoutColor"), "Stats reads Differentiate Without Color");
+check(stats.includes("moneyKindSymbol"), "Stats income/expense use non-color symbols");
+check(history.includes("a11y.rotor.income"), "History income accessibilityRotor");
+check(history.includes("a11y.rotor.expense"), "History expense accessibilityRotor");
+
+const row = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/Components/TransactionRowView.swift"),
+  "utf8"
+);
+check(row.includes("accessibilityDifferentiateWithoutColor"), "TransactionRow Differentiates Without Color");
 
 const perf = fs.readFileSync(path.join(root, "scripts/home-perf-selftest.mjs"), "utf8");
 check(perf.includes("live"), "home-perf selftest still present");
+
+for (const lang of ["en", "ru", "be"]) {
+  const strings = fs.readFileSync(
+    path.join(root, `AppForCheckMoney/Resources/${lang}.lproj/Localizable.strings`),
+    "utf8"
+  );
+  check(strings.includes('"a11y.rotor.income"'), `${lang} a11y.rotor.income`);
+  check(strings.includes('"a11y.rotor.expense"'), `${lang} a11y.rotor.expense`);
+}
+const ru = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Resources/ru.lproj/Localizable.strings"),
+  "utf8"
+);
+check(!ru.includes("ё"), "ru Localizable has no ё");
 
 if (failures) {
   console.error(`\n${failures} quiet-confirm selftest failure(s)`);
