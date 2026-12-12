@@ -608,8 +608,12 @@ struct CategoryEditorSheet: View {
                 AppSettingsStore.shared.setCategoryBudget(nil, for: cat.id)
             }
         }
-        try? modelContext.save()
-        PhoneWatchSync.shared.pushSnapshot()
-        dismiss()
+        do {
+            try modelContext.save()
+            PhoneWatchSync.shared.pushSnapshot()
+            dismiss()
+        } catch {
+            // Keep the editor open so the user can retry.
+        }
     }
 }

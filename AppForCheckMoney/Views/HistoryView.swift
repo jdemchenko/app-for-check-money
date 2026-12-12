@@ -39,6 +39,7 @@ struct HistoryView: View {
     @State private var pendingCSVRows: [CSVImportRow]?
     @State private var showImportModePicker = false
     @State private var pendingDelete: MoneyTransaction?
+    @State private var saveError: String?
     @FocusState private var searchFocused: Bool
     @ObservedObject private var currencySettings = CurrencySettings.shared
 
@@ -260,6 +261,17 @@ struct HistoryView: View {
                 Button(L10n.string("common.ok"), role: .cancel) { importMessage = nil }
             } message: {
                 Text(importMessage ?? "")
+            }
+            .alert(
+                L10n.string("store.saveFailed"),
+                isPresented: Binding(
+                    get: { saveError != nil },
+                    set: { if !$0 { saveError = nil } }
+                )
+            ) {
+                Button(L10n.string("common.ok"), role: .cancel) { saveError = nil }
+            } message: {
+                Text(saveError ?? "")
             }
             .overlay {
                 if pendingDelete != nil {

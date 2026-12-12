@@ -14,6 +14,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
     @ViewBuilder var glyph: () -> Glyph
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
@@ -127,13 +128,13 @@ struct HoldToTalkMicControl<Glyph: View>: View {
         let pull = locked ? 1.0 : Double(session.lockProgress)
         VStack(spacing: 4) {
             Image(systemName: locked ? "lock.fill" : "lock.open")
-                .font(.system(size: compact ? 16 : 18, weight: .semibold))
+                .font(compact ? AppTheme.TypeScale.callout.weight(.semibold) : AppTheme.TypeScale.body.weight(.semibold))
                 .foregroundStyle(locked || session.lockProgress >= 1 ? AppTheme.accent : Color.secondary)
                 .scaleEffect(reduceMotion ? 1 : (0.92 + 0.08 * pull))
-                .frame(width: 44, height: 44)
+                .frame(width: AppTheme.touchMin, height: AppTheme.touchMin)
                 .background {
                     Circle()
-                        .fill(.ultraThinMaterial)
+                        .fill(AppTheme.chromeControlFill(colorScheme))
                         .overlay {
                             Circle()
                                 .strokeBorder(
@@ -163,12 +164,12 @@ struct HoldToTalkMicControl<Glyph: View>: View {
     private var cancelTrash: some View {
         Button(action: emitCancel) {
             Image(systemName: "trash.fill")
-                .font(.system(size: compact ? 16 : 18, weight: .semibold))
+                .font(compact ? AppTheme.TypeScale.callout.weight(.semibold) : AppTheme.TypeScale.body.weight(.semibold))
                 .foregroundStyle(AppTheme.expense)
-                .frame(width: 44, height: 44)
+                .frame(width: AppTheme.touchMin, height: AppTheme.touchMin)
                 .background {
                     Circle()
-                        .fill(.ultraThinMaterial)
+                        .fill(AppTheme.chromeControlFill(colorScheme))
                         .overlay {
                             Circle()
                                 .strokeBorder(AppTheme.expense.opacity(0.28), lineWidth: AppTheme.borderWidth)
@@ -181,12 +182,12 @@ struct HoldToTalkMicControl<Glyph: View>: View {
 
     private var cancelHint: some View {
         Image(systemName: "trash")
-            .font(.system(size: compact ? 15 : 17, weight: .medium))
+            .font(AppTheme.TypeScale.callout.weight(.medium))
             .foregroundStyle(AppTheme.expense)
-            .frame(width: 40, height: 40)
+            .frame(width: AppTheme.touchMin, height: AppTheme.touchMin)
             .background {
                 Circle()
-                    .fill(.ultraThinMaterial.opacity(0.85))
+                    .fill(AppTheme.chromeControlFill(colorScheme).opacity(0.92))
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)

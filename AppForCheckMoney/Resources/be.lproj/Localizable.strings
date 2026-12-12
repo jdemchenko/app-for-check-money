@@ -43,6 +43,7 @@
 "settings.ratesLiveFawaz" = "Крыніца: запасны курс. Абнаўлена %@ · толькі вынікі - захаваныя сумы не мяняюцца.";
 "settings.ratesLiveErApi" = "Крыніца: запасны курс (Rates by ExchangeRate-API.com). Абнаўлена %@ · толькі вынікі - захаваныя сумы не мяняюцца.";
 "settings.ratesStaticFallback" = "Сетка недаступная - запасныя курсы. Толькі вынікі; захаваныя сумы не мяняюцца.";
+"settings.ratesRefreshFailed" = "Не ўдалося абнавіць курсы. Паказаны апошнія захаваныя.";
 "currency.byn" = "Беларускі рубель";
 "currency.rub" = "Расійскі рубель (₽)";
 "currency.usd" = "Долар ЗША ($)";
@@ -159,6 +160,7 @@
 "voice.requestingPermission" = "Запыт доступу…";
 "voice.requestingPermissionHint" = "Дазвольце мікрафон і распазнаванне маўлення ў сістэмным акне.";
 "voice.sessionFailed" = "Не ўдалося запусціць мікрафон. Націсніце яшчэ раз або праверце доступ да мікрафона ў Наладах.";
+"voice.recognitionFailed" = "Не ўдалося распазнаць маўленне. Паўтарыце або ўвядзіце ўручную.";
 
 "categories.defaults" = "Базавыя";
 "categories.custom" = "Свае";

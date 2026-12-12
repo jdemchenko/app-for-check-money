@@ -47,6 +47,7 @@
 "settings.ratesLiveFawaz" = "Источник: запасной курс. Обновлено %@ · только итоги - сохраненные суммы не меняются.";
 "settings.ratesLiveErApi" = "Источник: запасной курс (Rates by ExchangeRate-API.com). Обновлено %@ · только итоги - сохраненные суммы не меняются.";
 "settings.ratesStaticFallback" = "Сеть недоступна - запасные курсы. Только итоги; сохраненные суммы не меняются.";
+"settings.ratesRefreshFailed" = "Не удалось обновить курсы. Показаны последние сохраненные.";
 "currency.byn" = "Белорусский рубль";
 "currency.rub" = "Российский рубль (₽)";
 "currency.usd" = "Доллар США ($)";
@@ -163,6 +164,7 @@
 "voice.requestingPermission" = "Запрос доступа…";
 "voice.requestingPermissionHint" = "Разрешите микрофон и распознавание речи в системном окне.";
 "voice.sessionFailed" = "Не удалось запустить микрофон. Нажмите еще раз или проверьте доступ к микрофону в Настройках.";
+"voice.recognitionFailed" = "Не удалось распознать речь. Повторите или введите вручную.";
 
 "categories.defaults" = "Базовые";
 "categories.custom" = "Свои";
