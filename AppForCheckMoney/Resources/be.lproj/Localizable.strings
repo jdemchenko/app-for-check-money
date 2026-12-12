@@ -120,6 +120,8 @@
 "categories.customEmpty" = "Сваіх катэгорый пакуль няма.";
 "categories.add" = "Новая катэгорыя";
 "categories.restore" = "Аднавіць базавыя";
+"categories.restoreConfirm" = "Аднавіць базавыя катэгорыі?";
+"categories.restoreHint" = "Свае катэгорыі застануцца. Базавыя назвы і іконкі вернуцца да значэнняў па змаўчанні.";
 "categories.delete" = "Выдаліць катэгорыю";
 "categories.deleteConfirm" = "Выдаліць «%@»?";
 "categories.deleteReassign" = "Аперацыі пяройдуць у «Іншае» (або «Іншы даход»). Базавыя катэгорыі выдаліць нельга.";
@@ -317,6 +319,8 @@
 "accounts.setPrimary" = "Асноўны";
 "accounts.primaryBadge" = "асноўны";
 "accounts.archive" = "У архіў";
+"accounts.deleteConfirm" = "Выдаліць рахунак «%@»?";
+"accounts.deleteHint" = "Аперацыі гэтага рахунку пяройдуць на асноўны. Адмяніць будзе нельга.";
 "accounts.needOne" = "Патрэбны хаця б адзін рахунак";
 "account.cashBYN" = "Наяўныя BYN";
 "account.generalDefault" = "Агульны счет";
@@ -695,6 +699,10 @@
 "a11y.confirm.confirmHint" = "Пацвердзіць дзеянне.";
 "a11y.confirm.destructiveHint" = "Выдаліць без магчымасці адмены.";
 "a11y.menu" = "Меню";
+"a11y.rotor.transactions" = "Аперацыі";
+"a11y.rotor.categories" = "Катэгорыі";
+"a11y.feature.swipeDelete" = "Правядзіце ўлева, каб выдаліць. Пацвярджэнне ціхае, без сістэмнага акна.";
+"a11y.feature.holdMic" = "Утрымлівайце мікрафон, каб запісаць трату голасам.";
 "settings.haptics" = "Тактыльны водгук";
 "onboarding.v3.demo.title" = "Проста скажыце «кава 5»";
 "onboarding.v3.demo.body" = "CheckMoney сам зразумее суму і катэгорыю. Дакраніцеся да мікрафона і паглядзіце.";

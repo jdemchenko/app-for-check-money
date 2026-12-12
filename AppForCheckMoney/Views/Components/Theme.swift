@@ -169,11 +169,6 @@ enum AppTheme {
         scheme == .dark ? 0.07 : 0.2
     }
 
-    /// Text and ink on metal plates (≥4.5:1 incl. the sheen streak; bars ≥3:1).
-    static func metalSecondary(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color(hex: "DDE3E8") : Color(hex: "3F474E")
-    }
-
     /// Income on metal plates (≥4.5:1 on sheen-worst `#4A5157` / `#C3CAD1`).
     static func metalIncome(_ scheme: ColorScheme) -> Color {
         metalSemantic(
@@ -213,8 +208,19 @@ enum AppTheme {
         })
     }
 
-    static func metalPrimary(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? .white : Color(hex: "111417")
+    static func metalPrimary(_ scheme: ColorScheme, increased: Bool = false) -> Color {
+        if increased {
+            return scheme == .dark ? Color.white : Color(hex: "0A0C0E")
+        }
+        return scheme == .dark ? .white : Color(hex: "111417")
+    }
+
+    /// Text and ink on metal plates (≥4.5:1 incl. the sheen streak; bars ≥3:1).
+    static func metalSecondary(_ scheme: ColorScheme, increased: Bool = false) -> Color {
+        if increased {
+            return scheme == .dark ? Color(hex: "F2F5F7") : Color(hex: "2A3137")
+        }
+        return scheme == .dark ? Color(hex: "DDE3E8") : Color(hex: "3F474E")
     }
 
     /// Recessed floor of the engraved logo — a shade below the plate, same metal family.
@@ -265,8 +271,30 @@ enum AppTheme {
         scheme == .dark ? Color.secondary.opacity(0.85) : Color(hex: "636366")
     }
 
-    static func hairline(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.08)
+    static func hairline(_ scheme: ColorScheme, increased: Bool = false) -> Color {
+        if increased {
+            return scheme == .dark ? Color.white.opacity(0.42) : Color.black.opacity(0.28)
+        }
+        return scheme == .dark ? Color.white.opacity(0.14) : Color.black.opacity(0.08)
+    }
+
+    /// QuietConfirm / glass rims: thicker stroke when Increase Contrast is on.
+    static func quietBorderWidth(increased: Bool) -> CGFloat {
+        increased ? 1.5 : borderWidth
+    }
+
+    static func quietConfirmTitle(_ scheme: ColorScheme, increased: Bool) -> Color {
+        if increased {
+            return scheme == .dark ? Color.white : Color(hex: "0B0D0F")
+        }
+        return Color.primary
+    }
+
+    static func quietConfirmBody(_ scheme: ColorScheme, increased: Bool) -> Color {
+        if increased {
+            return metalSecondary(scheme)
+        }
+        return Color.secondary
     }
 
     static func selectionStroke(_ scheme: ColorScheme) -> Color {
@@ -306,12 +334,16 @@ enum AppTheme {
 /// Critically damped press — scale + opacity, no bounce clutter.
 struct QuietPressButtonStyle: ButtonStyle {
     var pressedScale: CGFloat = 0.97
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     func makeBody(configuration: Configuration) -> some View {
         configuration.label
-            .scaleEffect(configuration.isPressed ? pressedScale : 1)
+            .scaleEffect(reduceMotion ? 1 : (configuration.isPressed ? pressedScale : 1))
             .opacity(configuration.isPressed ? 0.88 : 1)
-            .animation(AppTheme.springPress, value: configuration.isPressed)
+            .animation(
+                reduceMotion ? .easeOut(duration: 0.12) : AppTheme.springPress,
+                value: configuration.isPressed
+            )
     }
 }
 
@@ -752,14 +784,25 @@ struct GlassCardBackground: View {
 struct GlassRowFill: View {
     @Environment(\.colorScheme) private var scheme
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        if reduceTransparency {
-            Rectangle().fill(AppTheme.cardOpaque(scheme))
-        } else {
-            Rectangle()
-                .fill(.ultraThinMaterial)
-                .overlay { Rectangle().fill(AppTheme.cardTint(scheme)) }
+        ZStack {
+            if reduceTransparency {
+                Rectangle().fill(AppTheme.cardOpaque(scheme))
+            } else {
+                Rectangle()
+                    .fill(.ultraThinMaterial)
+                    .overlay { Rectangle().fill(AppTheme.cardTint(scheme)) }
+            }
+        }
+        .overlay {
+            if contrast == .increased {
+                Rectangle().strokeBorder(
+                    AppTheme.hairline(scheme, increased: true),
+                    lineWidth: AppTheme.quietBorderWidth(increased: true)
+                )
+            }
         }
     }
 }

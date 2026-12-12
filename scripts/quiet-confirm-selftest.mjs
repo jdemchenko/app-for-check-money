@@ -1,0 +1,117 @@
+/**
+ * QuietConfirm unification + Dynamic Type / rotor / contrast gates.
+ */
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const views = path.join(root, "AppForCheckMoney/Views");
+
+let failures = 0;
+function check(ok, msg) {
+  if (ok) console.log(`PASS  ${msg}`);
+  else {
+    console.error(`FAIL  ${msg}`);
+    failures += 1;
+  }
+}
+
+function walk(dir, out = []) {
+  for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
+    const p = path.join(dir, ent.name);
+    if (ent.isDirectory()) walk(p, out);
+    else if (ent.name.endsWith(".swift")) out.push(p);
+  }
+  return out;
+}
+
+const files = walk(views);
+const mustUseQuiet = [
+  "GoalsView.swift",
+  "DebtsView.swift",
+  "CategoriesView.swift",
+  "RecurringListView.swift",
+  "AccountsView.swift",
+  "HistoryView.swift",
+  "SettingsView.swift",
+];
+
+for (const name of mustUseQuiet) {
+  const file = files.find((f) => f.endsWith(name));
+  check(!!file, `found ${name}`);
+  if (!file) continue;
+  const src = fs.readFileSync(file, "utf8");
+  check(src.includes("QuietConfirmOverlay"), `${name} uses QuietConfirmOverlay`);
+  if (name === "SettingsView.swift" || name === "HistoryView.swift") {
+    const withoutImport = src.replace(
+      /\.confirmationDialog\(\s*L10n\.string\("import\.modeTitle"\)[\s\S]*?\}\s*message:[\s\S]*?\n\s*\}/g,
+      ""
+    );
+    const leftover = withoutImport.match(/\.confirmationDialog\(/g) || [];
+    check(leftover.length === 0, `${name} has no delete/reset confirmationDialog`);
+  } else {
+    check(!src.includes(".confirmationDialog("), `${name} has no confirmationDialog`);
+  }
+}
+
+const panel = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/Components/QuietConfirmPanel.swift"),
+  "utf8"
+);
+check(panel.includes("struct QuietConfirmOverlay"), "QuietConfirmOverlay defined");
+check(panel.includes("cardOpaque"), "QuietConfirm opaque path for Reduce Transparency");
+check(panel.includes("filled"), "QuietConfirmButtonChrome supports filled Save");
+
+const batch = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/Components/VoiceBatchConfirmView.swift"),
+  "utf8"
+);
+check(
+  batch.includes("QuietConfirmButtonChrome") && !batch.includes("BatchConfirmButtonChrome"),
+  "VoiceBatch reuses QuietConfirm chrome"
+);
+
+const home = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/HomeView.swift"), "utf8");
+check(
+  home.includes("@ScaledMetric(relativeTo: .largeTitle) private var balanceSize"),
+  "Home hero uses ScaledMetric balanceSize"
+);
+check(home.includes("dynamicTypeSize.isAccessibilitySize"), "Home hero respects accessibility Dynamic Type");
+
+const stats = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/StatsView.swift"), "utf8");
+check(
+  stats.includes("@ScaledMetric(relativeTo: .title) private var totalsSize"),
+  "Stats totals use ScaledMetric"
+);
+check(stats.includes("metalPrimary(colorScheme, increased:"), "Stats metalPrimary Increase Contrast");
+
+const history = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/HistoryView.swift"), "utf8");
+check(history.includes("accessibilityRotor"), "History has accessibilityRotor");
+check(
+  history.includes('accessibilityAction(named: L10n.string("common.delete"))'),
+  "History delete accessibilityAction"
+);
+
+const categories = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/CategoriesView.swift"),
+  "utf8"
+);
+check(categories.includes("accessibilityRotor"), "Categories has accessibilityRotor");
+check(categories.includes("categoryAccessibilityRow"), "Categories accessibility-size stack layout");
+
+const theme = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/Components/Theme.swift"),
+  "utf8"
+);
+check(theme.includes("quietBorderWidth"), "Theme quietBorderWidth for Increase Contrast");
+check(theme.includes("hairline(_ scheme: ColorScheme, increased"), "Theme hairline Increase Contrast");
+
+const perf = fs.readFileSync(path.join(root, "scripts/home-perf-selftest.mjs"), "utf8");
+check(perf.includes("live"), "home-perf selftest still present");
+
+if (failures) {
+  console.error(`\n${failures} quiet-confirm selftest failure(s)`);
+  process.exit(1);
+}
+console.log("\nAll quiet-confirm / a11y polish checks passed.");

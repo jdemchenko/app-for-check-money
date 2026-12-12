@@ -179,31 +179,37 @@ struct SettingsView: View {
                 openScreenshotPathIfNeeded()
             }
             .checkMoneyAppearance(settings)
-            .confirmationDialog(
-                L10n.string("settings.deleteAllData.confirmTitle"),
-                isPresented: $confirmDeleteAllData,
-                titleVisibility: .visible
-            ) {
-                Button(L10n.string("settings.deleteAllData.confirm"), role: .destructive) {
-                    performDeleteAllData()
+            .overlay {
+                if confirmDeleteAllData {
+                    QuietConfirmOverlay(
+                        title: L10n.string("settings.deleteAllData.confirmTitle"),
+                        message: L10n.string("settings.deleteAllData.confirmBody"),
+                        confirmTitle: L10n.string("settings.deleteAllData.confirm"),
+                        confirmDestructive: true,
+                        dismissOnBackdropTap: false,
+                        onConfirm: {
+                            confirmDeleteAllData = false
+                            performDeleteAllData()
+                        },
+                        onCancel: { confirmDeleteAllData = false }
+                    )
+                } else if confirmResetMerchantRules {
+                    QuietConfirmOverlay(
+                        title: L10n.string("applePay.merchantRules.confirmTitle"),
+                        message: L10n.string("applePay.merchantRules.confirmBody"),
+                        confirmTitle: L10n.string("applePay.merchantRules.reset"),
+                        confirmDestructive: true,
+                        onConfirm: {
+                            confirmResetMerchantRules = false
+                            MerchantCategoryRules.resetAll()
+                            merchantRuleCount = MerchantCategoryRules.count
+                        },
+                        onCancel: { confirmResetMerchantRules = false }
+                    )
                 }
-                Button(L10n.string("common.cancel"), role: .cancel) {}
-            } message: {
-                Text(L10n.string("settings.deleteAllData.confirmBody"))
             }
-            .confirmationDialog(
-                L10n.string("applePay.merchantRules.confirmTitle"),
-                isPresented: $confirmResetMerchantRules,
-                titleVisibility: .visible
-            ) {
-                Button(L10n.string("applePay.merchantRules.reset"), role: .destructive) {
-                    MerchantCategoryRules.resetAll()
-                    merchantRuleCount = MerchantCategoryRules.count
-                }
-                Button(L10n.string("common.cancel"), role: .cancel) {}
-            } message: {
-                Text(L10n.string("applePay.merchantRules.confirmBody"))
-            }
+            .animation(.easeOut(duration: 0.2), value: confirmDeleteAllData)
+            .animation(.easeOut(duration: 0.2), value: confirmResetMerchantRules)
             .alert(
                 L10n.string("settings.deleteAllData"),
                 isPresented: $didDeleteAllData

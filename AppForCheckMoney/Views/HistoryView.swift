@@ -151,6 +151,7 @@ struct HistoryView: View {
                             Section {
                                 ForEach(group.items, id: \.id) { tx in
                                     Button {
+                                        Haptics.tap()
                                         selected = tx
                                     } label: {
                                         TransactionRowView(
@@ -161,6 +162,17 @@ struct HistoryView: View {
                                     }
                                     .buttonStyle(.plain)
                                     .listRowBackground(ListRowGlassBackground())
+                                    .accessibilityHint(
+                                        L10n.string("a11y.row.openHint")
+                                            + " "
+                                            + L10n.string("a11y.feature.swipeDelete")
+                                    )
+                                    .accessibilityAction(named: L10n.string("common.edit")) {
+                                        editing = tx
+                                    }
+                                    .accessibilityAction(named: L10n.string("common.delete")) {
+                                        pendingDelete = tx
+                                    }
                                     .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                         Button {
                                             pendingDelete = tx
@@ -177,6 +189,11 @@ struct HistoryView: View {
                     }
                     .listStyle(.insetGrouped)
                     .scrollContentBackground(.hidden)
+                    .accessibilityRotor(L10n.string("a11y.rotor.transactions")) {
+                        ForEach(filtered, id: \.id) { tx in
+                            AccessibilityRotorEntry(historyRotorLabel(tx), id: tx.id)
+                        }
+                    }
                 }
             }
             .background { MetalCanvasBackground() }
@@ -283,21 +300,14 @@ struct HistoryView: View {
             }
             .overlay {
                 if pendingDelete != nil {
-                    ZStack {
-                        Color.black.opacity(0.28)
-                            .ignoresSafeArea()
-                            .onTapGesture { pendingDelete = nil }
-                        QuietConfirmPanel(
-                            title: L10n.string("history.deleteConfirm"),
-                            message: L10n.string("history.deleteHint"),
-                            confirmTitle: L10n.string("common.delete"),
-                            confirmDestructive: true,
-                            onConfirm: { confirmPendingDelete() },
-                            onCancel: { pendingDelete = nil }
-                        )
-                    }
-                    .transition(.opacity)
-                    .zIndex(10)
+                    QuietConfirmOverlay(
+                        title: L10n.string("history.deleteConfirm"),
+                        message: L10n.string("history.deleteHint"),
+                        confirmTitle: L10n.string("common.delete"),
+                        confirmDestructive: true,
+                        onConfirm: { confirmPendingDelete() },
+                        onCancel: { pendingDelete = nil }
+                    )
                 }
             }
             .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
@@ -418,6 +428,15 @@ struct HistoryView: View {
         PhoneWatchSync.shared.pushSnapshot()
         if selected?.id == tx.id { selected = nil }
         pendingDelete = nil
+    }
+
+    private func historyRotorLabel(_ tx: MoneyTransaction) -> String {
+        let cat = categories.first { $0.id == tx.categoryId }?.displayName()
+            ?? L10n.string("category.unknown")
+        let kind = L10n.string(tx.type == .income ? "a11y.income" : "a11y.expense")
+        return CurrencyAmountFormat.plainifying(
+            [cat, kind, MoneyFormat.spoken(tx.amount, code: tx.currency)].joined(separator: ", ")
+        )
     }
 
     private var hasActiveFilters: Bool {

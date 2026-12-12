@@ -141,26 +141,24 @@ struct DebtsView: View {
                     Button(L10n.string("common.close")) { dismiss() }
                 }
             }
-            .confirmationDialog(
-                L10n.string("debt.deleteConfirm"),
-                isPresented: Binding(
-                    get: { pendingDelete != nil },
-                    set: { if !$0 { pendingDelete = nil } }
-                ),
-                titleVisibility: .visible
-            ) {
-                Button(L10n.string("common.delete"), role: .destructive) {
-                    if let debt = pendingDelete {
-                        deleteDebt(debt)
-                    }
-                    pendingDelete = nil
+            .overlay {
+                if pendingDelete != nil {
+                    QuietConfirmOverlay(
+                        title: L10n.string("debt.deleteConfirm"),
+                        message: L10n.string("common.deleteHint"),
+                        confirmTitle: L10n.string("common.delete"),
+                        confirmDestructive: true,
+                        onConfirm: {
+                            if let debt = pendingDelete {
+                                deleteDebt(debt)
+                            }
+                            pendingDelete = nil
+                        },
+                        onCancel: { pendingDelete = nil }
+                    )
                 }
-                Button(L10n.string("common.cancel"), role: .cancel) {
-                    pendingDelete = nil
-                }
-            } message: {
-                Text(L10n.string("common.deleteHint"))
             }
+            .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
             .onAppear {
                 accountId = AccountCatalog.primaryId(in: accounts)
             }

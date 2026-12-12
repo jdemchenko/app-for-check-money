@@ -218,6 +218,19 @@ jobs:
           shoot stats-dark-ax-large -screenshotTab stats
           shoot stats-daily-dark-ax-large -screenshotTab stats -screenshotScroll daily
           xcrun simctl ui "$UDID" content_size large
+          # Increase Contrast (best-effort; simctl/Accessibility keys vary by runtime).
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility DarkenSystemColorsEnabled -bool YES || true
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility EnhanceTextLegibilityEnabled -bool YES || true
+          xcrun simctl spawn "$UDID" defaults write "$BUNDLE" AppleIncreaseContrastEnabled -bool YES || true
+          xcrun simctl ui "$UDID" appearance dark
+          shoot home-dark-increase-contrast
+          shoot stats-dark-increase-contrast -screenshotTab stats
+          xcrun simctl ui "$UDID" appearance light
+          shoot home-light-increase-contrast
+          shoot stats-light-increase-contrast -screenshotTab stats
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility DarkenSystemColorsEnabled -bool NO || true
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility EnhanceTextLegibilityEnabled -bool NO || true
+          xcrun simctl spawn "$UDID" defaults delete "$BUNDLE" AppleIncreaseContrastEnabled || true
           # Onboarding signature moment, final frame of the «кофе 5» demo.
           xcrun simctl spawn "$UDID" defaults write "$BUNDLE" settings.onboarding.done -bool NO
           shoot onboarding-demo-dark -screenshotOnboardingDemo YES

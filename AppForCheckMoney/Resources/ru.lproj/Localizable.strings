@@ -124,6 +124,8 @@
 "categories.customEmpty" = "Своих категорий пока нет.";
 "categories.add" = "Новая категория";
 "categories.restore" = "Восстановить базовые";
+"categories.restoreConfirm" = "Восстановить базовые категории?";
+"categories.restoreHint" = "Свои категории останутся. Базовые имена и иконки вернутся к значениям по умолчанию.";
 "categories.delete" = "Удалить категорию";
 "categories.deleteConfirm" = "Удалить «%@»?";
 "categories.deleteReassign" = "Операции перейдут в «Другое» (или «Прочий доход»). Базовые категории удалить нельзя.";
@@ -321,6 +323,8 @@
 "accounts.setPrimary" = "Основной";
 "accounts.primaryBadge" = "основной";
 "accounts.archive" = "В архив";
+"accounts.deleteConfirm" = "Удалить счет «%@»?";
+"accounts.deleteHint" = "Операции этого счета перейдут на основной. Отменить будет нельзя.";
 "accounts.needOne" = "Нужен хотя бы один счет";
 "account.cashBYN" = "Наличные BYN";
 "account.generalDefault" = "Общий счет";
@@ -695,6 +699,10 @@
 "a11y.confirm.confirmHint" = "Подтвердить действие.";
 "a11y.confirm.destructiveHint" = "Удалить без возможности отмены.";
 "a11y.menu" = "Меню";
+"a11y.rotor.transactions" = "Операции";
+"a11y.rotor.categories" = "Категории";
+"a11y.feature.swipeDelete" = "Проведите влево, чтобы удалить. Подтверждение тихое, без системного окна.";
+"a11y.feature.holdMic" = "Удерживайте микрофон, чтобы записать трату голосом.";
 "settings.haptics" = "Тактильный отклик";
 "onboarding.v3.demo.title" = "Просто скажите «кофе 5»";
 "onboarding.v3.demo.body" = "CheckMoney сам поймет сумму и категорию. Коснитесь микрофона и посмотрите.";

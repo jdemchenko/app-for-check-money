@@ -124,6 +124,8 @@
 "categories.customEmpty" = "No custom categories yet.";
 "categories.add" = "New category";
 "categories.restore" = "Restore defaults";
+"categories.restoreConfirm" = "Restore default categories?";
+"categories.restoreHint" = "Your custom categories stay. Default names and icons reset to the built-in set.";
 "categories.delete" = "Delete category";
 "categories.deleteConfirm" = "Delete “%@”?";
 "categories.deleteReassign" = "Its transactions move to Other (or Other income). Built-in categories can’t be deleted.";
@@ -321,6 +323,8 @@
 "accounts.setPrimary" = "Primary";
 "accounts.primaryBadge" = "primary";
 "accounts.archive" = "Archive";
+"accounts.deleteConfirm" = "Delete account “%@”?";
+"accounts.deleteHint" = "Its transactions move to the primary account. This can’t be undone.";
 "accounts.needOne" = "Keep at least one account";
 "field.account" = "Account";
 "ledger.homeTotalHint" = "Sum of accounts flagged for Home, in display currency.";
@@ -696,6 +700,10 @@
 "a11y.confirm.confirmHint" = "Confirm this action.";
 "a11y.confirm.destructiveHint" = "Delete permanently.";
 "a11y.menu" = "Menu";
+"a11y.rotor.transactions" = "Transactions";
+"a11y.rotor.categories" = "Categories";
+"a11y.feature.swipeDelete" = "Swipe left to delete. Confirmation is quiet, not a system sheet.";
+"a11y.feature.holdMic" = "Hold the microphone to log a spend by voice.";
 "settings.haptics" = "Haptics";
 "onboarding.v3.demo.title" = "Just say “coffee 5”";
 "onboarding.v3.demo.body" = "CheckMoney works out the amount and category. Tap the mic and watch.";
