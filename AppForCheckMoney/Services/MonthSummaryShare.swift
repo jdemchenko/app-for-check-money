@@ -5,7 +5,7 @@ import UniformTypeIdentifiers
 ///
 /// Uses both `DataRepresentation` and `FileRepresentation` so Messages / Mail / Files
 /// can all pick up a PNG. The temp file is written up front and exported with
-/// `allowAccessingTemporaryFile: true` - without that flag ShareLink often opens
+/// `allowAccessingOriginalFile: true` - without that flag ShareLink often opens
 /// empty / fails silently because the share process cannot read the temp URL.
 struct MonthSummaryShareImage: Transferable {
     let image: UIImage
@@ -26,7 +26,7 @@ struct MonthSummaryShareImage: Transferable {
             guard FileManager.default.fileExists(atPath: item.fileURL.path) else {
                 throw MonthSummaryShareError.renderFailed
             }
-            return SentTransferredFile(item.fileURL, allowAccessingTemporaryFile: true)
+            return SentTransferredFile(item.fileURL, allowAccessingOriginalFile: true)
         }
     }
 }

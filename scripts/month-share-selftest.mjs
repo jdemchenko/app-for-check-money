@@ -34,8 +34,8 @@ const workflow = fs.readFileSync(
 ok("Share uses DataRepresentation PNG", share.includes("DataRepresentation(exportedContentType: .png)"));
 ok("Share uses FileRepresentation PNG", share.includes("FileRepresentation(exportedContentType: .png)"));
 ok(
-  "Share allows temp file access",
-  share.includes("allowAccessingTemporaryFile: true")
+  "Share allows original file access",
+  share.includes("allowAccessingOriginalFile: true")
 );
 ok("Share writes into temporaryDirectory", share.includes("temporaryDirectory"));
 ok("Share file URL ends with .png", share.includes('.png"') || share.includes(".png)"));

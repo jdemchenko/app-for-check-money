@@ -182,8 +182,8 @@ check(
   "Month summary share PNG passes Increase Contrast explicitly"
 );
 check(
-  share.includes("allowAccessingTemporaryFile: true"),
-  "Month summary ShareLink allows temporary PNG access"
+  share.includes("allowAccessingOriginalFile: true"),
+  "Month summary ShareLink allows original PNG file access"
 );
 check(
   share.includes("DataRepresentation(exportedContentType: .png)"),

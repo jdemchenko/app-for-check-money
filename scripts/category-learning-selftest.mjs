@@ -257,7 +257,7 @@ ok(
   "Share PNG does not write Reduce Motion env",
   !share.includes("accessibilityReduceMotion")
 );
-ok("Share allows temp file access", share.includes("allowAccessingTemporaryFile: true"));
+ok("Share allows original file access", share.includes("allowAccessingOriginalFile: true"));
 ok("Share exports DataRepresentation", share.includes("DataRepresentation(exportedContentType: .png)"));
 
 ok("Stats month card only for Month period", stats.includes("period == .month") && stats.includes("showsMonthSummary"));
