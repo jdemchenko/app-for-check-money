@@ -63,6 +63,10 @@ struct AccountsView: View {
     }
 
     var body: some View {
+        accountsNavigation
+    }
+
+    private var accountsNavigation: some View {
         let balances = balanceByAccountId
         return NavigationStack {
             Form {
@@ -271,7 +275,7 @@ struct AccountsView: View {
             archive(account)
         }
         .accessibilityAction(named: L10n.string("common.delete")) {
-            pendingDelete = account
+            pendingDeleteId = account.id
         }
     }
 

@@ -47,21 +47,20 @@ enum MonthSummaryShare {
         referenceDate: Date = .now
     ) -> MonthSummaryShareImage? {
         let increased = UITraitCollection.current.accessibilityContrast == .high
+        // DwC is not a WritableKeyPath for ImageRenderer - pass explicitly.
+        let differentiate = UIAccessibility.shouldDifferentiateWithoutColor
         let content = MonthSummaryCardView(
             snapshot: snapshot,
             referenceDate: referenceDate,
             shareLayout: true,
             colorScheme: colorScheme,
             forceIncreasedContrast: increased,
+            forceDifferentiateWithoutColor: differentiate,
             animateEntrance: false,
             quietInApp: false
         )
         .environment(\.colorScheme, colorScheme)
         .environment(\.locale, L10n.uiLocale)
-        .environment(
-            \.accessibilityDifferentiateWithoutColor,
-            UITraitCollection.current.accessibilityDifferentiateWithoutColor == .on
-        )
         // Reduce Motion is not a WritableKeyPath; shareLayout + animateEntrance: false
         // already force the static final card for ImageRenderer.
         .frame(width: canvasSize.width, height: canvasSize.height)
