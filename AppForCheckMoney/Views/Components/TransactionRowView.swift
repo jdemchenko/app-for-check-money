@@ -84,12 +84,10 @@ struct TransactionRowView: View {
     private var amountText: some View {
         BynText(MoneyFormat.signed(transaction: transaction), style: .body, weight: .semibold, monospacedDigit: true)
             .foregroundStyle(
-                transaction.type == .income
-                    ? AppTheme.moneyInk(
-                        isIncome: true,
-                        differentiateWithoutColor: differentiateWithoutColor
-                    )
-                    : Color.primary
+                AppTheme.moneyInk(
+                    isIncome: transaction.type == .income,
+                    differentiateWithoutColor: differentiateWithoutColor
+                )
             )
     }
 

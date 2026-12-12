@@ -625,8 +625,8 @@ struct SettingsView: View {
                             .trimmingCharacters(in: .whitespacesAndNewlines)
                         if normalized.isEmpty {
                             settings.budgetAmount = 0
-                        } else if let value = Double(normalized), value > 0 {
-                            settings.budgetAmount = value
+                        } else if let value = Double(normalized) {
+                            settings.budgetAmount = value > 0 ? value : 0
                         }
                     }
                     .onAppear { budgetFocused = true }

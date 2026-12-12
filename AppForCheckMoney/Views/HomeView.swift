@@ -101,6 +101,8 @@ struct HomeView: View {
                 summary.income += tx.amountIn(display)
             case .expense:
                 summary.expense += tx.amountIn(display)
+                // Goal / debt / account transfers are not ordinary plan spend.
+                guard !tx.isLedgerTransfer else { continue }
                 let inBudget = tx.amountIn(budgetCurrency)
                 summary.budgetSpent += inBudget
                 let categoryId = tx.categoryId

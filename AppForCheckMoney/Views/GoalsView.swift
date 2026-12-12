@@ -38,7 +38,7 @@ struct GoalsView: View {
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
                     } else {
-                        ForEach(goals, id: \.id) { goal in
+                        ForEach(goals, id: \.persistentModelID) { goal in
                             goalCard(goal)
                         }
                     }
@@ -270,13 +270,15 @@ struct GoalsView: View {
             ? accountId
             : AccountCatalog.primaryId(in: accounts)
         let currency = accounts.first { $0.id == resolvedAccount }?.currency ?? .byn
-        modelContext.insert(MoneyGoal(
+        let goal = MoneyGoal(
             name: trimmed,
             accountId: resolvedAccount,
-            targetAmount: target,
+            targetAmount: ((target * 100).rounded()) / 100,
             currency: currency
-        ))
+        )
+        modelContext.insert(goal)
         guard persist() else {
+            modelContext.delete(goal)
             Haptics.error()
             return
         }
@@ -289,6 +291,12 @@ struct GoalsView: View {
     private func confirmTopUp(_ goal: MoneyGoal) {
         let amount = Double(topUpText.replacingOccurrences(of: ",", with: ".")) ?? 0
         guard amount > 0 else { return }
+        // Retarget if the linked account was deleted/archived.
+        let liveAccountId = accounts.first(where: { $0.id == goal.accountId && !$0.isArchived })?.id
+            ?? AccountCatalog.primaryId(in: accounts)
+        if goal.accountId != liveAccountId {
+            goal.accountId = liveAccountId
+        }
         let tx = AccountLedger.makeGoalTopUpTransaction(goal: goal, amount: amount)
         modelContext.insert(tx)
         guard persist() else {

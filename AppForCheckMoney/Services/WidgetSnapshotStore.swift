@@ -58,7 +58,7 @@ enum WidgetSnapshotStore {
             guard settings.budgetEnabled else { return 0 }
             let budgetCur = settings.budgetCurrency
             return transactions
-                .filter { $0.type == .expense && $0.date >= monthStart }
+                .filter { $0.type == .expense && !$0.isLedgerTransfer && $0.date >= monthStart }
                 .reduce(0.0) { $0 + $1.amountIn(budgetCur) }
         }()
 

@@ -49,10 +49,11 @@ struct AccountPickerField: View {
     }
 
     private func chipTitle(_ account: MoneyAccount) -> String {
+        let base = "\(account.name) · \(account.currency.code)"
         if account.isPrimary {
-            return "\(account.name) · \(account.currency.code)"
+            return "\(base) · \(L10n.string("accounts.primaryBadge"))"
         }
-        return "\(account.name) · \(account.currency.code)"
+        return base
     }
 
     private func ensureSelection() {

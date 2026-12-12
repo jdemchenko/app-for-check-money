@@ -58,6 +58,10 @@ enum MonthSummaryShare {
         )
         .environment(\.colorScheme, colorScheme)
         .environment(\.locale, L10n.uiLocale)
+        .environment(
+            \.accessibilityDifferentiateWithoutColor,
+            UITraitCollection.current.accessibilityDifferentiateWithoutColor == .on
+        )
         // Reduce Motion is not a WritableKeyPath; shareLayout + animateEntrance: false
         // already force the static final card for ImageRenderer.
         .frame(width: canvasSize.width, height: canvasSize.height)
