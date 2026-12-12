@@ -182,6 +182,8 @@ struct WatchSnapshot: Codable, Hashable {
     var budgetCurrencyRaw: String
     /// Phone in-app UI language (`ru` / `be` / `en`) — Watch mirrors this, not the watchOS locale.
     var languageCode: String
+    /// Today's expenses in budget currency (daily-limit math). Display `todayExpense` stays separate.
+    var todayExpenseBudget: Double
 
     var displayCurrency: SharedCurrencyCode {
         SharedCurrencyCode(rawValue: displayCurrencyRaw) ?? .byn
@@ -193,9 +195,12 @@ struct WatchSnapshot: Codable, Hashable {
 
     var balance: Double { monthIncome - monthExpense }
 
+    /// Cold-start / never-synced marker (`empty` uses `.distantPast`).
+    var hasSyncedData: Bool { updatedAt > .distantPast }
+
     static var empty: WatchSnapshot {
         WatchSnapshot(
-            updatedAt: .now,
+            updatedAt: .distantPast,
             displayCurrencyRaw: SharedCurrencyCode.byn.rawValue,
             monthIncome: 0,
             monthExpense: 0,
@@ -211,7 +216,8 @@ struct WatchSnapshot: Codable, Hashable {
             budgetAmount: 0,
             budgetSpent: 0,
             budgetCurrencyRaw: SharedCurrencyCode.byn.rawValue,
-            languageCode: "ru"
+            languageCode: "ru",
+            todayExpenseBudget: 0
         )
     }
 
@@ -219,6 +225,7 @@ struct WatchSnapshot: Codable, Hashable {
         case updatedAt, displayCurrencyRaw, monthIncome, monthExpense, todayExpense
         case categories, recent, bareRubleCurrencyRaw, learnedCategoryWeights, accounts
         case budgetEnabled, budgetAmount, budgetSpent, budgetCurrencyRaw, languageCode
+        case todayExpenseBudget
     }
 
     init(
@@ -236,7 +243,8 @@ struct WatchSnapshot: Codable, Hashable {
         budgetAmount: Double = 0,
         budgetSpent: Double = 0,
         budgetCurrencyRaw: String = SharedCurrencyCode.byn.rawValue,
-        languageCode: String = "ru"
+        languageCode: String = "ru",
+        todayExpenseBudget: Double = 0
     ) {
         self.updatedAt = updatedAt
         self.displayCurrencyRaw = displayCurrencyRaw
@@ -253,6 +261,7 @@ struct WatchSnapshot: Codable, Hashable {
         self.budgetSpent = budgetSpent
         self.budgetCurrencyRaw = budgetCurrencyRaw
         self.languageCode = languageCode
+        self.todayExpenseBudget = todayExpenseBudget
     }
 
     init(from decoder: Decoder) throws {
@@ -277,6 +286,28 @@ struct WatchSnapshot: Codable, Hashable {
         budgetCurrencyRaw = try c.decodeIfPresent(String.self, forKey: .budgetCurrencyRaw)
             ?? displayCurrencyRaw
         languageCode = try c.decodeIfPresent(String.self, forKey: .languageCode) ?? "ru"
+        todayExpenseBudget = try c.decodeIfPresent(Double.self, forKey: .todayExpenseBudget)
+            ?? todayExpense
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encode(displayCurrencyRaw, forKey: .displayCurrencyRaw)
+        try c.encode(monthIncome, forKey: .monthIncome)
+        try c.encode(monthExpense, forKey: .monthExpense)
+        try c.encode(todayExpense, forKey: .todayExpense)
+        try c.encode(categories, forKey: .categories)
+        try c.encode(recent, forKey: .recent)
+        try c.encode(bareRubleCurrencyRaw, forKey: .bareRubleCurrencyRaw)
+        try c.encode(learnedCategoryWeights, forKey: .learnedCategoryWeights)
+        try c.encode(accounts, forKey: .accounts)
+        try c.encode(budgetEnabled, forKey: .budgetEnabled)
+        try c.encode(budgetAmount, forKey: .budgetAmount)
+        try c.encode(budgetSpent, forKey: .budgetSpent)
+        try c.encode(budgetCurrencyRaw, forKey: .budgetCurrencyRaw)
+        try c.encode(languageCode, forKey: .languageCode)
+        try c.encode(todayExpenseBudget, forKey: .todayExpenseBudget)
     }
 }
 

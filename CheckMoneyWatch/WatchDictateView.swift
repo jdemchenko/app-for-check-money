@@ -92,6 +92,11 @@ struct WatchDictateView: View {
             }
             #endif
         }
+        .onAppear {
+            if WatchQuickAction.consume() == .dictate {
+                startDictation()
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .watchStartDictate)) { _ in
             startDictation()
         }

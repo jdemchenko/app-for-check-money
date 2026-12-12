@@ -156,6 +156,7 @@ final class PhoneWatchSync: NSObject, ObservableObject {
         var income = 0.0
         var expense = 0.0
         var todayExpense = 0.0
+        var todayExpenseBudget = 0.0
         var budgetSpent = 0.0
         for tx in txs {
             let converted = tx.amountIn(display)
@@ -165,6 +166,9 @@ final class PhoneWatchSync: NSObject, ObservableObject {
             }
             if tx.type == .expense, tx.date >= dayStart {
                 todayExpense += converted
+                if settings.budgetEnabled {
+                    todayExpenseBudget += tx.amountIn(budgetCurrency)
+                }
             }
             if settings.budgetEnabled, tx.type == .expense, tx.date >= monthStart {
                 budgetSpent += tx.amountIn(budgetCurrency)
@@ -215,7 +219,8 @@ final class PhoneWatchSync: NSObject, ObservableObject {
             budgetAmount: settings.budgetAmount,
             budgetSpent: budgetSpent,
             budgetCurrencyRaw: budgetCurrency.rawValue,
-            languageCode: SharedCategoryLocalization.normalizeLanguageCode(languageCode)
+            languageCode: SharedCategoryLocalization.normalizeLanguageCode(languageCode),
+            todayExpenseBudget: settings.budgetEnabled ? todayExpenseBudget : todayExpense
         )
     }
 }

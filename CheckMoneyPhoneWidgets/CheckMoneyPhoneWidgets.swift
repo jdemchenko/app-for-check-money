@@ -13,8 +13,7 @@ struct CheckMoneyProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<CheckMoneyEntry>) -> Void) {
         let entry = CheckMoneyEntry(date: .now, snapshot: loadSnapshot())
-        let next = Calendar.current.date(byAdding: .minute, value: 15, to: .now) ?? .now
-        completion(Timeline(entries: [entry], policy: .after(next)))
+        completion(Timeline(entries: [entry], policy: reloadPolicy()))
     }
 
     func snapshot(in context: Context) async -> CheckMoneyEntry {
@@ -23,12 +22,24 @@ struct CheckMoneyProvider: TimelineProvider {
 
     func timeline(in context: Context) async -> Timeline<CheckMoneyEntry> {
         let entry = CheckMoneyEntry(date: .now, snapshot: loadSnapshot())
-        let next = Calendar.current.date(byAdding: .minute, value: 15, to: .now) ?? .now
-        return Timeline(entries: [entry], policy: .after(next))
+        return Timeline(entries: [entry], policy: reloadPolicy())
+    }
+
+    private func reloadPolicy(now: Date = .now, calendar: Calendar = .current) -> TimelineReloadPolicy {
+        let soon = calendar.date(byAdding: .minute, value: 15, to: now) ?? now
+        let startOfTomorrow = calendar.startOfDay(
+            for: calendar.date(byAdding: .day, value: 1, to: now) ?? now
+        )
+        return .after(min(soon, startOfTomorrow))
     }
 
     private func loadSnapshot() -> SharedWidgetSnapshot {
-        SharedWidgetSnapshotStore.load() ?? .empty
+        var snap = SharedWidgetSnapshotStore.load() ?? .empty
+        // Overnight without app open: zero "today" until the next ledger publish.
+        if !Calendar.current.isDateInToday(snap.updatedAt) {
+            snap.todayExpense = 0
+        }
+        return snap
     }
 }
 

@@ -21,6 +21,8 @@ struct WatchOpenDictateIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        // UserDefaults + in-process flag (WatchQuickAction) - no the Watch app store here:
+        // this file also compiles into CheckMoneyWatchWidgets.
         WatchQuickAction.save(.dictate)
         NotificationCenter.default.post(name: .watchStartDictate, object: nil)
         return .result()

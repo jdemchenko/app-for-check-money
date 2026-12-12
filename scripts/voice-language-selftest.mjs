@@ -301,6 +301,7 @@ const home = readFileSync(join(root, "AppForCheckMoney/Views/HomeView.swift"), "
 const settings = readFileSync(join(root, "AppForCheckMoney/Views/SettingsView.swift"), "utf8");
 const onboarding = readFileSync(join(root, "AppForCheckMoney/Views/OnboardingView.swift"), "utf8");
 const pbx = readFileSync(join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"), "utf8");
+check("build number is 175", /CURRENT_PROJECT_VERSION = 175;/.test(pbx), true);
 const ru = readFileSync(join(root, "AppForCheckMoney/Resources/ru.lproj/Localizable.strings"), "utf8");
 const en = readFileSync(join(root, "AppForCheckMoney/Resources/en.lproj/Localizable.strings"), "utf8");
 const be = readFileSync(join(root, "AppForCheckMoney/Resources/be.lproj/Localizable.strings"), "utf8");
@@ -309,7 +310,6 @@ check("Home prompts for speech language", home.includes("SpeechRecognitionLangua
 check("Settings has speech language picker", settings.includes("voice.speechLang.title"), true);
 check("Onboarding has speech language page", onboarding.includes("speechLanguagePage"), true);
 check("pbx includes SpeechRecognitionLanguage", pbx.includes("SpeechRecognitionLanguage.swift in Sources"), true);
-check("build number is 169", /CURRENT_PROJECT_VERSION = 169;/.test(pbx), true);
 for (const key of [
   "voice.speechLang.title",
   "voice.speechLang.auto",

@@ -7,18 +7,20 @@ import WidgetKit
 struct WatchGlanceEntry: TimelineEntry {
     let date: Date
     let todayExpense: Double
+    let todayExpenseBudget: Double
     let balance: Double
     let currency: SharedCurrencyCode
     let budgetEnabled: Bool
     let budgetAmount: Double
     let budgetSpent: Double
     let budgetCurrency: SharedCurrencyCode
+    let isSeeded: Bool
 
     var dailyRemaining: Double? {
         WatchDailyLimit.remainingToday(
             budgetEnabled: budgetEnabled,
             budgetAmount: budgetAmount,
-            todayExpense: todayExpense
+            todayExpense: todayExpenseBudget
         )
     }
 
@@ -30,20 +32,23 @@ struct WatchGlanceEntry: TimelineEntry {
         WatchDailyLimit.todayProgress(
             budgetEnabled: budgetEnabled,
             budgetAmount: budgetAmount,
-            todayExpense: todayExpense
+            todayExpense: todayExpenseBudget
         )
     }
 
-    static func fromSnapshot(_ snap: WatchSnapshot) -> WatchGlanceEntry {
-        WatchGlanceEntry(
+    static func fromGlance(_ glance: SharedWatchGlanceSnapshot) -> WatchGlanceEntry {
+        let adjusted = glance.dayAdjusted()
+        return WatchGlanceEntry(
             date: .now,
-            todayExpense: snap.todayExpense,
-            balance: snap.balance,
-            currency: snap.displayCurrency,
-            budgetEnabled: snap.budgetEnabled,
-            budgetAmount: snap.budgetAmount,
-            budgetSpent: snap.budgetSpent,
-            budgetCurrency: snap.budgetCurrency
+            todayExpense: adjusted.todayExpense,
+            todayExpenseBudget: adjusted.todayExpenseBudget,
+            balance: adjusted.balance,
+            currency: adjusted.displayCurrency,
+            budgetEnabled: adjusted.budgetEnabled,
+            budgetAmount: adjusted.budgetAmount,
+            budgetSpent: adjusted.budgetSpent,
+            budgetCurrency: adjusted.budgetCurrency,
+            isSeeded: adjusted.isSeeded
         )
     }
 
@@ -51,12 +56,29 @@ struct WatchGlanceEntry: TimelineEntry {
         WatchGlanceEntry(
             date: .now,
             todayExpense: 42,
+            todayExpenseBudget: 42,
             balance: 180,
             currency: .byn,
             budgetEnabled: true,
             budgetAmount: 930,
             budgetSpent: 210,
-            budgetCurrency: .byn
+            budgetCurrency: .byn,
+            isSeeded: true
+        )
+    }
+
+    static var emptyUnseeded: WatchGlanceEntry {
+        WatchGlanceEntry(
+            date: .now,
+            todayExpense: 0,
+            todayExpenseBudget: 0,
+            balance: 0,
+            currency: .byn,
+            budgetEnabled: false,
+            budgetAmount: 0,
+            budgetSpent: 0,
+            budgetCurrency: .byn,
+            isSeeded: false
         )
     }
 }
@@ -92,7 +114,16 @@ enum WatchWidgetCopy {
         return "Без лимита"
     }
 
+    static func waitingPhone(_ code: String) -> String {
+        if code.hasPrefix("en") { return "Open iPhone" }
+        if code.hasPrefix("be") { return "Адкрыйце iPhone" }
+        return "Откройте iPhone"
+    }
+
     static var lang: String {
+        if let glance = SharedWatchGlanceStore.load(), !glance.languageCode.isEmpty {
+            return glance.languageCode
+        }
         // Same key as WatchL10n.syncedLanguageDefaultsKey (Watch app writes it).
         if let synced = UserDefaults.standard.string(forKey: "watch.ui.languageCode"),
            !synced.isEmpty {
@@ -118,6 +149,16 @@ private enum WatchWidgetFormat {
     }
 }
 
+private enum WatchWidgetTimeline {
+    /// Refresh soon and again at local midnight so "today" resets without the app open.
+    static func policy(from now: Date = .now, calendar: Calendar = .current) -> TimelineReloadPolicy {
+        let soon = calendar.date(byAdding: .minute, value: 15, to: now) ?? now
+        let startOfTomorrow = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now) ?? now)
+        let next = min(soon, startOfTomorrow)
+        return .after(next)
+    }
+}
+
 private struct WatchGlanceProvider: TimelineProvider {
     func placeholder(in context: Context) -> WatchGlanceEntry { .placeholder }
 
@@ -127,20 +168,25 @@ private struct WatchGlanceProvider: TimelineProvider {
 
     func getTimeline(in context: Context, completion: @escaping (Timeline<WatchGlanceEntry>) -> Void) {
         let entry = makeEntry()
-        let next = Calendar.current.date(byAdding: .minute, value: 15, to: .now) ?? .now
-        completion(Timeline(entries: [entry], policy: .after(next)))
+        completion(Timeline(entries: [entry], policy: WatchWidgetTimeline.policy()))
     }
 
     func snapshot(in context: Context) async -> WatchGlanceEntry { makeEntry() }
 
     func timeline(in context: Context) async -> Timeline<WatchGlanceEntry> {
         let entry = makeEntry()
-        let next = Calendar.current.date(byAdding: .minute, value: 15, to: .now) ?? .now
-        return Timeline(entries: [entry], policy: .after(next))
+        return Timeline(entries: [entry], policy: WatchWidgetTimeline.policy())
     }
 
     private func makeEntry() -> WatchGlanceEntry {
-        WatchGlanceEntry.fromSnapshot(LocalSyncStore.readSnapshot() ?? .empty)
+        if let glance = SharedWatchGlanceStore.load() {
+            return WatchGlanceEntry.fromGlance(glance)
+        }
+        // Legacy fallback: Documents (same process only - usually nil in the widget sandbox).
+        if let snap = LocalSyncStore.readSnapshot() {
+            return WatchGlanceEntry.fromGlance(SharedWatchGlanceSnapshot(from: snap, seeded: true))
+        }
+        return .emptyUnseeded
     }
 }
 
@@ -153,62 +199,90 @@ struct TodaySpendWidgetView: View {
     private var lang: String { WatchWidgetCopy.lang }
 
     var body: some View {
-        switch family {
-        case .accessoryInline:
-            BynText(
-                "−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))",
-                style: .body
-            )
-        case .accessoryCircular:
-            ZStack {
-                AccessoryWidgetBackground()
-                if entry.budgetEnabled, entry.dailyAllotment > 0 {
-                    Gauge(value: min(1, max(0, entry.todayExpense / entry.dailyAllotment))) {
-                        Text("↓")
-                    } currentValueLabel: {
-                        Text(WatchWidgetFormat.shortAmount(entry.todayExpense))
-                            .font(.caption.weight(.semibold).monospacedDigit())
-                            .minimumScaleFactor(0.5)
-                    }
-                    .gaugeStyle(.accessoryCircularCapacity)
-                } else {
-                    VStack(spacing: 1) {
-                        Text("↓")
-                            .font(.caption2)
-                        Text(WatchWidgetFormat.shortAmount(entry.todayExpense))
-                            .font(.caption.weight(.semibold).monospacedDigit())
-                            .minimumScaleFactor(0.5)
+        if !entry.isSeeded {
+            waitingView
+        } else {
+            switch family {
+            case .accessoryInline:
+                BynText(
+                    "−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))",
+                    style: .body
+                )
+            case .accessoryCircular:
+                ZStack {
+                    AccessoryWidgetBackground()
+                    if entry.budgetEnabled, entry.dailyAllotment > 0 {
+                        Gauge(value: min(1, max(0, entry.todayExpenseBudget / entry.dailyAllotment))) {
+                            Text("↓")
+                        } currentValueLabel: {
+                            Text(WatchWidgetFormat.shortAmount(entry.todayExpense))
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .minimumScaleFactor(0.5)
+                        }
+                        .gaugeStyle(.accessoryCircularCapacity)
+                    } else {
+                        VStack(spacing: 1) {
+                            Text("↓")
+                                .font(.caption2)
+                            Text(WatchWidgetFormat.shortAmount(entry.todayExpense))
+                                .font(.caption.weight(.semibold).monospacedDigit())
+                                .minimumScaleFactor(0.5)
+                        }
                     }
                 }
-            }
-        default:
-            VStack(alignment: .leading, spacing: 4) {
-                Text(WatchWidgetCopy.today(lang))
-                    .font(.caption2)
+            default:
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(WatchWidgetCopy.today(lang))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    BynText(
+                        "−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))",
+                        style: .headline,
+                        monospacedDigit: true
+                    )
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    BynText(
+                        SharedMoneyFormat.currency(entry.balance, code: entry.currency),
+                        style: .caption2
+                    )
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                BynText(
-                    "−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))",
-                    style: .headline,
-                    monospacedDigit: true
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(WatchWidgetCopy.spent(lang))
+                .accessibilityValue(
+                    CurrencyAmountFormat.plainFormat(entry.todayExpense, code: entry.currency.code)
                 )
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                BynText(
-                    SharedMoneyFormat.currency(entry.balance, code: entry.currency),
-                    style: .caption2
-                )
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(WatchWidgetCopy.spent(lang))
-            .accessibilityValue(
-                CurrencyAmountFormat.plainFormat(entry.todayExpense, code: entry.currency.code)
-            )
         }
+    }
+
+    private var waitingView: some View {
+        Group {
+            switch family {
+            case .accessoryInline:
+                Text(WatchWidgetCopy.waitingPhone(lang))
+            case .accessoryCircular:
+                ZStack {
+                    AccessoryWidgetBackground()
+                    Image(systemName: "iphone")
+                        .font(.system(size: 16, weight: .semibold))
+                }
+            default:
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(WatchWidgetCopy.waitingPhone(lang))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
+                }
+            }
+        }
+        .accessibilityLabel(WatchWidgetCopy.waitingPhone(lang))
     }
 }
 
@@ -245,7 +319,12 @@ struct DailyRemainingWidgetView: View {
         entry.dailyRemaining ?? entry.balance
     }
 
+    private var amountCurrency: SharedCurrencyCode {
+        entry.dailyRemaining != nil ? entry.budgetCurrency : entry.currency
+    }
+
     private var label: String {
+        if !entry.isSeeded { return WatchWidgetCopy.waitingPhone(lang) }
         if entry.dailyRemaining != nil {
             return WatchWidgetCopy.remaining(lang)
         }
@@ -253,56 +332,78 @@ struct DailyRemainingWidgetView: View {
     }
 
     var body: some View {
-        switch family {
-        case .accessoryInline:
-            BynText(
-                SharedMoneyFormat.currency(amount, code: entry.currency),
-                style: .body,
-                monospacedDigit: true
-            )
-        case .accessoryCircular:
-            ZStack {
-                AccessoryWidgetBackground()
-                Gauge(value: entry.budgetEnabled ? entry.todayProgress : 0) {
-                    Text(WatchWidgetCopy.remaining(lang))
-                } currentValueLabel: {
-                    Text(WatchWidgetFormat.shortAmount(amount))
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                        .minimumScaleFactor(0.5)
+        if !entry.isSeeded {
+            Group {
+                switch family {
+                case .accessoryInline:
+                    Text(WatchWidgetCopy.waitingPhone(lang))
+                case .accessoryCircular:
+                    ZStack {
+                        AccessoryWidgetBackground()
+                        Image(systemName: "iphone")
+                            .font(.system(size: 16, weight: .semibold))
+                    }
+                default:
+                    Text(WatchWidgetCopy.waitingPhone(lang))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(2)
+                        .minimumScaleFactor(0.8)
                 }
-                .gaugeStyle(.accessoryCircularCapacity)
             }
-            .accessibilityLabel(label)
-            .accessibilityValue(
-                CurrencyAmountFormat.plainFormat(amount, code: entry.currency.code)
-            )
-        default:
-            VStack(alignment: .leading, spacing: 4) {
-                Text(label)
-                    .font(.caption2)
+            .accessibilityLabel(WatchWidgetCopy.waitingPhone(lang))
+        } else {
+            switch family {
+            case .accessoryInline:
+                BynText(
+                    SharedMoneyFormat.currency(amount, code: amountCurrency),
+                    style: .body,
+                    monospacedDigit: true
+                )
+            case .accessoryCircular:
+                ZStack {
+                    AccessoryWidgetBackground()
+                    Gauge(value: entry.budgetEnabled ? entry.todayProgress : 0) {
+                        Text(WatchWidgetCopy.remaining(lang))
+                    } currentValueLabel: {
+                        Text(WatchWidgetFormat.shortAmount(amount))
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .minimumScaleFactor(0.5)
+                    }
+                    .gaugeStyle(.accessoryCircularCapacity)
+                }
+                .accessibilityLabel(label)
+                .accessibilityValue(
+                    CurrencyAmountFormat.plainFormat(amount, code: amountCurrency.code)
+                )
+            default:
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(label)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                    BynText(
+                        SharedMoneyFormat.currency(amount, code: amountCurrency),
+                        style: .headline,
+                        monospacedDigit: true
+                    )
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    BynText(
+                        "−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))",
+                        style: .caption2
+                    )
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
-                BynText(
-                    SharedMoneyFormat.currency(amount, code: entry.currency),
-                    style: .headline,
-                    monospacedDigit: true
+                }
+                .accessibilityElement(children: .combine)
+                .accessibilityLabel(label)
+                .accessibilityValue(
+                    CurrencyAmountFormat.plainFormat(amount, code: amountCurrency.code)
                 )
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-                BynText(
-                    "−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))",
-                    style: .caption2
-                )
-                .foregroundStyle(.secondary)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
             }
-            .accessibilityElement(children: .combine)
-            .accessibilityLabel(label)
-            .accessibilityValue(
-                CurrencyAmountFormat.plainFormat(amount, code: entry.currency.code)
-            )
         }
     }
 }
