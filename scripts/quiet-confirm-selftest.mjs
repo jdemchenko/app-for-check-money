@@ -108,6 +108,10 @@ check(theme.includes("quietBorderWidth"), "Theme quietBorderWidth for Increase C
 check(theme.includes("hairline(_ scheme: ColorScheme, increased"), "Theme hairline Increase Contrast");
 check(theme.includes("moneyInk(isIncome"), "Theme moneyInk Differentiate Without Color");
 check(theme.includes("metalMoneyInk"), "Theme metalMoneyInk Differentiate Without Color");
+check(theme.includes('dark: "5AE08A"'), "metalIncome dark matches vivid emerald (not mint wash)");
+check(theme.includes('dark: "FFAEAE"'), "metalExpense dark is bright crimson on metal");
+check(theme.includes('light: "145A32"'), "metalIncome light deepened for Overview AA");
+check(theme.includes('light: "9B1C14"'), "metalExpense light matches glass IC crimson");
 check(theme.includes("struct QuietTrackHatch"), "Theme QuietTrackHatch for over-budget DwC");
 check(
   theme.includes("colorSchemeContrast") && theme.includes("labelSecondary(scheme, increased:"),
@@ -118,6 +122,11 @@ check(home.includes("accessibilityDifferentiateWithoutColor"), "Home reads Diffe
 check(home.includes("QuietTrackHatch"), "Home budget track hatches when DwC + over");
 check(stats.includes("accessibilityDifferentiateWithoutColor"), "Stats reads Differentiate Without Color");
 check(stats.includes("moneyKindSymbol"), "Stats income/expense use non-color symbols");
+check(stats.includes("metalMoneyInk"), "Stats Overview uses metalMoneyInk");
+check(
+  stats.includes("metalExpense(colorScheme)") && !/metalIncome\(colorScheme\)/.test(stats),
+  "Stats daily expense bars use metalExpense (not metalIncome)"
+);
 check(history.includes("a11y.rotor.income"), "History income accessibilityRotor");
 check(history.includes("a11y.rotor.expense"), "History expense accessibilityRotor");
 

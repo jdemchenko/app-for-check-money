@@ -139,7 +139,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
     private var cancelHint: some View {
         Image(systemName: "trash")
             .font(.system(size: compact ? 15 : 17, weight: .medium))
-            .foregroundStyle(AppTheme.expense.opacity(0.85))
+            .foregroundStyle(AppTheme.expense)
             .frame(width: 40, height: 40)
             .background {
                 Circle()

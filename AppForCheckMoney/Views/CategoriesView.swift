@@ -420,7 +420,7 @@ struct CategoryEditorSheet: View {
                                 .padding(.vertical, 14)
                         }
                         .buttonStyle(.plain)
-                        .foregroundStyle(.red.opacity(0.9))
+                        .foregroundStyle(AppTheme.expense)
                     }
                 }
                 .padding(20)

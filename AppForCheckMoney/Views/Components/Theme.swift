@@ -169,24 +169,27 @@ enum AppTheme {
         scheme == .dark ? 0.07 : 0.2
     }
 
-    /// Income on metal plates (≥4.5:1 on sheen-worst `#4A5157` / `#C3CAD1`).
+    /// Income on metal plates (Overview / By day). Tuned to read as the same emerald as
+    /// `income` (`#3ECF7A` / `#1A6B3C`), not a mint wash — still ≥4.5:1 on plate stops and
+    /// sheen-worst `#4A5157` / `#C3CAD1`.
     static func metalIncome(_ scheme: ColorScheme) -> Color {
         metalSemantic(
             scheme,
-            dark: "7ED9A4",
-            light: "1A5534",
-            darkIncreased: "8FE0B0",
-            lightIncreased: "124028"
+            dark: "5AE08A",
+            light: "145A32",
+            darkIncreased: "6FE0A0",
+            lightIncreased: "0F4828"
         )
     }
 
-    /// Expense on metal plates (≥4.5:1 on sheen-worst `#4A5157` / `#C3CAD1`).
+    /// Expense on metal plates. Same family as `expense` (`#EC5C5C` / `#B42318`); dark stays
+    /// a bright crimson (not dusty rose) so Overview amounts keep AA on graphite metal.
     static func metalExpense(_ scheme: ColorScheme) -> Color {
         metalSemantic(
             scheme,
-            dark: "F6B4B4",
-            light: "7A2828",
-            darkIncreased: "FFB8B8",
+            dark: "FFAEAE",
+            light: "9B1C14",
+            darkIncreased: "FFC0C0",
             lightIncreased: "681F1F"
         )
     }
@@ -342,7 +345,8 @@ enum AppTheme {
             if differentiateWithoutColor {
                 return Color.primary.opacity(scheme == .dark ? 0.88 : 0.72)
             }
-            return AppTheme.expense.opacity(scheme == .dark ? 0.80 : 0.90)
+            // Full semantic ink — opacity wash was dropping Overview/Home tracks below AA.
+            return AppTheme.expense
         }
         return AppTheme.accent.opacity(scheme == .dark ? 0.55 : 0.65)
     }

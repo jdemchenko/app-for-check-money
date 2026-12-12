@@ -19,6 +19,7 @@ struct VoiceBatchConfirmView: View {
     @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorSchemeContrast) private var contrast
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @State private var revealed = false
     @State private var editableDrafts: [VoiceDraft] = []
     @State private var pickingRow: Int?
@@ -349,7 +350,14 @@ struct VoiceBatchConfirmView: View {
 
                     VStack(alignment: .trailing, spacing: 2) {
                         BynText(MoneyFormat.signed(displayAmount, type: type, code: displayCurrency), style: .body, weight: .semibold, monospacedDigit: true)
-                            .foregroundStyle(type == .income ? AppTheme.income : Color.primary)
+                            .foregroundStyle(
+                                type == .income
+                                    ? AppTheme.moneyInk(
+                                        isIncome: true,
+                                        differentiateWithoutColor: differentiateWithoutColor
+                                    )
+                                    : Color.primary
+                            )
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                         if nativeCode != displayCurrency {

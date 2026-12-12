@@ -448,14 +448,14 @@ struct StatsView: View {
                     }
                     .foregroundStyle(AppTheme.metalPrimary(colorScheme))
                     ProgressView(value: only.expense / maxExpense)
-                        .tint(AppTheme.metalIncome(colorScheme))
+                        .tint(AppTheme.metalExpense(colorScheme))
                 }
             } else {
                 HStack(alignment: .bottom, spacing: 4) {
                     ForEach(days) { day in
                         VStack(spacing: 4) {
                             RoundedRectangle(cornerRadius: 3, style: .continuous)
-                                .fill(AppTheme.metalIncome(colorScheme))
+                                .fill(AppTheme.metalExpense(colorScheme))
                                 .frame(
                                     width: days.count <= 4 ? 22 : nil,
                                     height: max(4, CGFloat(day.expense / maxExpense) * 88)
