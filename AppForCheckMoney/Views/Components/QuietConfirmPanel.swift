@@ -133,30 +133,43 @@ struct QuietConfirmButtonChrome: ViewModifier {
         let strokeOpacity: Double = contrast == .increased ? 0.55 : 0.35
         let border = AppTheme.quietBorderWidth(increased: contrast == .increased)
         if filled {
+            // Primary money Save stays brand accent (HIG primary). Chrome Cancel uses metal.
             content
                 .foregroundStyle(.white)
                 .background {
                     shape.fill(destructive ? AppTheme.expense : AppTheme.accent)
                 }
         } else if #available(iOS 26.0, *), !reduceTransparency {
-            content.glassEffect(
-                emphasized ? .regular.interactive() : .regular,
-                in: shape
-            )
-            .overlay {
-                if emphasized {
-                    shape.strokeBorder(
-                        (destructive ? AppTheme.expense : AppTheme.accent).opacity(strokeOpacity),
-                        lineWidth: border
+            content
+                .background {
+                    shape.fill(
+                        scheme == .light
+                            ? AppTheme.chromeControlFill(scheme).opacity(0.92)
+                            : Color.clear
                     )
-                } else if contrast == .increased {
-                    shape.strokeBorder(AppTheme.hairline(scheme, increased: true), lineWidth: border)
                 }
-            }
-        } else if reduceTransparency {
+                .glassEffect(
+                    emphasized ? .regular.interactive() : .regular,
+                    in: shape
+                )
+                .overlay {
+                    if emphasized {
+                        shape.strokeBorder(
+                            (destructive ? AppTheme.expense : AppTheme.accent).opacity(strokeOpacity),
+                            lineWidth: border
+                        )
+                    } else if contrast == .increased {
+                        shape.strokeBorder(AppTheme.hairline(scheme, increased: true), lineWidth: border)
+                    }
+                }
+        } else if reduceTransparency || scheme == .light {
             content.background {
                 shape
-                    .fill(AppTheme.cardOpaque(scheme))
+                    .fill(
+                        emphasized
+                            ? AppTheme.chromeControlFillPressed(scheme)
+                            : AppTheme.chromeControlFill(scheme)
+                    )
                     .overlay {
                         shape.strokeBorder(
                             emphasized

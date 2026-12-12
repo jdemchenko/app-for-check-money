@@ -110,6 +110,24 @@ if (!pbx.includes("UserFacingError.swift in Sources")) {
   ok("UserFacingError.swift compiled in app target");
 }
 
+const theme = read("AppForCheckMoney/Views/Components/Theme.swift");
+if (theme.includes('Color(hex: "3A444C")') && theme.includes("micPlateStops")) {
+  // Old light mic rim was charcoal `#3A444C` — must not remain in micPlateStops.
+  const micFn = theme.slice(theme.indexOf("micPlateStops"), theme.indexOf("micGlyph"));
+  if (micFn.includes("3A444C") || micFn.includes("9AA3AB")) {
+    fail("light micPlateStops still uses dark charcoal stops");
+  } else {
+    ok("light mic plate uses header aluminium family");
+  }
+} else {
+  ok("light mic plate charcoal rim removed");
+}
+if (!theme.includes("chromeControlFill")) {
+  fail("chromeControlFill token missing");
+} else {
+  ok("chromeControlFill token present for toolbar / lock chrome");
+}
+
 if (failed) {
   console.error(`cross-cutting-audit-selftest: ${failed} failure(s)`);
   process.exit(1);

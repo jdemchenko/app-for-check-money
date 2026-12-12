@@ -14,6 +14,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
     @ViewBuilder var glyph: () -> Glyph
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     @Environment(\.layoutDirection) private var layoutDirection
 
     var body: some View {
@@ -133,7 +134,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                 .frame(width: AppTheme.touchMin, height: AppTheme.touchMin)
                 .background {
                     Circle()
-                        .fill(.ultraThinMaterial)
+                        .fill(AppTheme.chromeControlFill(colorScheme))
                         .overlay {
                             Circle()
                                 .strokeBorder(
@@ -168,7 +169,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                 .frame(width: AppTheme.touchMin, height: AppTheme.touchMin)
                 .background {
                     Circle()
-                        .fill(.ultraThinMaterial)
+                        .fill(AppTheme.chromeControlFill(colorScheme))
                         .overlay {
                             Circle()
                                 .strokeBorder(AppTheme.expense.opacity(0.28), lineWidth: AppTheme.borderWidth)
@@ -186,7 +187,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
             .frame(width: AppTheme.touchMin, height: AppTheme.touchMin)
             .background {
                 Circle()
-                    .fill(.ultraThinMaterial.opacity(0.85))
+                    .fill(AppTheme.chromeControlFill(colorScheme).opacity(0.92))
             }
             .allowsHitTesting(false)
             .accessibilityHidden(true)

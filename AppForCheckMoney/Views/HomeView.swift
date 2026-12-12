@@ -795,7 +795,7 @@ struct HomeView: View {
                     .padding(.vertical, 10)
                     .background {
                         AppTheme.continuousRect(AppTheme.radiusControl)
-                            .fill(.ultraThinMaterial)
+                            .fill(AppTheme.chromeControlFill(colorScheme))
                             .overlay {
                                 AppTheme.continuousRect(AppTheme.radiusControl)
                                     .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
