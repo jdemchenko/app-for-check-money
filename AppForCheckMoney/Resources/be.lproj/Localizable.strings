@@ -842,6 +842,18 @@
 "share.privacy.footer" = "Агульны бюджэт - асобны рахунак. Асабістая кніга застаецца прыватнай.";
 "share.settings.footer" = "Пара ці сям'я: запрашэнне праз iCloud, агульныя транзакцыі. Асабістая кніга не змешваецца.";
 "share.a11y.balance" = "Баланс агульнага бюджэту: %@";
+"share.goal.section" = "Сямейная мэта";
+"share.goal.footer" = "Агульная мэта назапашвання бачная ўсім удзельнікам. Асабістая кніга не мяняецца.";
+"share.goal.empty" = "Пакуль няма агульнай мэты - стварыце першую.";
+"share.goal.name" = "Назва мэты";
+"share.goal.target" = "Сума мэты";
+"share.goal.create" = "Стварыць агульную мэту";
+"share.goal.contribute" = "Папоўніць";
+"share.goal.contributeAmount" = "Сума папаўнення";
+"share.goal.contributeFooter" = "Лічыцца толькі ў агульнай мэце. Асабістыя рахункі не чапаем.";
+"share.goal.markDone" = "Адзначыць дасягнутай";
+"share.goal.createdBy" = "Стварыў(ла): %@";
+"a11y.voice.sharedGoal" = "Сямейная мэта";
 "share.error.missingShare" = "Не знойдзены аб'ект агульнага доступу iCloud.";
 "share.error.missingZone" = "Не знойдзена зона агульнага бюджэту. Прыміце запрашэнне яшчэ раз.";
 

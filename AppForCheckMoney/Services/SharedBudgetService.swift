@@ -151,19 +151,7 @@ final class SharedBudgetService: ObservableObject {
             createdByDisplay: userDisplayName
         )
 
-        // Participant zones are owned by the share owner; resolve via shared DB zone list.
-        let zoneID: CKRecordZone.ID
-        if snap.role == .owner {
-            zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
-        } else if let resolved = await resolveParticipantZoneID(zoneName: zoneName) {
-            zoneID = resolved
-        } else {
-            mutateState {
-                $0?.status = .error
-                $0?.lastError = L10n.string("share.error.missingZone")
-            }
-            return
-        }
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return }
 
         let recordID = CKRecord.ID(recordName: "txn-\(tx.id)", zoneID: zoneID)
         let record = CKRecord(recordType: SharedBudgetRecordType.transaction, recordID: recordID)
@@ -186,9 +174,122 @@ final class SharedBudgetService: ObservableObject {
             snap.transactions.insert(stored, at: 0)
             snap.updatedAt = .now
             snap.lastError = nil
-            if snap.status == .inviting, snap.role == .owner {
-                // Still inviting until a participant joins; transactions are fine on owner side.
+            state = snap
+            persist()
+        } catch {
+            mutateState {
+                $0?.status = .error
+                $0?.lastError = error.localizedDescription
             }
+        }
+    }
+
+    /// Create a family savings goal in the shared zone (visible to all participants).
+    /// Does not touch the private SwiftData ledger.
+    func createGoal(name: String, targetAmount: Double, note: String? = nil) async {
+        guard var snap = state, snap.status == .active || snap.status == .inviting else { return }
+        guard let zoneName = snap.zoneName else { return }
+        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, targetAmount > 0 else { return }
+        isBusy = true
+        defer { isBusy = false }
+
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return }
+
+        let cleanedNote = note?
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        var goal = SharedBudgetGoal(
+            name: trimmed,
+            targetAmount: targetAmount,
+            note: (cleanedNote?.isEmpty == false) ? cleanedNote : nil,
+            createdByDisplay: userDisplayName
+        )
+        let recordID = CKRecord.ID(recordName: "goal-\(goal.id)", zoneID: zoneID)
+        let record = CKRecord(recordType: SharedBudgetRecordType.goal, recordID: recordID)
+        applyGoalFields(goal, budgetId: snap.budgetId, to: record)
+
+        let db: CKDatabase = snap.role == .owner ? container.privateCloudDatabase : container.sharedCloudDatabase
+        do {
+            try await save(records: [record], database: db)
+            goal.recordName = recordID.recordName
+            snap.goals.insert(goal, at: 0)
+            snap.updatedAt = .now
+            snap.lastError = nil
+            state = snap
+            persist()
+        } catch {
+            mutateState {
+                $0?.status = .error
+                $0?.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    /// Add progress toward a shared goal. Ledger stays personal; only the shared goal record updates.
+    func contribute(toGoalId goalId: String, amount: Double) async {
+        guard amount > 0 else { return }
+        guard var snap = state, snap.status == .active || snap.status == .inviting else { return }
+        guard let zoneName = snap.zoneName else { return }
+        guard let index = snap.goals.firstIndex(where: { $0.id == goalId }) else { return }
+        isBusy = true
+        defer { isBusy = false }
+
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return }
+        var goal = snap.goals[index]
+        goal.currentAmount = ((goal.currentAmount + amount) * 100).rounded() / 100
+        goal.updatedAt = .now
+        if goal.currentAmount >= goal.targetAmount {
+            goal.isCompleted = true
+        }
+
+        let recordName = goal.recordName ?? "goal-\(goal.id)"
+        let recordID = CKRecord.ID(recordName: recordName, zoneID: zoneID)
+        let db: CKDatabase = snap.role == .owner ? container.privateCloudDatabase : container.sharedCloudDatabase
+        do {
+            let record: CKRecord
+            if let existing = try? await db.record(for: recordID) {
+                record = existing
+            } else {
+                record = CKRecord(recordType: SharedBudgetRecordType.goal, recordID: recordID)
+            }
+            applyGoalFields(goal, budgetId: snap.budgetId, to: record)
+            try await save(records: [record], database: db)
+            goal.recordName = recordID.recordName
+            snap.goals[index] = goal
+            snap.goals.sort { $0.updatedAt > $1.updatedAt }
+            snap.updatedAt = .now
+            snap.lastError = nil
+            state = snap
+            persist()
+        } catch {
+            mutateState {
+                $0?.status = .error
+                $0?.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func markGoalCompleted(_ goalId: String) async {
+        guard var snap = state else { return }
+        guard let zoneName = snap.zoneName else { return }
+        guard let index = snap.goals.firstIndex(where: { $0.id == goalId }) else { return }
+        isBusy = true
+        defer { isBusy = false }
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return }
+
+        var goal = snap.goals[index]
+        goal.isCompleted = true
+        goal.updatedAt = .now
+        let recordName = goal.recordName ?? "goal-\(goal.id)"
+        let recordID = CKRecord.ID(recordName: recordName, zoneID: zoneID)
+        let db: CKDatabase = snap.role == .owner ? container.privateCloudDatabase : container.sharedCloudDatabase
+        do {
+            let record = (try? await db.record(for: recordID))
+                ?? CKRecord(recordType: SharedBudgetRecordType.goal, recordID: recordID)
+            applyGoalFields(goal, budgetId: snap.budgetId, to: record)
+            try await save(records: [record], database: db)
+            snap.goals[index] = goal
+            snap.updatedAt = .now
             state = snap
             persist()
         } catch {
@@ -357,6 +458,7 @@ final class SharedBudgetService: ObservableObject {
             $0?.status = .disconnected
             $0?.shareURLString = nil
             $0?.transactions = []
+            $0?.goals = []
             $0?.updatedAt = .now
         }
         pendingShare = nil
@@ -416,24 +518,35 @@ final class SharedBudgetService: ObservableObject {
             // Zone fetch avoids CKQuery index requirements on custom fields.
             let records = try await fetchAllRecords(in: zoneID, database: db)
             var txs: [SharedBudgetTransaction] = []
-            for record in records where record.recordType == SharedBudgetRecordType.transaction {
-                guard let id = record[SharedBudgetField.transactionId] as? String,
-                      let amount = record[SharedBudgetField.amount] as? Double,
-                      let typeRaw = record[SharedBudgetField.typeRaw] as? String
-                else { continue }
-                let tx = SharedBudgetTransaction(
-                    id: id,
-                    amount: amount,
-                    type: TransactionType(rawValue: typeRaw) ?? .expense,
-                    note: record[SharedBudgetField.note] as? String,
-                    date: (record[SharedBudgetField.date] as? Date) ?? .now,
-                    categoryName: (record[SharedBudgetField.categoryName] as? String) ?? "",
-                    createdByDisplay: (record[SharedBudgetField.createdByDisplay] as? String) ?? "",
-                    recordName: record.recordID.recordName
-                )
-                txs.append(tx)
+            var goals: [SharedBudgetGoal] = []
+            for record in records {
+                switch record.recordType {
+                case SharedBudgetRecordType.transaction:
+                    guard let id = record[SharedBudgetField.transactionId] as? String,
+                          let amount = record[SharedBudgetField.amount] as? Double,
+                          let typeRaw = record[SharedBudgetField.typeRaw] as? String
+                    else { continue }
+                    let tx = SharedBudgetTransaction(
+                        id: id,
+                        amount: amount,
+                        type: TransactionType(rawValue: typeRaw) ?? .expense,
+                        note: record[SharedBudgetField.note] as? String,
+                        date: (record[SharedBudgetField.date] as? Date) ?? .now,
+                        categoryName: (record[SharedBudgetField.categoryName] as? String) ?? "",
+                        createdByDisplay: (record[SharedBudgetField.createdByDisplay] as? String) ?? "",
+                        recordName: record.recordID.recordName
+                    )
+                    txs.append(tx)
+                case SharedBudgetRecordType.goal:
+                    if let goal = decodeGoal(from: record) {
+                        goals.append(goal)
+                    }
+                default:
+                    continue
+                }
             }
             snap.transactions = txs.sorted { $0.date > $1.date }
+            snap.goals = goals.sorted { $0.updatedAt > $1.updatedAt }
             snap.updatedAt = .now
             snap.lastError = nil
             state = snap
@@ -447,6 +560,66 @@ final class SharedBudgetService: ObservableObject {
             }
             persist()
         }
+    }
+
+    private func resolveZoneID(for snap: SharedBudgetState, zoneName: String) async -> CKRecordZone.ID? {
+        if snap.role == .owner {
+            return CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
+        }
+        if let resolved = await resolveParticipantZoneID(zoneName: zoneName) {
+            return resolved
+        }
+        mutateState {
+            $0?.status = .error
+            $0?.lastError = L10n.string("share.error.missingZone")
+        }
+        return nil
+    }
+
+    private func applyGoalFields(_ goal: SharedBudgetGoal, budgetId: String, to record: CKRecord) {
+        record[SharedBudgetField.goalId] = goal.id as CKRecordValue
+        record[SharedBudgetField.budgetId] = budgetId as CKRecordValue
+        record[SharedBudgetField.name] = goal.name as CKRecordValue
+        record[SharedBudgetField.targetAmount] = goal.targetAmount as CKRecordValue
+        record[SharedBudgetField.currentAmount] = goal.currentAmount as CKRecordValue
+        record[SharedBudgetField.createdByDisplay] = goal.createdByDisplay as CKRecordValue
+        record[SharedBudgetField.isCompleted] = (goal.isCompleted ? 1 : 0) as CKRecordValue
+        record[SharedBudgetField.createdAt] = goal.createdAt as CKRecordValue
+        record[SharedBudgetField.updatedAt] = goal.updatedAt as CKRecordValue
+        if let note = goal.note, !note.isEmpty {
+            record[SharedBudgetField.note] = note as CKRecordValue
+        }
+    }
+
+    private func decodeGoal(from record: CKRecord) -> SharedBudgetGoal? {
+        guard let id = record[SharedBudgetField.goalId] as? String,
+              let name = record[SharedBudgetField.name] as? String,
+              let target = record[SharedBudgetField.targetAmount] as? Double
+        else { return nil }
+        let current = (record[SharedBudgetField.currentAmount] as? Double) ?? 0
+        let completedFlag = record[SharedBudgetField.isCompleted]
+        let isCompleted: Bool
+        if let number = completedFlag as? Int64 {
+            isCompleted = number != 0
+        } else if let number = completedFlag as? Int {
+            isCompleted = number != 0
+        } else if let flag = completedFlag as? Bool {
+            isCompleted = flag
+        } else {
+            isCompleted = current >= target && target > 0
+        }
+        return SharedBudgetGoal(
+            id: id,
+            name: name,
+            targetAmount: target,
+            currentAmount: current,
+            note: record[SharedBudgetField.note] as? String,
+            createdByDisplay: (record[SharedBudgetField.createdByDisplay] as? String) ?? "",
+            isCompleted: isCompleted,
+            createdAt: (record[SharedBudgetField.createdAt] as? Date) ?? .now,
+            updatedAt: (record[SharedBudgetField.updatedAt] as? Date) ?? .now,
+            recordName: record.recordID.recordName
+        )
     }
 
     // MARK: - CloudKit helpers

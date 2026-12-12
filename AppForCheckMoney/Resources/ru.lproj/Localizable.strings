@@ -842,6 +842,18 @@
 "share.privacy.footer" = "Общий бюджет - отдельный счет. Личная книга остается частной.";
 "share.settings.footer" = "Пара или семья: приглашение через iCloud, общие транзакции. Личная книга не смешивается.";
 "share.a11y.balance" = "Баланс общего бюджета: %@";
+"share.goal.section" = "Семейная цель";
+"share.goal.footer" = "Общая цель накопления видна всем участникам. Личная книга не меняется.";
+"share.goal.empty" = "Пока нет общей цели - создайте первую.";
+"share.goal.name" = "Название цели";
+"share.goal.target" = "Сумма цели";
+"share.goal.create" = "Создать общую цель";
+"share.goal.contribute" = "Пополнить";
+"share.goal.contributeAmount" = "Сумма пополнения";
+"share.goal.contributeFooter" = "Учитывается только в общей цели. Ваши личные счета не трогаем.";
+"share.goal.markDone" = "Отметить достигнутой";
+"share.goal.createdBy" = "Создал(а): %@";
+"a11y.voice.sharedGoal" = "Семейная цель";
 "share.error.missingShare" = "Не найден объект общего доступа iCloud.";
 "share.error.missingZone" = "Не найдена зона общего бюджета. Примите приглашение еще раз.";
 

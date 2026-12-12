@@ -15,6 +15,10 @@ struct SpacesView: View {
     @State private var amountText = ""
     @State private var noteText = ""
     @State private var isExpense = true
+    @State private var goalName = ""
+    @State private var goalTargetText = ""
+    @State private var contributeGoal: SharedBudgetGoal?
+    @State private var contributeText = ""
     @State private var confirmLeave = false
     @State private var confirmClear = false
 
@@ -105,10 +109,173 @@ struct SpacesView: View {
                     )
                 }
             }
+            .sheet(item: $contributeGoal) { goal in
+                contributeSheet(goal)
+            }
             .onAppear {
                 shareService.refreshAccountAndBootstrap()
             }
         }
+    }
+
+    @ViewBuilder
+    private func sharedGoalsSection(_ state: SharedBudgetState) -> some View {
+        Section {
+            if state.goals.isEmpty {
+                Text(L10n.string("share.goal.empty"))
+                    .font(AppTheme.TypeScale.footnote)
+                    .themeSecondary()
+                    .accessibilityIdentifier("share.goal.empty")
+            } else {
+                ForEach(state.goals) { goal in
+                    sharedGoalRow(goal, currency: state.currency)
+                }
+            }
+
+            TextField(L10n.string("share.goal.name"), text: $goalName)
+                .textInputAutocapitalization(.sentences)
+                .accessibilityLabel(L10n.string("share.goal.name"))
+                .accessibilityInputLabels([
+                    L10n.string("share.goal.name"),
+                    L10n.string("a11y.voice.sharedGoal"),
+                ])
+            TextField(L10n.string("share.goal.target"), text: $goalTargetText)
+                .keyboardType(.decimalPad)
+                .accessibilityLabel(L10n.string("share.goal.target"))
+            Button {
+                Task { await createSharedGoal() }
+            } label: {
+                Text(L10n.string("share.goal.create"))
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: AppTheme.touchMin)
+            }
+            .disabled(shareService.isBusy || parsedGoalTarget() == nil || goalName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .accessibilityIdentifier("share.goal.create")
+        } header: {
+            Text(L10n.string("share.goal.section"))
+        } footer: {
+            Text(L10n.string("share.goal.footer"))
+        }
+    }
+
+    private func sharedGoalRow(_ goal: SharedBudgetGoal, currency: AppCurrency) -> some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Text(goal.name)
+                    .font(AppTheme.TypeScale.body.weight(.semibold))
+                Spacer()
+                if goal.isCompleted {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(AppTheme.accent)
+                        .accessibilityHidden(true)
+                }
+            }
+            ProgressView(value: goal.progressRatio)
+                .tint(AppTheme.accent)
+            HStack {
+                BynText(
+                    MoneyFormat.currency(goal.currentAmount, code: currency),
+                    style: .caption,
+                    monospacedDigit: true
+                )
+                Text("/")
+                    .themeTertiary()
+                BynText(
+                    MoneyFormat.currency(goal.targetAmount, code: currency),
+                    style: .caption,
+                    monospacedDigit: true
+                )
+                Spacer()
+                Text("\(Int((goal.progressRatio * 100).rounded()))%")
+                    .font(AppTheme.TypeScale.caption)
+                    .themeTertiary()
+            }
+            .foregroundStyle(.secondary)
+
+            Text(
+                String(
+                    format: L10n.string("share.goal.createdBy"),
+                    goal.createdByDisplay.isEmpty ? L10n.string("share.role.participant") : goal.createdByDisplay
+                )
+            )
+            .font(AppTheme.TypeScale.caption2)
+            .themeTertiary()
+
+            HStack(spacing: 12) {
+                Button(L10n.string("share.goal.contribute")) {
+                    contributeGoal = goal
+                    contributeText = ""
+                }
+                .font(.caption.weight(.semibold))
+                .disabled(goal.isCompleted)
+                Spacer()
+                if !goal.isCompleted, goal.progressRatio >= 1 {
+                    Button(L10n.string("share.goal.markDone")) {
+                        Task { await shareService.markGoalCompleted(goal.id) }
+                    }
+                    .font(.caption.weight(.semibold))
+                }
+            }
+        }
+        .padding(.vertical, 4)
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(sharedGoalA11y(goal, currency: currency))
+        .accessibilityInputLabels([
+            goal.name,
+            L10n.string("share.goal.section"),
+            L10n.string("a11y.voice.sharedGoal"),
+        ])
+        .accessibilityAction(named: L10n.string("share.goal.contribute")) {
+            guard !goal.isCompleted else { return }
+            contributeGoal = goal
+            contributeText = ""
+        }
+        .accessibilityAction(named: L10n.string("share.goal.markDone")) {
+            guard !goal.isCompleted, goal.progressRatio >= 1 else { return }
+            Task { await shareService.markGoalCompleted(goal.id) }
+        }
+    }
+
+    private func contributeSheet(_ goal: SharedBudgetGoal) -> some View {
+        NavigationStack {
+            Form {
+                Section {
+                    BynText(
+                        MoneyFormat.currency(goal.currentAmount, code: shareService.state?.currency ?? .byn)
+                            + " / "
+                            + MoneyFormat.currency(goal.targetAmount, code: shareService.state?.currency ?? .byn),
+                        style: .body,
+                        weight: .semibold,
+                        monospacedDigit: true
+                    )
+                    TextField(L10n.string("share.goal.contributeAmount"), text: $contributeText)
+                        .keyboardType(.decimalPad)
+                        .accessibilityLabel(L10n.string("share.goal.contributeAmount"))
+                } header: {
+                    Text(goal.name)
+                } footer: {
+                    Text(L10n.string("share.goal.contributeFooter"))
+                }
+            }
+            .metalListScreen()
+            .navigationTitle(L10n.string("share.goal.contribute"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) {
+                        contributeGoal = nil
+                        contributeText = ""
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("share.goal.contribute")) {
+                        Task { await submitContribution(goal) }
+                    }
+                    .disabled(shareService.isBusy || parsedContributeAmount() == nil)
+                }
+            }
+        }
+        .presentationDetents([.medium])
     }
 
     // MARK: - Empty / create
@@ -259,6 +426,8 @@ struct SpacesView: View {
             }
 
             if state.status == .active || state.status == .inviting {
+                sharedGoalsSection(state)
+
                 Section {
                     Picker(L10n.string("share.field.type"), selection: $isExpense) {
                         Text(L10n.string("type.expense")).tag(true)
@@ -446,7 +615,19 @@ struct SpacesView: View {
     }
 
     private func parsedAmount() -> Double? {
-        let normalized = amountText
+        parsePositiveAmount(amountText)
+    }
+
+    private func parsedGoalTarget() -> Double? {
+        parsePositiveAmount(goalTargetText)
+    }
+
+    private func parsedContributeAmount() -> Double? {
+        parsePositiveAmount(contributeText)
+    }
+
+    private func parsePositiveAmount(_ text: String) -> Double? {
+        let normalized = text
             .replacingOccurrences(of: ",", with: ".")
             .trimmingCharacters(in: .whitespacesAndNewlines)
         guard let value = Double(normalized), value > 0 else { return nil }
@@ -466,11 +647,41 @@ struct SpacesView: View {
         noteText = ""
     }
 
+    private func createSharedGoal() async {
+        guard let target = parsedGoalTarget() else { return }
+        let name = goalName.trimmingCharacters(in: .whitespacesAndNewlines)
+        await shareService.createGoal(name: name, targetAmount: target)
+        if !reduceMotion { Haptics.saved() }
+        goalName = ""
+        goalTargetText = ""
+    }
+
+    private func submitContribution(_ goal: SharedBudgetGoal) async {
+        guard let amount = parsedContributeAmount() else { return }
+        await shareService.contribute(toGoalId: goal.id, amount: amount)
+        if !reduceMotion { Haptics.saved() }
+        contributeGoal = nil
+        contributeText = ""
+    }
+
     private func transactionA11y(_ tx: SharedBudgetTransaction, currency: AppCurrency) -> String {
         let kind = L10n.string(tx.type == .income ? "type.income" : "type.expense")
         let amount = MoneyFormat.currency(tx.amount, code: currency)
         let cat = tx.categoryName.isEmpty ? L10n.string("share.uncategorized") : tx.categoryName
         return "\(kind), \(amount), \(cat), \(tx.createdByDisplay)"
+    }
+
+    private func sharedGoalA11y(_ goal: SharedBudgetGoal, currency: AppCurrency) -> String {
+        var parts = [
+            goal.name,
+            MoneyFormat.spoken(goal.currentAmount, code: currency),
+            MoneyFormat.spoken(goal.targetAmount, code: currency),
+            "\(Int((goal.progressRatio * 100).rounded()))%",
+        ]
+        if goal.isCompleted {
+            parts.append(L10n.string("share.goal.markDone"))
+        }
+        return CurrencyAmountFormat.plainifying(parts.joined(separator: ", "))
     }
 }
 

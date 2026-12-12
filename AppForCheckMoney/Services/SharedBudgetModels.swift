@@ -64,6 +64,49 @@ struct SharedBudgetTransaction: Codable, Identifiable, Hashable {
     }
 }
 
+/// Family savings goal living in the shared CloudKit zone (not SwiftData).
+struct SharedBudgetGoal: Codable, Identifiable, Hashable {
+    var id: String
+    var name: String
+    var targetAmount: Double
+    var currentAmount: Double
+    var note: String?
+    var createdByDisplay: String
+    var isCompleted: Bool
+    var createdAt: Date
+    var updatedAt: Date
+    var recordName: String?
+
+    var progressRatio: Double {
+        guard targetAmount > 0 else { return 0 }
+        return min(1, max(0, currentAmount / targetAmount))
+    }
+
+    init(
+        id: String = UUID().uuidString,
+        name: String,
+        targetAmount: Double,
+        currentAmount: Double = 0,
+        note: String? = nil,
+        createdByDisplay: String,
+        isCompleted: Bool = false,
+        createdAt: Date = .now,
+        updatedAt: Date = .now,
+        recordName: String? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.targetAmount = max(0, targetAmount)
+        self.currentAmount = max(0, currentAmount)
+        self.note = note
+        self.createdByDisplay = createdByDisplay
+        self.isCompleted = isCompleted
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.recordName = recordName
+    }
+}
+
 struct SharedBudgetState: Codable, Equatable {
     var budgetId: String
     var name: String
@@ -78,6 +121,8 @@ struct SharedBudgetState: Codable, Equatable {
     var lastError: String?
     var updatedAt: Date
     var transactions: [SharedBudgetTransaction]
+    /// Shared family goals (CMSharedGoal). Default empty for older caches.
+    var goals: [SharedBudgetGoal]
 
     var status: SharedBudgetShareStatus {
         get { SharedBudgetShareStatus(rawValue: statusRaw) ?? .idle }
@@ -100,6 +145,80 @@ struct SharedBudgetState: Codable, Equatable {
         }
     }
 
+    enum CodingKeys: String, CodingKey {
+        case budgetId, name, currencyRaw, statusRaw, roleRaw
+        case zoneName, rootRecordName, shareRecordName, shareURLString
+        case ownerDisplayName, lastError, updatedAt, transactions, goals
+    }
+
+    init(
+        budgetId: String,
+        name: String,
+        currencyRaw: String,
+        statusRaw: String,
+        roleRaw: String,
+        zoneName: String?,
+        rootRecordName: String?,
+        shareRecordName: String?,
+        shareURLString: String?,
+        ownerDisplayName: String?,
+        lastError: String?,
+        updatedAt: Date,
+        transactions: [SharedBudgetTransaction],
+        goals: [SharedBudgetGoal] = []
+    ) {
+        self.budgetId = budgetId
+        self.name = name
+        self.currencyRaw = currencyRaw
+        self.statusRaw = statusRaw
+        self.roleRaw = roleRaw
+        self.zoneName = zoneName
+        self.rootRecordName = rootRecordName
+        self.shareRecordName = shareRecordName
+        self.shareURLString = shareURLString
+        self.ownerDisplayName = ownerDisplayName
+        self.lastError = lastError
+        self.updatedAt = updatedAt
+        self.transactions = transactions
+        self.goals = goals
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        budgetId = try c.decode(String.self, forKey: .budgetId)
+        name = try c.decode(String.self, forKey: .name)
+        currencyRaw = try c.decode(String.self, forKey: .currencyRaw)
+        statusRaw = try c.decode(String.self, forKey: .statusRaw)
+        roleRaw = try c.decode(String.self, forKey: .roleRaw)
+        zoneName = try c.decodeIfPresent(String.self, forKey: .zoneName)
+        rootRecordName = try c.decodeIfPresent(String.self, forKey: .rootRecordName)
+        shareRecordName = try c.decodeIfPresent(String.self, forKey: .shareRecordName)
+        shareURLString = try c.decodeIfPresent(String.self, forKey: .shareURLString)
+        ownerDisplayName = try c.decodeIfPresent(String.self, forKey: .ownerDisplayName)
+        lastError = try c.decodeIfPresent(String.self, forKey: .lastError)
+        updatedAt = try c.decode(Date.self, forKey: .updatedAt)
+        transactions = try c.decodeIfPresent([SharedBudgetTransaction].self, forKey: .transactions) ?? []
+        goals = try c.decodeIfPresent([SharedBudgetGoal].self, forKey: .goals) ?? []
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(budgetId, forKey: .budgetId)
+        try c.encode(name, forKey: .name)
+        try c.encode(currencyRaw, forKey: .currencyRaw)
+        try c.encode(statusRaw, forKey: .statusRaw)
+        try c.encode(roleRaw, forKey: .roleRaw)
+        try c.encodeIfPresent(zoneName, forKey: .zoneName)
+        try c.encodeIfPresent(rootRecordName, forKey: .rootRecordName)
+        try c.encodeIfPresent(shareRecordName, forKey: .shareRecordName)
+        try c.encodeIfPresent(shareURLString, forKey: .shareURLString)
+        try c.encodeIfPresent(ownerDisplayName, forKey: .ownerDisplayName)
+        try c.encodeIfPresent(lastError, forKey: .lastError)
+        try c.encode(updatedAt, forKey: .updatedAt)
+        try c.encode(transactions, forKey: .transactions)
+        try c.encode(goals, forKey: .goals)
+    }
+
     static func empty(name: String, currency: AppCurrency) -> SharedBudgetState {
         SharedBudgetState(
             budgetId: UUID().uuidString,
@@ -114,7 +233,8 @@ struct SharedBudgetState: Codable, Equatable {
             ownerDisplayName: nil,
             lastError: nil,
             updatedAt: .now,
-            transactions: []
+            transactions: [],
+            goals: []
         )
     }
 }
@@ -122,6 +242,8 @@ struct SharedBudgetState: Codable, Equatable {
 enum SharedBudgetRecordType {
     static let budget = "CMSharedBudget"
     static let transaction = "CMSharedTxn"
+    /// Family shared savings goal (additive schema — Deploy to Production).
+    static let goal = "CMSharedGoal"
 }
 
 enum SharedBudgetField {
@@ -136,4 +258,9 @@ enum SharedBudgetField {
     static let categoryName = "categoryName"
     static let createdByDisplay = "createdByDisplay"
     static let transactionId = "transactionId"
+    static let goalId = "goalId"
+    static let targetAmount = "targetAmount"
+    static let currentAmount = "currentAmount"
+    static let isCompleted = "isCompleted"
+    static let updatedAt = "updatedAt"
 }

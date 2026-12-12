@@ -843,6 +843,18 @@
 "share.privacy.footer" = "Shared budget is a separate account. Your private ledger stays private.";
 "share.settings.footer" = "Couple or family: invite via iCloud, shared transactions. Private ledger stays separate.";
 "share.a11y.balance" = "Shared budget balance: %@";
+"share.goal.section" = "Family goal";
+"share.goal.footer" = "A shared savings goal visible to every participant. Your private ledger stays untouched.";
+"share.goal.empty" = "No shared goal yet - create the first one.";
+"share.goal.name" = "Goal name";
+"share.goal.target" = "Target amount";
+"share.goal.create" = "Create shared goal";
+"share.goal.contribute" = "Add progress";
+"share.goal.contributeAmount" = "Amount to add";
+"share.goal.contributeFooter" = "Counts only toward the shared goal. Personal accounts are not changed.";
+"share.goal.markDone" = "Mark as reached";
+"share.goal.createdBy" = "Created by %@";
+"a11y.voice.sharedGoal" = "Family goal";
 "share.error.missingShare" = "Could not find the iCloud share object.";
 "share.error.missingZone" = "Could not find the shared budget zone. Accept the invite again.";
 
