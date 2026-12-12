@@ -300,7 +300,12 @@ enum SharedCategoryLearning {
         if changed { saveUnlocked(table) }
     }
 
-    /// Settings «Delete all data» — wipe learned weights and allow history re-bootstrap.
+    /// Distinct stemmed tokens with at least one category weight (Settings badge).
+    static var learnedTokenCount: Int {
+        load().weights.count
+    }
+
+    /// Settings reset / «Delete all data» — wipe learned weights and allow history re-bootstrap.
     static func clearAll() {
         lock.lock()
         defer { lock.unlock() }

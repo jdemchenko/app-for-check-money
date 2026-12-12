@@ -16,8 +16,13 @@ struct StatsView: View {
 
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @State private var period: StatsPeriod = .month
+    /// 0 = current calendar month; negative = past months (gesture / a11y).
+    @State private var monthOffset: Int = 0
     @State private var sharePayload: MonthSummaryShareImage?
     @ScaledMetric(relativeTo: .title) private var totalsSize: CGFloat = 36
+
+    /// How far back the month card may browse.
+    private static let maxPastMonths = 24
 
     private var snapshot: StatsSnapshot {
         StatsEngine.snapshot(
@@ -28,20 +33,25 @@ struct StatsView: View {
         )
     }
 
-    /// Calendar-month snapshot for the shareable «Month summary» card (independent of the picker).
+    /// Calendar-month snapshot for the interactive «Month summary» card (independent of the picker).
     private var monthSnapshot: StatsSnapshot {
-        StatsEngine.snapshot(
+        StatsEngine.monthSnapshot(
             transactions: transactions,
             categories: categories,
-            period: .month,
-            displayCurrency: currencySettings.displayCurrency
+            displayCurrency: currencySettings.displayCurrency,
+            monthOffset: monthOffset
         )
+    }
+
+    private var monthReferenceDate: Date {
+        StatsEngine.calendarMonthRange(offset: monthOffset)?.start ?? .now
     }
 
     private var canShareMonth: Bool {
         monthSnapshot.transactionCount > 0
             || monthSnapshot.expense > 0
             || monthSnapshot.income > 0
+            || monthOffset < 0
     }
 
     private var shareRenderToken: String {
@@ -50,6 +60,7 @@ struct StatsView: View {
             colorScheme == .dark ? "d" : "l",
             contrast == .increased ? "c" : "n",
             differentiateWithoutColor ? "w" : "c",
+            String(monthOffset),
             String(monthSnapshot.transactionCount),
             String(Int(monthSnapshot.expense * 100)),
             String(Int(monthSnapshot.income * 100)),
@@ -78,16 +89,21 @@ struct StatsView: View {
             .navigationBarTitleDisplayMode(.large)
             .toolbar { monthShareToolbar }
             .task(id: shareRenderToken) {
-                guard canShareMonth else {
+                guard canShareMonth,
+                      monthSnapshot.transactionCount > 0
+                        || monthSnapshot.expense > 0
+                        || monthSnapshot.income > 0 else {
                     sharePayload = nil
                     return
                 }
                 sharePayload = MonthSummaryShare.makeImage(
                     snapshot: monthSnapshot,
-                    colorScheme: colorScheme
+                    colorScheme: colorScheme,
+                    referenceDate: monthReferenceDate
                 )
             }
             .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.springFluid, value: period)
+            .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.springFluid, value: monthOffset)
             .id(currencySettings.displayCurrency.rawValue + period.rawValue)
         }
     }
@@ -145,14 +161,13 @@ struct StatsView: View {
 
         if canShareMonth {
             Section {
-                MonthSummaryCardView(
-                    snapshot: monthSnapshot,
-                    shareLayout: false,
-                    colorScheme: colorScheme
-                )
-                .listRowBackground(MetalCardBackground())
+                monthSummaryInteractive
+                    .listRowBackground(MetalCardBackground())
 
-                if let sharePayload {
+                if let sharePayload,
+                   monthSnapshot.transactionCount > 0
+                    || monthSnapshot.expense > 0
+                    || monthSnapshot.income > 0 {
                     ShareLink(
                         item: sharePayload,
                         preview: SharePreview(
@@ -168,7 +183,7 @@ struct StatsView: View {
             } header: {
                 Text(L10n.string("stats.monthSummary"))
             } footer: {
-                Text(L10n.string("stats.shareMonthPrivacy"))
+                Text(L10n.string("stats.shareMonthPrivacy") + "\n" + L10n.string("stats.monthSwipeHint"))
                     .font(.caption2)
             }
         }
@@ -264,6 +279,86 @@ struct StatsView: View {
                 .font(.caption2)
                 .foregroundStyle(.tertiary)
         }
+    }
+
+    private var monthSummaryInteractive: some View {
+        VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
+            HStack(spacing: 8) {
+                Button {
+                    shiftMonth(by: -1)
+                } label: {
+                    Image(systemName: "chevron.left")
+                        .font(.body.weight(.semibold))
+                        .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(monthOffset <= -Self.maxPastMonths)
+                .accessibilityLabel(L10n.string("stats.monthPrevious"))
+
+                Spacer(minLength: 4)
+
+                Text(monthReferenceDate.formatted(.dateTime.month(.wide).year().locale(L10n.uiLocale)))
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: contrast == .increased))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+                    .accessibilityAddTraits(.isHeader)
+
+                Spacer(minLength: 4)
+
+                Button {
+                    shiftMonth(by: 1)
+                } label: {
+                    Image(systemName: "chevron.right")
+                        .font(.body.weight(.semibold))
+                        .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(monthOffset >= 0)
+                .accessibilityLabel(L10n.string("stats.monthNext"))
+            }
+
+            MonthSummaryCardView(
+                snapshot: monthSnapshot,
+                referenceDate: monthReferenceDate,
+                shareLayout: false,
+                colorScheme: colorScheme,
+                animateEntrance: true
+            )
+            .id(monthOffset)
+        }
+        .gesture(
+            DragGesture(minimumDistance: 28)
+                .onEnded { value in
+                    let dx = value.translation.width
+                    let dy = value.translation.height
+                    guard abs(dx) > abs(dy), abs(dx) > 40 else { return }
+                    if dx > 0 {
+                        shiftMonth(by: -1)
+                    } else {
+                        shiftMonth(by: 1)
+                    }
+                }
+        )
+        .accessibilityAction(named: Text(L10n.string("stats.monthPrevious"))) {
+            shiftMonth(by: -1)
+        }
+        .accessibilityAction(named: Text(L10n.string("stats.monthNext"))) {
+            shiftMonth(by: 1)
+        }
+    }
+
+    private func shiftMonth(by delta: Int) {
+        let next = min(0, max(-Self.maxPastMonths, monthOffset + delta))
+        guard next != monthOffset else { return }
+        if reduceMotion {
+            monthOffset = next
+        } else {
+            withAnimation(AppTheme.springFluid) { monthOffset = next }
+        }
+        Haptics.selection()
     }
 
     private var totalsCard: some View {

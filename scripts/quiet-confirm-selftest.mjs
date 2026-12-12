@@ -143,6 +143,15 @@ check(
   monthSummary.includes("metalSecondary(colorScheme, increased: increased)"),
   "Month summary top-N index uses metalSecondary (not raw tertiary)"
 );
+check(
+  monthSummary.includes("accessibilityReduceMotion"),
+  "Month summary entrance respects Reduce Motion"
+);
+check(
+  monthSummary.includes("barProgress") || monthSummary.includes("row.share"),
+  "Month summary shows quiet category progress"
+);
+check(stats.includes("monthOffset"), "Stats month card browses monthOffset");
 
 const spaces = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Views/SpacesView.swift"),

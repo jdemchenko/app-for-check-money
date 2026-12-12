@@ -29,17 +29,21 @@ enum MonthSummaryShare {
 
     static func makeImage(
         snapshot: StatsSnapshot,
-        colorScheme: ColorScheme
+        colorScheme: ColorScheme,
+        referenceDate: Date = .now
     ) -> MonthSummaryShareImage? {
         let increased = UITraitCollection.current.accessibilityContrast == .high
         let content = MonthSummaryCardView(
             snapshot: snapshot,
+            referenceDate: referenceDate,
             shareLayout: true,
             colorScheme: colorScheme,
-            forceIncreasedContrast: increased
+            forceIncreasedContrast: increased,
+            animateEntrance: false
         )
         .environment(\.colorScheme, colorScheme)
         .environment(\.locale, L10n.uiLocale)
+        .environment(\.accessibilityReduceMotion, true)
         .frame(width: canvasSize.width, height: canvasSize.height)
 
         let renderer = ImageRenderer(content: content)
@@ -47,7 +51,9 @@ enum MonthSummaryShare {
         renderer.isOpaque = true
         guard let image = renderer.uiImage else { return nil }
 
-        let month = Date.now.formatted(.dateTime.year().month(.twoDigits).locale(Locale(identifier: "en_US_POSIX")))
+        let month = referenceDate.formatted(
+            .dateTime.year().month(.twoDigits).locale(Locale(identifier: "en_US_POSIX"))
+        )
         return MonthSummaryShareImage(
             image: image,
             suggestedName: "CheckMoney-\(month).png"
