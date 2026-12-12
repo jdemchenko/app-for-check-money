@@ -13,6 +13,7 @@ struct HomeView: View {
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.layoutDirection) private var layoutDirection
+    @Environment(\.scenePhase) private var scenePhase
     /// Hero money scales with Dynamic Type; BYN glyph stays on the attributed run.
     @ScaledMetric(relativeTo: .largeTitle) private var balanceSize: CGFloat = 48
     @Query(sort: \MoneyTransaction.createdAt, order: .reverse)
@@ -223,6 +224,20 @@ struct HomeView: View {
             }
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 consumeWidgetQuickAction()
+                speech.recoverStaleFailedStatus()
+            }
+            .onChange(of: scenePhase) { _, phase in
+                switch phase {
+                case .background, .inactive:
+                    abandonMicForBackground()
+                case .active:
+                    speech.recoverStaleFailedStatus()
+                    if micSession.isActive, !speech.isListening {
+                        micSession.reset()
+                    }
+                @unknown default:
+                    break
+                }
             }
             .onChange(of: launchHomePulseToken) { _, token in
                 guard token > 0 else { return }
@@ -664,9 +679,10 @@ struct HomeView: View {
     }
 
     /// Hold to talk — the single primary CTA in the first viewport.
+    /// `.failed` must not freeze the button: interruptions used to leave failed + locked UI.
     private var micGestureDisabled: Bool {
         switch speech.status {
-        case .unavailable, .failed, .requestingPermission:
+        case .unavailable, .requestingPermission:
             return true
         default:
             return false
@@ -708,10 +724,11 @@ struct HomeView: View {
                         .pulse,
                         isActive: speech.isListening && !micSession.isLocked && !reduceMotion
                     )
-                    .quietInteractiveGlassCircle(listening: speech.isListening || micLaunchPulse)
+                    .quietInteractiveGlassCircle(listening: speech.isListening || micLaunchPulse || micSession.isLocked)
                     .animation(reduceMotion ? nil : AppTheme.springSnappy, value: speech.isListening)
                     .animation(reduceMotion ? nil : AppTheme.springSnappy, value: micLaunchPulse)
                     .animation(reduceMotion ? nil : AppTheme.springSnappy, value: isRequestingMicPermission)
+                    .animation(reduceMotion ? nil : AppTheme.springSnappy, value: micSession.isLocked)
                     .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
             }
             .accessibilityValue(micAccessibilityValue)
@@ -724,6 +741,16 @@ struct HomeView: View {
             .themeTertiary()
             .multilineTextAlignment(.center)
             .frame(maxWidth: 280)
+
+            if VoiceLockTipStore.shouldShow, micSession.isIdle, !speech.isListening {
+                Text(L10n.string("voice.lockTip"))
+                    .font(AppTheme.TypeScale.caption.weight(.medium))
+                    .themeTertiary()
+                    .multilineTextAlignment(.center)
+                    .frame(maxWidth: 280)
+                    .transition(.opacity)
+                    .accessibilityLabel(L10n.string("voice.lockTip"))
+            }
 
             if case .unavailable(let message) = speech.status {
                 Text(message)
@@ -780,6 +807,7 @@ struct HomeView: View {
     private func handleMicSessionEvent(_ event: MicHoldSession.Event) {
         switch event {
         case .began:
+            speech.recoverStaleFailedStatus()
             Haptics.micDown()
             Haptics.prepare()
             applySilencePolicyForCurrentSession()
@@ -788,16 +816,31 @@ struct HomeView: View {
             }
         case .locked:
             Haptics.micLock()
+            VoiceLockTipStore.markShown()
             applySilencePolicyForCurrentSession()
         case .finished:
+            VoiceLockTipStore.markShown()
             if speech.isListening {
                 speech.stop()
             }
             Haptics.micUp()
         case .cancelled:
+            VoiceLockTipStore.markShown()
             speech.cancel()
             Haptics.warning()
         }
+    }
+
+    /// Background / inactive: stop engine, keep draft when possible, guarantee idle UI.
+    private func abandonMicForBackground() {
+        guard micSession.isActive || speech.isListening else {
+            speech.recoverStaleFailedStatus()
+            return
+        }
+        _ = micSession.abandonForBackground()
+        speech.allowsSilenceFinish = false
+        speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
+        speech.abandonForBackground()
     }
 
     private func applySilencePolicyForCurrentSession() {
@@ -1325,6 +1368,12 @@ struct HomeView: View {
             speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
             handleUtterance(text)
         }
+        speech.onEngineAbandoned = {
+            micSession.reset()
+            speech.allowsSilenceFinish = false
+            speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
+        }
+        speech.recoverStaleFailedStatus()
         Task { await speech.prepare() }
         runDebugSelfChecksIfNeeded()
         #if DEBUG

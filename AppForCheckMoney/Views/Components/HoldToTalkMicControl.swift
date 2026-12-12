@@ -16,15 +16,19 @@ struct HoldToTalkMicControl<Glyph: View>: View {
 
     var body: some View {
         ZStack {
-            if session.showLockHint || session.isLocked {
+            if session.showLockHint {
                 lockHint
-                    .offset(y: compact ? -64 : -78)
+                    .offset(y: compact ? -72 : -88)
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
             }
 
             if session.isLocked {
                 cancelTrash
                     .offset(x: compact ? -78 : -96)
+                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
+
+                stopButton
+                    .offset(x: compact ? 78 : 96)
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
             } else if session.isHolding, session.cancelProgress > 0.15 {
                 cancelHint
@@ -38,10 +42,9 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                 .contentShape(Circle())
                 .gesture(session.isLocked ? nil : holdGesture)
                 .onTapGesture {
+                    // Locked: primary mic tap still stops (Stop capsule is the obvious affordance).
                     guard !disabled, session.isLocked else { return }
-                    if let event = session.requestStop() {
-                        onEvent(event)
-                    }
+                    emitStop()
                 }
                 .accessibilityElement(children: .ignore)
                 .accessibilityLabel(accessibilityLabel)
@@ -55,7 +58,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                 ])
                 .accessibilityAction { handleAccessibilityActivate() }
                 .accessibilityAction(.magicTap) { handleAccessibilityActivate() }
-                .accessibilityAction(named: L10n.string("voice.lock")) {
+                .accessibilityAction(named: L10n.string("voice.lockRecording")) {
                     lockFromAccessibility()
                 }
                 .accessibilityAction(named: L10n.string("common.cancel")) {
@@ -78,7 +81,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
         case .idle:
             return L10n.string("voice.start")
         case .holding:
-            return L10n.string("voice.lock")
+            return L10n.string("voice.lockRecording")
         case .locked:
             return L10n.string("voice.stop")
         }
@@ -96,19 +99,31 @@ struct HoldToTalkMicControl<Glyph: View>: View {
     }
 
     private var lockHint: some View {
-        VStack(spacing: 4) {
+        let pull = session.isLocked ? 1.0 : Double(session.lockProgress)
+        return VStack(spacing: 6) {
             Image(systemName: session.isLocked ? "lock.fill" : "lock.open")
                 .font(.system(size: compact ? 16 : 18, weight: .semibold))
                 .foregroundStyle(session.isLocked ? AppTheme.accent : Color.secondary)
+                .scaleEffect(reduceMotion ? 1 : (0.92 + 0.08 * pull))
+                .offset(y: reduceMotion || session.isLocked ? 0 : (1 - session.lockProgress) * 10)
+
             if !session.isLocked {
                 Image(systemName: "chevron.up")
                     .font(.system(size: 11, weight: .bold))
-                    .foregroundStyle(Color.secondary.opacity(0.85))
-                    .opacity(0.55 + 0.45 * Double(session.lockProgress))
-                    .offset(y: reduceMotion ? 0 : (1 - session.lockProgress) * 6)
+                    .foregroundStyle(Color.secondary.opacity(0.9))
+                    .opacity(0.45 + 0.55 * pull)
+                    .offset(y: reduceMotion ? 0 : (1 - session.lockProgress) * 8)
+
+                Text(L10n.string("voice.lockHint"))
+                    .font(AppTheme.TypeScale.caption2.weight(.medium))
+                    .foregroundStyle(Color.secondary)
+                    .multilineTextAlignment(.center)
+                    .lineLimit(2)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: compact ? 148 : 168)
             }
         }
-        .padding(.horizontal, 12)
+        .padding(.horizontal, 14)
         .padding(.vertical, 10)
         .background {
             Capsule(style: .continuous)
@@ -118,8 +133,28 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                         .strokeBorder(Color.primary.opacity(0.08), lineWidth: AppTheme.borderWidth)
                 }
         }
-        .opacity(session.isLocked ? 1 : Double(min(1, max(0.35, session.lockProgress))))
+        .opacity(session.isLocked ? 1 : Double(min(1, max(0.72, 0.72 + 0.28 * session.lockProgress))))
         .accessibilityHidden(true)
+    }
+
+    private var stopButton: some View {
+        Button(action: emitStop) {
+            Text(L10n.string("voice.stop"))
+                .font(.system(size: compact ? 13 : 14, weight: .semibold))
+                .foregroundStyle(AppTheme.accent)
+                .padding(.horizontal, compact ? 12 : 14)
+                .frame(minHeight: 44)
+                .background {
+                    Capsule(style: .continuous)
+                        .fill(.ultraThinMaterial)
+                        .overlay {
+                            Capsule(style: .continuous)
+                                .strokeBorder(AppTheme.accent.opacity(0.28), lineWidth: AppTheme.borderWidth)
+                        }
+                }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L10n.string("voice.stop"))
     }
 
     private var cancelTrash: some View {
@@ -170,6 +205,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
             }
             .onEnded { _ in
                 guard !disabled else { return }
+                // If we went to background mid-drag, phase may already be idle — no-op.
                 guard session.isHolding else { return }
                 if let event = session.touchEnded() {
                     onEvent(event)
@@ -192,9 +228,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                 onEvent(event)
             }
         case .holding, .locked:
-            if let event = session.requestStop() {
-                onEvent(event)
-            }
+            emitStop()
         }
     }
 
@@ -214,6 +248,13 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                 session = copy
                 onEvent(event)
             }
+        }
+    }
+
+    private func emitStop() {
+        guard !disabled else { return }
+        if let event = session.requestStop() {
+            onEvent(event)
         }
     }
 

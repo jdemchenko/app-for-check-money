@@ -138,6 +138,9 @@
 "voice.start" = "Start recording";
 "voice.stop" = "Stop";
 "voice.lock" = "Lock";
+"voice.lockRecording" = "Lock recording";
+"voice.lockHint" = "Swipe up to lock";
+"voice.lockTip" = "Tip: swipe up on the mic to lock recording";
 "voice.locked" = "Recording locked";
 "voice.draft" = "Draft";
 "voice.clear" = "Clear";

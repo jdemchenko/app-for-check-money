@@ -19,6 +19,10 @@ final class SpeechRecognizer: ObservableObject {
     /// Fired once when listening ends with the final transcript (silence timeout, stop, or isFinal).
     var onUtteranceFinished: ((String) -> Void)?
 
+    /// Fired when the engine is torn down by interruption / route / scene background
+    /// without delivering `onUtteranceFinished` (empty cancel). UI must reset MicHoldSession.
+    var onEngineAbandoned: (() -> Void)?
+
     /// When false (hold-to-talk), only an explicit `stop()` ends the utterance — no silence timer.
     var allowsSilenceFinish = true
 
@@ -306,6 +310,29 @@ final class SpeechRecognizer: ObservableObject {
         }
     }
 
+    /// App entered background / inactive: finish with a draft when we have text, otherwise cancel.
+    /// Always leaves status idle and deactivates the session (Music can unduck).
+    func abandonForBackground() {
+        guard isListening || releaseTailTask != nil || sessionOwned else {
+            recoverStaleFailedStatus()
+            return
+        }
+        let text = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty {
+            cancel()
+            onEngineAbandoned?()
+        } else {
+            emitFinishedAndCleanup()
+        }
+    }
+
+    /// Clear a stuck `.failed` so the mic button can be pressed again after interruptions.
+    func recoverStaleFailedStatus() {
+        if case .failed = status, !isListening, releaseTailTask == nil {
+            status = .idle
+        }
+    }
+
     func clearTranscript() {
         transcript = ""
         for lane in lanes {
@@ -512,9 +539,8 @@ final class SpeechRecognizer: ObservableObject {
                 guard let self, self.isListening else { return }
                 let inputs = AVAudioSession.sharedInstance().currentRoute.inputs
                 if inputs.isEmpty {
-                    self.status = .failed(L10n.string("voice.sessionFailed"))
-                    self.cancelReleaseTail()
-                    self.teardownEngine(deactivateSession: true)
+                    // Prefer a clean end over `.failed` — failed used to freeze the mic button.
+                    self.forceEndFromSystemEvent()
                 }
             }
         }
@@ -529,16 +555,30 @@ final class SpeechRecognizer: ObservableObject {
 
         switch type {
         case .began:
-            if isListening || releaseTailTask != nil {
-                cancelSilenceWatch()
-                cancelReleaseTail()
-                teardownEngine(deactivateSession: true)
-                status = .idle
-            }
+            // Phone call / Siri / other app: stop cleanly so UI + MicHoldSession can resync.
+            forceEndFromSystemEvent()
         case .ended:
             break
         @unknown default:
             break
+        }
+    }
+
+    /// Interruption / empty route: keep draft when possible; never leave `.failed` + locked UI.
+    private func forceEndFromSystemEvent() {
+        guard isListening || releaseTailTask != nil || sessionOwned else { return }
+        let text = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+        if text.isEmpty {
+            cancelSilenceWatch()
+            cancelReleaseTail()
+            cancelLanes()
+            teardownEngine(deactivateSession: true)
+            transcript = ""
+            didEmitFinished = true
+            status = .idle
+            onEngineAbandoned?()
+        } else {
+            emitFinishedAndCleanup()
         }
     }
 

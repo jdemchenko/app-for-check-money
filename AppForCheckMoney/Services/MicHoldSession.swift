@@ -21,7 +21,7 @@ struct MicHoldSession: Equatable {
     static let lockThreshold: CGFloat = 72
     /// Finger travel (pt) toward leading edge that cancels on release while holding.
     static let cancelThreshold: CGFloat = 72
-    /// Hint becomes visible after this fraction of the lock threshold.
+    /// Chevron / pull animation ramps after this fraction (lock chrome itself shows immediately).
     static let lockHintStart: CGFloat = 0.22
 
     /// Max silence before auto-finish once locked (no settings UI).
@@ -47,8 +47,9 @@ struct MicHoldSession: Equatable {
         return min(1, max(0, -translation.width / Self.cancelThreshold))
     }
 
+    /// Lock affordance is visible for the whole hold — discoverability before the threshold.
     var showLockHint: Bool {
-        phase == .holding && lockProgress >= Self.lockHintStart
+        phase == .holding || phase == .locked
     }
 
     var willCancelOnRelease: Bool {
@@ -117,5 +118,14 @@ struct MicHoldSession: Equatable {
         phase = .locked
         translation = .zero
         return .began
+    }
+
+    /// Scene background / audio interruption: clear UI phase without inventing a new event type.
+    /// Returns `.finished` when a session was active so callers can stop the engine / keep a draft.
+    mutating func abandonForBackground() -> Event? {
+        guard phase != .idle else { return nil }
+        phase = .idle
+        translation = .zero
+        return .finished
     }
 }

@@ -131,6 +131,7 @@
 		AD5171000000000000000001 /* Haptics.swift in Sources */ = {isa = PBXBuildFile; fileRef = BD5171000000000000000001 /* Haptics.swift */; };
 		A10000000000000000000048 /* MicHoldSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000048 /* MicHoldSession.swift */; };
 		A10000000000000000000049 /* HoldToTalkMicControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000049 /* HoldToTalkMicControl.swift */; };
+		VL0000000000000000000011 /* VoiceLockTipStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = VL0000000000000000000001 /* VoiceLockTipStore.swift */; };
 		A60000000000000000000007 /* DataStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = B60000000000000000000007 /* DataStore.swift */; };
 		DR00000000000000000011 /* LedgerDataReset.swift in Sources */ = {isa = PBXBuildFile; fileRef = DR00000000000000000001 /* LedgerDataReset.swift */; };
 		CK00000000000000000011 /* CloudKitSyncMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CK00000000000000000001 /* CloudKitSyncMonitor.swift */; };
@@ -351,6 +352,7 @@
 		BD5171000000000000000001 /* Haptics.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Haptics.swift; sourceTree = "<group>"; };
 		B10000000000000000000048 /* MicHoldSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MicHoldSession.swift; sourceTree = "<group>"; };
 		B10000000000000000000049 /* HoldToTalkMicControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HoldToTalkMicControl.swift; sourceTree = "<group>"; };
+		VL0000000000000000000001 /* VoiceLockTipStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceLockTipStore.swift; sourceTree = "<group>"; };
 		B60000000000000000000007 /* DataStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DataStore.swift; sourceTree = "<group>"; };
 		DR00000000000000000001 /* LedgerDataReset.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LedgerDataReset.swift; sourceTree = "<group>"; };
 		CK00000000000000000001 /* CloudKitSyncMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudKitSyncMonitor.swift; sourceTree = "<group>"; };
@@ -500,6 +502,7 @@
 				B10000000000000000000006 /* VoiceParser.swift */,
 				B10000000000000000000007 /* SpeechRecognizer.swift */,
 				B10000000000000000000048 /* MicHoldSession.swift */,
+				VL0000000000000000000001 /* VoiceLockTipStore.swift */,
 				B10000000000000000000008 /* L10n.swift */,
 				B1000000000000000000001F /* PhoneWatchSync.swift */,
 				B60000000000000000000001 /* AppSettingsStore.swift */,
@@ -914,6 +917,7 @@
 				A10000000000000000000006 /* VoiceParser.swift in Sources */,
 				A10000000000000000000007 /* SpeechRecognizer.swift in Sources */,
 				A10000000000000000000048 /* MicHoldSession.swift in Sources */,
+				VL0000000000000000000011 /* VoiceLockTipStore.swift in Sources */,
 				A10000000000000000000008 /* L10n.swift in Sources */,
 				A60000000000000000000001 /* AppSettingsStore.swift in Sources */,
 				A60000000000000000000002 /* RecurringRule.swift in Sources */,
@@ -1169,7 +1173,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 142;
+				CURRENT_PROJECT_VERSION = 143;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1204,7 +1208,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 142;
+				CURRENT_PROJECT_VERSION = 143;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1237,7 +1241,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 142;
+				CURRENT_PROJECT_VERSION = 143;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1274,7 +1278,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 142;
+				CURRENT_PROJECT_VERSION = 143;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1311,7 +1315,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 142;
+				CURRENT_PROJECT_VERSION = 143;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1342,7 +1346,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 142;
+				CURRENT_PROJECT_VERSION = 143;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1374,7 +1378,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 142;
+				CURRENT_PROJECT_VERSION = 143;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1406,7 +1410,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 142;
+				CURRENT_PROJECT_VERSION = 143;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
