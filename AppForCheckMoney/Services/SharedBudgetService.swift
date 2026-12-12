@@ -547,7 +547,7 @@ final class SharedBudgetService: ObservableObject {
     private func fetchAllRecords(in zoneID: CKRecordZone.ID, database: CKDatabase) async throws -> [CKRecord] {
         try await withCheckedThrowingContinuation { cont in
             var collected: [CKRecord] = []
-            let config = CKFetchRecordZoneChangesConfiguration()
+            var config = CKFetchRecordZoneChangesOperation.ZoneConfiguration()
             // nil token = full zone dump (MVP; fine for small shared ledgers).
             config.previousServerChangeToken = nil
             let op = CKFetchRecordZoneChangesOperation(
