@@ -102,6 +102,14 @@ private struct WidgetPalette {
 }
 
 private enum WidgetCopy {
+    /// Preferred UI language for Control Center / widget gallery (no app snapshot yet).
+    static var preferredLanguage: String {
+        let code = Locale.preferredLanguages.first?.lowercased() ?? "en"
+        if code.hasPrefix("be") { return "be" }
+        if code.hasPrefix("ru") { return "ru" }
+        return "en"
+    }
+
     static func appName(_ lang: String) -> String {
         _ = lang
         return "CheckMoney"
@@ -123,11 +131,52 @@ private enum WidgetCopy {
         }
     }
 
+    /// Primary CTA: Control Center, Lock mic, Home widget button.
     static func voice(_ lang: String) -> String {
         switch lang {
-        case "en": return "Voice"
-        case "be": return "Голас"
-        default: return "Голос"
+        case "en": return "Record expense"
+        case "be": return "Запісаць выдатак"
+        default: return "Записать расход"
+        }
+    }
+
+    static func voiceShort(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Record"
+        case "be": return "Запіс"
+        default: return "Запись"
+        }
+    }
+
+    static func voiceControlDescription(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Open CheckMoney and start voice expense entry"
+        case "be": return "Адкрыць CheckMoney і пачаць галасавы ўвод выдатку"
+        default: return "Открыть CheckMoney и начать голосовой ввод расхода"
+        }
+    }
+
+    static func homeWidgetDescription(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Balance with Record expense and text actions"
+        case "be": return "Баланс з кнопкамі «Запісаць выдатак» і тэкст"
+        default: return "Баланс с кнопками «Записать расход» и текст"
+        }
+    }
+
+    static func lockMicDescription(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Mic on Lock Screen - unlocks then opens voice entry"
+        case "be": return "Мікрафон на экране блакіроўкі - пасля разблакіроўкі галасавы ўвод"
+        default: return "Микрофон на экране блокировки - после разблокировки голосовой ввод"
+        }
+    }
+
+    static func lockBalanceDescription(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Total balance on Lock Screen"
+        case "be": return "Агульны баланс на экране блакіроўкі"
+        default: return "Общий баланс на экране блокировки"
         }
     }
 
@@ -407,13 +456,17 @@ struct CheckMoneyWidgetView: View {
             actionButton(
                 intent: WidgetOpenVoiceIntent(),
                 systemImage: "mic.fill",
-                title: WidgetCopy.voice(lang),
+                title: showLabels ? WidgetCopy.voiceShort(lang) : WidgetCopy.voice(lang),
+                accessibilityTitle: WidgetCopy.voice(lang),
+                accessibilityHint: WidgetCopy.voiceControlDescription(lang),
                 showLabel: showLabels
             )
             actionButton(
                 intent: WidgetOpenTextIntent(),
                 systemImage: "keyboard",
                 title: WidgetCopy.text(lang),
+                accessibilityTitle: WidgetCopy.text(lang),
+                accessibilityHint: WidgetCopy.homeWidgetDescription(lang),
                 showLabel: showLabels
             )
             Spacer(minLength: 0)
@@ -424,6 +477,8 @@ struct CheckMoneyWidgetView: View {
         intent: I,
         systemImage: String,
         title: String,
+        accessibilityTitle: String,
+        accessibilityHint: String,
         showLabel: Bool
     ) -> some View {
         Button(intent: intent) {
@@ -450,7 +505,8 @@ struct CheckMoneyWidgetView: View {
             }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(title)
+        .accessibilityLabel(accessibilityTitle)
+        .accessibilityHint(accessibilityHint)
     }
 
     private func labeledSpend(title: String, value: Double) -> some View {
@@ -521,13 +577,14 @@ struct CheckMoneyWidgetView: View {
 
 struct CheckMoneyPhoneWidgets: Widget {
     let kind = "CheckMoneyPhoneWidgets"
+    private var lang: String { WidgetCopy.preferredLanguage }
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: CheckMoneyProvider()) { entry in
             CheckMoneyWidgetView(entry: entry)
         }
         .configurationDisplayName("CheckMoney")
-        .description("Total balance with quick voice and text actions")
+        .description(WidgetCopy.homeWidgetDescription(lang))
         .supportedFamilies([.systemSmall, .systemMedium, .systemLarge])
     }
 }
@@ -535,14 +592,15 @@ struct CheckMoneyPhoneWidgets: Widget {
 /// Lock Screen / StandBy circular mic — opens app into voice mode after unlock.
 struct CheckMoneyLockMicWidget: Widget {
     let kind = "CheckMoneyLockMicWidget"
+    private var lang: String { WidgetCopy.preferredLanguage }
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: CheckMoneyProvider()) { entry in
             CheckMoneyWidgetView(entry: entry)
                 .widgetAccentable()
         }
-        .configurationDisplayName("CheckMoney Voice")
-        .description("Mic on Lock Screen - unlocks then opens voice entry")
+        .configurationDisplayName(WidgetCopy.voice(lang))
+        .description(WidgetCopy.lockMicDescription(lang))
         .supportedFamilies([.accessoryCircular])
     }
 }
@@ -550,31 +608,34 @@ struct CheckMoneyLockMicWidget: Widget {
 /// Lock Screen rectangular / inline total balance (privacySensitive).
 struct CheckMoneyLockSpendWidget: Widget {
     let kind = "CheckMoneyLockSpendWidget"
+    private var lang: String { WidgetCopy.preferredLanguage }
 
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: CheckMoneyProvider()) { entry in
             CheckMoneyWidgetView(entry: entry)
                 .widgetAccentable()
         }
-        .configurationDisplayName("CheckMoney Balance")
-        .description("Total balance on Lock Screen")
+        .configurationDisplayName(WidgetCopy.balance(lang))
+        .description(WidgetCopy.lockBalanceDescription(lang))
         .supportedFamilies([.accessoryRectangular, .accessoryInline])
     }
 }
 
 // MARK: - Control Center (iOS 18+; project deployment is 18.0)
+// Also assignable to Action Button via Settings → Action Button → Controls.
 
 struct CheckMoneyVoiceControl: ControlWidget {
     static let kind = "com.jdemchenko.CheckMoney.voiceControl"
+    private var lang: String { WidgetCopy.preferredLanguage }
 
     var body: some ControlWidgetConfiguration {
         StaticControlConfiguration(kind: Self.kind) {
             ControlWidgetButton(action: WidgetOpenVoiceIntent()) {
-                Label("CheckMoney Voice", systemImage: "mic.fill")
+                Label(WidgetCopy.voice(lang), systemImage: "mic.fill")
             }
         }
-        .displayName("CheckMoney Voice")
-        .description("Open CheckMoney and start voice expense entry")
+        .displayName(LocalizedStringResource(stringLiteral: WidgetCopy.voice(lang)))
+        .description(LocalizedStringResource(stringLiteral: WidgetCopy.voiceControlDescription(lang)))
     }
 }
 

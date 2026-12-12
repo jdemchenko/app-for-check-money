@@ -658,6 +658,7 @@ struct SettingsView: View {
 
     // MARK: - Siri
 
+    @ViewBuilder
     private var siriSection: some View {
         Section {
             Text(L10n.string("settings.voiceSiri.voiceNote"))
@@ -688,6 +689,29 @@ struct SettingsView: View {
             Text(L10n.string("siri.hint.title"))
         } footer: {
             Text(L10n.string("siri.hint.footer"))
+        }
+
+        Section {
+            Label(L10n.string("settings.voiceSiri.controlCenter"), systemImage: "switch.2")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(L10n.string("settings.voiceSiri.controlCenter"))
+            Label(L10n.string("settings.voiceSiri.actionButton"), systemImage: "button.programmable")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(L10n.string("settings.voiceSiri.actionButton"))
+            Label(L10n.string("settings.voiceSiri.lockWidget"), systemImage: "lock.circle")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(L10n.string("settings.voiceSiri.lockWidget"))
+            Label(L10n.string("settings.voiceSiri.homeWidget"), systemImage: "rectangle.3.group")
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(L10n.string("settings.voiceSiri.homeWidget"))
+        } header: {
+            Text(L10n.string("settings.voiceSiri.quickEntryTitle"))
+        } footer: {
+            Text(L10n.string("settings.voiceSiri.honestLimit"))
         }
     }
 
