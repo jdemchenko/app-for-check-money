@@ -69,9 +69,9 @@ jobs:
           import glob, json, subprocess, sys
           app = sys.argv[1]
           want = {
-              "en": ["Log an expense in ${applicationName}", "Add a spend in ${applicationName}"],
-              "ru": ["Запиши расход в ${applicationName}", "Добавь трату в ${applicationName}", "Добавить расход в ${applicationName}"],
-              "be": ["Запішы выдатак у ${applicationName}", "Дадай трату ў ${applicationName}", "Дадаць выдатак у ${applicationName}"],
+              "en": ["Add in ${applicationName}", "Log an expense in ${applicationName}", "Add a spend in ${applicationName}", "Add ${category} expense in ${applicationName}"],
+              "ru": ["Добавь в ${applicationName}", "Запиши расход в ${applicationName}", "Добавь трату в ${applicationName}", "Потратил в ${applicationName}", "Добавь расход ${category} в ${applicationName}", "Добавить расход в ${applicationName}"],
+              "be": ["Дадай у ${applicationName}", "Запішы выдатак у ${applicationName}", "Дадай трату ў ${applicationName}", "Патраціў у ${applicationName}", "Дадай выдатак ${category} у ${applicationName}", "Дадаць выдатак у ${applicationName}"],
           }
           def strings(node):
               if isinstance(node, str):

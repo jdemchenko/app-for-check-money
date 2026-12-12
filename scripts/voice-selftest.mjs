@@ -196,6 +196,7 @@ const CATEGORIES = [
       "обед", "lunch", "ужин", "dinner",
       "завтрак", "breakfast", "ресторан", "restaurant", "кафе", "cafe",
       "продукт", "продукты", "продуктов", "grocery", "groceries", "пицца", "pizza",
+      "хлеб", "хлеба", "хлебу", "bread",
       "бургер", "burger", "снек", "snack", "столовая", "супермаркет",
       "supermarket", "макдональдс", "mcdonalds", "картошк", "огурц",
       "гарнир", "доставка еды", "доставку еды",
@@ -354,7 +355,7 @@ const CATEGORIES = [
 
 const NOTE_SUPPRESS = new Set(
   [
-    "еда", "food", "продукт", "продукты", "grocery", "groceries", "кофе",
+    "еда", "food", "продукт", "продукты", "grocery", "groceries", "хлеб", "хлеба", "bread", "кофе",
     "coffee", "обед", "lunch", "ужин", "dinner", "завтрак", "breakfast",
     "пицца", "pizza", "бургер", "burger", "снек", "snack", "ресторан",
     "restaurant", "кафе", "cafe", "столовая", "супермаркет", "supermarket",
@@ -1448,6 +1449,22 @@ const cases = [
     name: "ivan 100р продукты → food + bare BYN",
     input: "100р продукты",
     expect: { amount: 100, categoryId: "food", currency: "byn", note: "", autosave: true },
+  },
+  {
+    name: "siri reply 7 руб продукты",
+    input: "7 руб продукты",
+    expect: { amount: 7, categoryId: "food", currency: "byn", note: "", autosave: true },
+  },
+  {
+    name: "siri reply пять рублей хлеб",
+    input: "пять рублей хлеб",
+    // Spelled amount + «рублей»: unit is recognized for stripping; stamp may be entry-default (null here).
+    expect: { amount: 5, categoryId: "food", note: "", autosave: true },
+  },
+  {
+    name: "siri reply 7,50 такси",
+    input: "7,50 такси",
+    expect: { amount: 7.5, categoryId: "transport", note: "", autosave: true },
   },
   {
     name: "ivan 50 долларов покупка техники → telecom",

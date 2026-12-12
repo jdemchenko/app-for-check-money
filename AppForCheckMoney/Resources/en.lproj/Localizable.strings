@@ -455,11 +455,20 @@
 "intent.record.title" = "Record expense";
 "intent.record.description" = "Silently log an Apple Pay / Wallet expense (amount, currency, merchant, card).";
 "intent.spoken.title" = "Log spoken expense";
-"intent.spoken.description" = "Parse a phrase like “coffee 5” and save it without opening the app.";
-"intent.spoken.phrase" = "Phrase";
+"intent.spoken.description" = "Parse a phrase like “7 rub groceries” and save it without opening the app.";
+"intent.spoken.phrase" = "What to log";
 "intent.spoken.ask" = "What should I log?";
+"intent.spoken.confirm" = "Log %@?";
+"intent.spoken.confirmAction" = "Add";
 "intent.spoken.addedPrefix" = "Added:";
 "intent.spoken.addedTitle" = "Added";
+"intent.category.type" = "Category";
+"intent.category.ask" = "Which category?";
+"intent.categoryAdd.title" = "Add categorized expense";
+"intent.categoryAdd.description" = "Log an expense in a named category; Siri asks for the amount.";
+"intent.add.amountTitle" = "Amount";
+"intent.add.askAmount" = "What amount?";
+"intent.add.noteTitle" = "Note";
 "intent.error.invalidAmount" = "Amount must be greater than zero";
 "intent.error.noCategory" = "No expense category available";
 "intent.error.locked" = "Unlock CheckMoney to add an expense";
@@ -467,10 +476,12 @@
 "intent.error.parseFailed" = "Could not find an amount in that phrase";
 
 "siri.hint.title" = "Siri";
-"siri.hint.body" = "Say to Siri: %@. Then name the expense, for example “coffee 5”.";
+"siri.hint.body" = "Say to Siri: %@. It asks “What should I log?” - answer with e.g. “coffee 5” or “7.50 taxi”.";
 "siri.hint.quoted" = "“%@”";
 "siri.hint.or" = " or ";
-"siri.hint.footer" = "Siri understands these phrases only in its own language (Settings → Siri → Language); Belarusian Siri isn’t available. After installing or updating, open CheckMoney once and wait a minute before asking Siri.";
+"siri.hint.category" = "With a category in the phrase: %@ - then say the amount.";
+"siri.hint.appleLimit" = "Apple limit: a free-form amount like “7 rub” cannot be part of the App Shortcut phrase itself - only via the “What should I log?” reply, or via a category (AppEntity) with the amount asked next.";
+"siri.hint.footer" = "Siri understands these phrases only in its own language (Settings → Siri → Language); Belarusian Siri isn’t available. App names: CheckMoney, Check Money. After installing or updating, open CheckMoney once and wait a minute before asking Siri.";
 "siri.hint.openForm" = "Or just open the form: %@.";
 "siri.check.language" = "iPhone language (Siri usually matches): %@";
 "siri.check.openSettings" = "Check Siri for CheckMoney";
@@ -698,7 +709,7 @@
 "onboarding.v2.capture.lead" = "Three short steps.";
 "onboarding.v2.capture.step1" = "Hold the mic on Home and say an amount and category.";
 "onboarding.v2.capture.step2" = "Add the Record expense widget or Control - CheckMoney opens straight into voice capture.";
-"onboarding.v2.capture.step3" = "Siri: “Log an expense in Check Money” → “What should I log?” → “coffee 5”.";
+"onboarding.v2.capture.step3" = "Siri: “Add in Check Money” → “What should I log?” → “coffee 5”. Or “Add Food expense in Check Money” → amount.";
 "history.dataMenu" = "Import and export";
 "history.filtersActive" = "Active";
 "a11y.income" = "income";

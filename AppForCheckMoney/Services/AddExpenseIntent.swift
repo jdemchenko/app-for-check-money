@@ -476,6 +476,73 @@ enum AddExpenseIntentError: Error, CustomLocalizedStringResourceConvertible {
     }
 }
 
+/// Expense categories as AppEntity so App Shortcut phrases may interpolate them
+/// (Apple allows `\(.applicationName)` + AppEntity/AppEnum only — not free Double/String).
+struct ExpenseCategoryEntity: AppEntity, Hashable {
+    static var typeDisplayRepresentation = TypeDisplayRepresentation(
+        name: LocalizedStringResource("intent.category.type", defaultValue: "Category")
+    )
+    static var defaultQuery = ExpenseCategoryEntityQuery()
+
+    var id: String
+    var title: String
+    var synonyms: [String]
+
+    var displayRepresentation: DisplayRepresentation {
+        DisplayRepresentation(
+            title: LocalizedStringResource(stringLiteral: title),
+            synonyms: synonyms.map { LocalizedStringResource(stringLiteral: $0) }
+        )
+    }
+
+    /// Seed expense banks — stable ids + spoken synonyms for Siri matching.
+    static func seedExpenseEntities() -> [ExpenseCategoryEntity] {
+        SeedData.synonymBanks
+            .filter { $0.kind == .expense }
+            .map { bank in
+                var names = [bank.nameRu, bank.nameEn] + bank.keywords
+                if let be = SharedCategoryLocalization.name(seedKey: bank.id, languageCode: "be") {
+                    names.append(be)
+                }
+                var seen = Set<String>()
+                let synonyms = names
+                    .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                    .filter { !$0.isEmpty }
+                    .filter { seen.insert($0.lowercased()).inserted }
+                    // Cap synonyms — Siri indexing cost; keep short spoken labels first.
+                    .prefix(24)
+                let lang = L10n.resolvedLanguageCode()
+                let title = SharedCategoryLocalization.name(seedKey: bank.id, languageCode: lang)
+                    ?? (lang == "ru" || lang == "be" ? bank.nameRu : bank.nameEn)
+                return ExpenseCategoryEntity(
+                    id: bank.id,
+                    title: title.isEmpty ? bank.nameEn : title,
+                    synonyms: Array(synonyms)
+                )
+            }
+    }
+}
+
+struct ExpenseCategoryEntityQuery: EntityStringQuery {
+    func entities(for identifiers: [ExpenseCategoryEntity.ID]) async throws -> [ExpenseCategoryEntity] {
+        let all = ExpenseCategoryEntity.seedExpenseEntities()
+        return identifiers.compactMap { id in all.first(where: { $0.id == id }) }
+    }
+
+    func entities(matching string: String) async throws -> [ExpenseCategoryEntity] {
+        let needle = TextNormalizer.normalize(string)
+        guard !needle.isEmpty else { return try await suggestedEntities() }
+        return ExpenseCategoryEntity.seedExpenseEntities().filter { entity in
+            let hay = ([entity.title] + entity.synonyms).map(TextNormalizer.normalize)
+            return hay.contains { !$0.isEmpty && ($0 == needle || $0.contains(needle) || needle.contains($0)) }
+        }
+    }
+
+    func suggestedEntities() async throws -> [ExpenseCategoryEntity] {
+        ExpenseCategoryEntity.seedExpenseEntities()
+    }
+}
+
 /// Shared SwiftData writer for free-form Siri / Shortcuts phrases (no App Groups needed).
 @MainActor
 enum SpokenExpenseWriter {
@@ -483,13 +550,70 @@ enum SpokenExpenseWriter {
         let summary: String
     }
 
+    struct ResolvedRow: Sendable {
+        let amount: Double
+        let type: TransactionType
+        let categoryId: String
+        let categoryName: String
+        let note: String?
+        let currency: AppCurrency
+        let accountId: String
+        let date: Date
+        let summary: String
+    }
+
+    /// Parse-only preview for Siri confirmation dialogs.
+    static func preview(phrase: String) async throws -> [ResolvedRow] {
+        try await resolve(phrase: phrase)
+    }
+
     /// Parses `phrase` with the voice NLP stack and inserts rows into the on-device ledger.
     static func save(phrase: String) async throws -> [SavedLine] {
-        let trimmed = phrase.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !trimmed.isEmpty else { throw AddExpenseIntentError.emptyPhrase }
+        let rows = try await resolve(phrase: phrase)
         guard await AppLockService.authorizeWriteIfNeeded() else {
             throw AddExpenseIntentError.locked
         }
+
+        let container = try DataStore.makeContainer()
+        let context = ModelContext(container)
+        SeedData.ensureDefaults(in: context)
+        SeedData.ensureLedgerDefaults(in: context)
+
+        var lines: [SavedLine] = []
+        for row in rows {
+            let tx = MoneyTransaction(
+                amount: row.amount,
+                type: row.type,
+                categoryId: row.categoryId,
+                note: row.note,
+                date: row.date,
+                source: .voice,
+                currency: row.currency,
+                accountId: row.accountId
+            )
+            context.insert(tx)
+            lines.append(SavedLine(summary: row.summary))
+            if row.type == .expense {
+                await AccountLimitService.evaluateAccountId(row.accountId, in: context)
+            }
+        }
+
+        try context.save()
+        republishWidgetSnapshot(context: context)
+
+        let activity = NSUserActivity(activityType: "com.checkmoney.logSpokenExpense")
+        activity.title = L10n.string("intent.spoken.title")
+        activity.isEligibleForSearch = true
+        activity.isEligibleForPrediction = true
+        activity.suggestedInvocationPhrase = "Add in Check Money"
+        activity.becomeCurrent()
+
+        return lines
+    }
+
+    private static func resolve(phrase: String) async throws -> [ResolvedRow] {
+        let trimmed = phrase.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { throw AddExpenseIntentError.emptyPhrase }
 
         let container = try DataStore.makeContainer()
         let context = ModelContext(container)
@@ -510,7 +634,7 @@ enum SpokenExpenseWriter {
         )
         guard !drafts.isEmpty else { throw AddExpenseIntentError.parseFailed }
 
-        var lines: [SavedLine] = []
+        var rows: [ResolvedRow] = []
         for draft in drafts {
             if draft.blocksAutosave { continue }
             // Recurring speech needs the in-app confirm UI — skip quietly in background.
@@ -535,42 +659,28 @@ enum SpokenExpenseWriter {
             let accountId = draft.accountId ?? AccountCatalog.primaryId(in: accounts)
             let type = draft.type ?? .expense
             let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
-
-            let tx = MoneyTransaction(
-                amount: (amount * 100).rounded() / 100,
-                type: type,
-                categoryId: categoryId,
-                note: note.isEmpty ? nil : note,
-                date: draft.resolvedDate(),
-                source: .voice,
-                currency: currency,
-                accountId: accountId
-            )
-            context.insert(tx)
-
+            let rounded = (amount * 100).rounded() / 100
             let categoryName = categories.first(where: { $0.id == categoryId })?
                 .displayName(locale: locale) ?? note
-            let money = MoneyFormat.plainCurrency(tx.amount, code: currency)
+            let money = MoneyFormat.plainCurrency(rounded, code: currency)
             let prefix = L10n.string("intent.spoken.addedPrefix")
-            lines.append(SavedLine(summary: "\(prefix) \(categoryName) \(money)"))
-
-            if type == .expense {
-                await AccountLimitService.evaluateAccountId(accountId, in: context)
-            }
+            rows.append(
+                ResolvedRow(
+                    amount: rounded,
+                    type: type,
+                    categoryId: categoryId,
+                    categoryName: categoryName,
+                    note: note.isEmpty ? nil : note,
+                    currency: currency,
+                    accountId: accountId,
+                    date: draft.resolvedDate(),
+                    summary: "\(prefix) \(categoryName) \(money)"
+                )
+            )
         }
 
-        guard !lines.isEmpty else { throw AddExpenseIntentError.parseFailed }
-        try context.save()
-        republishWidgetSnapshot(context: context)
-
-        let activity = NSUserActivity(activityType: "com.checkmoney.logSpokenExpense")
-        activity.title = L10n.string("intent.spoken.title")
-        activity.isEligibleForSearch = true
-        activity.isEligibleForPrediction = true
-        activity.suggestedInvocationPhrase = "Log coffee 5 in CheckMoney"
-        activity.becomeCurrent()
-
-        return lines
+        guard !rows.isEmpty else { throw AddExpenseIntentError.parseFailed }
+        return rows
     }
 
     static func notifyAdded(summaries: [String]) async {
@@ -591,7 +701,11 @@ enum SpokenExpenseWriter {
     }
 }
 
-/// Primary Siri path: parse a spoken phrase and save **without** launching the UI.
+/// Primary Siri path: free-form “what to log” phrase → NLP → confirm → save (no UI).
+///
+/// App Shortcut phrases **cannot** embed a free Double/String amount. Siri matches a
+/// fixed phrase with `\(.applicationName)`, then `requestValueDialog` collects
+/// e.g. «7 руб продукты». Category AppEntity phrases cover «продукты» in the trigger.
 struct LogSpokenExpenseIntent: AppIntent {
     static var title: LocalizedStringResource = .init(
         "intent.spoken.title",
@@ -608,7 +722,7 @@ struct LogSpokenExpenseIntent: AppIntent {
     static var openAppWhenRun: Bool { false }
 
     @Parameter(
-        title: LocalizedStringResource("intent.spoken.phrase", defaultValue: "Phrase"),
+        title: LocalizedStringResource("intent.spoken.phrase", defaultValue: "What to log"),
         requestValueDialog: IntentDialog(
             LocalizedStringResource("intent.spoken.ask", defaultValue: "What should I log?")
         )
@@ -620,11 +734,133 @@ struct LogSpokenExpenseIntent: AppIntent {
     }
 
     @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        let lines = try await SpokenExpenseWriter.save(phrase: phrase)
+    mutating func perform() async throws -> some IntentResult & ProvidesDialog {
+        var spoken = phrase.trimmingCharacters(in: .whitespacesAndNewlines)
+        if spoken.isEmpty {
+            spoken = try await $phrase.requestValue(
+                IntentDialog(
+                    LocalizedStringResource("intent.spoken.ask", defaultValue: "What should I log?")
+                )
+            )
+            spoken = spoken.trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        let preview = try await SpokenExpenseWriter.preview(phrase: spoken)
+        let previewText = preview.map(\.summary).joined(separator: "; ")
+        let confirm = String(format: L10n.string("intent.spoken.confirm"), previewText)
+        try await requestConfirmation(
+            actionName: .add,
+            dialog: IntentDialog(stringLiteral: confirm)
+        )
+
+        let lines = try await SpokenExpenseWriter.save(phrase: spoken)
         await SpokenExpenseWriter.notifyAdded(summaries: lines.map(\.summary))
         let dialog = lines.map(\.summary).joined(separator: "; ")
         return .result(dialog: IntentDialog(stringLiteral: dialog))
+    }
+}
+
+/// Siri path with category as AppEntity — enables phrases like
+/// «Добавь расход продукты в Чек Мани» (category slotted; amount asked next).
+struct AddCategorizedExpenseIntent: AppIntent {
+    static var title: LocalizedStringResource = .init(
+        "intent.categoryAdd.title",
+        defaultValue: "Add categorized expense"
+    )
+    static var description: IntentDescription {
+        IntentDescription(.init(
+            "intent.categoryAdd.description",
+            defaultValue: "Log an expense in a named category; Siri asks for the amount."
+        ))
+    }
+
+    static var isDiscoverable: Bool { true }
+    static var openAppWhenRun: Bool { false }
+
+    @Parameter(
+        title: LocalizedStringResource("intent.category.type", defaultValue: "Category"),
+        requestValueDialog: IntentDialog(
+            LocalizedStringResource("intent.category.ask", defaultValue: "Which category?")
+        )
+    )
+    var category: ExpenseCategoryEntity
+
+    @Parameter(
+        title: LocalizedStringResource("intent.add.amountTitle", defaultValue: "Amount"),
+        requestValueDialog: IntentDialog(
+            LocalizedStringResource("intent.add.askAmount", defaultValue: "What amount?")
+        )
+    )
+    var amount: Double
+
+    @Parameter(
+        title: LocalizedStringResource("intent.add.noteTitle", defaultValue: "Note"),
+        default: ""
+    )
+    var note: String
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Add \(\.$amount) to \(\.$category)") {
+            \.$note
+        }
+    }
+
+    @MainActor
+    mutating func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard amount > 0 else { throw AddExpenseIntentError.invalidAmount }
+        guard await AppLockService.authorizeWriteIfNeeded() else {
+            throw AddExpenseIntentError.locked
+        }
+
+        let container = try DataStore.makeContainer()
+        let context = ModelContext(container)
+        SeedData.ensureDefaults(in: context)
+        SeedData.ensureLedgerDefaults(in: context)
+
+        let categories = (try? context.fetch(FetchDescriptor<MoneyCategory>())) ?? []
+        let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
+        // Seed id / SwiftData id / localized title — ensureDefaults already ran.
+        let resolvedId = categories.first(where: { $0.id == category.id })?.id
+            ?? categories.first(where: { $0.effectiveSeedKey == category.id })?.id
+            ?? categories.first(where: {
+                TextNormalizer.normalize($0.displayName()) == TextNormalizer.normalize(category.title)
+            })?.id
+        guard let resolvedId else { throw AddExpenseIntentError.noCategory }
+
+        let currency = CurrencySettings.readEntryCurrency()
+        let accountId = AccountCatalog.primaryId(in: accounts)
+        let rounded = (amount * 100).rounded() / 100
+        let resolvedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let locale = AppSettingsStore.readPreferredLanguage().locale
+        let categoryName = categories.first(where: { $0.id == resolvedId })?
+            .displayName(locale: locale) ?? category.title
+        let money = MoneyFormat.plainCurrency(rounded, code: currency)
+        let prefix = L10n.string("intent.spoken.addedPrefix")
+        let summary = "\(prefix) \(categoryName) \(money)"
+
+        try await requestConfirmation(
+            actionName: .add,
+            dialog: IntentDialog(
+                stringLiteral: String(format: L10n.string("intent.spoken.confirm"), summary)
+            )
+        )
+
+        let tx = MoneyTransaction(
+            amount: rounded,
+            type: .expense,
+            categoryId: resolvedId,
+            note: resolvedNote.isEmpty ? nil : resolvedNote,
+            date: .now,
+            source: .voice,
+            currency: currency,
+            accountId: accountId
+        )
+        context.insert(tx)
+        try context.save()
+        await AccountLimitService.evaluateAccountId(accountId, in: context)
+        republishWidgetSnapshot(context: context)
+
+        return .result(dialog: IntentDialog(stringLiteral: summary))
     }
 }
 
@@ -737,18 +973,19 @@ private func republishWidgetSnapshot(context: ModelContext) {
 /// Siri / Spotlight App Shortcuts — must compile into the **main app** target.
 ///
 /// App Shortcut phrases may only interpolate `\(.applicationName)` or
-/// AppEntity/AppEnum parameters — **not** String (`\($phrase)`). The spoken
-/// text is collected via `requestValueDialog` after the phrase matches.
+/// AppEntity/AppEnum parameters — **not** free Double/String (`\($phrase)` / amount).
+/// Spoken amount+note is collected via `requestValueDialog` after the phrase matches.
 struct CheckMoneyShortcuts: AppShortcutsProvider {
     static var shortcutTileColor: ShortcutTileColor { .teal } // brand #539999
 
     @AppShortcutsBuilder
     static var appShortcuts: [AppShortcut] {
-        // Up to ~10 development-language phrases; more RU/EN variants live in AppShortcuts.xcstrings.
+        // Up to ~10 development-language phrases; more RU/EN/BE variants live in AppShortcuts.xcstrings.
         // A phrase must not repeat across shortcuts in one locale, or Siri can't route it.
         AppShortcut(
             intent: LogSpokenExpenseIntent(),
             phrases: [
+                "Add in \(.applicationName)",
                 "Log an expense in \(.applicationName)",
                 "Add a spend in \(.applicationName)",
                 "Record a spend in \(.applicationName)",
@@ -757,8 +994,7 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
                 "Record expense in \(.applicationName)",
                 "New spend in \(.applicationName)",
                 "Save a spend in \(.applicationName)",
-                "Note an expense in \(.applicationName)",
-                "Enter a spend in \(.applicationName)",
+                "Spent in \(.applicationName)",
             ],
             shortTitle: LocalizedStringResource(
                 "intent.spoken.title",
@@ -766,6 +1002,20 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
                 table: "AppShortcuts"
             ),
             systemImageName: "text.badge.plus"
+        )
+        AppShortcut(
+            intent: AddCategorizedExpenseIntent(),
+            phrases: [
+                "Add \(\.$category) expense in \(.applicationName)",
+                "Log \(\.$category) spend in \(.applicationName)",
+                "Record \(\.$category) in \(.applicationName)",
+            ],
+            shortTitle: LocalizedStringResource(
+                "intent.categoryAdd.title",
+                defaultValue: "Add categorized expense",
+                table: "AppShortcuts"
+            ),
+            systemImageName: "tag.fill"
         )
         AppShortcut(
             intent: OpenVoiceExpenseIntent(),
@@ -813,8 +1063,20 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
 /// language (Settings → Siri → Language), not the app UI language, and has no Belarusian.
 /// Every phrase here must exist in AppShortcuts.xcstrings (scripts/siri-phrases-selftest.mjs).
 enum SiriPhraseHint {
-    static let russianPhrases = ["Запиши расход в Чек Мани", "Добавь трату в Чек Мани"]
-    static let englishPhrases = ["Log an expense in Check Money", "Add a spend in Check Money"]
+    /// Honest working triggers → then Siri asks «Что записать?» / «What should I log?»
+    static let russianPhrases = [
+        "Добавь в Чек Мани",
+        "Запиши расход в Чек Мани",
+        "Потратил в Чек Мани",
+    ]
+    static let englishPhrases = [
+        "Add in Check Money",
+        "Log an expense in Check Money",
+        "Spent in Check Money",
+    ]
+    /// Category AppEntity path (amount asked after category match).
+    static let russianCategoryPhrases = ["Добавь расход продукты в Чек Мани"]
+    static let englishCategoryPhrases = ["Add Food expense in Check Money"]
     /// No-parameter entry (OpenAddExpenseIntent): opens the form, nothing to answer.
     static let russianOpenFormPhrases = ["Добавить расход в Чек Мани"]
     static let englishOpenFormPhrases = ["Open new expense in Check Money"]
@@ -831,6 +1093,10 @@ enum SiriPhraseHint {
         isRussian(siriLanguageCode) ? russianPhrases : englishPhrases
     }
 
+    static func categoryPhrases(siriLanguageCode: String) -> [String] {
+        isRussian(siriLanguageCode) ? russianCategoryPhrases : englishCategoryPhrases
+    }
+
     static func openFormPhrases(siriLanguageCode: String) -> [String] {
         isRussian(siriLanguageCode) ? russianOpenFormPhrases : englishOpenFormPhrases
     }
@@ -844,6 +1110,13 @@ enum SiriPhraseHint {
             .map { String(format: L10n.string("siri.hint.quoted"), $0) }
             .joined(separator: L10n.string("siri.hint.or"))
         return String(format: L10n.string("siri.hint.openForm"), quoted)
+    }
+
+    static func categoryLine() -> String {
+        let quoted = categoryPhrases(siriLanguageCode: siriLanguageCode)
+            .map { String(format: L10n.string("siri.hint.quoted"), $0) }
+            .joined(separator: L10n.string("siri.hint.or"))
+        return String(format: L10n.string("siri.hint.category"), quoted)
     }
 
     static func languageLine() -> String {
