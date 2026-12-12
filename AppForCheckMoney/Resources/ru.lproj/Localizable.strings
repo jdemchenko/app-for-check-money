@@ -77,6 +77,11 @@
 "stats.monthPrevious" = "Предыдущий месяц";
 "stats.monthNext" = "Следующий месяц";
 "stats.monthSwipeHint" = "Смахните карточку влево или вправо, чтобы листать месяцы. Экспорт PNG берет месяц на экране.";
+"stats.monthExpand" = "Развернуть итоги месяца";
+"stats.monthCollapse" = "Свернуть итоги месяца";
+"stats.monthExpanded" = "Развернуто";
+"stats.monthCollapsed" = "Свернуто";
+"stats.monthToggleHint" = "Показывает категории месяца и изменение к прошлому месяцу.";
 
 "milestone.limitHeld.title" = "Лимит выдержан";
 "milestone.limitHeld.body" = "Прошлый месяц уложился в план. Тихая победа.";

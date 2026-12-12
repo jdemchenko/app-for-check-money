@@ -77,6 +77,11 @@
 "stats.monthPrevious" = "Previous month";
 "stats.monthNext" = "Next month";
 "stats.monthSwipeHint" = "Swipe the card left or right to move between months. Share exports the month on screen.";
+"stats.monthExpand" = "Expand month summary";
+"stats.monthCollapse" = "Collapse month summary";
+"stats.monthExpanded" = "Expanded";
+"stats.monthCollapsed" = "Collapsed";
+"stats.monthToggleHint" = "Shows month categories and change versus last month.";
 
 "milestone.limitHeld.title" = "Limit held";
 "milestone.limitHeld.body" = "Last month stayed within the plan. Quiet win.";

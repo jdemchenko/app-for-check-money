@@ -5,6 +5,7 @@ import SwiftUI
 ///
 /// In-app (`shareLayout == false`): soft assemble of totals / top categories + share bars,
 /// Reduce Motion → final state immediately. Share PNG path stays static for ImageRenderer.
+/// `quietInApp` hides the big balance block so Stats Overview is not duplicated.
 struct MonthSummaryCardView: View {
     let snapshot: StatsSnapshot
     /// Calendar month this card represents (title + VoiceOver).
@@ -16,6 +17,8 @@ struct MonthSummaryCardView: View {
     var forceIncreasedContrast: Bool? = nil
     /// When true (in-app), play a quiet entrance; ignored for share bitmaps.
     var animateEntrance: Bool = true
+    /// In-app only: skip Overview-duplicating totals; keep delta + top categories.
+    var quietInApp: Bool = false
 
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
@@ -30,17 +33,22 @@ struct MonthSummaryCardView: View {
 
     private var increased: Bool { forceIncreasedContrast ?? (contrast == .increased) }
     private var shouldAnimate: Bool { animateEntrance && !shareLayout && !reduceMotion }
+    private var showsTotals: Bool { shareLayout || !quietInApp }
 
     var body: some View {
         let _ = locale
         VStack(alignment: .leading, spacing: shareLayout ? 20 : AppTheme.spaceItem) {
-            header
-                .opacity(opacity(for: 1))
-                .offset(y: offset(for: 1))
+            if !quietInApp || shareLayout {
+                header
+                    .opacity(opacity(for: 1))
+                    .offset(y: offset(for: 1))
+            }
 
-            totals
-                .opacity(opacity(for: 2))
-                .offset(y: offset(for: 2))
+            if showsTotals {
+                totals
+                    .opacity(opacity(for: 2))
+                    .offset(y: offset(for: 2))
+            }
 
             if let delta = snapshot.expenseDelta {
                 deltaRow(delta)

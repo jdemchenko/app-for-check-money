@@ -15,9 +15,11 @@ struct StatsView: View {
     private var categories: [MoneyCategory]
 
     @ObservedObject private var currencySettings = CurrencySettings.shared
-    @State private var period: StatsPeriod = .month
+    @State private var period: StatsPeriod = Self.initialPeriod()
     /// 0 = current calendar month; negative = past months (gesture / a11y).
     @State private var monthOffset: Int = 0
+    /// Collapsed by default — month card stays quiet until tapped.
+    @State private var monthCardExpanded = false
     @State private var sharePayload: MonthSummaryShareImage?
     @ScaledMetric(relativeTo: .title) private var totalsSize: CGFloat = 36
 
@@ -33,7 +35,7 @@ struct StatsView: View {
         )
     }
 
-    /// Calendar-month snapshot for the interactive «Month summary» card (independent of the picker).
+    /// Calendar-month snapshot for the interactive «Month summary» card.
     private var monthSnapshot: StatsSnapshot {
         StatsEngine.monthSnapshot(
             transactions: transactions,
@@ -47,15 +49,39 @@ struct StatsView: View {
         StatsEngine.calendarMonthRange(offset: monthOffset)?.start ?? .now
     }
 
+    /// Month card + share only in the Month segment (never Week / All).
+    private var showsMonthSummary: Bool { period == .month }
+
     private var canShareMonth: Bool {
+        showsMonthSummary
+            && (
+                monthSnapshot.transactionCount > 0
+                    || monthSnapshot.expense > 0
+                    || monthSnapshot.income > 0
+                    || monthOffset < 0
+            )
+    }
+
+    private var hasShareableMonthData: Bool {
         monthSnapshot.transactionCount > 0
             || monthSnapshot.expense > 0
             || monthSnapshot.income > 0
-            || monthOffset < 0
+    }
+
+    /// CI: `-screenshotStatsPeriod week|month|all` (with `-screenshotTab stats`).
+    private static func initialPeriod() -> StatsPeriod {
+        #if DEBUG
+        if let raw = UserDefaults.standard.string(forKey: "screenshotStatsPeriod"),
+           let value = StatsPeriod(rawValue: raw) {
+            return value
+        }
+        #endif
+        return .month
     }
 
     private var shareRenderToken: String {
         [
+            period.rawValue,
             currencySettings.displayCurrency.rawValue,
             colorScheme == .dark ? "d" : "l",
             contrast == .increased ? "c" : "n",
@@ -89,10 +115,7 @@ struct StatsView: View {
             .navigationBarTitleDisplayMode(.large)
             .toolbar { monthShareToolbar }
             .task(id: shareRenderToken) {
-                guard canShareMonth,
-                      monthSnapshot.transactionCount > 0
-                        || monthSnapshot.expense > 0
-                        || monthSnapshot.income > 0 else {
+                guard canShareMonth, hasShareableMonthData else {
                     sharePayload = nil
                     return
                 }
@@ -102,8 +125,15 @@ struct StatsView: View {
                     referenceDate: monthReferenceDate
                 )
             }
+            .onChange(of: period) { _, next in
+                if next != .month {
+                    monthCardExpanded = false
+                    monthOffset = 0
+                }
+            }
             .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.springFluid, value: period)
             .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.springFluid, value: monthOffset)
+            .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.springSoft, value: monthCardExpanded)
             .id(currencySettings.displayCurrency.rawValue + period.rawValue)
         }
     }
@@ -111,7 +141,7 @@ struct StatsView: View {
     @ToolbarContentBuilder
     private var monthShareToolbar: some ToolbarContent {
         ToolbarItem(placement: .topBarTrailing) {
-            if let sharePayload, canShareMonth {
+            if let sharePayload, canShareMonth, hasShareableMonthData {
                 ShareLink(
                     item: sharePayload,
                     preview: SharePreview(
@@ -130,13 +160,23 @@ struct StatsView: View {
     }
 
     private static let dailyRowID = "stats.daily"
+    private static let monthSummaryRowID = "stats.monthSummary"
 
     #if DEBUG
-    /// CI screenshots: `-screenshotScroll daily` brings the By day card into view.
+    /// CI: `-screenshotScroll daily` / `-screenshotMonthExpanded 1`.
     private func scrollForScreenshot(_ proxy: ScrollViewProxy) async {
-        guard UserDefaults.standard.string(forKey: "screenshotScroll") == "daily" else { return }
+        let expandMonth = UserDefaults.standard.bool(forKey: "screenshotMonthExpanded")
+        let scrollDaily = UserDefaults.standard.string(forKey: "screenshotScroll") == "daily"
+        guard expandMonth || scrollDaily else { return }
         try? await Task.sleep(nanoseconds: 1_200_000_000)
-        proxy.scrollTo(Self.dailyRowID, anchor: .center)
+        if expandMonth, period == .month {
+            monthCardExpanded = true
+            try? await Task.sleep(nanoseconds: 400_000_000)
+            proxy.scrollTo(Self.monthSummaryRowID, anchor: .center)
+        }
+        if scrollDaily {
+            proxy.scrollTo(Self.dailyRowID, anchor: .center)
+        }
     }
     #endif
 
@@ -159,32 +199,16 @@ struct StatsView: View {
             Text(L10n.string("stats.overview"))
         }
 
-        if canShareMonth {
+        if showsMonthSummary {
             Section {
-                monthSummaryInteractive
+                monthSummaryCompact
                     .listRowBackground(MetalCardBackground())
-
-                if let sharePayload,
-                   monthSnapshot.transactionCount > 0
-                    || monthSnapshot.expense > 0
-                    || monthSnapshot.income > 0 {
-                    ShareLink(
-                        item: sharePayload,
-                        preview: SharePreview(
-                            L10n.string("stats.monthSummary"),
-                            image: Image(uiImage: sharePayload.image)
-                        )
-                    ) {
-                        Label(L10n.string("stats.shareMonth"), systemImage: "square.and.arrow.up")
-                            .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin, alignment: .leading)
-                    }
-                    .accessibilityHint(L10n.string("stats.shareMonthHint"))
-                }
-            } header: {
-                Text(L10n.string("stats.monthSummary"))
+                    .id(Self.monthSummaryRowID)
             } footer: {
-                Text(L10n.string("stats.shareMonthPrivacy") + "\n" + L10n.string("stats.monthSwipeHint"))
-                    .font(.caption2)
+                if monthCardExpanded {
+                    Text(L10n.string("stats.shareMonthPrivacy") + "\n" + L10n.string("stats.monthSwipeHint"))
+                        .font(.caption2)
+                }
             }
         }
 
@@ -281,57 +305,100 @@ struct StatsView: View {
         }
     }
 
-    private var monthSummaryInteractive: some View {
-        VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
+    /// Quiet disclosure: one row when collapsed; delta/top-3 when expanded (no Overview duplicate).
+    private var monthSummaryCompact: some View {
+        let increased = contrast == .increased
+        return VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
             HStack(spacing: 8) {
                 Button {
-                    shiftMonth(by: -1)
+                    toggleMonthCardExpanded()
                 } label: {
-                    Image(systemName: "chevron.left")
-                        .font(.body.weight(.semibold))
-                        .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
-                        .contentShape(Rectangle())
+                    HStack(spacing: 8) {
+                        Image(systemName: monthCardExpanded ? "chevron.down" : "chevron.right")
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                            .frame(width: 12)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L10n.string("stats.monthSummary"))
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
+                            Text(monthReferenceDate.formatted(.dateTime.month(.wide).year().locale(L10n.uiLocale)))
+                                .font(.caption)
+                                .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.8)
+                        }
+                        Spacer(minLength: 4)
+                    }
+                    .frame(minHeight: AppTheme.touchMin)
+                    .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .disabled(monthOffset <= -Self.maxPastMonths)
-                .accessibilityLabel(L10n.string("stats.monthPrevious"))
+                .accessibilityLabel(L10n.string("stats.monthSummary"))
+                .accessibilityValue(
+                    monthCardExpanded
+                        ? L10n.string("stats.monthExpanded")
+                        : L10n.string("stats.monthCollapsed")
+                )
+                .accessibilityHint(L10n.string("stats.monthToggleHint"))
 
-                Spacer(minLength: 4)
-
-                Text(monthReferenceDate.formatted(.dateTime.month(.wide).year().locale(L10n.uiLocale)))
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: contrast == .increased))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.8)
-                    .accessibilityAddTraits(.isHeader)
-
-                Spacer(minLength: 4)
-
-                Button {
-                    shiftMonth(by: 1)
-                } label: {
-                    Image(systemName: "chevron.right")
-                        .font(.body.weight(.semibold))
-                        .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
-                        .contentShape(Rectangle())
-                }
-                .buttonStyle(.plain)
-                .disabled(monthOffset >= 0)
-                .accessibilityLabel(L10n.string("stats.monthNext"))
+                monthShareMenu
             }
 
-            MonthSummaryCardView(
-                snapshot: monthSnapshot,
-                referenceDate: monthReferenceDate,
-                shareLayout: false,
-                colorScheme: colorScheme,
-                animateEntrance: true
-            )
-            .id(monthOffset)
+            if monthCardExpanded {
+                HStack(spacing: 8) {
+                    Button {
+                        shiftMonth(by: -1)
+                    } label: {
+                        Image(systemName: "chevron.left")
+                            .font(.body.weight(.semibold))
+                            .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(monthOffset <= -Self.maxPastMonths)
+                    .accessibilityLabel(L10n.string("stats.monthPrevious"))
+
+                    Spacer(minLength: 4)
+
+                    Text(monthReferenceDate.formatted(.dateTime.month(.wide).year().locale(L10n.uiLocale)))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                        .accessibilityAddTraits(.isHeader)
+
+                    Spacer(minLength: 4)
+
+                    Button {
+                        shiftMonth(by: 1)
+                    } label: {
+                        Image(systemName: "chevron.right")
+                            .font(.body.weight(.semibold))
+                            .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(monthOffset >= 0)
+                    .accessibilityLabel(L10n.string("stats.monthNext"))
+                }
+
+                MonthSummaryCardView(
+                    snapshot: monthSnapshot,
+                    referenceDate: monthReferenceDate,
+                    shareLayout: false,
+                    colorScheme: colorScheme,
+                    animateEntrance: true,
+                    quietInApp: true
+                )
+                .id(monthOffset)
+            }
         }
+        .padding(.vertical, 2)
         .gesture(
             DragGesture(minimumDistance: 28)
                 .onEnded { value in
+                    guard monthCardExpanded else { return }
                     let dx = value.translation.width
                     let dy = value.translation.height
                     guard abs(dx) > abs(dy), abs(dx) > 40 else { return }
@@ -348,6 +415,58 @@ struct StatsView: View {
         .accessibilityAction(named: Text(L10n.string("stats.monthNext"))) {
             shiftMonth(by: 1)
         }
+        .contextMenu {
+            if let sharePayload, hasShareableMonthData {
+                ShareLink(
+                    item: sharePayload,
+                    preview: SharePreview(
+                        L10n.string("stats.monthSummary"),
+                        image: Image(uiImage: sharePayload.image)
+                    )
+                ) {
+                    Label(L10n.string("stats.shareMonth"), systemImage: "square.and.arrow.up")
+                }
+            }
+            Button {
+                toggleMonthCardExpanded()
+            } label: {
+                Label(
+                    monthCardExpanded
+                        ? L10n.string("stats.monthCollapse")
+                        : L10n.string("stats.monthExpand"),
+                    systemImage: monthCardExpanded ? "chevron.up" : "chevron.down"
+                )
+            }
+        }
+    }
+
+    @ViewBuilder
+    private var monthShareMenu: some View {
+        if let sharePayload, hasShareableMonthData {
+            ShareLink(
+                item: sharePayload,
+                preview: SharePreview(
+                    L10n.string("stats.monthSummary"),
+                    image: Image(uiImage: sharePayload.image)
+                )
+            ) {
+                Image(systemName: "square.and.arrow.up")
+                    .font(.body.weight(.medium))
+                    .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
+                    .contentShape(Rectangle())
+            }
+            .accessibilityLabel(L10n.string("stats.shareMonth"))
+            .accessibilityHint(L10n.string("stats.shareMonthHint"))
+        }
+    }
+
+    private func toggleMonthCardExpanded() {
+        if reduceMotion {
+            monthCardExpanded.toggle()
+        } else {
+            withAnimation(AppTheme.springSoft) { monthCardExpanded.toggle() }
+        }
+        Haptics.selection()
     }
 
     private func shiftMonth(by delta: Int) {

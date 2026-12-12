@@ -257,6 +257,11 @@ ok(
   "Share PNG does not write Reduce Motion env",
   !share.includes("accessibilityReduceMotion")
 );
+ok("Share allows temp file access", share.includes("allowAccessingTemporaryFile: true"));
+ok("Share exports DataRepresentation", share.includes("DataRepresentation(exportedContentType: .png)"));
+
+ok("Stats month card only for Month period", stats.includes("period == .month") && stats.includes("showsMonthSummary"));
+ok("Stats month card collapsed by default", stats.includes("monthCardExpanded = false"));
 
 for (const lang of ["en", "ru", "be"]) {
   const strings = fs.readFileSync(

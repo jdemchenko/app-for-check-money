@@ -73,6 +73,11 @@
 "stats.monthPrevious" = "Папярэдні месяц";
 "stats.monthNext" = "Наступны месяц";
 "stats.monthSwipeHint" = "Правядзіце картку ўлева ці ўправа, каб лістаць месяцы. Экспарт PNG бярэ месяц на экране.";
+"stats.monthExpand" = "Разгарнуць вынікі месяца";
+"stats.monthCollapse" = "Згарнуць вынікі месяца";
+"stats.monthExpanded" = "Разгорнута";
+"stats.monthCollapsed" = "Згорнута";
+"stats.monthToggleHint" = "Паказвае катэгорыі месяца і змену да мінулага месяца.";
 
 "milestone.limitHeld.title" = "Ліміт вытрыманы";
 "milestone.limitHeld.body" = "Мінулы месяц уклаўся ў план. Ціхая перамога.";

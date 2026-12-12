@@ -181,6 +181,18 @@ check(
   share.includes("forceIncreasedContrast"),
   "Month summary share PNG passes Increase Contrast explicitly"
 );
+check(
+  share.includes("allowAccessingTemporaryFile: true"),
+  "Month summary ShareLink allows temporary PNG access"
+);
+check(
+  share.includes("DataRepresentation(exportedContentType: .png)"),
+  "Month summary ShareLink exports PNG DataRepresentation"
+);
+check(
+  stats.includes("period == .month") && stats.includes("monthCardExpanded"),
+  "Month summary card is Month-only and collapsible"
+);
 
 const milestone = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Views/Components/QuietMilestoneOverlay.swift"),
