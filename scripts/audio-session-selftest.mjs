@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
  * Guards SpeechRecognizer AVAudioSession policy:
- * - prepare() / permission must not activate the session
- * - recording uses playAndRecord + duckOthers (not bare .record)
+ * - prepare() / prewarmAudioPath() must NOT setActive or setCategory (music must keep playing)
+ * - recording uses playAndRecord; prefer mixWithOthers, duckOthers as fallback
  * - end of recording notifies others so background music can resume
  * - watchOS dictation path must not touch AVAudioSession
  *
@@ -37,9 +37,11 @@ if (!policyBlock) {
   for (const needle of [
     "activateOnlyOnRecordingStart = true",
     'category = "playAndRecord"',
+    "preferMixWithOthersOnStart = true",
     "duckOthers = true",
     "notifyOthersOnDeactivation = true",
     "prepareMustNotActivate = true",
+    "prewarmMustNotTouchSession = true",
   ]) {
     if (!block.includes(needle)) fail(`AudioSessionPolicy missing ${needle}`);
     else ok(`policy: ${needle}`);
@@ -49,7 +51,7 @@ if (!policyBlock) {
 if (/warmSessionIfNeeded|sessionWarm/.test(speech)) {
   fail("legacy session warm-up still present (stops background music on prepare)");
 } else {
-  ok("no session warm-up on prepare");
+  ok("no legacy sessionWarm activator");
 }
 
 const prepareFn = speech.match(/func prepare\(\) async \{[\s\S]*?\n    \}/);
@@ -57,12 +59,10 @@ if (!prepareFn) {
   fail("prepare() not found");
 } else {
   const body = prepareFn[0];
-  // Comments may mention AVAudioSession; only real activation APIs are forbidden.
-  // prepare() may call prewarmAudioPath() which configures category without setActive.
-  if (/setActive\s*\(|activateSessionForSpeech\s*\(/.test(body)) {
-    fail("prepare() must not activate AVAudioSession");
+  if (/setActive\s*\(|setCategory\s*\(|activateSessionForSpeech\s*\(/.test(body)) {
+    fail("prepare() must not activate or configure AVAudioSession");
   } else {
-    ok("prepare() does not activate AVAudioSession");
+    ok("prepare() does not touch AVAudioSession APIs");
   }
 }
 
@@ -75,31 +75,58 @@ if (!speech.includes("func prewarmAudioPath()")) {
 const prewarmFn = speech.match(/func prewarmAudioPath\(\) \{[\s\S]*?\n    \}/);
 if (!prewarmFn) {
   fail("prewarmAudioPath body missing");
-} else if (/setActive\s*\(/.test(prewarmFn[0])) {
-  fail("prewarmAudioPath must not setActive (would duck/stop music early)");
 } else {
-  ok("prewarmAudioPath does not setActive");
+  const body = prewarmFn[0];
+  if (/setActive\s*\(|setCategory\s*\(|AVAudioSession|AVAudioEngine|activateSession/.test(body)) {
+    fail("prewarmAudioPath must not touch AVAudioSession or create/start AVAudioEngine");
+  } else {
+    ok("prewarmAudioPath does not touch session or engine");
+  }
 }
 
-if (!speech.includes("wantsListening")) {
-  fail("wantsListening gate missing (quick release race)");
+if (/configureSessionCategoryIfNeeded/.test(speech)) {
+  fail("configureSessionCategoryIfNeeded must not exist (category only at recording start)");
 } else {
-  ok("wantsListening gate present");
+  ok("no category-only prewarm helper");
 }
 
-if (!speech.includes("keepEngineShell")) {
-  fail("keepEngineShell reuse missing");
+// setActive(true) only inside activateSessionForSpeech
+const setActiveTrues = [...speech.matchAll(/setActive\(\s*true/g)];
+if (setActiveTrues.length === 0) {
+  fail("setActive(true) missing from recording start");
 } else {
-  ok("engine shell reuse present");
+  ok(`setActive(true) sites: ${setActiveTrues.length}`);
 }
 
-if (!speech.includes("activateSessionForSpeech()")) {
-  fail("activateSessionForSpeech() call site missing");
+const activateFn = speech.match(/private func activateSessionForSpeech\(\) throws \{[\s\S]*?\n    \}/);
+if (!activateFn) {
+  fail("activateSessionForSpeech() missing");
 } else {
   ok("activateSessionForSpeech() exists");
+  if (!activateFn[0].includes(".mixWithOthers")) {
+    fail("activateSessionForSpeech should prefer mixWithOthers");
+  } else {
+    ok("activateSessionForSpeech prefers mixWithOthers");
+  }
+  if (!activateFn[0].includes(".duckOthers")) {
+    fail("activateSessionForSpeech should keep duckOthers fallback");
+  } else {
+    ok("activateSessionForSpeech has duckOthers fallback");
+  }
 }
 
-if (!/setCategory\(\s*\n\s*\.playAndRecord/.test(speech) && !speech.includes(".playAndRecord")) {
+// Ensure no setActive(true) outside activateSessionForSpeech
+const withoutActivate = speech.replace(
+  /private func activateSessionForSpeech\(\) throws \{[\s\S]*?\n    \}/,
+  "private func activateSessionForSpeech() throws { /* stripped */ }"
+);
+if (/setActive\(\s*true/.test(withoutActivate)) {
+  fail("setActive(true) found outside activateSessionForSpeech");
+} else {
+  ok("setActive(true) only inside activateSessionForSpeech");
+}
+
+if (!speech.includes(".playAndRecord")) {
   fail("playAndRecord category missing");
 } else {
   ok("playAndRecord category used");
@@ -111,7 +138,6 @@ if (!speech.includes(".duckOthers")) {
   ok("duckOthers option present");
 }
 
-// Bare `.record` category interrupts other audio — refuse it for speech input.
 if (/setCategory\(\s*\.record\b/.test(speech) || /setCategory\(\s*\n\s*\.record\b/.test(speech)) {
   fail("bare .record category still used (interrupts background music)");
 } else {
@@ -130,7 +156,6 @@ if (!speech.includes(".notifyOthersOnDeactivation")) {
   ok("notifyOthersOnDeactivation present");
 }
 
-// Finished / cancelled utterances must release the session.
 const emit = speech.match(/private func emitFinishedAndCleanup\(\) \{[\s\S]*?\n    \}/);
 if (!emit) {
   fail("emitFinishedAndCleanup missing");
@@ -149,6 +174,18 @@ if (!cancel) {
   ok("cancel() deactivates session");
 }
 
+if (!speech.includes("wantsListening")) {
+  fail("wantsListening gate missing (quick release race)");
+} else {
+  ok("wantsListening gate present");
+}
+
+if (!speech.includes("keepEngineShell")) {
+  fail("keepEngineShell reuse missing");
+} else {
+  ok("engine shell reuse present");
+}
+
 const watchPath = path.join(root, "CheckMoneyWatch/WatchSpeechRecognizer.swift");
 const watch = fs.readFileSync(watchPath, "utf8");
 if (/AVAudioSession|setCategory|setActive/.test(watch)) {
@@ -157,7 +194,6 @@ if (/AVAudioSession|setCategory|setActive/.test(watch)) {
   ok("watchOS uses system dictation without AVAudioSession");
 }
 
-// Repo-wide: only SpeechRecognizer should own the shared session.
 function walk(dir, out = []) {
   for (const ent of fs.readdirSync(dir, { withFileTypes: true })) {
     if (ent.name === ".git" || ent.name === "build" || ent.name === "node_modules") continue;
@@ -181,6 +217,14 @@ if (offenders.length) {
 } else {
   ok("no other Swift file activates AVAudioSession");
 }
+
+// Home / Add must still call prewarm after prepare (recognizers only).
+const home = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/HomeView.swift"), "utf8");
+const add = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/AddTransactionView.swift"), "utf8");
+if (!home.includes("prewarmAudioPath()")) fail("HomeView should call prewarmAudioPath");
+else ok("HomeView calls prewarmAudioPath");
+if (!add.includes("prewarmAudioPath()")) fail("AddTransactionView should call prewarmAudioPath");
+else ok("AddTransactionView calls prewarmAudioPath");
 
 if (failed) {
   console.error(`\n${failed} failure(s)`);

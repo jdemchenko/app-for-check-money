@@ -71,8 +71,6 @@ final class SpeechRecognizer: ObservableObject {
     private var tapInstalled = false
     /// True only while a real recording session owns the shared AVAudioSession.
     private var sessionOwned = false
-    /// Category configured without activation (prewarm) so `start()` skips setCategory.
-    private var categoryPrewarmed = false
     /// Finger still wants listening — blocks late async `start()` after a quick release.
     private var wantsListening = false
     /// Last applied speech preference + app language (skip rebuilding recognizers when unchanged).
@@ -134,23 +132,17 @@ final class SpeechRecognizer: ObservableObject {
             status = .idle
             // Do not touch AVAudioSession here — permissions alone must not stop
             // background music. Session activates only in `start()`.
-            // Category-only prewarm (no setActive) so the first hold feels instant.
             prewarmAudioPath()
         }
     }
 
-    /// Warm recognizers + configure session category **without** activating.
-    /// Safe for background music; `start()` still owns `setActive(true)`.
+    /// Warm speech recognizers only. **Never** touches `AVAudioSession`
+    /// (`setCategory` / `setActive` / duck) and never creates/`start`s the engine —
+    /// those interrupt or duck Music / Spotify until the user holds the mic.
     func prewarmAudioPath() {
         applyLocalePlan()
-        guard !sessionOwned else { return }
-        configureSessionCategoryIfNeeded()
-        // Touch input node once so the first installTap is cheaper.
-        if audioEngine == nil {
-            let engine = AVAudioEngine()
-            _ = engine.inputNode
-            audioEngine = engine
-        }
+        // Touch recognizer availability so the first hold skips cold locale setup.
+        _ = recognizers.map(\.isAvailable)
     }
 
     func start() {
@@ -406,56 +398,52 @@ final class SpeechRecognizer: ObservableObject {
     // MARK: - Session
 
     /// Policy mirrored by `scripts/audio-session-selftest.mjs`.
-    /// Activate only for a real mic hold; duck other audio instead of stopping it;
+    /// Activate only for a real mic hold; prefer mixWithOthers, duck as fallback;
     /// release with `.notifyOthersOnDeactivation` so Music / podcasts resume.
+    /// `prewarm` / `prepare` must never call setCategory or setActive.
     enum AudioSessionPolicy {
         static let activateOnlyOnRecordingStart = true
         static let category = "playAndRecord"
+        static let preferMixWithOthersOnStart = true
         static let duckOthers = true
         static let notifyOthersOnDeactivation = true
         static let prepareMustNotActivate = true
-    }
-
-    /// Category only — never `setActive`. Used by `prewarmAudioPath` and `activateSessionForSpeech`.
-    private func configureSessionCategoryIfNeeded() {
-        guard !categoryPrewarmed else { return }
-        let session = AVAudioSession.sharedInstance()
-        // Prefer playAndRecord + duckOthers so Spotify / Apple Music keep playing
-        // (quieter) instead of being interrupted by a bare `.record` category.
-        do {
-            try session.setCategory(
-                .playAndRecord,
-                mode: .measurement,
-                options: [.duckOthers, .defaultToSpeaker]
-            )
-        } catch {
-            try? session.setCategory(
-                .playAndRecord,
-                mode: .default,
-                options: [.duckOthers, .defaultToSpeaker]
-            )
-        }
-        try? session.setPreferredSampleRate(44_100)
-        try? session.setPreferredIOBufferDuration(0.005)
-        categoryPrewarmed = true
+        static let prewarmMustNotTouchSession = true
     }
 
     /// Configure + activate AVAudioSession for SFSpeechRecognizer input.
-    /// Call only from `start()` — never from `prepare()` / permission prompts.
+    /// Call only from `start()` — never from `prepare()` / `prewarmAudioPath()`.
     private func activateSessionForSpeech() throws {
         let session = AVAudioSession.sharedInstance()
-        configureSessionCategoryIfNeeded()
 
-        do {
-            try session.setActive(true)
-        } catch {
+        // Prefer mixWithOthers so background music keeps playing at full level when possible.
+        // Fall back to duckOthers / mix+duck if the session rejects the softer options.
+        var activated = false
+        let attempts: [(AVAudioSession.Mode, AVAudioSession.CategoryOptions)] = [
+            (.measurement, [.mixWithOthers, .defaultToSpeaker]),
+            (.default, [.mixWithOthers, .defaultToSpeaker]),
+            (.measurement, [.duckOthers, .defaultToSpeaker]),
+            (.default, [.duckOthers, .mixWithOthers, .defaultToSpeaker]),
+        ]
+        for (mode, options) in attempts {
+            do {
+                try session.setCategory(.playAndRecord, mode: mode, options: options)
+                try? session.setPreferredSampleRate(44_100)
+                try? session.setPreferredIOBufferDuration(0.005)
+                try session.setActive(true)
+                activated = true
+                break
+            } catch {
+                continue
+            }
+        }
+        if !activated {
             try? session.setActive(false, options: [.notifyOthersOnDeactivation])
             try session.setCategory(
                 .playAndRecord,
                 mode: .default,
                 options: [.duckOthers, .mixWithOthers, .defaultToSpeaker]
             )
-            categoryPrewarmed = true
             try session.setActive(true)
         }
         sessionOwned = true
@@ -466,7 +454,6 @@ final class SpeechRecognizer: ObservableObject {
         try? AVAudioSession.sharedInstance()
             .setActive(false, options: [.notifyOthersOnDeactivation])
         sessionOwned = false
-        // Keep categoryPrewarmed so the next hold skips setCategory.
     }
 
     private static func inputFormat(for input: AVAudioInputNode) -> AVAudioFormat {
