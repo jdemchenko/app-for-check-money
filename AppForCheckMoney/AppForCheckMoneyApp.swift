@@ -270,6 +270,9 @@ private struct AppRootHost: View {
             if isOn {
                 // Do not start LaunchWow while onboarding still owns the screen.
                 considerLaunchWowIfReady()
+                // Home stays mounted under the lock gate; re-run deferred Control Center /
+                // Action Button / widget quick-actions that bailed while locked.
+                NotificationCenter.default.post(name: .checkMoneyDidUnlock, object: nil)
             }
         }
         .onChange(of: settings.appearance) { _, _ in
