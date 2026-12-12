@@ -12,7 +12,7 @@ struct AppLockGate: View {
                 .ignoresSafeArea()
 
             VStack(spacing: 20) {
-                Text(L10n.string("app.name"))
+                L10n.text("app.name")
                     .font(.title2.weight(.semibold))
                     .accessibilityAddTraits(.isHeader)
 
@@ -22,14 +22,14 @@ struct AppLockGate: View {
                     .symbolRenderingMode(.hierarchical)
                     .padding(.top, 4)
 
-                Text(L10n.string("lock.subtitle"))
+                L10n.text("lock.subtitle")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
                     .fixedSize(horizontal: false, vertical: true)
 
                 if failed {
-                    Text(L10n.string("lock.failed"))
+                    L10n.text("lock.failed")
                         .font(.caption)
                         .foregroundStyle(AppTheme.expense)
                         .multilineTextAlignment(.center)

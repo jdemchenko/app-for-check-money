@@ -591,8 +591,8 @@
 "settings.language" = "Language";
 "settings.languageHint" = "Interface language. Voice input detects the spoken language itself: Russian, Belarusian or English.";
 "language.system" = "System";
-"language.ru" = "Russian";
-"language.be" = "Belarusian";
+"language.ru" = "Русский";
+"language.be" = "Беларуская";
 "language.en" = "English";
 
 "notification.expandHint" = "Show full text";

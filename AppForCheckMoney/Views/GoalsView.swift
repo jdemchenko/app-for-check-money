@@ -33,7 +33,7 @@ struct GoalsView: View {
                         ContentUnavailableView(
                             L10n.string("goals.empty"),
                             systemImage: "target",
-                            description: Text(L10n.string("goals.emptyHint"))
+                            description: L10n.text("goals.emptyHint")
                         )
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
@@ -70,7 +70,7 @@ struct GoalsView: View {
                                 || (Double(targetText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
                         )
                 } header: {
-                    Text(L10n.string("goals.add"))
+                    L10n.text("goals.add")
                 }
 
                 if let saveError {

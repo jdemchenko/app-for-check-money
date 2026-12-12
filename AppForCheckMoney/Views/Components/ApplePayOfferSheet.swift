@@ -8,12 +8,12 @@ struct ApplePayOfferSheet: View {
     var body: some View {
         NavigationStack {
             VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
-                Text(L10n.string("applePay.offer.body"))
+                L10n.text("applePay.offer.body")
                     .font(.body)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text(L10n.string("applePay.terminalOnlyNote"))
+                L10n.text("applePay.terminalOnlyNote")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)
@@ -31,7 +31,7 @@ struct ApplePayOfferSheet: View {
                         ApplePayOfferStore.markOffered()
                         onOpenGuide()
                     } label: {
-                        Text(L10n.string("applePay.offer.setup"))
+                        L10n.text("applePay.offer.setup")
                     }
                     .buttonStyle(BrandPrimaryButtonStyle())
 
@@ -39,7 +39,7 @@ struct ApplePayOfferSheet: View {
                         ApplePayOfferStore.markOffered()
                         onDismiss()
                     } label: {
-                        Text(L10n.string("applePay.offer.later"))
+                        L10n.text("applePay.offer.later")
                     }
                     .buttonStyle(BrandPrimaryButtonStyle(secondary: true))
                 }

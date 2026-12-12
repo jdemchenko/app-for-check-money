@@ -92,7 +92,7 @@ struct VoiceBatchConfirmView: View {
                             .opacity(rowVisible(2) ? 1 : 0)
                             .offset(y: rowVisible(2) ? 0 : 10)
                         if needsCategoryPick {
-                            Text(L10n.string("confirm.pickCategory"))
+                            L10n.text("confirm.pickCategory")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                                 .opacity(rowVisible(2) ? 1 : 0)
@@ -120,7 +120,7 @@ struct VoiceBatchConfirmView: View {
 
                 HStack(spacing: 10) {
                     Button(action: onCancel) {
-                        Text(L10n.string("common.cancel"))
+                        L10n.text("common.cancel")
                             .font(AppTheme.TypeScale.subheadline.weight(.semibold))
                             .foregroundStyle(.secondary)
                             .frame(maxWidth: .infinity)
@@ -141,7 +141,7 @@ struct VoiceBatchConfirmView: View {
                         }
                         onConfirm(stamped)
                     } label: {
-                        Text(L10n.string("common.save"))
+                        L10n.text("common.save")
                             .font(AppTheme.TypeScale.subheadline.weight(.semibold))
                             .frame(maxWidth: .infinity)
                             .frame(minHeight: AppTheme.touchMin)

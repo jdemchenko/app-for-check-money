@@ -49,23 +49,26 @@ struct SettingsMenuRow<Selection: Hashable, Content: View>: View {
             selection: selection,
             options: options,
             optionTitle: optionTitle,
-            optionLabel: { Text(optionTitle($0)) }
+            optionLabel: { Text(verbatim: optionTitle($0)) }
         )
     }
 
     var body: some View {
         HStack(spacing: 12) {
-            Text(title)
+            Text(verbatim: title)
                 .font(.body)
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity, alignment: .leading)
 
             Menu {
-                Picker(title, selection: $selection) {
+                Picker(selection: $selection) {
                     ForEach(options, id: \.self) { option in
                         // Native Menu/Picker labels cannot keep CheckMoneyBYN runs — ASCII only.
+                        // Verbatim: do not re-localize against the device locale.
                         optionLabel(option).tag(option)
                     }
+                } label: {
+                    Text(verbatim: title)
                 }
             } label: {
                 HStack(spacing: 6) {
@@ -73,7 +76,7 @@ struct SettingsMenuRow<Selection: Hashable, Content: View>: View {
                         BynText(selectionTitle, style: .subheadline)
                             .lineLimit(1)
                     } else {
-                        Text(selectionTitle)
+                        Text(verbatim: selectionTitle)
                             .font(.subheadline)
                             .lineLimit(1)
                     }

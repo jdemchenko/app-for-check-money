@@ -28,7 +28,7 @@ struct AccountLimitFields: View {
                 Toggle(L10n.string("limit.alertEnable"), isOn: $alertsEnabled)
                 if alertsEnabled {
                     // Segmented Picker cannot keep CheckMoneyBYN — use plain "Br" for BYN.
-                    Picker(L10n.string("limit.threshold"), selection: $usePresetThreshold) {
+                    Picker(selection: $usePresetThreshold) {
                         Text(
                             String(
                                 format: L10n.string("limit.thresholdPreset"),
@@ -39,7 +39,9 @@ struct AccountLimitFields: View {
                             )
                         )
                         .tag(true)
-                        Text(L10n.string("limit.thresholdCustom")).tag(false)
+                        L10n.text("limit.thresholdCustom").tag(false)
+                    } label: {
+                        L10n.text("limit.threshold")
                     }
                     .pickerStyle(.segmented)
                     if !usePresetThreshold {
@@ -49,7 +51,7 @@ struct AccountLimitFields: View {
                 }
 
                 Toggle(L10n.string("limit.countTransfers"), isOn: $countTransfers)
-                Text(L10n.string("limit.countTransfersHint"))
+                L10n.text("limit.countTransfersHint")
                     .font(.caption2)
                     .themeTertiary()
             }

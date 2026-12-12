@@ -270,6 +270,115 @@ if (!l10nSrc.includes("localizationBundle()") || !l10nSrc.includes("uiLocale")) 
 } else {
   ok("L10n has localizationBundle + uiLocale");
 }
+if (!l10nSrc.includes("static func text(") || !l10nSrc.includes("Text(verbatim:")) {
+  fail("L10n.swift missing text()/Text(verbatim:) helpers for Menu/Picker");
+} else {
+  ok("L10n.text uses Text(verbatim:)");
+}
+if (!l10nSrc.includes('case .ru: return "Русский"')
+  || !l10nSrc.includes('case .be: return "Беларуская"')
+  || !l10nSrc.includes('case .en: return "English"')) {
+  fail("AppLanguage.menuTitle must keep language autonyms");
+} else {
+  ok("language menu titles are autonyms");
+}
+
+// Appearance / System copy forms (Ivan)
+const expectedAppearance = {
+  ru: {
+    "settings.appearance.system": "Системный",
+    "settings.appearance.light": "Светлая",
+    "settings.appearance.dark": "Темная",
+    "language.system": "Системный",
+  },
+  en: {
+    "settings.appearance.system": "System",
+    "settings.appearance.light": "Light",
+    "settings.appearance.dark": "Dark",
+    "language.system": "System",
+    "language.ru": "Русский",
+    "language.be": "Беларуская",
+    "language.en": "English",
+  },
+  be: {
+    "settings.appearance.system": "Сістэмная",
+    "settings.appearance.light": "Светлая",
+    "settings.appearance.dark": "Цёмная",
+    "language.system": "Сістэмная",
+  },
+};
+const maps = { ru, en, be };
+for (const [loc, expect] of Object.entries(expectedAppearance)) {
+  for (const [key, value] of Object.entries(expect)) {
+    if (maps[loc].get(key) !== value) {
+      fail(`${loc} ${key} expected ${JSON.stringify(value)}, got ${JSON.stringify(maps[loc].get(key))}`);
+    }
+  }
+}
+ok("appearance/system copy forms ru/en/be");
+
+// Runtime-style: every Localizable key resolves distinctly via L10n bundle path pattern
+// (source audit — Swift cannot run here; assert Settings pickers bind through L10n helpers)
+const settingsSrc = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/SettingsView.swift"),
+  "utf8"
+);
+if (!/L10n\.verbatim\(lang\.menuTitle\)/.test(settingsSrc)
+  || !/L10n\.verbatim\(appearance\.menuTitle\)/.test(settingsSrc)) {
+  fail("Settings language/theme pickers must use L10n.verbatim(menuTitle)");
+} else {
+  ok("Settings language/theme pickers use L10n.verbatim(menuTitle)");
+}
+if (/Picker\(\s*L10n\.string\(/.test(settingsSrc)) {
+  fail("Settings still has Picker(L10n.string) title form (LocalizedStringKey re-lookup risk)");
+} else {
+  ok("Settings Pickers use label: { L10n.text } form");
+}
+
+// All app Pickers: no LocalizedStringKey title from L10n.string; options must be verbatim/L10n.text
+const pickerTitleHits = [];
+const pickerOptionHits = [];
+function scanPickers(filePath) {
+  const rel = path.relative(root, filePath);
+  const text = fs.readFileSync(filePath, "utf8");
+  // Negative lookbehind: do not match DatePicker(...)
+  if (/(?<![A-Za-z])Picker\(\s*L10n\.string\(/.test(text)) {
+    pickerTitleHits.push(rel);
+  }
+  // Flag Text(L10n.string(...)).tag — re-localization risk inside Menu
+  if (/Text\(\s*L10n\.string\([^)]*\)\s*\)\s*\.tag\(/.test(text)) {
+    pickerOptionHits.push(rel);
+  }
+}
+function walkPickers(dir) {
+  if (!fs.existsSync(dir)) return;
+  for (const name of fs.readdirSync(dir)) {
+    const full = path.join(dir, name);
+    const st = fs.statSync(full);
+    if (st.isDirectory()) walkPickers(full);
+    else if (name.endsWith(".swift")) scanPickers(full);
+  }
+}
+walkPickers(path.join(root, "AppForCheckMoney/Views"));
+if (pickerTitleHits.length) {
+  fail(`Picker(L10n.string) still used (${pickerTitleHits.length}): ${pickerTitleHits.slice(0, 8).join(", ")}`);
+} else {
+  ok("no Picker(L10n.string) titles under Views");
+}
+if (pickerOptionHits.length) {
+  fail(`Text(L10n.string).tag still used (${pickerOptionHits.length}): ${pickerOptionHits.slice(0, 8).join(", ")}`);
+} else {
+  ok("Picker options use L10n.text / Text(verbatim:)");
+}
+
+// Watch follows phone languageCode
+const watchL10n = fs.readFileSync(path.join(root, "CheckMoneyWatch/WatchL10n.swift"), "utf8");
+const watchSnap = fs.readFileSync(path.join(root, "Shared/SyncModels.swift"), "utf8");
+if (!watchSnap.includes("var languageCode: String") || !watchL10n.includes("applySyncedLanguageCode")) {
+  fail("WatchSnapshot.languageCode / WatchL10n.applySyncedLanguageCode missing");
+} else {
+  ok("Watch UI language syncs from phone snapshot");
+}
 
 if (failed) {
   console.error(`\nlocalization-selftest: ${failed} failure(s)`);

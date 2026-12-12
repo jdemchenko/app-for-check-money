@@ -208,7 +208,7 @@ struct LaunchWowOverlay: View {
                     .lineLimit(1)
                     .minimumScaleFactor(0.85)
 
-                Text(L10n.string(item.titleKey))
+                L10n.verbatim(L10n.string(item.titleKey))
                     .font(.system(size: 9, weight: .regular))
                     .foregroundStyle(Palette.muted)
                     .lineLimit(1)

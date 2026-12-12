@@ -175,7 +175,7 @@ struct SettingsView: View {
             .searchable(
                 text: $searchText,
                 placement: .navigationBarDrawer(displayMode: .automatic),
-                prompt: Text(L10n.string("settings.search.prompt"))
+                prompt: L10n.text("settings.search.prompt")
             )
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
@@ -243,7 +243,7 @@ struct SettingsView: View {
             ) {
                 Button(L10n.string("common.ok"), role: .cancel) {}
             } message: {
-                Text(L10n.string("settings.deleteAllData.done"))
+                L10n.text("settings.deleteAllData.done")
             }
             .confirmationDialog(
                 L10n.string("import.modeTitle"),
@@ -261,7 +261,7 @@ struct SettingsView: View {
                     pendingCSVRows = nil
                 }
             } message: {
-                Text(L10n.string("import.modeHint"))
+                L10n.text("import.modeHint")
             }
             .alert(
                 L10n.string("export.share"),
@@ -371,7 +371,7 @@ struct SettingsView: View {
                     hubLink(dest)
                 }
             } header: {
-                Text(L10n.string("settings.search.results"))
+                L10n.text("settings.search.results")
             }
         }
     }
@@ -380,8 +380,8 @@ struct SettingsView: View {
         NavigationLink(value: destination) {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(L10n.string(destination.titleKey))
-                    Text(L10n.string(destination.subtitleKey))
+                    L10n.verbatim(L10n.string(destination.titleKey))
+                    L10n.verbatim(L10n.string(destination.subtitleKey))
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .lineLimit(2)
@@ -421,7 +421,7 @@ struct SettingsView: View {
                             .frame(width: 36, height: 36)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.string("about.appName"))
+                            L10n.text("about.appName")
                                 .font(.headline)
                             Text(syncMonitor.modeTitle)
                                 .font(.subheadline)
@@ -461,7 +461,7 @@ struct SettingsView: View {
                 ProgressView()
                     .controlSize(.small)
                     .frame(width: 16, height: 16)
-                Text(L10n.string("icloud.status.syncing"))
+                L10n.text("icloud.status.syncing")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
@@ -512,26 +512,32 @@ struct SettingsView: View {
     private var appearanceSections: some View {
         Group {
             Section {
-                Picker(L10n.string("settings.language"), selection: $settings.preferredLanguage) {
+                // Use `label:` + `Text(verbatim:)` so Menu/Picker chrome cannot
+                // re-resolve LocalizedStringKey against the device (Belarusian) locale.
+                Picker(selection: $settings.preferredLanguage) {
                     ForEach(AppLanguage.allCases, id: \.self) { lang in
-                        Text(L10n.string(lang.titleKey)).tag(lang)
+                        L10n.verbatim(lang.menuTitle).tag(lang)
                     }
+                } label: {
+                    L10n.text("settings.language")
                 }
                 .accessibilityIdentifier("settings.language")
-                Picker(L10n.string("settings.appearance"), selection: $settings.appearance) {
+                Picker(selection: $settings.appearance) {
                     ForEach(AppAppearance.allCases, id: \.self) { appearance in
-                        Text(L10n.string(appearance.titleKey)).tag(appearance)
+                        L10n.verbatim(appearance.menuTitle).tag(appearance)
                     }
+                } label: {
+                    L10n.text("settings.appearance")
                 }
                 .accessibilityIdentifier("settings.appearance")
             } header: {
-                Text(L10n.string("settings.languageAndTheme"))
+                L10n.text("settings.languageAndTheme")
             } footer: {
-                Text(L10n.string("settings.languageAndThemeHint"))
+                L10n.text("settings.languageAndThemeHint")
             }
 
             Section {
-                Toggle(L10n.string("settings.calmMode"), isOn: $settings.calmModeEnabled)
+                Toggle(isOn: $settings.calmModeEnabled) { L10n.text("settings.calmMode") }
                     .accessibilityIdentifier("settings.calmMode")
                     .accessibilityHint(L10n.string("settings.calmMode.hint"))
                     .accessibilityInputLabels([
@@ -539,9 +545,9 @@ struct SettingsView: View {
                         L10n.string("a11y.voice.calmMode"),
                     ])
             } header: {
-                Text(L10n.string("settings.calmMode.section"))
+                L10n.text("settings.calmMode.section")
             } footer: {
-                Text(L10n.string("settings.calmMode.hint"))
+                L10n.text("settings.calmMode.hint")
             }
         }
     }
@@ -599,9 +605,9 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.bareRuble")
         } header: {
-            Text(L10n.string("field.currency"))
+            L10n.text("field.currency")
         } footer: {
-            Text(L10n.string("settings.displayCurrencyHint"))
+            L10n.text("settings.displayCurrencyHint")
         }
     }
 
@@ -624,17 +630,19 @@ struct SettingsView: View {
                         }
                     }
                     .onAppear { budgetFocused = true }
-                Picker(L10n.string("field.currency"), selection: $settings.budgetCurrency) {
+                Picker(selection: $settings.budgetCurrency) {
                     ForEach(AppCurrency.allCases) { code in
-                        Text(code.code).tag(code)
+                        Text(verbatim: code.code).tag(code)
                     }
+                } label: {
+                    L10n.text("field.currency")
                 }
             }
             NavigationLink {
                 CategoryBudgetsView(categoryBudgetTexts: $categoryBudgetTexts)
             } label: {
                 HStack {
-                    Text(L10n.string("settings.categoryBudgets"))
+                    L10n.text("settings.categoryBudgets")
                     Spacer()
                     Text(categoryBudgetsSummary)
                         .foregroundStyle(.secondary)
@@ -643,9 +651,9 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.categoryBudgets")
         } header: {
-            Text(L10n.string("settings.budgetsSection"))
+            L10n.text("settings.budgetsSection")
         } footer: {
-            Text(L10n.string("settings.budgetsSectionHint"))
+            L10n.text("settings.budgetsSectionHint")
         }
     }
 
@@ -669,7 +677,7 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.ledger.open")
         } header: {
-            Text(L10n.string("ledger.title"))
+            L10n.text("ledger.title")
         }
     }
 
@@ -682,7 +690,7 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.recurring.manage")
         } header: {
-            Text(L10n.string("recurring.title"))
+            L10n.text("recurring.title")
         }
     }
 
@@ -703,7 +711,7 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.rates.refresh")
         } header: {
-            Text(L10n.string("settings.ratesTitle"))
+            L10n.text("settings.ratesTitle")
         } footer: {
             Text(rates.ratesFootnote)
         }
@@ -714,7 +722,7 @@ struct SettingsView: View {
     @ViewBuilder
     private var siriSection: some View {
         Section {
-            Text(L10n.string("settings.voiceSiri.voiceNote"))
+            L10n.text("settings.voiceSiri.voiceNote")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Text(SiriPhraseHint.body())
@@ -726,7 +734,7 @@ struct SettingsView: View {
             Text(SiriPhraseHint.openFormLine())
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-            Text(L10n.string("siri.hint.appleLimit"))
+            L10n.text("siri.hint.appleLimit")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
             Text(SiriPhraseHint.languageLine())
@@ -745,9 +753,9 @@ struct SettingsView: View {
                 .shortcutsLinkStyle(.automaticOutline)
                 .frame(maxWidth: .infinity)
         } header: {
-            Text(L10n.string("siri.hint.title"))
+            L10n.text("siri.hint.title")
         } footer: {
-            Text(L10n.string("siri.hint.footer"))
+            L10n.text("siri.hint.footer")
         }
 
         Section {
@@ -768,9 +776,9 @@ struct SettingsView: View {
                 .foregroundStyle(.secondary)
                 .accessibilityLabel(L10n.string("settings.voiceSiri.homeWidget"))
         } header: {
-            Text(L10n.string("settings.voiceSiri.quickEntryTitle"))
+            L10n.text("settings.voiceSiri.quickEntryTitle")
         } footer: {
-            Text(L10n.string("settings.voiceSiri.honestLimit"))
+            L10n.text("settings.voiceSiri.honestLimit")
         }
     }
 
@@ -791,7 +799,7 @@ struct SettingsView: View {
             applePayGuideButtons
             applePayResetButtons
         } header: {
-            Text(L10n.string("applePay.title"))
+            L10n.text("applePay.title")
         } footer: {
             Text(applePayFooterText)
         }
@@ -873,9 +881,9 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.share.open")
             .accessibilityHint(L10n.string("share.create.hint"))
         } header: {
-            Text(L10n.string("share.section.budget"))
+            L10n.text("share.section.budget")
         } footer: {
-            Text(L10n.string("share.settings.footer"))
+            L10n.text("share.settings.footer")
         }
     }
 
@@ -915,9 +923,9 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.icloud.retry")
         } header: {
-            Text(L10n.string("icloud.title"))
+            L10n.text("icloud.title")
         } footer: {
-            Text(L10n.string("icloud.footer"))
+            L10n.text("icloud.footer")
         }
         .transaction { $0.animation = nil }
         .onAppear {
@@ -946,9 +954,9 @@ struct SettingsView: View {
             }
             .accessibilityIdentifier("settings.export.csv")
         } header: {
-            Text(L10n.string("export.share"))
+            L10n.text("export.share")
         } footer: {
-            Text(L10n.string("settings.importExport.hint"))
+            L10n.text("settings.importExport.hint")
         }
     }
 
@@ -966,7 +974,7 @@ struct SettingsView: View {
                     }
                     .accessibilityIdentifier("settings.haptics")
             } header: {
-                Text(L10n.string("settings.haptics"))
+                L10n.text("settings.haptics")
             }
         }
     }
@@ -983,9 +991,9 @@ struct SettingsView: View {
                 .accessibilityLabel(L10n.string("liveActivity.enabled"))
                 .accessibilityHint(L10n.string("liveActivity.hint"))
         } header: {
-            Text(L10n.string("liveActivity.section"))
+            L10n.text("liveActivity.section")
         } footer: {
-            Text(L10n.string("liveActivity.hint"))
+            L10n.text("liveActivity.hint")
         }
     }
 
@@ -1009,7 +1017,7 @@ struct SettingsView: View {
                 }
             }
             if settings.reminderDeniedBanner {
-                Text(L10n.string("reminder.denied"))
+                L10n.text("reminder.denied")
                     .font(.footnote)
                     .foregroundStyle(.orange)
                 if let url = URL(string: UIApplication.openSettingsURLString) {
@@ -1017,9 +1025,9 @@ struct SettingsView: View {
                 }
             }
         } header: {
-            Text(L10n.string("reminder.title"))
+            L10n.text("reminder.title")
         } footer: {
-            Text(L10n.string("reminder.hint"))
+            L10n.text("reminder.hint")
         }
     }
 
@@ -1035,9 +1043,9 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.limit.notices")
         } header: {
-            Text(L10n.string("limit.noticesSection"))
+            L10n.text("limit.noticesSection")
         } footer: {
-            Text(L10n.string("limit.noticesHint"))
+            L10n.text("limit.noticesHint")
         }
     }
 
@@ -1047,7 +1055,7 @@ struct SettingsView: View {
         Section {
             LabeledContent(L10n.string("about.appName"), value: appVersionLine)
                 .accessibilityIdentifier("settings.about.version")
-            Text(L10n.string("about.developerLine"))
+            L10n.text("about.developerLine")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
             Link(destination: developerWebsiteURL) {
@@ -1061,7 +1069,7 @@ struct SettingsView: View {
                     openDocument = doc
                 } label: {
                     HStack {
-                        Text(L10n.string(doc.titleKey))
+                        L10n.verbatim(L10n.string(doc.titleKey))
                             .foregroundStyle(.primary)
                         Spacer()
                         Image(systemName: "chevron.right")
@@ -1073,9 +1081,9 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.docs.\(doc.rawValue)")
             }
         } header: {
-            Text(L10n.string("docs.section"))
+            L10n.text("docs.section")
         } footer: {
-            Text(L10n.string("docs.sectionHint"))
+            L10n.text("docs.sectionHint")
         }
     }
 
@@ -1092,7 +1100,7 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.debug.onboarding")
             } header: {
-                Text(L10n.string("settings.hub.advanced"))
+                L10n.text("settings.hub.advanced")
             }
             #endif
         }
@@ -1103,9 +1111,9 @@ struct SettingsView: View {
             Toggle(AppLockService.biometryLabel, isOn: $settings.lockEnabled)
                 .accessibilityIdentifier("settings.lock")
         } header: {
-            Text(L10n.string("lock.title"))
+            L10n.text("lock.title")
         } footer: {
-            Text(L10n.string("lock.hint"))
+            L10n.text("lock.hint")
         }
     }
 
@@ -1143,7 +1151,7 @@ struct SettingsView: View {
                     .foregroundStyle(AppTheme.expense)
             }
         } header: {
-            Text(L10n.string("settings.dataSection"))
+            L10n.text("settings.dataSection")
         } footer: {
             Text(dataResetFooterText)
         }
