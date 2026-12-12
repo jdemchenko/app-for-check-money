@@ -1405,7 +1405,7 @@ struct HomeView: View {
             _ = micSession.touchBegan()
         case "hint":
             _ = micSession.touchBegan()
-            _ = micSession.touchMoved(translation: CGSize(width: 0, height: -MicHoldSession.lockThreshold * 0.55))
+            _ = micSession.touchMoved(translation: CGSize(width: MicHoldSession.lockThreshold * 0.55, height: 0))
         case "locked":
             _ = micSession.beginLocked()
         case "cancel":
