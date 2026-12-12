@@ -71,6 +71,12 @@ final class SpeechRecognizer: ObservableObject {
     private var tapInstalled = false
     /// True only while a real recording session owns the shared AVAudioSession.
     private var sessionOwned = false
+    /// Category configured without activation (prewarm) so `start()` skips setCategory.
+    private var categoryPrewarmed = false
+    /// Finger still wants listening — blocks late async `start()` after a quick release.
+    private var wantsListening = false
+    /// Last applied speech preference + app language (skip rebuilding recognizers when unchanged).
+    private var lastPlanSignature: String?
     private var interruptionObserver: NSObjectProtocol?
     private var routeObserver: NSObjectProtocol?
     /// After finger-up: keep the recognition task alive briefly so trailing words / `isFinal` can land.
@@ -92,7 +98,10 @@ final class SpeechRecognizer: ObservableObject {
         observeSessionEvents()
     }
 
-    private func applyLocalePlan() {
+    private func applyLocalePlan(force: Bool = false) {
+        let signature = "\(SpeechRecognitionLanguage.current.rawValue)|\(L10n.languageCode)"
+        if !force, signature == lastPlanSignature, !recognizers.isEmpty { return }
+        lastPlanSignature = signature
         let supported = Set(SFSpeechRecognizer.supportedLocales().map(\.identifier))
         let plan = SpeechLanguagePicker.plannedLocales(
             phoneLanguages: Locale.preferredLanguages,
@@ -108,6 +117,7 @@ final class SpeechRecognizer: ObservableObject {
     }
 
     func prepare() async {
+        applyLocalePlan()
         guard !recognizers.isEmpty else {
             status = .unavailable(L10n.string("voice.unsupported"))
             return
@@ -124,30 +134,47 @@ final class SpeechRecognizer: ObservableObject {
             status = .idle
             // Do not touch AVAudioSession here — permissions alone must not stop
             // background music. Session activates only in `start()`.
+            // Category-only prewarm (no setActive) so the first hold feels instant.
+            prewarmAudioPath()
+        }
+    }
+
+    /// Warm recognizers + configure session category **without** activating.
+    /// Safe for background music; `start()` still owns `setActive(true)`.
+    func prewarmAudioPath() {
+        applyLocalePlan()
+        guard !sessionOwned else { return }
+        configureSessionCategoryIfNeeded()
+        // Touch input node once so the first installTap is cheaper.
+        if audioEngine == nil {
+            let engine = AVAudioEngine()
+            _ = engine.inputNode
+            audioEngine = engine
         }
     }
 
     func start() {
-        // Re-resolve preferred locale when the in-app language switches to Belarusian.
+        wantsListening = true
         applyLocalePlan()
         let available = recognizers.filter(\.isAvailable)
         guard !available.isEmpty else {
+            wantsListening = false
             status = .unavailable(L10n.string("voice.unsupported"))
             return
         }
         guard isAuthorized else {
             Task {
                 await prepare()
-                if isAuthorized { start() }
+                guard wantsListening, isAuthorized else { return }
+                start()
             }
             return
         }
 
         cancelSilenceWatch()
         cancelReleaseTail()
-        // Soft reset before a new utterance; session stays owned until this start finishes
-        // or an error path releases it.
-        teardownEngine(deactivateSession: false)
+        // Soft reset before a new utterance; keep session ownership when already active.
+        teardownEngine(deactivateSession: false, keepEngineShell: true)
         cancelLanes()
         transcript = ""
         didEmitFinished = false
@@ -167,6 +194,7 @@ final class SpeechRecognizer: ObservableObject {
             }
         }
         guard !onDevice.isEmpty else {
+            wantsListening = false
             status = .unavailable(L10n.string("voice.onDeviceUnavailable"))
             return
         }
@@ -174,7 +202,15 @@ final class SpeechRecognizer: ObservableObject {
         do {
             try activateSessionForSpeech()
         } catch {
+            wantsListening = false
             status = .failed(Self.friendlySessionError(error))
+            return
+        }
+
+        guard wantsListening else {
+            // Finger already up while we were activating — don't leave a zombie session.
+            teardownEngine(deactivateSession: true)
+            status = .idle
             return
         }
 
@@ -196,15 +232,20 @@ final class SpeechRecognizer: ObservableObject {
         }
         let requests = newLanes.map(\.request)
 
-        let audioEngine = AVAudioEngine()
+        let audioEngine = self.audioEngine ?? AVAudioEngine()
         let input = audioEngine.inputNode
         let format = Self.inputFormat(for: input)
         guard format.sampleRate > 0, format.channelCount > 0 else {
+            wantsListening = false
             teardownEngine(deactivateSession: true)
             status = .failed(L10n.string("voice.sessionFailed"))
             return
         }
 
+        if tapInstalled {
+            input.removeTap(onBus: 0)
+            tapInstalled = false
+        }
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
             for request in requests {
                 request.append(buffer)
@@ -216,6 +257,7 @@ final class SpeechRecognizer: ObservableObject {
         do {
             try audioEngine.start()
         } catch {
+            wantsListening = false
             teardownEngine(deactivateSession: true)
             status = .failed(Self.friendlySessionError(error))
             return
@@ -309,11 +351,13 @@ final class SpeechRecognizer: ObservableObject {
 
     /// Hold-to-talk finger-up / stop: stop capturing audio, wait briefly for trailing partials / `isFinal`, then emit.
     func stop() {
+        wantsListening = false
         beginGracefulStop()
     }
 
     /// Drop the in-flight utterance without calling `onUtteranceFinished` (Telegram-style cancel).
     func cancel() {
+        wantsListening = false
         cancelSilenceWatch()
         cancelReleaseTail()
         cancelLanes()
@@ -330,6 +374,7 @@ final class SpeechRecognizer: ObservableObject {
     /// App entered background / inactive: finish with a draft when we have text, otherwise cancel.
     /// Always leaves status idle and deactivates the session (Music can unduck).
     func abandonForBackground() {
+        wantsListening = false
         guard isListening || releaseTailTask != nil || sessionOwned else {
             recoverStaleFailedStatus()
             return
@@ -371,11 +416,10 @@ final class SpeechRecognizer: ObservableObject {
         static let prepareMustNotActivate = true
     }
 
-    /// Configure + activate AVAudioSession for SFSpeechRecognizer input.
-    /// Call only from `start()` — never from `prepare()` / permission prompts.
-    private func activateSessionForSpeech() throws {
+    /// Category only — never `setActive`. Used by `prewarmAudioPath` and `activateSessionForSpeech`.
+    private func configureSessionCategoryIfNeeded() {
+        guard !categoryPrewarmed else { return }
         let session = AVAudioSession.sharedInstance()
-
         // Prefer playAndRecord + duckOthers so Spotify / Apple Music keep playing
         // (quieter) instead of being interrupted by a bare `.record` category.
         do {
@@ -385,15 +429,22 @@ final class SpeechRecognizer: ObservableObject {
                 options: [.duckOthers, .defaultToSpeaker]
             )
         } catch {
-            try session.setCategory(
+            try? session.setCategory(
                 .playAndRecord,
                 mode: .default,
                 options: [.duckOthers, .defaultToSpeaker]
             )
         }
-
         try? session.setPreferredSampleRate(44_100)
         try? session.setPreferredIOBufferDuration(0.005)
+        categoryPrewarmed = true
+    }
+
+    /// Configure + activate AVAudioSession for SFSpeechRecognizer input.
+    /// Call only from `start()` — never from `prepare()` / permission prompts.
+    private func activateSessionForSpeech() throws {
+        let session = AVAudioSession.sharedInstance()
+        configureSessionCategoryIfNeeded()
 
         do {
             try session.setActive(true)
@@ -404,6 +455,7 @@ final class SpeechRecognizer: ObservableObject {
                 mode: .default,
                 options: [.duckOthers, .mixWithOthers, .defaultToSpeaker]
             )
+            categoryPrewarmed = true
             try session.setActive(true)
         }
         sessionOwned = true
@@ -414,6 +466,7 @@ final class SpeechRecognizer: ObservableObject {
         try? AVAudioSession.sharedInstance()
             .setActive(false, options: [.notifyOthersOnDeactivation])
         sessionOwned = false
+        // Keep categoryPrewarmed so the next hold skips setCategory.
     }
 
     private static func inputFormat(for input: AVAudioInputNode) -> AVAudioFormat {
@@ -498,6 +551,7 @@ final class SpeechRecognizer: ObservableObject {
     }
 
     private func emitFinishedAndCleanup() {
+        wantsListening = false
         cancelSilenceWatch()
         cancelReleaseTail()
 
@@ -506,7 +560,7 @@ final class SpeechRecognizer: ObservableObject {
         transcript = text
 
         cancelLanes()
-        teardownEngine(deactivateSession: true)
+        teardownEngine(deactivateSession: true, keepEngineShell: true)
 
         if case .failed = status {
             // keep failed UI state
@@ -519,7 +573,7 @@ final class SpeechRecognizer: ObservableObject {
         onUtteranceFinished?(text)
     }
 
-    private func teardownEngine(deactivateSession: Bool) {
+    private func teardownEngine(deactivateSession: Bool, keepEngineShell: Bool = false) {
         if let engine = audioEngine {
             if tapInstalled {
                 engine.inputNode.removeTap(onBus: 0)
@@ -528,8 +582,10 @@ final class SpeechRecognizer: ObservableObject {
             if engine.isRunning {
                 engine.stop()
             }
+            if !keepEngineShell {
+                audioEngine = nil
+            }
         }
-        audioEngine = nil
 
         if deactivateSession {
             deactivateSessionNotifyingOthers()

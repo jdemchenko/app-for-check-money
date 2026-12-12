@@ -850,11 +850,17 @@ struct HomeView: View {
         switch event {
         case .began:
             speech.recoverStaleFailedStatus()
-            Haptics.micDown()
+            // Haptic already fired in HoldToTalkMicControl on finger-down.
             Haptics.prepare()
             applySilencePolicyForCurrentSession()
+            // Defer heavy AVAudioSession / engine work so SwiftUI can paint .holding first.
             if !speech.isListening {
-                speech.start()
+                DispatchQueue.main.async {
+                    guard self.micSession.isActive else { return }
+                    if !self.speech.isListening {
+                        self.speech.start()
+                    }
+                }
             }
         case .locked:
             Haptics.micLock()
@@ -1416,7 +1422,10 @@ struct HomeView: View {
             speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
         }
         speech.recoverStaleFailedStatus()
-        Task { await speech.prepare() }
+        Task {
+            await speech.prepare()
+            speech.prewarmAudioPath()
+        }
         runDebugSelfChecksIfNeeded()
         #if DEBUG
         // CI smoke: `-screenshotSheet settings|ledger` opens key sheets without tapping chrome.

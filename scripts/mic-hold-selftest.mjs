@@ -286,6 +286,9 @@ check(
   !holdUI.includes('offset(y: compact ? -72 : -88)'),
   "lock chrome no longer sits above mic (balance header clear)"
 );
+check(holdUI.includes("highPriorityGesture"), "HoldToTalk uses highPriorityGesture vs ScrollView");
+check(holdUI.includes("Haptics.micDown()"), "HoldToTalk fires haptic on finger-down");
+check(/minWidth: compact \? 72 : 88/.test(holdUI), "HoldToTalk enlarged hit target");
 
 const add = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/AddTransactionView.swift"), "utf8");
 check(add.includes("abandonMicForBackground"), "AddTransaction abandons mic on background");

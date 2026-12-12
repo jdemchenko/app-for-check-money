@@ -58,11 +58,39 @@ if (!prepareFn) {
 } else {
   const body = prepareFn[0];
   // Comments may mention AVAudioSession; only real activation APIs are forbidden.
-  if (/setActive\s*\(|setCategory\s*\(|activateSessionForSpeech\s*\(/.test(body)) {
-    fail("prepare() must not activate or configure AVAudioSession");
+  // prepare() may call prewarmAudioPath() which configures category without setActive.
+  if (/setActive\s*\(|activateSessionForSpeech\s*\(/.test(body)) {
+    fail("prepare() must not activate AVAudioSession");
   } else {
     ok("prepare() does not activate AVAudioSession");
   }
+}
+
+if (!speech.includes("func prewarmAudioPath()")) {
+  fail("prewarmAudioPath() missing");
+} else {
+  ok("prewarmAudioPath() present");
+}
+
+const prewarmFn = speech.match(/func prewarmAudioPath\(\) \{[\s\S]*?\n    \}/);
+if (!prewarmFn) {
+  fail("prewarmAudioPath body missing");
+} else if (/setActive\s*\(/.test(prewarmFn[0])) {
+  fail("prewarmAudioPath must not setActive (would duck/stop music early)");
+} else {
+  ok("prewarmAudioPath does not setActive");
+}
+
+if (!speech.includes("wantsListening")) {
+  fail("wantsListening gate missing (quick release race)");
+} else {
+  ok("wantsListening gate present");
+}
+
+if (!speech.includes("keepEngineShell")) {
+  fail("keepEngineShell reuse missing");
+} else {
+  ok("engine shell reuse present");
 }
 
 if (!speech.includes("activateSessionForSpeech()")) {
@@ -106,7 +134,7 @@ if (!speech.includes(".notifyOthersOnDeactivation")) {
 const emit = speech.match(/private func emitFinishedAndCleanup\(\) \{[\s\S]*?\n    \}/);
 if (!emit) {
   fail("emitFinishedAndCleanup missing");
-} else if (!emit[0].includes("teardownEngine(deactivateSession: true)")) {
+} else if (!/teardownEngine\(deactivateSession:\s*true/.test(emit[0])) {
   fail("emitFinishedAndCleanup must deactivate session");
 } else {
   ok("emitFinishedAndCleanup deactivates session");
