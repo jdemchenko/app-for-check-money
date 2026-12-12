@@ -71,7 +71,9 @@
 "stats.ops" = "оп.";
 "stats.monthSummary" = "Итоги месяца";
 "stats.shareMonth" = "Поделиться карточкой месяца";
+"stats.exportMonth" = "Поделиться";
 "stats.shareMonthHint" = "Экспортирует тихую картинку с итогами и топ категориями. Названия счетов не попадают в файл.";
+"stats.shareMonthUnavailable" = "Добавьте операции за месяц, чтобы включить экспорт.";
 "stats.shareMonthPrivacy" = "В картинке только итоги и категории - без названий счетов.";
 "stats.shareMonthFooter" = "Только итоги - без названий счетов";
 "stats.monthPrevious" = "Предыдущий месяц";

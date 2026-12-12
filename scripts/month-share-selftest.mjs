@@ -50,6 +50,16 @@ ok("Stats month card gated on period == .month", stats.includes("period == .mont
 ok("Stats monthCardExpanded collapsed default", stats.includes("monthCardExpanded = false"));
 ok("Stats quietInApp avoids Overview duplicate", stats.includes("quietInApp: true"));
 ok("Stats share in toolbar or row ShareLink", stats.includes("ShareLink("));
+ok(
+  "Stats labeled export button on card",
+  stats.includes("monthShareExportButton")
+    && stats.includes('systemImage: "square.and.arrow.up"')
+    && stats.includes("stats.exportMonth")
+);
+ok(
+  "Stats month section has no privacy/swipe footer",
+  !stats.includes("stats.shareMonthPrivacy") && !stats.includes("stats.monthSwipeHint")
+);
 ok("Stats screenshotStatsPeriod wiring", stats.includes("screenshotStatsPeriod"));
 ok("Stats screenshotMonthExpanded wiring", stats.includes("screenshotMonthExpanded"));
 
@@ -61,6 +71,10 @@ ok(
   workflow.includes("screenshotStatsPeriod week")
     && workflow.includes("screenshotStatsPeriod month")
     && workflow.includes("screenshotStatsPeriod all")
+);
+ok(
+  "CI shoots month share button screen",
+  workflow.includes("stats-month-share-dark") && workflow.includes("stats-month-share-light")
 );
 
 for (const lang of ["en", "ru", "be"]) {
@@ -75,6 +89,8 @@ for (const lang of ["en", "ru", "be"]) {
     "stats.monthCollapsed",
     "stats.monthToggleHint",
     "stats.shareMonth",
+    "stats.exportMonth",
+    "stats.shareMonthUnavailable",
   ]) {
     ok(`${lang} ${key}`, strings.includes(`"${key}"`));
   }

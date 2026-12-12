@@ -200,6 +200,8 @@ jobs:
           # Month card: Week/All hide it; Month shows collapsed + expanded variants.
           shoot stats-week-dark -screenshotTab stats -screenshotStatsPeriod week
           shoot stats-month-dark -screenshotTab stats -screenshotStatsPeriod month
+          # Collapsed month card must show labeled Share/Export (square.and.arrow.up + caption).
+          shoot stats-month-share-dark -screenshotTab stats -screenshotStatsPeriod month
           shoot stats-month-expanded-dark -screenshotTab stats -screenshotStatsPeriod month -screenshotMonthExpanded 1
           shoot stats-all-dark -screenshotTab stats -screenshotStatsPeriod all
           xcrun simctl ui "$UDID" appearance light
@@ -213,6 +215,7 @@ jobs:
           shoot stats-daily-light -screenshotTab stats -screenshotScroll daily
           shoot stats-week-light -screenshotTab stats -screenshotStatsPeriod week
           shoot stats-month-light -screenshotTab stats -screenshotStatsPeriod month
+          shoot stats-month-share-light -screenshotTab stats -screenshotStatsPeriod month
           shoot stats-all-light -screenshotTab stats -screenshotStatsPeriod all
           xcrun simctl ui "$UDID" content_size accessibility-large
           shoot settings-light-ax-large -screenshotSheet settings

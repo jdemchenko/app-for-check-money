@@ -71,7 +71,9 @@
 "stats.ops" = "ops";
 "stats.monthSummary" = "Month summary";
 "stats.shareMonth" = "Share month card";
+"stats.exportMonth" = "Share";
 "stats.shareMonthHint" = "Exports a quiet picture with totals and top categories. Account names are not included.";
+"stats.shareMonthUnavailable" = "Add month activity to enable sharing.";
 "stats.shareMonthPrivacy" = "The shared picture shows totals and categories only - not account names.";
 "stats.shareMonthFooter" = "Totals only - no account names";
 "stats.monthPrevious" = "Previous month";
