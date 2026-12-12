@@ -415,13 +415,12 @@
 "space.privateDefaultName" = "Private";
 "space.familyPlaceholder" = "Family (local)";
 "space.invite" = "Invite";
-"space.inviteBody" = "True family sync and invites need a paid Apple Developer account + iCloud. This is a local shell with no upload.";
-"space.createSharedPlaceholder" = "Create shared (local)";
-"space.sharedLocalOnly" = "Local draft - no CloudKit on Personal Team.";
+"space.inviteBody" = "Shared budget works through iCloud: invite a partner from Settings - Data.";
+"space.createSharedPlaceholder" = "Open shared budget";
+"space.sharedLocalOnly" = "Shared budget uses your iCloud (CKShare), separate from the private ledger.";
 "space.syncTitle" = "Sync";
-"space.syncBody" = "Data stays on-device by default. Shared upload only if you opt into iCloud on a paid team.";
-"space.developerNeeded" = "Apple Developer / iCloud required for multi-device and invites.";
-
+"space.syncBody" = "Private ledger uses private iCloud. Shared budget is invite-only.";
+"space.developerNeeded" = "Both devices need an iCloud sign-in.";
 "privacy.title" = "Privacy";
 "privacy.body" = "Honest about what is local vs optional.";
 "privacy.local" = "Your ledger lives on this iPhone (SwiftData). Voice recognition stays on-device when available; otherwise use manual entry. No ads.";
@@ -443,8 +442,8 @@
 "reminder.denied" = "Notifications are off - daily reminders can’t fire. Enable them in iOS Settings.";
 "reminder.openSettings" = "Open Settings";
 
-"space.experimentalBadge" = "Local draft / experimental";
-"space.experimentalBody" = "Spaces don’t filter the ledger yet. Shared placeholders stay on this iPhone - no multi-ledger isolation.";
+"space.experimentalBadge" = "Shared budget";
+"space.experimentalBody" = "The shared account and its transactions are visible to invited participants. This screen does not filter the private ledger.";
 
 
 "intent.voice.title" = "Record expense";
@@ -763,3 +762,58 @@
 "settings.voiceSiri.lockWidget" = "Lock Screen: add the Record expense circular mic widget. Unlock first, then voice starts.";
 "settings.voiceSiri.homeWidget" = "Home Screen: CheckMoney widget with a Record expense button.";
 "settings.voiceSiri.honestLimit" = "Widgets and Control Center cannot listen to the mic in place. CheckMoney opens straight into voice capture (same as holding the Home mic).";
+/* Family / couple shared budget (CloudKit CKShare) */
+"share.title" = "Shared budget";
+"share.defaultName" = "Family budget";
+"share.intro.body" = "A joint account for a couple or family. Invites use iCloud so your partner sees the same transactions. Your private ledger stays yours.";
+"share.create.nameLabel" = "Name";
+"share.create.namePlaceholder" = "For example, Family";
+"share.create.cta" = "Create shared budget";
+"share.create.hint" = "Requires iCloud on this device";
+"share.refresh" = "Refresh";
+"share.section.budget" = "Shared budget";
+"share.section.add" = "New entry";
+"share.section.transactions" = "Shared transactions";
+"share.field.name" = "Name";
+"share.field.role" = "Role";
+"share.field.balance" = "Balance";
+"share.field.type" = "Type";
+"share.field.amount" = "Amount";
+"share.field.note" = "Note";
+"share.role.owner" = "Owner";
+"share.role.participant" = "Participant";
+"share.action.invite" = "Invite partner";
+"share.action.manage" = "Manage access";
+"share.action.addTx" = "Add to shared account";
+"share.action.stop" = "Stop sharing";
+"share.action.leave" = "Leave shared budget";
+"share.action.clear" = "Remove local copy";
+"share.invite.footer" = "Opens the system iCloud sheet: link or message. Your partner accepts with their Apple ID.";
+"share.stop.footer" = "Participants lose access. Your private ledger is untouched.";
+"share.leave.footer" = "You stop seeing the shared account. The owner keeps their data.";
+"share.confirm.stopTitle" = "Stop sharing?";
+"share.confirm.stopBody" = "Your partner will no longer see this shared budget. Private transactions in your book are not deleted.";
+"share.confirm.leaveTitle" = "Leave shared budget?";
+"share.confirm.leaveBody" = "The shared account leaves this device. The owner keeps their data.";
+"share.confirm.clearTitle" = "Remove local copy?";
+"share.confirm.clearBody" = "Clears only the shared-budget cache on this device.";
+"share.status.idle" = "Not connected";
+"share.status.inviting" = "Invite pending";
+"share.status.inviting.detail" = "Waiting for your partner to accept the iCloud invite.";
+"share.status.active" = "Active";
+"share.status.active.detail" = "Both participants see shared transactions through iCloud.";
+"share.status.disconnected" = "Disconnected";
+"share.status.unavailable" = "No iCloud - sign in under Apple ID settings.";
+"share.status.error" = "Error";
+"share.disconnected.body" = "Sharing is off. Create a new budget or remove the local copy.";
+"share.empty.transactions" = "No shared transactions yet.";
+"share.uncategorized" = "Shared";
+"share.privacy.title" = "Privacy";
+"share.privacy.body" = "The shared budget lives in your iCloud shared zone and is visible only to invited Apple IDs. The developer runs no servers and cannot read it. Your private ledger syncs separately in private iCloud and never joins the shared budget unless you add entries there yourself.";
+"share.privacy.footer" = "Shared budget is a separate account. Your private ledger stays private.";
+"share.settings.footer" = "Couple or family: invite via iCloud, shared transactions. Private ledger stays separate.";
+"share.a11y.balance" = "Shared budget balance: %@";
+"share.error.missingShare" = "Could not find the iCloud share object.";
+"share.error.missingZone" = "Could not find the shared budget zone. Accept the invite again.";
+
+/* Spaces shell - aligned with live share */

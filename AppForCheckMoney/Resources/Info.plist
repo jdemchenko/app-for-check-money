@@ -96,6 +96,9 @@
 	</dict>
 	<key>UILaunchScreen</key>
 	<dict/>
+	<!-- Required so iOS routes CKShare invitations into the app. -->
+	<key>CKSharingSupported</key>
+	<true/>
 	<!-- Required for SwiftData ↔ CloudKit remote change push. -->
 	<key>UIBackgroundModes</key>
 	<array>

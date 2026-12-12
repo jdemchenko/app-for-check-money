@@ -76,6 +76,7 @@ enum SettingsHubDestination: String, CaseIterable, Hashable, Identifiable {
         case .data:
             return [
                 "icloud.title", "export.share", "import.title", "export.json", "export.csv",
+                "share.title", "share.create.cta", "space.title",
             ]
         case .notifications:
             return [
@@ -146,6 +147,8 @@ struct SettingsView: View {
     @State private var pendingImportPayload: LedgerBackup.Payload?
     @State private var pendingCSVRows: [CSVImportRow]?
     @State private var showImportModePicker = false
+    @State private var showSharedBudget = false
+    @ObservedObject private var sharedBudget = SharedBudgetService.shared
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -277,6 +280,12 @@ struct SettingsView: View {
             }
             .sheet(isPresented: $showRecurring) {
                 RecurringListView()
+                    .presentationDetents([.large])
+                    .presentationDragIndicator(.visible)
+                    .checkMoneyAppearance(settings)
+            }
+            .sheet(isPresented: $showSharedBudget) {
+                SpacesView()
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
                     .checkMoneyAppearance(settings)
@@ -761,8 +770,39 @@ struct SettingsView: View {
     private var dataSections: some View {
         Group {
             iCloudSyncSection
+            sharedBudgetSection
             importExportSection
         }
+    }
+
+    private var sharedBudgetSection: some View {
+        Section {
+            Button {
+                showSharedBudget = true
+            } label: {
+                HStack {
+                    Label(L10n.string("share.title"), systemImage: "person.2")
+                    Spacer()
+                    Text(sharedBudgetStatusLabel)
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .accessibilityIdentifier("settings.share.open")
+            .accessibilityHint(L10n.string("share.create.hint"))
+        } header: {
+            Text(L10n.string("share.section.budget"))
+        } footer: {
+            Text(L10n.string("share.settings.footer"))
+        }
+    }
+
+    private var sharedBudgetStatusLabel: String {
+        guard let state = sharedBudget.state else {
+            return L10n.string("share.status.idle")
+        }
+        return L10n.string(state.status.titleKey)
     }
 
     private var iCloudSyncSection: some View {
