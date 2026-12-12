@@ -116,7 +116,10 @@ struct AddTransactionView: View {
             if mode == .manual, formFocus == nil {
                 formFocus = .amount
             }
-            Task { await speech.prepare() }
+            Task {
+                await speech.prepare()
+                speech.prewarmAudioPath()
+            }
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
@@ -124,6 +127,8 @@ struct AddTransactionView: View {
                 abandonMicForBackground()
             case .active:
                 speech.recoverStaleFailedStatus()
+                // Recheck foreign audio and pick light vs full prewarm.
+                speech.prewarmAudioPath()
                 if micSession.isActive, !speech.isListening {
                     micSession.reset()
                 }
@@ -191,11 +196,15 @@ struct AddTransactionView: View {
         switch event {
         case .began:
             speech.recoverStaleFailedStatus()
-            Haptics.micDown()
             Haptics.prepare()
             applySilencePolicyForCurrentSession()
             if !speech.isListening {
-                speech.start()
+                DispatchQueue.main.async {
+                    guard self.micSession.isActive else { return }
+                    if !self.speech.isListening {
+                        self.speech.start()
+                    }
+                }
             }
         case .locked:
             Haptics.micLock()
@@ -218,6 +227,7 @@ struct AddTransactionView: View {
     private func abandonMicForBackground() {
         guard micSession.isActive || speech.isListening else {
             speech.recoverStaleFailedStatus()
+            speech.releaseIdlePrewarmSession()
             return
         }
         _ = micSession.abandonForBackground()

@@ -41,8 +41,11 @@ struct HoldToTalkMicControl<Glyph: View>: View {
             glyph()
                 .scaleEffect(scale)
                 .opacity(disabled ? 0.55 : 1)
+                // Generous hit target so the first finger-down is not missed near the rim.
+                .frame(minWidth: compact ? 72 : 88, minHeight: compact ? 72 : 88)
                 .contentShape(Circle())
-                .gesture(session.isLocked ? nil : holdGesture)
+                // Beat ScrollView / tab chrome so hold starts on the first touch.
+                .highPriorityGesture(session.isLocked ? nil : holdGesture)
                 .onTapGesture {
                     // Locked: primary mic (stop glyph) finishes the utterance.
                     guard !disabled, session.isLocked else { return }
@@ -185,6 +188,8 @@ struct HoldToTalkMicControl<Glyph: View>: View {
             .onChanged { value in
                 guard !disabled else { return }
                 if session.isIdle {
+                    // Instant tactile + visual feedback before the (heavier) speech.start().
+                    Haptics.micDown()
                     if let event = session.touchBegan() {
                         onEvent(event)
                     }
