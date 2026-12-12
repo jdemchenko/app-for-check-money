@@ -256,12 +256,7 @@ private struct AppRootHost: View {
                     transactions: transactions,
                     settings: settings
                 )
-                QuietMilestoneService.evaluateAmbient(
-                    accounts: accounts,
-                    transactions: transactions,
-                    goals: goals,
-                    settings: settings
-                )
+                evaluateQuietMilestones()
             }
             publishWidget()
             // Refresh Siri / Spotlight phrase bindings after install or locale changes.
@@ -303,12 +298,7 @@ private struct AppRootHost: View {
                         transactions: transactions,
                         settings: settings
                     )
-                    QuietMilestoneService.evaluateAmbient(
-                        accounts: accounts,
-                        transactions: transactions,
-                        goals: goals,
-                        settings: settings
-                    )
+                    evaluateQuietMilestones()
                 }
                 launchWow.onBecameActive(unlocked: isUnlocked, reduceMotion: reduceMotion)
                 publishWidget()
@@ -352,12 +342,7 @@ private struct AppRootHost: View {
         syncObservedRoot
         .onChange(of: transactions.count) { _, _ in
             publishWidget()
-            QuietMilestoneService.evaluateAmbient(
-                accounts: accounts,
-                transactions: transactions,
-                goals: goals,
-                settings: settings
-            )
+            evaluateQuietMilestones()
         }
         .onChange(of: transactionsSignature) { _, _ in
             publishWidget()
@@ -478,6 +463,15 @@ private struct AppRootHost: View {
             displayCurrency: currencySettings.displayCurrency,
             settings: settings,
             accounts: accounts
+        )
+    }
+
+    private func evaluateQuietMilestones() {
+        QuietMilestoneService.evaluateAmbient(
+            accounts: accounts,
+            transactions: transactions,
+            goals: goals,
+            settings: settings
         )
     }
 
