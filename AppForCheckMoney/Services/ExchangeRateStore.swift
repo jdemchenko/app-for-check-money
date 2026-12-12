@@ -96,6 +96,7 @@ final class ExchangeRateStore: ObservableObject {
     }
 
     var ratesFootnote: String {
+        let base: String
         switch sourceKind {
         case .live, .cache:
             let when = updatedAt.map { Self.formatUpdated($0) } ?? "-"
@@ -108,10 +109,14 @@ final class ExchangeRateStore: ObservableObject {
             case .nbrb, .none:
                 key = "settings.ratesLive"
             }
-            return String(format: L10n.string(key), when)
+            base = String(format: L10n.string(key), when)
         case .staticFallback:
-            return L10n.string("settings.ratesStaticFallback")
+            base = L10n.string("settings.ratesStaticFallback")
         }
+        if let lastError, sourceKind == .cache {
+            return base + "\n" + lastError
+        }
+        return base
     }
 
     /// Refresh when cache is missing/stale. Safe to call often.
@@ -140,7 +145,7 @@ final class ExchangeRateStore: ObservableObject {
             applyRates(fetched.rates, kind: .live, provider: fetched.provider, at: .now)
             Self.saveCache(rates: fetched.rates, date: .now, provider: fetched.provider)
         } catch {
-            lastError = error.localizedDescription
+            lastError = UserFacingError.ratesRefreshFailed
             // Never drop last good value: keep disk/in-memory rates, mark as cache.
             if updatedAt != nil {
                 sourceKind = .cache

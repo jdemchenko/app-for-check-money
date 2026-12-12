@@ -186,11 +186,17 @@ struct GoalsView: View {
                     if !goal.isCompleted, progress.ratio >= 1 {
                         Button(L10n.string("goals.markDone")) {
                             goal.isCompleted = true
-                            try? modelContext.save()
-                            QuietMilestoneService.noteGoalAchieved(
-                                goalId: goal.id,
-                                goalName: goal.name
-                            )
+                            do {
+                                try modelContext.save()
+                                saveError = nil
+                                QuietMilestoneService.noteGoalAchieved(
+                                    goalId: goal.id,
+                                    goalName: goal.name
+                                )
+                            } catch {
+                                goal.isCompleted = false
+                                saveError = L10n.string("store.saveFailed")
+                            }
                         }
                         .font(.caption.weight(.semibold))
                     }
@@ -221,11 +227,17 @@ struct GoalsView: View {
             .accessibilityAction(named: L10n.string("goals.markDone")) {
                 guard !goal.isCompleted, progress.ratio >= 1 else { return }
                 goal.isCompleted = true
-                try? modelContext.save()
-                QuietMilestoneService.noteGoalAchieved(
-                    goalId: goal.id,
-                    goalName: goal.name
-                )
+                do {
+                    try modelContext.save()
+                    saveError = nil
+                    QuietMilestoneService.noteGoalAchieved(
+                        goalId: goal.id,
+                        goalName: goal.name
+                    )
+                } catch {
+                    goal.isCompleted = false
+                    saveError = L10n.string("store.saveFailed")
+                }
             }
         }
     }
@@ -473,8 +485,12 @@ private struct GoalEditSheet: View {
         if let account = accounts.first(where: { $0.id == goal.accountId }) {
             goal.currency = account.currency
         }
-        try? modelContext.save()
-        PhoneWatchSync.shared.pushSnapshot()
-        dismiss()
+        do {
+            try modelContext.save()
+            PhoneWatchSync.shared.pushSnapshot()
+            dismiss()
+        } catch {
+            // Stay on the editor; parent list surfaces store.saveFailed when presented again.
+        }
     }
 }

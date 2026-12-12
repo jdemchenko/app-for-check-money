@@ -9,6 +9,7 @@ struct RecurringListView: View {
 
     @State private var showCreate = false
     @State private var pendingDelete: RecurringRule?
+    @State private var saveError: String?
 
     var body: some View {
         let _ = locale
@@ -64,8 +65,14 @@ struct RecurringListView: View {
                         onConfirm: {
                             if let rule = pendingDelete {
                                 modelContext.delete(rule)
-                                try? modelContext.save()
-                                PhoneWatchSync.shared.pushSnapshot()
+                                do {
+                                    try modelContext.save()
+                                    saveError = nil
+                                    PhoneWatchSync.shared.pushSnapshot()
+                                } catch {
+                                    modelContext.insert(rule)
+                                    saveError = L10n.string("store.saveFailed")
+                                }
                             }
                             pendingDelete = nil
                         },
@@ -74,6 +81,17 @@ struct RecurringListView: View {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
+            .alert(
+                L10n.string("store.saveFailed"),
+                isPresented: Binding(
+                    get: { saveError != nil },
+                    set: { if !$0 { saveError = nil } }
+                )
+            ) {
+                Button(L10n.string("common.ok"), role: .cancel) { saveError = nil }
+            } message: {
+                Text(saveError ?? "")
+            }
             .sheet(isPresented: $showCreate) {
                 RecurringEditorSheet(categories: categories)
                     .presentationDetents([.large, .medium])
@@ -108,10 +126,17 @@ struct RecurringListView: View {
                 .minimumScaleFactor(0.7)
             Toggle("", isOn: Binding(
                 get: { rule.isActive },
-                set: {
-                    rule.isActive = $0
-                    try? modelContext.save()
-                    PhoneWatchSync.shared.pushSnapshot()
+                set: { next in
+                    let previous = rule.isActive
+                    rule.isActive = next
+                    do {
+                        try modelContext.save()
+                        saveError = nil
+                        PhoneWatchSync.shared.pushSnapshot()
+                    } catch {
+                        rule.isActive = previous
+                        saveError = L10n.string("store.saveFailed")
+                    }
                 }
             ))
             .labelsHidden()
@@ -270,9 +295,13 @@ struct RecurringEditorSheet: View {
             accountId: resolvedAccount
         )
         modelContext.insert(rule)
-        try? modelContext.save()
-        _ = RecurringEngine.applyDue(in: modelContext)
-        PhoneWatchSync.shared.pushSnapshot()
-        dismiss()
+        do {
+            try modelContext.save()
+            _ = RecurringEngine.applyDue(in: modelContext)
+            PhoneWatchSync.shared.pushSnapshot()
+            dismiss()
+        } catch {
+            modelContext.delete(rule)
+        }
     }
 }

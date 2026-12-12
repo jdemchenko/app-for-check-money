@@ -47,6 +47,7 @@
 "settings.ratesLiveFawaz" = "Source: fallback rates. Updated %@ · totals only - saved amounts stay as entered.";
 "settings.ratesLiveErApi" = "Source: fallback rates (Rates by ExchangeRate-API.com). Updated %@ · totals only - saved amounts stay as entered.";
 "settings.ratesStaticFallback" = "Network unavailable - using built-in fallback. Totals only; saved amounts stay as entered.";
+"settings.ratesRefreshFailed" = "Couldn’t refresh rates. Showing the last saved values.";
 "currency.byn" = "Belarusian ruble";
 "currency.rub" = "Russian ruble (₽)";
 "currency.usd" = "US dollar ($)";
@@ -163,6 +164,7 @@
 "voice.requestingPermission" = "Waiting for permission…";
 "voice.requestingPermissionHint" = "Allow the mic and speech recognition in the system prompt.";
 "voice.sessionFailed" = "Couldn’t start the microphone. Tap to try again, or check microphone access in Settings.";
+"voice.recognitionFailed" = "Couldn’t understand that. Try again or enter it manually.";
 
 "categories.defaults" = "Defaults";
 "categories.custom" = "Custom";

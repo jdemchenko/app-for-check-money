@@ -207,7 +207,7 @@ enum AccountLimitService {
         var all = loadFireStates(defaults: defaults)
         all.removeValue(forKey: accountId)
         saveFireStates(all, defaults: defaults)
-        log.debug("cleared fire state account=\(accountId, privacy: .public)")
+        log.debug("cleared fire state for one account")
     }
 
     static func clearAllFireStates(defaults: UserDefaults = .standard) {
@@ -231,11 +231,11 @@ enum AccountLimitService {
         let auth = await ReminderService.authorizationGranted()
 
         guard settings.limitNoticesEnabled else {
-            log.debug("skip evaluate: global mute account=\(account.id, privacy: .public)")
+            log.debug("skip evaluate: global mute")
             return
         }
         guard let prefs = settings.accountLimit(for: account.id), prefs.alertsEnabled else {
-            log.debug("skip evaluate: no prefs/alerts account=\(account.id, privacy: .public)")
+            log.debug("skip evaluate: no prefs/alerts")
             return
         }
         guard let snap = snapshot(account: account, transactions: transactions, prefs: prefs, now: now) else {
@@ -252,14 +252,10 @@ enum AccountLimitService {
             monthKey: key
         )
 
+        // Never log account names, spent amounts, or limits — personal financial data.
         log.info(
             """
-            evaluate account=\(account.id, privacy: .public) name=\(account.name, privacy: .public) \
-            spent=\(snap.spent, format: .fixed(precision: 2)) \
-            limit=\(snap.limit, format: .fixed(precision: 2)) \
-            remaining=\(snap.remaining, format: .fixed(precision: 2)) \
-            threshold=\(snap.threshold, format: .fixed(precision: 2)) \
-            kinds=\(kinds.map(\.rawValue).joined(separator: ","), privacy: .public) \
+            evaluate kinds=\(kinds.map(\.rawValue).joined(separator: ","), privacy: .public) \
             priorFired=t\(prior?.thresholdFired == true ? 1 : 0)r\(prior?.reachedFired == true ? 1 : 0)e\(prior?.exceededFired == true ? 1 : 0) \
             appState=\(UIApplication.shared.applicationState.rawValue) auth=\(auth)
             """
@@ -302,7 +298,7 @@ enum AccountLimitService {
                     LimitNoticePresenter.shared.present(kind: toneKind, title: title, body: fullText)
                 }
                 log.info(
-                    "delivered kind=\(kind.rawValue, privacy: .public) account=\(account.id, privacy: .public) foreground=\(foreground)"
+                    "delivered kind=\(kind.rawValue, privacy: .public) foreground=\(foreground)"
                 )
             }
         }
@@ -377,7 +373,7 @@ enum AccountLimitService {
         let txs = (try? context.fetch(FetchDescriptor<MoneyTransaction>())) ?? []
         let resolved = accountId.isEmpty ? AccountIDs.cashBYN : accountId
         guard let account = accounts.first(where: { $0.id == resolved }) else {
-            log.error("evaluateAccountId missing account=\(resolved, privacy: .public)")
+            log.error("evaluateAccountId missing account")
             return
         }
         await evaluateAndNotify(account: account, transactions: txs, settings: settings)

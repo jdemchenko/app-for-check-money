@@ -1639,12 +1639,15 @@ struct ConfirmDraftSheet: View {
                                         Text(cat.displayName())
                                             .font(AppTheme.TypeScale.subheadline.weight(.medium))
                                             .lineLimit(1)
+                                            .minimumScaleFactor(0.75)
                                         Spacer(minLength: 0)
                                     }
                                     .padding(10)
+                                    .frame(minHeight: AppTheme.touchMin)
                                     .glassChip(selected: categoryId == cat.id, glideIn: chipGlide, groupId: "category")
                                 }
                                 .quietPress()
+                                .accessibilityLabel(cat.displayName())
                                 .opacity(chipVisible(index) ? 1 : 0)
                                 .offset(y: chipVisible(index) ? 0 : 12)
                                 .animation(
@@ -1658,9 +1661,43 @@ struct ConfirmDraftSheet: View {
                                 showAllCategories = true
                             }
                             .font(.caption.weight(.semibold))
+                            .frame(minHeight: AppTheme.touchMin)
                         }
                     }
 
+                    // Primary Save matches batch confirm (filled accent), toolbar keeps shortcut.
+                    HStack(spacing: 10) {
+                        Button(action: onCancel) {
+                            Text(L10n.string("common.cancel"))
+                                .font(AppTheme.TypeScale.subheadline.weight(.semibold))
+                                .foregroundStyle(.secondary)
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: AppTheme.touchMin)
+                                .modifier(QuietConfirmButtonChrome(emphasized: false, destructive: false))
+                        }
+                        .quietPress()
+
+                        Button {
+                            guard canSave else { return }
+                            Haptics.tap()
+                            onSave(categoryId, accountId)
+                        } label: {
+                            Text(L10n.string("common.save"))
+                                .font(AppTheme.TypeScale.subheadline.weight(.semibold))
+                                .frame(maxWidth: .infinity)
+                                .frame(minHeight: AppTheme.touchMin)
+                                .modifier(QuietConfirmButtonChrome(emphasized: true, destructive: false, filled: true))
+                        }
+                        .quietPress()
+                        .disabled(!canSave)
+                        .opacity(canSave ? 1 : 0.45)
+                        .accessibilityHint(
+                            canSave
+                                ? L10n.string("common.save")
+                                : L10n.string("confirm.pickCategory")
+                        )
+                    }
+                    .padding(.top, 8)
                 }
                 .padding(20)
                 .animation(AppTheme.springFluid, value: revealed)

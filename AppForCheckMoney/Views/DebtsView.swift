@@ -607,8 +607,12 @@ private struct DebtEditSheet: View {
         if prog.remaining <= 0.009, debt.settledAt == nil {
             debt.settle()
         }
-        try? modelContext.save()
-        PhoneWatchSync.shared.pushSnapshot()
-        dismiss()
+        do {
+            try modelContext.save()
+            PhoneWatchSync.shared.pushSnapshot()
+            dismiss()
+        } catch {
+            // Keep the editor open; amount was already validated.
+        }
     }
 }
