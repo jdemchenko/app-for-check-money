@@ -53,7 +53,8 @@ enum AmountWords {
         let normalized = TextNormalizer.normalize(text)
         guard !normalized.isEmpty else { return nil }
 
-        // «итого 7 рублей 40 копеек» / «7 руб 40 коп»
+        // «итого 7 рублей 40 копеек» / «7 руб 40 коп» / «50 копеек» / spelled kopecks.
+        // Must win before parseSpelled so «сорок» in «семь рублей сорок копеек» is not 40.
         if let withKopeks = parseRublesAndKopeks(normalized) {
             return withKopeks
         }
@@ -82,29 +83,108 @@ enum AmountWords {
     }
 
     private static func parseRublesAndKopeks(_ text: String) -> Double? {
-        let patterns = [
-            #"(\d+)\s*(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)?\s*(\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?)"#,
-            #"итого\s+(\d+)[.,]?(\d{1,2})?"#,
+        let range = NSRange(text.startIndex..., in: text)
+
+        // Bare / trailing kopecks only: «50 копеек», «хлеб 50 копеек» → 0.50
+        // Must run before the compound pattern so «50» is not split into 5+0.
+        if let bare = try? NSRegularExpression(
+            pattern: #"(?<![0-9.,])(\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?|капеек)"#,
+            options: [.caseInsensitive]
+        ),
+           let match = bare.firstMatch(in: text, options: [], range: range),
+           let r1 = Range(match.range(at: 1), in: text) {
+            // Reject if a ruble unit sits between another whole amount and these kopecks.
+            let prefix = String(text[..<r1.lowerBound])
+            let hasRubleUnit = prefix.range(
+                of: #"руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br"#,
+                options: [.regularExpression, .caseInsensitive]
+            ) != nil
+            if !hasRubleUnit {
+                let kop = Double(text[r1]) ?? 0
+                if kop > 0 { return (kop / 100 * 100).rounded() / 100 }
+            }
+        }
+
+        // Whole + kopecks with a required currency unit (never optional — avoids «50 копеек»→5).
+        // Always /100 for the kopecks group (including single digit «5 копеек» after rubles).
+        let compoundPatterns = [
+            #"(\d+)\s*(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)\s+(\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?|капеек)"#,
+            #"итого\s+(\d+)[.,](\d{1,2})"#,
+            #"итого\s+(\d+)\s+(\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?)?"#,
         ]
-        for pattern in patterns {
+        for pattern in compoundPatterns {
             guard let re = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]) else { continue }
-            let range = NSRange(text.startIndex..., in: text)
-            guard let match = re.firstMatch(in: text, options: [], range: range) else { continue }
-            if match.numberOfRanges >= 3,
-               let r1 = Range(match.range(at: 1), in: text) {
-                let whole = Double(text[r1]) ?? 0
-                var frac = 0.0
-                if let r2 = Range(match.range(at: 2), in: text), !text[r2].isEmpty {
-                    let raw = String(text[r2])
-                    if raw.count == 1 {
-                        frac = (Double(raw) ?? 0) / 10
-                    } else {
-                        frac = (Double(raw) ?? 0) / 100
-                    }
+            guard let match = re.firstMatch(in: text, options: [], range: range),
+                  match.numberOfRanges >= 3,
+                  let r1 = Range(match.range(at: 1), in: text) else { continue }
+            let whole = Double(text[r1]) ?? 0
+            var frac = 0.0
+            if let r2 = Range(match.range(at: 2), in: text), !text[r2].isEmpty {
+                frac = (Double(text[r2]) ?? 0) / 100
+            }
+            let value = whole + frac
+            if value > 0 { return (value * 100).rounded() / 100 }
+        }
+
+        // Spelled «семь рублей сорок копеек» / «пятьдесят копеек».
+        if let spelled = parseSpelledRublesAndKopeks(text) {
+            return spelled
+        }
+        return nil
+    }
+
+    /// Spelled kopecks / rubles+kopecks on already-normalized text.
+    private static func parseSpelledRublesAndKopeks(_ text: String) -> Double? {
+        let tokens = text
+            .replacingOccurrences(of: "-", with: " ")
+            .split(separator: " ")
+            .map(String.init)
+        guard !tokens.isEmpty else { return nil }
+
+        func spelledValue(in slice: ArraySlice<String>) -> Int? {
+            var value = 0
+            var chunk = 0
+            var saw = false
+            for t in slice {
+                if thousandWords.contains(t) {
+                    let base = chunk == 0 ? 1 : chunk
+                    value += base * 1000
+                    chunk = 0
+                    saw = true
+                    continue
                 }
-                let value = whole + frac
+                if let h = hundreds[t] { chunk += h; saw = true; continue }
+                if let ten = tens[t] { chunk += ten; saw = true; continue }
+                if let one = ones[t] { chunk += one; saw = true; continue }
+                if ["и", "and"].contains(t), saw { continue }
+                return nil
+            }
+            guard saw else { return nil }
+            return value + chunk
+        }
+
+        let kopIdx = tokens.firstIndex {
+            ["копеек", "копейки", "копейка", "коп", "cents", "cent", "капеек"].contains($0)
+        }
+        guard let kopIdx, kopIdx > 0 else { return nil }
+
+        // Find optional «рублей» before kopecks.
+        let rubleWords: Set<String> = [
+            "рубль", "рубля", "рублей", "руб", "ruble", "rubles", "byn", "br",
+        ]
+        if let rubIdx = tokens[..<kopIdx].lastIndex(where: { rubleWords.contains($0) }),
+           rubIdx > 0 {
+            let whole = spelledValue(in: tokens[0..<rubIdx])
+            let frac = spelledValue(in: tokens[(rubIdx + 1)..<kopIdx])
+            if let whole, let frac, whole > 0 || frac > 0 {
+                let value = Double(whole) + Double(frac) / 100
                 if value > 0 { return (value * 100).rounded() / 100 }
             }
+        }
+
+        // Bare spelled kopecks: «пятьдесят копеек».
+        if let frac = spelledValue(in: tokens[0..<kopIdx]), frac > 0, frac < 100 {
+            return (Double(frac) / 100 * 100).rounded() / 100
         }
         return nil
     }

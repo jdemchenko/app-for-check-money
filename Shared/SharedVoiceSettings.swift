@@ -304,6 +304,27 @@ enum VoiceLexicon {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
+    /// Remove «три дня назад» / «three days ago» before amount parse so «три» is not stolen as 3.
+    static func stripRelativeDayPhrases(_ text: String) -> String {
+        var working = text
+        var phrases: [String] = []
+        for row in shared.relativeDays {
+            for aliases in row.aliases.values {
+                phrases.append(contentsOf: aliases)
+            }
+        }
+        for phrase in phrases.sorted(by: { $0.count > $1.count }) {
+            let escaped = NSRegularExpression.escapedPattern(for: phrase)
+            working = working.replacingOccurrences(
+                of: #"(?i)(?<![0-9A-Za-zА-Яа-яЁёіў])\#(escaped)(?![0-9A-Za-zА-Яа-яЁёіў])"#,
+                with: " ",
+                options: .regularExpression
+            )
+        }
+        return working.replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     static func stripSpeechFillers(_ text: String) -> String {
         var working = text
         var fillers: [String] = []

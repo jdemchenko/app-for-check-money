@@ -103,11 +103,16 @@ struct VoiceDraft: Equatable {
             date = calendar.date(byAdding: .day, value: dayOffset, to: calendar.startOfDay(for: now))
                 ?? now
         }
+        // Keep in sync with SharedVoiceDraft.resolvedTransactionDate.
         switch dayPart {
         case "morning":
             return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: date) ?? date
+        case "afternoon":
+            return calendar.date(bySettingHour: 14, minute: 0, second: 0, of: date) ?? date
         case "evening":
             return calendar.date(bySettingHour: 20, minute: 0, second: 0, of: date) ?? date
+        case "night":
+            return calendar.date(bySettingHour: 23, minute: 0, second: 0, of: date) ?? date
         default:
             return date
         }
@@ -129,8 +134,12 @@ struct VoiceDraft: Equatable {
         switch dayPart {
         case "morning":
             return day + " " + L10n.string("date.morning")
+        case "afternoon":
+            return day + " " + L10n.string("date.afternoon")
         case "evening":
             return day + " " + L10n.string("date.evening")
+        case "night":
+            return day + " " + L10n.string("date.night")
         default:
             return day
         }

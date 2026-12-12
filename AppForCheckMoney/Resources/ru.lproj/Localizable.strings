@@ -211,7 +211,9 @@
 "date.yesterday" = "Вчера";
 "date.dayBeforeYesterday" = "Позавчера";
 "date.morning" = "утром";
+"date.afternoon" = "днем";
 "date.evening" = "вечером";
+"date.night" = "ночью";
 
 "common.save" = "Сохранить";
 "common.skip" = "Пропустить";

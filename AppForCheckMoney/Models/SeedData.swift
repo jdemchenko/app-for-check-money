@@ -507,7 +507,8 @@ enum SeedData {
             nameEn: "Other income",
             kind: .income,
             keywords: [
-                "доход", "income", "перевод", "transfer", "возврат", "refund",
+                // Keep «перевод»/transfer out — bank transfers must not silent-autosave as income.
+                "доход", "income", "возврат", "refund",
             ],
             colorHex: "8E8E93",
             symbolName: "creditcard.fill"

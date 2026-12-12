@@ -207,7 +207,9 @@
 "date.yesterday" = "Учора";
 "date.dayBeforeYesterday" = "Пазаўчара";
 "date.morning" = "раніцай";
+"date.afternoon" = "днём";
 "date.evening" = "вечарам";
+"date.night" = "ноччу";
 
 "common.save" = "Захаваць";
 "common.skip" = "Прапусціць";

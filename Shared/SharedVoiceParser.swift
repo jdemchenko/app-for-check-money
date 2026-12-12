@@ -309,7 +309,7 @@ enum SharedVoiceParser {
     )
 
     private static let dateYesterday = try! NSRegularExpression(
-        pattern: #"(?i)"# + wb + #"вчера"# + wa, options: []
+        pattern: #"(?i)"# + wb + #"(?:вчера|yesterday)"# + wa, options: []
     )
     /// «вечером вчерашнего дня» / «вчерашний вечер».
     private static let dateYesterdayGenitive = try! NSRegularExpression(
@@ -384,7 +384,7 @@ enum SharedVoiceParser {
         "paycheck", "аванс",
         "фриланс", "freelance",
         "подарок", "подарки", "gift", "gifts",
-        "доход", "income", "перевод", "transfer", "возврат", "refund",
+        "доход", "income", "возврат", "refund",
         // Amount-unit руб only — keep «долларов» / «dollars» when they are what was bought.
         "рублей", "рубль", "рубля", "ruble", "rubles", "byn", "br",
         "копеек", "копейки", "копейка",
@@ -729,7 +729,9 @@ enum SharedVoiceParser {
         let brand = detectSubscriptionBrand(in: rawText)
         let subscription = detectSubscription(in: rawText) ?? (brand != nil ? "monthly" : nil)
         let frequency = detectFrequency(in: rawText) ?? subscription
-        let working = frequency != nil ? stripRecurringCues(rawText) : rawText
+        var working = frequency != nil ? stripRecurringCues(rawText) : rawText
+        // Strip «три дня назад» before amount so spelled «три» is not the amount.
+        working = VoiceLexicon.stripRelativeDayPhrases(working)
 
         let amount = parseAmount(from: working)
         var type = inferType(from: working)
@@ -884,11 +886,20 @@ enum SharedVoiceParser {
             || debtCue.firstMatch(in: working, options: [], range: workRange) != nil
         let approxAmount = approxCue.firstMatch(in: rawText, options: [], range: range) != nil
             || approxCue.firstMatch(in: working, options: [], range: workRange) != nil
+        let transferSpeech = isTransferSpeech(rawText) || isTransferSpeech(working)
 
         var resolvedCategoryId = categoryId
         var resolvedMatched = categoryMatchedByKeyword
+        var resolvedType = type
         if debtSpeech {
             // Prefer «Другое» confirm path — never leave savings keyword match.
+            resolvedCategoryId = categories.first(where: { $0.id == "other-expense" })?.id
+                ?? categoryId
+            resolvedMatched = false
+        }
+        if transferSpeech {
+            // «перевод 50» is ambiguous (bank transfer ≠ income) — confirm as other-expense.
+            resolvedType = "expense"
             resolvedCategoryId = categories.first(where: { $0.id == "other-expense" })?.id
                 ?? categoryId
             resolvedMatched = false
@@ -896,7 +907,7 @@ enum SharedVoiceParser {
 
         return SharedVoiceDraft(
             amount: amount,
-            typeRaw: type,
+            typeRaw: resolvedType,
             categoryId: resolvedCategoryId,
             note: note,
             rawText: rawText,
@@ -906,7 +917,7 @@ enum SharedVoiceParser {
             dayOffset: dayOffset,
             dayPart: dayPart,
             subscriptionBrandRaw: brand,
-            blocksAutosave: negated || refundConfirm || debtSpeech || approxAmount
+            blocksAutosave: negated || refundConfirm || debtSpeech || approxAmount || transferSpeech
         )
     }
 
@@ -1197,32 +1208,48 @@ enum SharedVoiceParser {
     }
 
     /// Rough count of distinct amount mentions (digits or spelled) for recurring gating.
+    /// A single «7 рублей 40 копеек» / «двадцать пять рублей» counts as **one** mention.
     static func countAmountMentions(in text: String) -> Int {
-        let digitRe = try! NSRegularExpression(pattern: #"\d+(?:[.,]\d{1,2})?"#, options: [])
-        let range = NSRange(text.startIndex..., in: text)
-        let digitCount = digitRe.numberOfMatches(in: text, options: [], range: range)
-        // Full ones + teens (AmountWords) so «пятнадцать» / «двенадцать» count.
-        let spelledOnes = [
-            "один", "одна", "два", "две", "три", "четыре", "пять", "шесть", "семь",
-            "восемь", "девять", "десять", "одиннадцать", "двенадцать", "тринадцать",
-            "четырнадцать", "пятнадцать", "шестнадцать", "семнадцать", "восемнадцать",
-            "девятнадцать", "двадцать", "тридцать", "сорок", "пятьдесят",
-            "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-            "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "twenty", "thirty",
+        var working = text
+
+        // Collapse compound digit amounts to one token each.
+        let collapse: [(String, String)] = [
+            (#"\d+\s*(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)\s+\d{1,2}\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?)"#, " AMT "),
+            (#"\d{1,2}\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?|капеек)"#, " AMT "),
+            (#"\d+[.,]\d{1,2}"#, " AMT "),
+            (#"итого\s+\d+(?:[.,]\d{1,2})?"#, " AMT "),
         ]
-        var spelledHits = 0
-        for word in spelledOnes {
-            let re = try! NSRegularExpression(
-                pattern: #"(?i)"# + wb + NSRegularExpression.escapedPattern(for: word) + wa,
-                options: []
-            )
-            if re.firstMatch(in: text, options: [], range: range) != nil {
-                spelledHits += 1
-            }
+        for (pattern, repl) in collapse {
+            working = working.replacingOccurrences(of: pattern, with: repl, options: [.regularExpression, .caseInsensitive])
         }
-        // Prefer digit count when present; otherwise spelled count.
-        if digitCount > 0 { return digitCount + spelledHits }
-        return spelledHits
+
+        // Contiguous spelled number phrase (+ optional ruble/kopeck unit) → one AMT.
+        let spelledWord =
+            #"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот|тысяча|тысячи|тысяч|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|hundred|thousand)"#
+        let spelledPhrase = #"(?i)"# + wb + spelledWord + #"(?:\s+(?:и|and)\s+"# + spelledWord
+            + #"|\s+"# + spelledWord + #")*(?:\s+(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br|копе(?:ек|йки|йка)|dollars?|доллар(?:ов|а|ы)?))?"# + wa
+        working = working.replacingOccurrences(of: spelledPhrase, with: " AMT ", options: .regularExpression)
+
+        let amtCount = working.components(separatedBy: "AMT").count - 1
+        let digitRe = try! NSRegularExpression(pattern: #"\d+(?:[.,]\d{1,2})?"#, options: [])
+        let range = NSRange(working.startIndex..., in: working)
+        let digitCount = digitRe.numberOfMatches(in: working, options: [], range: range)
+        return max(amtCount + digitCount, 0)
+    }
+
+    /// Bank «перевод» / transfer — never silent-autosave as income.
+    static func isTransferSpeech(_ text: String) -> Bool {
+        let re = try! NSRegularExpression(
+            pattern: #"(?i)"# + wb + #"(?:перевод\w*|transfer(?:s|red)?)"# + wa,
+            options: []
+        )
+        let range = NSRange(text.startIndex..., in: text)
+        return re.firstMatch(in: text, options: [], range: range) != nil
+    }
+
+    static func isNegationSpeech(_ text: String) -> Bool {
+        let range = NSRange(text.startIndex..., in: text)
+        return negationCue.firstMatch(in: text, options: [], range: range) != nil
     }
 
     // MARK: - Recurring / multi
