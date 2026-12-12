@@ -43,7 +43,7 @@ final class SharedBudgetService: ObservableObject {
                             // Keep nil until user creates; surface unavailable when they try.
                         } else {
                             snap?.status = .unavailable
-                            snap?.lastError = error.map(SharedCloudKitError.userMessage(for:))
+                            snap?.lastError = error.map { SharedCloudKitError.userMessage(for: $0) }
                                 ?? L10n.string("share.status.unavailable")
                         }
                     }

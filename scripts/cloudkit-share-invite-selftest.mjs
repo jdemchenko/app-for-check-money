@@ -71,6 +71,14 @@ check(spaces.includes("shareService.cloudKitContainer"), "sheet uses service con
 check(spaces.includes("sharingControllerDidFail"), "SpacesView wires onFailed");
 
 check(pbx.includes("SharedCloudKitError.swift in Sources"), "SharedCloudKitError in pbx Sources");
+check(
+  pbx.includes("SF00000000000000000005 /* SharedCloudKitError.swift */"),
+  "SharedCloudKitError fileRef id does not collide with AppDelegate"
+);
+check(
+  pbx.includes("SF00000000000000000015 /* SharedCloudKitError.swift in Sources */"),
+  "SharedCloudKitError build file id does not collide with AppDelegate"
+);
 check(/CURRENT_PROJECT_VERSION = 149;/.test(pbx), "build number is 149");
 
 const keys = [
