@@ -687,15 +687,19 @@ private struct AccountTransferSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker(L10n.string("accounts.transferFrom"), selection: $fromId) {
+                    Picker(selection: $fromId) {
                         ForEach(accounts, id: \.id) { account in
                             Text(account.name).tag(account.id)
                         }
+                    } label: {
+                        L10n.text("accounts.transferFrom")
                     }
-                    Picker(L10n.string("accounts.transferTo"), selection: $toId) {
+                    Picker(selection: $toId) {
                         ForEach(accounts.filter { $0.id != fromId }, id: \.id) { account in
                             Text(account.name).tag(account.id)
                         }
+                    } label: {
+                        L10n.text("accounts.transferTo")
                     }
                     TextField(L10n.string("field.amount"), text: $amountText)
                         .keyboardType(.decimalPad)
