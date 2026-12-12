@@ -1,0 +1,600 @@
+import Foundation
+import CloudKit
+import Combine
+import UIKit
+
+/// Family / couple shared budget via CloudKit zone sharing (CKShare).
+/// Intentionally separate from SwiftData private CloudKit - SwiftData has no shared-DB option.
+@MainActor
+final class SharedBudgetService: ObservableObject {
+    static let shared = SharedBudgetService()
+
+    @Published private(set) var state: SharedBudgetState?
+    @Published private(set) var isBusy = false
+    @Published private(set) var pendingShare: CKShare?
+    @Published var showSharingSheet = false
+
+    private let container = CKContainer(identifier: DataStore.cloudKitContainerID)
+    private let cacheURL: URL
+    private var userDisplayName = "Me"
+
+    private init() {
+        let dir = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first
+            ?? FileManager.default.temporaryDirectory
+        let folder = dir.appendingPathComponent("CheckMoneySharedBudget", isDirectory: true)
+        try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        cacheURL = folder.appendingPathComponent("state.json")
+        state = Self.loadCache(from: cacheURL)
+        refreshAccountAndBootstrap()
+    }
+
+    // MARK: - Public API
+
+    func refreshAccountAndBootstrap() {
+        container.accountStatus { [weak self] status, error in
+            Task { @MainActor in
+                guard let self else { return }
+                if status != .available {
+                    self.mutateState { snap in
+                        if snap == nil {
+                            // Keep nil until user creates; surface unavailable when they try.
+                        } else {
+                            snap?.status = .unavailable
+                            snap?.lastError = error?.localizedDescription
+                                ?? L10n.string("share.status.unavailable")
+                        }
+                    }
+                    return
+                }
+                self.fetchUserDisplayName()
+                if self.state != nil {
+                    self.syncFromCloud()
+                }
+            }
+        }
+    }
+
+    /// Create a local+CloudKit shared budget root (owner). Does not invite yet.
+    func createBudget(name: String, currency: AppCurrency = .byn) async {
+        guard !isBusy else { return }
+        isBusy = true
+        defer { isBusy = false }
+
+        let available = await accountAvailable()
+        guard available else {
+            var snap = SharedBudgetState.empty(name: name, currency: currency)
+            snap.status = .unavailable
+            snap.lastError = L10n.string("share.status.unavailable")
+            state = snap
+            persist()
+            return
+        }
+
+        var snap = SharedBudgetState.empty(name: name, currency: currency)
+        snap.ownerDisplayName = userDisplayName
+        snap.role = .owner
+        let zoneID = CKRecordZone.ID(zoneName: "CMShare-\(snap.budgetId)", ownerName: CKCurrentUserDefaultName)
+        let zone = CKRecordZone(zoneID: zoneID)
+        let rootID = CKRecord.ID(recordName: "budget-\(snap.budgetId)", zoneID: zoneID)
+        let root = CKRecord(recordType: SharedBudgetRecordType.budget, recordID: rootID)
+        root[SharedBudgetField.budgetId] = snap.budgetId as CKRecordValue
+        root[SharedBudgetField.name] = snap.name as CKRecordValue
+        root[SharedBudgetField.currencyRaw] = snap.currencyRaw as CKRecordValue
+        root[SharedBudgetField.createdAt] = Date() as CKRecordValue
+
+        let share = CKShare(rootRecord: root)
+        share[CKShare.SystemFieldKey.title] = snap.name as CKRecordValue
+        share.publicPermission = .none
+
+        do {
+            try await save(zone: zone)
+            try await save(records: [root, share], database: container.privateCloudDatabase)
+            snap.zoneName = zoneID.zoneName
+            snap.rootRecordName = rootID.recordName
+            snap.shareRecordName = share.recordID.recordName
+            snap.shareURLString = share.url?.absoluteString
+            snap.status = .inviting
+            snap.lastError = nil
+            snap.updatedAt = .now
+            state = snap
+            pendingShare = share
+            persist()
+        } catch {
+            snap.status = .error
+            snap.lastError = error.localizedDescription
+            state = snap
+            persist()
+        }
+    }
+
+    func prepareInviteSheet() async {
+        guard let snap = state, snap.role == .owner else { return }
+        guard let zoneName = snap.zoneName,
+              let rootName = snap.rootRecordName,
+              let shareName = snap.shareRecordName
+        else { return }
+        isBusy = true
+        defer { isBusy = false }
+        let zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
+        let shareID = CKRecord.ID(recordName: shareName, zoneID: zoneID)
+        do {
+            let share = try await fetchShare(recordID: shareID)
+            pendingShare = share
+            showSharingSheet = true
+            mutateState { $0?.status = share.participants.count > 1 ? .active : .inviting }
+        } catch {
+            mutateState {
+                $0?.status = .error
+                $0?.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func addTransaction(
+        amount: Double,
+        type: TransactionType,
+        note: String?,
+        categoryName: String,
+        date: Date = .now
+    ) async {
+        guard var snap = state, snap.status == .active || snap.status == .inviting else { return }
+        guard let zoneName = snap.zoneName else { return }
+        isBusy = true
+        defer { isBusy = false }
+
+        let tx = SharedBudgetTransaction(
+            amount: amount,
+            type: type,
+            note: note,
+            date: date,
+            categoryName: categoryName,
+            createdByDisplay: userDisplayName
+        )
+
+        // Participant zones are owned by the share owner; resolve via shared DB zone list.
+        let zoneID: CKRecordZone.ID
+        if snap.role == .owner {
+            zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
+        } else if let resolved = await resolveParticipantZoneID(zoneName: zoneName) {
+            zoneID = resolved
+        } else {
+            mutateState {
+                $0?.status = .error
+                $0?.lastError = L10n.string("share.error.missingZone")
+            }
+            return
+        }
+
+        let recordID = CKRecord.ID(recordName: "txn-\(tx.id)", zoneID: zoneID)
+        let record = CKRecord(recordType: SharedBudgetRecordType.transaction, recordID: recordID)
+        record[SharedBudgetField.transactionId] = tx.id as CKRecordValue
+        record[SharedBudgetField.budgetId] = snap.budgetId as CKRecordValue
+        record[SharedBudgetField.amount] = tx.amount as CKRecordValue
+        record[SharedBudgetField.typeRaw] = tx.typeRaw as CKRecordValue
+        if let note, !note.isEmpty {
+            record[SharedBudgetField.note] = note as CKRecordValue
+        }
+        record[SharedBudgetField.date] = tx.date as CKRecordValue
+        record[SharedBudgetField.categoryName] = tx.categoryName as CKRecordValue
+        record[SharedBudgetField.createdByDisplay] = tx.createdByDisplay as CKRecordValue
+
+        let db: CKDatabase = snap.role == .owner ? container.privateCloudDatabase : container.sharedCloudDatabase
+        do {
+            try await save(records: [record], database: db)
+            var stored = tx
+            stored.recordName = recordID.recordName
+            snap.transactions.insert(stored, at: 0)
+            snap.updatedAt = .now
+            snap.lastError = nil
+            if snap.status == .inviting, snap.role == .owner {
+                // Still inviting until a participant joins; transactions are fine on owner side.
+            }
+            state = snap
+            persist()
+        } catch {
+            mutateState {
+                $0?.status = .error
+                $0?.lastError = error.localizedDescription
+            }
+        }
+    }
+
+    func syncFromCloud() {
+        Task { await pullFromCloud() }
+    }
+
+    func acceptShare(metadata: CKShare.Metadata) {
+        Task { await acceptShareAsync(metadata: metadata) }
+    }
+
+    func leaveOrStopSharing() async {
+        guard let snap = state else { return }
+        isBusy = true
+        defer { isBusy = false }
+
+        if snap.role == .owner {
+            await stopSharingAsOwner(snap)
+        } else {
+            await leaveAsParticipant(snap)
+        }
+    }
+
+    func clearLocalAfterDisconnect() {
+        state = nil
+        pendingShare = nil
+        try? FileManager.default.removeItem(at: cacheURL)
+    }
+
+    func sharingControllerDidUpdate(_ share: CKShare?) {
+        guard let share else { return }
+        pendingShare = share
+        mutateState { snap in
+            snap?.shareURLString = share.url?.absoluteString
+            snap?.shareRecordName = share.recordID.recordName
+            let others = share.participants.filter { $0.role != .owner }
+            let accepted = others.contains { $0.acceptanceStatus == .accepted }
+            if accepted {
+                snap?.status = .active
+            } else if snap?.status != .error && snap?.status != .unavailable {
+                snap?.status = .inviting
+            }
+            snap?.updatedAt = .now
+        }
+        persist()
+    }
+
+    // MARK: - Accept / leave
+
+    private func acceptShareAsync(metadata: CKShare.Metadata) async {
+        isBusy = true
+        defer { isBusy = false }
+        do {
+            try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+                container.accept(metadata) { _, error in
+                    if let error {
+                        cont.resume(throwing: error)
+                    } else {
+                        cont.resume()
+                    }
+                }
+            }
+            let root = metadata.hierarchicalRootRecordID
+            let share = metadata.share
+            var snap = SharedBudgetState.empty(
+                name: (share[CKShare.SystemFieldKey.title] as? String) ?? L10n.string("share.defaultName"),
+                currency: .byn
+            )
+            snap.budgetId = root?.recordName.replacingOccurrences(of: "budget-", with: "") ?? UUID().uuidString
+            snap.role = .participant
+            snap.status = .active
+            snap.zoneName = root?.zoneID.zoneName
+            snap.rootRecordName = root?.recordName
+            snap.shareRecordName = share.recordID.recordName
+            snap.shareURLString = share.url?.absoluteString
+            snap.ownerDisplayName = metadata.ownerIdentity.nameComponents.flatMap {
+                PersonNameComponentsFormatter.localizedString(from: $0, style: .default)
+            }
+            snap.lastError = nil
+            state = snap
+            persist()
+            await pullFromCloud()
+        } catch {
+            mutateState {
+                if $0 == nil {
+                    var snap = SharedBudgetState.empty(name: L10n.string("share.defaultName"), currency: .byn)
+                    snap.status = .error
+                    snap.lastError = error.localizedDescription
+                    $0 = snap
+                } else {
+                    $0?.status = .error
+                    $0?.lastError = error.localizedDescription
+                }
+            }
+            persist()
+        }
+    }
+
+    private func stopSharingAsOwner(_ snap: SharedBudgetState) async {
+        guard let zoneName = snap.zoneName, let shareName = snap.shareRecordName else {
+            markDisconnected()
+            return
+        }
+        let zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
+        let shareID = CKRecord.ID(recordName: shareName, zoneID: zoneID)
+        do {
+            let share = try await fetchShare(recordID: shareID)
+            // Remove participants then delete zone content locally from shared cache.
+            share.publicPermission = .none
+            for participant in share.participants where participant.role != .owner {
+                share.removeParticipant(participant)
+            }
+            try await save(records: [share], database: container.privateCloudDatabase)
+            try await deleteZone(zoneID)
+            markDisconnected()
+        } catch {
+            // Still disconnect locally so the user is not stuck.
+            mutateState {
+                $0?.status = .disconnected
+                $0?.lastError = error.localizedDescription
+            }
+            persist()
+        }
+    }
+
+    private func leaveAsParticipant(_ snap: SharedBudgetState) async {
+        guard let zoneName = snap.zoneName, let shareName = snap.shareRecordName else {
+            markDisconnected()
+            return
+        }
+        do {
+            let zoneID = await resolveParticipantZoneID(zoneName: zoneName)
+                ?? CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
+            let shareID = CKRecord.ID(recordName: shareName, zoneID: zoneID)
+            let record = try await container.sharedCloudDatabase.record(for: shareID)
+            guard let share = record as? CKShare else {
+                throw NSError(
+                    domain: "SharedBudget",
+                    code: 404,
+                    userInfo: [NSLocalizedDescriptionKey: L10n.string("share.error.missingShare")]
+                )
+            }
+            if let me = share.currentUserParticipant {
+                share.removeParticipant(me)
+                try await save(records: [share], database: container.sharedCloudDatabase)
+            }
+            markDisconnected()
+        } catch {
+            mutateState {
+                $0?.status = .disconnected
+                $0?.lastError = error.localizedDescription
+            }
+            persist()
+        }
+    }
+
+    private func markDisconnected() {
+        mutateState {
+            $0?.status = .disconnected
+            $0?.shareURLString = nil
+            $0?.transactions = []
+            $0?.updatedAt = .now
+        }
+        pendingShare = nil
+        persist()
+    }
+
+    // MARK: - Sync
+
+    private func pullFromCloud() async {
+        guard var snap = state, let zoneName = snap.zoneName else { return }
+        isBusy = true
+        defer { isBusy = false }
+
+        do {
+            let zoneID: CKRecordZone.ID
+            let db: CKDatabase
+            if snap.role == .owner {
+                zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
+                db = container.privateCloudDatabase
+            } else {
+                guard let resolved = await resolveParticipantZoneID(zoneName: zoneName) else {
+                    mutateState {
+                        $0?.status = .error
+                        $0?.lastError = L10n.string("share.error.missingZone")
+                    }
+                    return
+                }
+                zoneID = resolved
+                db = container.sharedCloudDatabase
+            }
+
+            if let rootName = snap.rootRecordName {
+                let rootID = CKRecord.ID(recordName: rootName, zoneID: zoneID)
+                if let root = try? await db.record(for: rootID) {
+                    if let name = root[SharedBudgetField.name] as? String { snap.name = name }
+                    if let currency = root[SharedBudgetField.currencyRaw] as? String {
+                        snap.currencyRaw = currency
+                    }
+                }
+            }
+
+            if let shareName = snap.shareRecordName {
+                let shareID = CKRecord.ID(recordName: shareName, zoneID: zoneID)
+                if let share = try? await db.record(for: shareID) as? CKShare {
+                    pendingShare = share
+                    snap.shareURLString = share.url?.absoluteString
+                    let others = share.participants.filter { $0.role != .owner }
+                    let accepted = others.contains { $0.acceptanceStatus == .accepted }
+                    if snap.role == .owner {
+                        snap.status = accepted ? .active : .inviting
+                    } else {
+                        snap.status = .active
+                    }
+                }
+            }
+
+            // Zone fetch avoids CKQuery index requirements on custom fields.
+            let records = try await fetchAllRecords(in: zoneID, database: db)
+            var txs: [SharedBudgetTransaction] = []
+            for record in records where record.recordType == SharedBudgetRecordType.transaction {
+                guard let id = record[SharedBudgetField.transactionId] as? String,
+                      let amount = record[SharedBudgetField.amount] as? Double,
+                      let typeRaw = record[SharedBudgetField.typeRaw] as? String
+                else { continue }
+                let tx = SharedBudgetTransaction(
+                    id: id,
+                    amount: amount,
+                    type: TransactionType(rawValue: typeRaw) ?? .expense,
+                    note: record[SharedBudgetField.note] as? String,
+                    date: (record[SharedBudgetField.date] as? Date) ?? .now,
+                    categoryName: (record[SharedBudgetField.categoryName] as? String) ?? "",
+                    createdByDisplay: (record[SharedBudgetField.createdByDisplay] as? String) ?? "",
+                    recordName: record.recordID.recordName
+                )
+                txs.append(tx)
+            }
+            snap.transactions = txs.sorted { $0.date > $1.date }
+            snap.updatedAt = .now
+            snap.lastError = nil
+            state = snap
+            persist()
+        } catch {
+            mutateState {
+                $0?.lastError = error.localizedDescription
+                if $0?.status != .disconnected {
+                    $0?.status = .error
+                }
+            }
+            persist()
+        }
+    }
+
+    // MARK: - CloudKit helpers
+
+    private func accountAvailable() async -> Bool {
+        await withCheckedContinuation { cont in
+            container.accountStatus { status, _ in
+                cont.resume(returning: status == .available)
+            }
+        }
+    }
+
+    private func fetchUserDisplayName() {
+        container.fetchUserRecordID { [weak self] recordID, _ in
+            guard let self, let recordID else { return }
+            self.container.discoverUserIdentity(withUserRecordID: recordID) { identity, _ in
+                Task { @MainActor in
+                    if let components = identity?.nameComponents {
+                        let name = PersonNameComponentsFormatter.localizedString(from: components, style: .default)
+                        if !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+                            self.userDisplayName = name
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private func save(zone: CKRecordZone) async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            let op = CKModifyRecordZonesOperation(recordZonesToSave: [zone], recordZoneIDsToDelete: nil)
+            op.modifyRecordZonesResultBlock = { result in
+                switch result {
+                case .success: cont.resume()
+                case .failure(let error): cont.resume(throwing: error)
+                }
+            }
+            container.privateCloudDatabase.add(op)
+        }
+    }
+
+    private func deleteZone(_ zoneID: CKRecordZone.ID) async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            let op = CKModifyRecordZonesOperation(recordZonesToSave: nil, recordZoneIDsToDelete: [zoneID])
+            op.modifyRecordZonesResultBlock = { result in
+                switch result {
+                case .success: cont.resume()
+                case .failure(let error): cont.resume(throwing: error)
+                }
+            }
+            container.privateCloudDatabase.add(op)
+        }
+    }
+
+    private func save(records: [CKRecord], database: CKDatabase) async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            let op = CKModifyRecordsOperation(recordsToSave: records, recordIDsToDelete: nil)
+            op.savePolicy = .changedKeys
+            op.modifyRecordsResultBlock = { result in
+                switch result {
+                case .success: cont.resume()
+                case .failure(let error): cont.resume(throwing: error)
+                }
+            }
+            database.add(op)
+        }
+    }
+
+    private func fetchShare(recordID: CKRecord.ID) async throws -> CKShare {
+        try await withCheckedThrowingContinuation { cont in
+            container.privateCloudDatabase.fetch(withRecordID: recordID) { record, error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else if let share = record as? CKShare {
+                    cont.resume(returning: share)
+                } else {
+                    cont.resume(
+                        throwing: NSError(
+                            domain: "SharedBudget",
+                            code: 404,
+                            userInfo: [NSLocalizedDescriptionKey: L10n.string("share.error.missingShare")]
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    private func resolveParticipantZoneID(zoneName: String) async -> CKRecordZone.ID? {
+        do {
+            let zones = try await container.sharedCloudDatabase.allRecordZones()
+            return zones.first(where: { $0.zoneID.zoneName == zoneName })?.zoneID
+        } catch {
+            return nil
+        }
+    }
+
+    private func fetchAllRecords(in zoneID: CKRecordZone.ID, database: CKDatabase) async throws -> [CKRecord] {
+        try await withCheckedThrowingContinuation { cont in
+            var collected: [CKRecord] = []
+            let config = CKFetchRecordZoneChangesConfiguration()
+            // nil token = full zone dump (MVP; fine for small shared ledgers).
+            config.previousServerChangeToken = nil
+            let op = CKFetchRecordZoneChangesOperation(
+                recordZoneIDs: [zoneID],
+                configurationsByRecordZoneID: [zoneID: config]
+            )
+            op.recordWasChangedBlock = { _, result in
+                if case .success(let record) = result {
+                    collected.append(record)
+                }
+            }
+            op.fetchRecordZoneChangesResultBlock = { result in
+                switch result {
+                case .success:
+                    cont.resume(returning: collected)
+                case .failure(let error):
+                    cont.resume(throwing: error)
+                }
+            }
+            database.add(op)
+        }
+    }
+
+    // MARK: - Persistence
+
+    private func mutateState(_ body: (inout SharedBudgetState?) -> Void) {
+        var snap = state
+        body(&snap)
+        state = snap
+        persist()
+    }
+
+    private func persist() {
+        guard let state else {
+            try? FileManager.default.removeItem(at: cacheURL)
+            return
+        }
+        do {
+            let data = try JSONEncoder().encode(state)
+            try data.write(to: cacheURL, options: [.atomic])
+        } catch {
+            // Cache is best-effort; CloudKit remains source of truth when online.
+        }
+    }
+
+    private static func loadCache(from url: URL) -> SharedBudgetState? {
+        guard let data = try? Data(contentsOf: url) else { return nil }
+        return try? JSONDecoder().decode(SharedBudgetState.self, from: data)
+    }
+}
