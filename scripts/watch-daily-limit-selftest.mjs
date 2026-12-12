@@ -135,7 +135,14 @@ assert(rootView.includes("WatchQuickAction.peek"), "Root peeks without consuming
 const store = fs.readFileSync(path.join(root, "CheckMoneyWatch/WatchStore.swift"), "utf8");
 assert(store.includes("reloadAllTimelines"), "WatchStore reloads widget timelines");
 assert(store.includes("todayExpenseBudget"), "optimistic apply updates todayExpenseBudget");
-assert(store.includes("pendingDictateLaunch"), "dictate launch flag");
+const quick = fs.readFileSync(path.join(root, "Shared/WatchQuickAction.swift"), "utf8");
+assert(quick.includes("pendingInProcess"), "dictate launch in-process flag (widget-safe)");
+assert(
+  !fs
+    .readFileSync(path.join(root, "CheckMoneyWatch/WatchDictateIntent.swift"), "utf8")
+    .includes("WatchStore"),
+  "WatchDictateIntent must not reference WatchStore (widgets target)"
+);
 
 const watchEnt = fs.readFileSync(
   path.join(root, "CheckMoneyWatch/CheckMoneyWatch.entitlements"),

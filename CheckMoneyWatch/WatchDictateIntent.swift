@@ -21,10 +21,9 @@ struct WatchOpenDictateIntent: AppIntent {
 
     @MainActor
     func perform() async throws -> some IntentResult {
+        // UserDefaults + in-process flag (WatchQuickAction) - no the Watch app store here:
+        // this file also compiles into CheckMoneyWatchWidgets.
         WatchQuickAction.save(.dictate)
-        // Flag survives cold start until Dictate / Root consume it (NotificationCenter
-        // alone can fire before SwiftUI subscribers exist).
-        WatchStore.shared.pendingDictateLaunch = true
         NotificationCenter.default.post(name: .watchStartDictate, object: nil)
         return .result()
     }

@@ -22,15 +22,11 @@ struct WatchRootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .watchStartDictate)) { _ in
             page = 0
         }
-        .onChange(of: store.pendingDictateLaunch) { _, pending in
-            guard pending else { return }
-            page = 0
-        }
     }
 
     /// Switch to Dictate without consuming the launch flag - Dictate view starts the mic.
     private func openDictatePageIfNeeded() {
-        if store.pendingDictateLaunch || WatchQuickAction.peek() == .dictate {
+        if WatchQuickAction.peek() == .dictate {
             page = 0
         }
     }

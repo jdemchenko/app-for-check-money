@@ -12,8 +12,6 @@ final class WatchStore: NSObject, ObservableObject {
     /// One line per saved draft, e.g. «−30 Продукты», «−15 Такси».
     @Published private(set) var lastSavedLines: [String] = []
     @Published var lastError: String?
-    /// Set by Action Button / complication intent before Dictate view may be listening.
-    @Published var pendingDictateLaunch = false
 
     private var session: WCSession?
 
@@ -225,14 +223,6 @@ final class WatchStore: NSObject, ObservableObject {
         WidgetCenter.shared.reloadAllTimelines()
     }
 
-    /// Consume a pending Action Button / complication dictate launch.
-    @discardableResult
-    func consumeDictateLaunch() -> Bool {
-        let fromDefaults = WatchQuickAction.consume() == .dictate
-        let fromFlag = pendingDictateLaunch
-        pendingDictateLaunch = false
-        return fromDefaults || fromFlag
-    }
 }
 
 extension WatchStore: WCSessionDelegate {
