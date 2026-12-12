@@ -63,7 +63,8 @@ final class SpeechRecognizer: ObservableObject {
     private var releaseTailTask: Task<Void, Never>?
     private var didEmitFinished = false
     private var tapInstalled = false
-    private var sessionWarm = false
+    /// True only while a real recording session owns the shared AVAudioSession.
+    private var sessionOwned = false
     private var interruptionObserver: NSObjectProtocol?
     private var routeObserver: NSObjectProtocol?
     /// After finger-up: keep the recognition task alive briefly so trailing words / `isFinal` can land.
@@ -114,8 +115,8 @@ final class SpeechRecognizer: ObservableObject {
             status = .unavailable(L10n.string("voice.permissionDenied"))
         } else {
             status = .idle
-            // Pre-warm AVAudioSession so the first hold doesn’t pay full activation cost.
-            warmSessionIfNeeded()
+            // Do not touch AVAudioSession here — permissions alone must not stop
+            // background music. Session activates only in `start()`.
         }
     }
 
@@ -137,7 +138,8 @@ final class SpeechRecognizer: ObservableObject {
 
         cancelSilenceWatch()
         cancelReleaseTail()
-        // Soft reset: drop prior tap/task but keep the warm audio session.
+        // Soft reset before a new utterance; session stays owned until this start finishes
+        // or an error path releases it.
         teardownEngine(deactivateSession: false)
         cancelLanes()
         transcript = ""
@@ -152,7 +154,7 @@ final class SpeechRecognizer: ObservableObject {
         }
 
         do {
-            try ensureSessionActive()
+            try activateSessionForSpeech()
         } catch {
             status = .failed(Self.friendlySessionError(error))
             return
@@ -177,7 +179,7 @@ final class SpeechRecognizer: ObservableObject {
         let input = audioEngine.inputNode
         let format = Self.inputFormat(for: input)
         guard format.sampleRate > 0, format.channelCount > 0 else {
-            teardownEngine(deactivateSession: false)
+            teardownEngine(deactivateSession: true)
             status = .failed(L10n.string("voice.sessionFailed"))
             return
         }
@@ -193,7 +195,7 @@ final class SpeechRecognizer: ObservableObject {
         do {
             try audioEngine.start()
         } catch {
-            teardownEngine(deactivateSession: false)
+            teardownEngine(deactivateSession: true)
             status = .failed(Self.friendlySessionError(error))
             return
         }
@@ -253,7 +255,7 @@ final class SpeechRecognizer: ObservableObject {
                 }
                 cancelSilenceWatch()
                 cancelReleaseTail()
-                teardownEngine(deactivateSession: false)
+                teardownEngine(deactivateSession: true)
                 return
             }
             if lanes.allSatisfy(\.done), status == .listening || releaseTailTask != nil {
@@ -294,7 +296,7 @@ final class SpeechRecognizer: ObservableObject {
         cancelSilenceWatch()
         cancelReleaseTail()
         cancelLanes()
-        teardownEngine(deactivateSession: false)
+        teardownEngine(deactivateSession: true)
         transcript = ""
         didEmitFinished = true
         if case .failed = status {
@@ -314,39 +316,24 @@ final class SpeechRecognizer: ObservableObject {
 
     // MARK: - Session
 
-    private func warmSessionIfNeeded() {
-        guard !sessionWarm else { return }
-        do {
-            try activateSessionForSpeech(forceDeactivateFirst: false)
-            sessionWarm = true
-        } catch {
-            // Non-fatal — `start()` will retry.
-            sessionWarm = false
-        }
-    }
-
-    private func ensureSessionActive() throws {
-        if sessionWarm {
-            // Cheap re-assert; avoid setActive(false) round-trip on every press.
-            do {
-                try AVAudioSession.sharedInstance().setActive(true)
-                return
-            } catch {
-                sessionWarm = false
-            }
-        }
-        try activateSessionForSpeech(forceDeactivateFirst: false)
-        sessionWarm = true
+    /// Policy mirrored by `scripts/audio-session-selftest.mjs`.
+    /// Activate only for a real mic hold; duck other audio instead of stopping it;
+    /// release with `.notifyOthersOnDeactivation` so Music / podcasts resume.
+    enum AudioSessionPolicy {
+        static let activateOnlyOnRecordingStart = true
+        static let category = "playAndRecord"
+        static let duckOthers = true
+        static let notifyOthersOnDeactivation = true
+        static let prepareMustNotActivate = true
     }
 
     /// Configure + activate AVAudioSession for SFSpeechRecognizer input.
-    private func activateSessionForSpeech(forceDeactivateFirst: Bool) throws {
+    /// Call only from `start()` — never from `prepare()` / permission prompts.
+    private func activateSessionForSpeech() throws {
         let session = AVAudioSession.sharedInstance()
 
-        if forceDeactivateFirst {
-            try? session.setActive(false, options: [.notifyOthersOnDeactivation])
-        }
-
+        // Prefer playAndRecord + duckOthers so Spotify / Apple Music keep playing
+        // (quieter) instead of being interrupted by a bare `.record` category.
         do {
             try session.setCategory(
                 .playAndRecord,
@@ -354,7 +341,11 @@ final class SpeechRecognizer: ObservableObject {
                 options: [.duckOthers, .defaultToSpeaker]
             )
         } catch {
-            try session.setCategory(.record, mode: .measurement, options: [])
+            try session.setCategory(
+                .playAndRecord,
+                mode: .default,
+                options: [.duckOthers, .defaultToSpeaker]
+            )
         }
 
         try? session.setPreferredSampleRate(44_100)
@@ -364,10 +355,21 @@ final class SpeechRecognizer: ObservableObject {
             try session.setActive(true)
         } catch {
             try? session.setActive(false, options: [.notifyOthersOnDeactivation])
-            try session.setCategory(.record, mode: .default, options: [])
+            try session.setCategory(
+                .playAndRecord,
+                mode: .default,
+                options: [.duckOthers, .mixWithOthers, .defaultToSpeaker]
+            )
             try session.setActive(true)
-            sessionWarm = true
         }
+        sessionOwned = true
+    }
+
+    private func deactivateSessionNotifyingOthers() {
+        guard sessionOwned else { return }
+        try? AVAudioSession.sharedInstance()
+            .setActive(false, options: [.notifyOthersOnDeactivation])
+        sessionOwned = false
     }
 
     private static func inputFormat(for input: AVAudioInputNode) -> AVAudioFormat {
@@ -460,7 +462,7 @@ final class SpeechRecognizer: ObservableObject {
         transcript = text
 
         cancelLanes()
-        teardownEngine(deactivateSession: false)
+        teardownEngine(deactivateSession: true)
 
         if case .failed = status {
             // keep failed UI state
@@ -486,9 +488,7 @@ final class SpeechRecognizer: ObservableObject {
         audioEngine = nil
 
         if deactivateSession {
-            try? AVAudioSession.sharedInstance()
-                .setActive(false, options: [.notifyOthersOnDeactivation])
-            sessionWarm = false
+            deactivateSessionNotifyingOthers()
         }
     }
 
