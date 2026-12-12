@@ -14,7 +14,8 @@ struct OnboardingView: View {
     @State private var page = 0
     @State private var showApplePayGuide = false
 
-    private let lastPageIndex = 3
+    private let lastPageIndex = 4
+    @State private var speechLanguage = SpeechRecognitionLanguage.current
     /// Room for custom page dots between content and the action button.
     private var dotsReserve: CGFloat {
         dynamicTypeSize.isAccessibilitySize ? 36 : 28
@@ -51,8 +52,9 @@ struct OnboardingView: View {
                         TabView(selection: $page) {
                             introPage(minHeight: pageMinHeight).tag(0)
                             capturePage(minHeight: pageMinHeight).tag(1)
-                            applePayPage(minHeight: pageMinHeight).tag(2)
-                            startPage(minHeight: pageMinHeight).tag(3)
+                            speechLanguagePage(minHeight: pageMinHeight).tag(2)
+                            applePayPage(minHeight: pageMinHeight).tag(3)
+                            startPage(minHeight: pageMinHeight).tag(4)
                         }
                         // System dots sit inside the TabView and collide with glass cards -
                         // we draw dots below the pages instead.
@@ -151,6 +153,63 @@ struct OnboardingView: View {
                 numberedStep(3, SiriPhraseHint.body())
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func speechLanguagePage(minHeight: CGFloat) -> some View {
+        onboardingScrollCard(minHeight: minHeight) {
+            iconBadge("waveform")
+            titleBlock(
+                title: L10n.string("onboarding.speechLang.title"),
+                body: L10n.string("onboarding.speechLang.body")
+            )
+            VStack(spacing: 10) {
+                ForEach(SpeechRecognitionLanguage.allCases) { option in
+                    Button {
+                        speechLanguage = option
+                        SpeechRecognitionLanguage.select(option)
+                        Haptics.selection()
+                    } label: {
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: speechLanguage == option ? "checkmark.circle.fill" : "circle")
+                                .font(.system(size: 20, weight: .semibold))
+                                .foregroundStyle(speechLanguage == option ? AppTheme.accent : Color.secondary)
+                                .frame(width: 28, height: 28)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(L10n.string(option.titleKey))
+                                    .font(AppTheme.TypeScale.subheadline.weight(.semibold))
+                                    .foregroundStyle(.primary)
+                                    .multilineTextAlignment(.leading)
+                                Text(L10n.string(option.subtitleKey))
+                                    .font(AppTheme.TypeScale.caption)
+                                    .foregroundStyle(.secondary)
+                                    .multilineTextAlignment(.leading)
+                            }
+                            Spacer(minLength: 0)
+                        }
+                        .padding(.horizontal, 14)
+                        .padding(.vertical, 12)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background {
+                            AppTheme.continuousRect(AppTheme.radiusControl)
+                                .fill(.ultraThinMaterial)
+                                .overlay {
+                                    AppTheme.continuousRect(AppTheme.radiusControl)
+                                        .strokeBorder(
+                                            speechLanguage == option
+                                                ? AppTheme.accent.opacity(0.35)
+                                                : AppTheme.hairline(colorScheme),
+                                            lineWidth: AppTheme.borderWidth
+                                        )
+                                }
+                        }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.string(option.titleKey))
+                    .accessibilityAddTraits(speechLanguage == option ? .isSelected : [])
+                }
+            }
+            .padding(.top, 8)
         }
     }
 
@@ -307,6 +366,8 @@ struct OnboardingView: View {
             currencySettings.displayCurrency = .byn
         }
         currencySettings.applyBareRubleDefaultIfNeeded()
+        // Persist the speech language chosen on the dedicated page (or Auto default).
+        SpeechRecognitionLanguage.select(speechLanguage)
         onFinish()
     }
 }

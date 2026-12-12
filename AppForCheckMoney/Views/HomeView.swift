@@ -743,7 +743,9 @@ struct HomeView: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: 280)
 
-            if VoiceLockTipStore.shouldShow, micSession.isIdle, !speech.isListening {
+            if SpeechRecognitionLanguage.shouldPromptOnHome, micSession.isIdle, !speech.isListening {
+                speechLanguageHomePrompt
+            } else if VoiceLockTipStore.shouldShow, micSession.isIdle, !speech.isListening {
                 L10n.text("voice.lockTip")
                     .font(AppTheme.TypeScale.caption.weight(.medium))
                     .themeTertiary()
@@ -790,6 +792,45 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
+    }
+
+    private var speechLanguageHomePrompt: some View {
+        VStack(spacing: 10) {
+            Text(L10n.string("onboarding.speechLang.title"))
+                .font(AppTheme.TypeScale.subheadline.weight(.semibold))
+                .multilineTextAlignment(.center)
+            Text(L10n.string("onboarding.speechLang.body"))
+                .font(AppTheme.TypeScale.caption)
+                .themeTertiary()
+                .multilineTextAlignment(.center)
+            VStack(spacing: 6) {
+                ForEach(SpeechRecognitionLanguage.allCases) { option in
+                    Button {
+                        SpeechRecognitionLanguage.select(option)
+                        Haptics.selection()
+                    } label: {
+                        Text(L10n.string(option.titleKey))
+                            .font(AppTheme.TypeScale.caption.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background {
+                                AppTheme.continuousRect(AppTheme.radiusControl)
+                                    .fill(.ultraThinMaterial)
+                                    .overlay {
+                                        AppTheme.continuousRect(AppTheme.radiusControl)
+                                            .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
+                                    }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.string(option.titleKey))
+                }
+            }
+            .frame(maxWidth: 280)
+        }
+        .padding(.horizontal, 8)
+        .transition(.opacity)
+        .accessibilityElement(children: .contain)
     }
 
     private var micGlyphName: String {
