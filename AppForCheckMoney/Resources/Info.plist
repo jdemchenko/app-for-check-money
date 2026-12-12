@@ -51,9 +51,9 @@
 	<key>ITSAppUsesNonExemptEncryption</key>
 	<false/>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>CheckMoney uses the microphone only to dictate expense drafts on this device. Audio is processed on-device and is not stored or uploaded.</string>
+	<string>CheckMoney uses the microphone only to dictate expense drafts on this device. Audio stays on the phone and is not stored or uploaded.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
-	<string>CheckMoney converts speech into expense drafts with on-device recognition. If on-device speech is unavailable, use manual entry; audio is not sent to Apple servers or the developer.</string>
+	<string>CheckMoney converts speech into expense drafts on this device. If speech recognition is unavailable here, use manual entry; audio is not sent to Apple servers or the developer.</string>
 	<key>NSFaceIDUsageDescription</key>
 	<string>CheckMoney can lock the app with Face ID, Touch ID, or your device passcode so only you can open your balances.</string>
 	<!-- Expanded at build: TeamID.com.jdemchenko.CheckMoney (must match keychain-access-groups). -->

@@ -44,8 +44,8 @@
 "settings.ratesTitle" = "Exchange rates";
 "settings.ratesRefresh" = "Refresh rates";
 "settings.ratesLive" = "Source: NBRB. Updated %@ · totals only - saved amounts stay as entered.";
-"settings.ratesLiveFawaz" = "Source: currency-api (fallback). Updated %@ · totals only - saved amounts stay as entered.";
-"settings.ratesLiveErApi" = "Source: ExchangeRate-API.com (fallback). Updated %@ · totals only - saved amounts stay as entered. Rates by ExchangeRate-API.com";
+"settings.ratesLiveFawaz" = "Source: fallback rates. Updated %@ · totals only - saved amounts stay as entered.";
+"settings.ratesLiveErApi" = "Source: fallback rates (Rates by ExchangeRate-API.com). Updated %@ · totals only - saved amounts stay as entered.";
 "settings.ratesStaticFallback" = "Network unavailable - using built-in fallback. Totals only; saved amounts stay as entered.";
 "currency.byn" = "Belarusian ruble";
 "currency.rub" = "Russian ruble (₽)";
@@ -145,12 +145,12 @@
 "voice.draft" = "Draft";
 "voice.clear" = "Clear";
 "voice.unsupported" = "Voice input isn’t available on this device. Use manual entry.";
-"voice.onDeviceUnavailable" = "On-device speech isn’t available. Use manual entry - CheckMoney won’t send audio to Apple’s servers.";
+"voice.onDeviceUnavailable" = "Speech recognition on this device isn’t available. Use manual entry - CheckMoney won’t send audio to Apple’s servers.";
 "voice.noCategory" = "Pick a category to save this recurring entry.";
 "voice.permissionDenied" = "Microphone or speech permission is off. Enable them in Settings, or use manual entry.";
 "voice.requestingPermission" = "Waiting for permission…";
 "voice.requestingPermissionHint" = "Allow the mic and speech recognition in the system prompt.";
-"voice.sessionFailed" = "Couldn’t start the microphone session. Tap the mic to try again. On Simulator, check System Settings → Sound and that an input device is available.";
+"voice.sessionFailed" = "Couldn’t start the microphone. Tap to try again, or check microphone access in Settings.";
 
 "categories.defaults" = "Defaults";
 "categories.custom" = "Custom";
@@ -263,7 +263,7 @@
 "export.empty" = "Nothing to export for the current filters.";
 "export.json" = "Full backup (JSON)";
 "export.csv" = "Transactions (CSV)";
-"export.pickerHint" = "JSON saves accounts, categories, transactions, debts, goals, and recurring. CSV is transactions only.";
+"export.pickerHint" = "A full archive keeps accounts, categories, entries, debts, goals, and repeats. CSV is entries only.";
 
 "import.title" = "Import data";
 "import.empty" = "The file is empty.";
@@ -298,40 +298,40 @@
 "home.pasteEmpty" = "Clipboard is empty";
 
 "reminder.title" = "Daily reminder";
-"reminder.hint" = "A quiet on-device reminder to record today's spending. Nothing is sent anywhere.";
+"reminder.hint" = "A quiet reminder on the phone to record today’s spending. Nothing is sent anywhere.";
 "reminder.enabled" = "Remind me to record spending";
 "reminder.hourFormat" = "Around %d:00";
 "reminder.notificationTitle" = "CheckMoney";
 "reminder.notificationBody" = "Record today's spending? Hold the mic or add manually.";
 
 "icloud.title" = "iCloud sync";
-"icloud.off" = "Local only - sync between your devices is off.";
+"icloud.off" = "This device only - sync between devices is off.";
 "icloud.prefer" = "Prefer iCloud when available";
-"icloud.personalTeamNote" = "Sign in to iCloud on this device to sync the ledger across your iPhone and iPad.";
+"icloud.personalTeamNote" = "Sign in to iCloud on this device to sync your book across iPhone and iPad.";
 "icloud.restartNote" = "Ledger sync uses your Apple iCloud account.";
-"icloud.experimentalGate" = "Sync uses the CloudKit private database on your iCloud account.";
+"icloud.experimentalGate" = "Sync uses your private iCloud.";
 "icloud.status.on" = "on";
 "icloud.status.off" = "off";
 "icloud.status.line" = "iCloud sync: %@";
 "icloud.status.lastSynced" = "Last synced: %@";
-"icloud.status.waitingFirst" = "Waiting for iCloud data (first import)";
-"icloud.status.macWaitingHint" = "On Mac, keep the app open a bit - iCloud import often needs the window in front.";
+"icloud.status.waitingFirst" = "Waiting for data from iCloud";
+"icloud.status.macWaitingHint" = "On Mac keep the app open - iCloud data often arrives only while the window is on screen.";
 "icloud.status.syncing" = "Syncing";
 "icloud.status.notSynced" = "Not synced yet";
-"icloud.status.noAccount" = "Sign in to iCloud in Settings to sync across devices.";
-"icloud.status.restricted" = "iCloud is restricted on this device (Screen Time or MDM).";
-"icloud.status.temporary" = "iCloud is temporarily unavailable. Your ledger stays on this device.";
+"icloud.status.noAccount" = "Sign in to iCloud in Settings so sync across devices can work.";
+"icloud.status.restricted" = "iCloud is restricted on this device (Screen Time or organization limits).";
+"icloud.status.temporary" = "iCloud is temporarily unavailable. Your book stays on this device.";
 "icloud.status.unknown" = "Could not check iCloud status yet.";
-"icloud.status.fallbackReason" = "Local store only (%@).";
-"icloud.status.fallbackGeneric" = "Local store only - iCloud could not open.";
-"icloud.footer" = "Your ledger syncs through your private iCloud when available. App Lock and reminders stay on this device.";
+"icloud.status.fallbackReason" = "This device only - iCloud is unavailable right now.";
+"icloud.status.fallbackGeneric" = "This device only - iCloud is unavailable right now.";
+"icloud.footer" = "Your book syncs through your private iCloud when available. App Lock and reminders stay on this device.";
 "icloud.mode.label" = "Status";
 "icloud.mode.active" = "iCloud active";
 "icloud.mode.local" = "On this device only";
 "icloud.mode.checking" = "Checking…";
 "icloud.retry" = "Check again";
 "icloud.openSystemSettings" = "Open Settings to sign in to iCloud";
-"icloud.hint.short" = "Your ledger syncs through your private iCloud when available.";
+"icloud.hint.short" = "Your book syncs through your private iCloud when available.";
 
 "home.monthCashflow" = "Income minus expenses this month";
 
@@ -389,7 +389,7 @@
 "limit.calm.reachedBody" = "Account %@: this month's plan (%@) is used. A guide, not a grade.";
 "limit.calm.exceededBody" = "Account %@: spending is past the plan (%@). Adjust later if you like - no rush.";
 "limit.remainingFormat" = "Limit: %@ of %@";
-"limit.permissionDenied" = "Notifications are off for CheckMoney. Turn them on in System Settings.";
+"limit.permissionDenied" = "Notifications are off for CheckMoney. Turn them on in Settings.";
 "limit.openSystemSettings" = "Open Settings";
 "budget.overHint" = "This month's plan is used up.";
 "budget.calm.overHint" = "This month's plan is already used - a guide, not an alarm.";
@@ -453,19 +453,19 @@
 "space.invite" = "Invite";
 "space.inviteBody" = "Shared budget works through iCloud: invite a partner from Settings - Data.";
 "space.createSharedPlaceholder" = "Open shared budget";
-"space.sharedLocalOnly" = "Shared budget uses your iCloud (CKShare), separate from the private ledger.";
+"space.sharedLocalOnly" = "Shared budget uses your iCloud, separate from your private book.";
 "space.syncTitle" = "Sync";
-"space.syncBody" = "Private ledger uses private iCloud. Shared budget is invite-only.";
+"space.syncBody" = "Private book uses private iCloud. Shared budget is invite-only.";
 "space.developerNeeded" = "Both devices need an iCloud sign-in.";
 "privacy.title" = "Privacy";
 "privacy.body" = "Honest about what is local vs optional.";
-"privacy.local" = "Your ledger lives on this iPhone (SwiftData). Voice recognition stays on-device when available; otherwise use manual entry. Seller and word → category hints are learned locally. No ads.";
-"privacy.optionalSync" = "Ledger sync uses your private iCloud when signed in on the device. Family shared spaces are not promised in v1.";
-"privacy.noAds" = "No ads or trackers. Exchange rates: NBRB, with currency-api and ExchangeRate-API.com fallbacks (Rates by ExchangeRate-API.com) for display totals only.";
-"privacy.categoryLearning" = "Category hints from sellers and words stay on this device (and your private iCloud copy of the ledger). No cloud AI, no location, no Wallet API. Reset anytime under Apple Pay or Advanced.";
+"privacy.local" = "Your book lives on this iPhone. Voice recognition stays on this device when available; otherwise use manual entry. Seller and word → category hints are learned locally. No ads.";
+"privacy.optionalSync" = "Book sync uses your private iCloud when you are signed in on the device. A family shared budget is only by separate invite.";
+"privacy.noAds" = "No ads or trackers. Exchange rates: NBRB and fallback sources (including Rates by ExchangeRate-API.com) for display totals only.";
+"privacy.categoryLearning" = "Category hints from sellers and words stay on this device (and your private iCloud copy of the book). No cloud AI, no location, no Wallet access. Reset anytime under Apple Pay or Advanced.";
 
-"store.failedTitle" = "Couldn’t open your ledger";
-"store.failedBody" = "CheckMoney won’t use a temporary in-memory store. Fix storage and relaunch so nothing is lost.";
+"store.failedTitle" = "Couldn’t open your book";
+"store.failedBody" = "Could not open permanent storage. Check free space and relaunch - nothing should be lost silently.";
 "store.failed" = "Persistent store unavailable.";
 "store.saveFailed" = "Couldn’t save. Check free storage and try again.";
 
@@ -480,7 +480,7 @@
 "reminder.openSettings" = "Open Settings";
 
 "space.experimentalBadge" = "Shared budget";
-"space.experimentalBody" = "The shared account and its transactions are visible to invited participants. This screen does not filter the private ledger.";
+"space.experimentalBody" = "The shared account and its entries are visible to invited people. Your private book is unchanged on this screen.";
 
 
 "intent.voice.title" = "Record expense";
@@ -517,7 +517,7 @@
 "siri.hint.quoted" = "“%@”";
 "siri.hint.or" = " or ";
 "siri.hint.category" = "With a category in the phrase: %@ - then say the amount.";
-"siri.hint.appleLimit" = "Apple limit: a free-form amount like “7 rub” cannot be part of the App Shortcut phrase itself - only via the “What should I log?” reply, or via a category (AppEntity) with the amount asked next.";
+"siri.hint.appleLimit" = "Apple limit: a free-form amount like “7 rub” cannot be part of the Siri phrase itself - only via the “What should I record?” reply, or a category in the phrase and the amount after.";
 "siri.hint.footer" = "Siri understands these phrases only in its own language (Settings → Siri → Language); Belarusian Siri isn’t available. App names: CheckMoney, Check Money. After installing or updating, open CheckMoney once and wait a minute before asking Siri.";
 "siri.hint.openForm" = "Or just open the form: %@.";
 "siri.check.language" = "iPhone language (Siri usually matches): %@";
@@ -526,7 +526,7 @@
 "intent.openAdd.description" = "Open CheckMoney on the new expense form.";
 
 "applePay.title" = "Apple Pay auto-log";
-"applePay.body" = "In Shortcuts, create a Transaction automation that runs CheckMoney Record expense (iOS 17 or later).";
+"applePay.body" = "In Shortcuts, create a Transaction automation with CheckMoney’s Record expense action (iOS 17 and later).";
 "applePay.walletNote" = "Works only for cards added to Apple Wallet.";
 "applePay.terminalOnlyNote" = "Works for terminal tap-to-pay (iPhone or Watch). Online and in-app payments may not log - add those by voice or by hand.";
 "applePay.openShortcuts" = "Open Shortcuts";
@@ -546,7 +546,7 @@
 "applePay.merchantRules.footer" = "Change the category of a store record once - next payments there go to it automatically.";
 
 "applePay.offer.title" = "Auto-log payments";
-"applePay.offer.body" = "Set up a Transaction automation with CheckMoney Record expense. Open the short guide when ready.";
+"applePay.offer.body" = "Build a Transaction automation with CheckMoney Record expense. Open the short guide when you are ready.";
 "applePay.offer.setup" = "Set up";
 "applePay.offer.later" = "Later";
 
@@ -621,33 +621,33 @@
 "docs.privacy.lead" = "This Privacy Policy explains how CheckMoney handles information. Developer: Ivan Demchenko (Mellow Apps). Contact: checkmoney@mellowapps.app. Effective date: 7 December 2026. It is written to match App Store Review and App Privacy expectations.";
 
 "docs.privacy.s1.title" = "Summary";
-"docs.privacy.s1.body" = "CheckMoney is a personal expense ledger for iPhone (with an Apple Watch companion). Your ledger stays on-device (SwiftData) and, when iCloud is available, syncs through your private CloudKit database. The developer does not collect personal data from the device for analytics, marketing, or advertising and runs no backend for your book. No ads, no cross-app tracking, and no sale of data.";
+"docs.privacy.s1.body" = "CheckMoney is a personal expense book for iPhone (with an Apple Watch companion). Your book stays on the device and, when iCloud is available, syncs through your private iCloud. The developer does not collect personal data from the device for analytics, marketing, or advertising and runs no server for your book. No ads, no cross-app tracking, and no sale of data.";
 
 "docs.privacy.s2.title" = "Data the developer collects";
-"docs.privacy.s2.body" = "The developer does not receive or store on developer servers your transactions, categories, budgets, goals, debts, accounts, voice recordings, or transcripts. PrivacyInfo.xcprivacy sets NSPrivacyTracking to false and lists no collected data types. The only routine network call is fetching exchange rates (see below); that request does not include your transactions, name, or an account id.";
+"docs.privacy.s2.body" = "The developer does not receive or store on developer servers your entries, categories, budgets, goals, debts, accounts, voice recordings, or transcripts. The app’s privacy manifest turns tracking off and lists no collected data types. The only routine network call is fetching exchange rates (see below); that request does not include your entries, name, or an account id.";
 
-"docs.privacy.s3.title" = "On-device data";
-"docs.privacy.s3.body" = "The device may store: transactions, categories, budgets and limits, goals, debts, in-app wallets, settings (including language and currency), a widget snapshot via Keychain Sharing between the app and the widget, and iCloud Key-Value settings mirrored across your devices. When iCloud is available, the ledger also syncs through CloudKit private database. Data remains on the device (and in your private iCloud) until you delete the app or export/import CSV by your own action. On-device category hints (seller or word → category) stay local; reset them in Settings.";
-"docs.privacy.s4.title" = "Voice, microphone, and Speech Recognition";
-"docs.privacy.s4.body" = "On iPhone, the microphone and Speech framework are used only to draft an expense. Recognition requires an on-device model (requiresOnDeviceRecognition). If on-device recognition is unavailable, recognition does not start - use manual entry; audio is not sent to Apple servers or the developer. The app does not keep audio recordings. Drafts enter the ledger only after confirmation or a confident in-app parse. On Apple Watch, dictation is also for expense drafts that sync to iPhone via WatchConnectivity.";
+"docs.privacy.s3.title" = "Data on this device";
+"docs.privacy.s3.body" = "The device may store: entries, categories, budgets and limits, goals, debts, in-app wallets, settings (including language and currency), a widget snapshot shared between the app and the widget, and some settings that can mirror through iCloud. When iCloud is available, the book also syncs through your private iCloud. Data remains on the device (and in your private iCloud) until you delete the app or export/import CSV by your own action. On-device category hints (seller or word → category) stay local; reset them in Settings.";
+"docs.privacy.s4.title" = "Voice, microphone, and speech recognition";
+"docs.privacy.s4.body" = "On iPhone, the microphone and speech recognition are used only to draft an expense. Recognition runs on this device when available. If it is unavailable, recognition does not start - use manual entry; audio is not sent to Apple servers or the developer. The app does not keep audio recordings. Drafts enter the book only after confirmation or a confident in-app parse. On Apple Watch, dictation is also for expense drafts that sync to iPhone.";
 
 "docs.privacy.s5.title" = "Network and third parties";
-"docs.privacy.s5.body" = "The routine network call fetches exchange rates for display totals. Chain: api.nbrb.by (NBRB), then currency-api (jsDelivr / Cloudflare Pages), then open.er-api.com (Rates by ExchangeRate-API.com). The request does not include your ledger or profile. If the network is unavailable, the app uses a cache or built-in fallback rates; saved transaction amounts are never rewritten when rates refresh. The app includes no analytics, ads, crash-reporting, or App Tracking Transparency (ATT) SDKs.";
+"docs.privacy.s5.body" = "The routine network call fetches exchange rates for display totals. First official NBRB rates, then fallback sources (including Rates by ExchangeRate-API.com). The request does not include your book or profile. If the network is unavailable, the app uses a cache or built-in fallback rates; saved entry amounts are never rewritten when rates refresh. The app includes no analytics, ads, or crash-reporting SDKs, and does not show an App Tracking Transparency prompt.";
 
 "docs.privacy.s6.title" = "Advertising, analytics, and tracking";
-"docs.privacy.s6.body" = "No ads, no advertising identifiers for tracking, no tracking of users across apps and websites owned by other companies, and no sale or brokerage of personal data. App Tracking Transparency is not used because there is no tracking.";
+"docs.privacy.s6.body" = "No ads, no advertising identifiers, no tracking users across other companies’ apps and sites, and no sale or transfer of personal data to brokers. The system tracking prompt is not used because there is no tracking.";
 
 "docs.privacy.s7.title" = "Notifications";
-"docs.privacy.s7.body" = "Optional local reminders (daily log and day-before recurring) are scheduled on-device with UserNotifications. There is no push server.";
+"docs.privacy.s7.body" = "Optional local reminders (daily log and day-before recurring) are scheduled on the device. There is no push server or remote messaging.";
 
 "docs.privacy.s8.title" = "Export and import";
-"docs.privacy.s8.body" = "CSV export and import run only when you ask (History). Files go wherever you send them via the system Share Sheet. The developer never receives those files.";
+"docs.privacy.s8.body" = "CSV export and import run only when you ask (History). Files go wherever you send them via the system share sheet. The developer never receives those files.";
 
 "docs.privacy.s9.title" = "iCloud sync";
-"docs.privacy.s9.body" = "Ledger sync across your devices uses your Apple iCloud account (CloudKit private database). There is no separate CheckMoney account or login. Sign in to iCloud on the device and keep iCloud enabled for the app. Without iCloud, or if CloudKit cannot open, the ledger stays on this device only - the app still works offline. Family sharing of the book is not promised in v1.";
+"docs.privacy.s9.body" = "Book sync across your devices uses your Apple iCloud. There is no separate CheckMoney account or login. Sign in to iCloud on the device and keep iCloud enabled for the app. Without iCloud the book stays on this device only - the app still works offline. A family shared budget in this version is only by separate invite, not a shared copy of the whole book.";
 
 "docs.privacy.s10.title" = "Retention and deletion";
-"docs.privacy.s10.body" = "Data stays on the device while the app is installed and can sync through your private iCloud. Export CSV first if you want a copy. In Settings you can use Delete all data to erase the ledger on this device and the synced iCloud copy. You can also delete the app. The developer cannot remotely delete your ledger because it is not stored on developer servers.";
+"docs.privacy.s10.body" = "Data stays on the device while the app is installed and can sync through your private iCloud. Export CSV first if you want a copy. In Settings you can use Delete all data to erase the book on this device and the synced iCloud copy. You can also delete the app. The developer cannot remotely delete your book because it is not stored on developer servers.";
 
 "docs.privacy.s11.title" = "Children";
 "docs.privacy.s11.body" = "CheckMoney is not directed at children under 13 and does not collect data for advertising. The App Store age rating follows the questionnaire (expected 4+). Parents who believe a child shared exported files with third parties should use iOS Screen Time / Family controls.";
@@ -656,33 +656,33 @@
 "docs.privacy.s12.body" = "Because the developer does not run a cloud account or collect personal data onto developer servers, access, correction, portability, or deletion requests against server copies usually do not apply - there are no such copies. You may: view and edit entries in the app; export CSV; delete the app to erase local data; email checkmoney@mellowapps.app for privacy questions. EEA/UK and California residents may use the same address; we will respond within a reasonable time. We do not sell personal information.";
 
 "docs.privacy.s13.title" = "Biometrics and app lock";
-"docs.privacy.s13.body" = "Optional app lock uses Face ID / Touch ID / device passcode via LocalAuthentication. Biometric templates stay in iOS; the developer never receives face or fingerprint data.";
+"docs.privacy.s13.body" = "Optional app lock uses Face ID / Touch ID / device passcode. Biometric templates stay in iOS; the developer never receives face or fingerprint data.";
 
 "docs.privacy.s14.title" = "Changes";
 "docs.privacy.s14.body" = "We may update this Policy. The effective date appears above. Material changes will appear in-app (About) and at https://checkmoney.mellowapps.app/privacy/. Continued use after an update means you have reviewed the new version.";
 
 "docs.privacy.s15.title" = "Contact";
-"docs.privacy.s15.body" = "Privacy questions: checkmoney@mellowapps.app. Web: https://checkmoney.mellowapps.app/privacy/. Bundle ID: com.jdemchenko.CheckMoney.";
+"docs.privacy.s15.body" = "Privacy questions: checkmoney@mellowapps.app. Web: https://checkmoney.mellowapps.app/privacy/.";
 
-"docs.security.lead" = "How CheckMoney protects on-device data. This is not a security certification or a promise of absolute safety. Date: 7 December 2026.";
+"docs.security.lead" = "How CheckMoney protects data on your device. This is not a security certification or a promise of absolute safety. Date: 7 December 2026.";
 
 "docs.security.s1.title" = "Local storage";
-"docs.security.s1.body" = "The ledger uses SwiftData/file storage in the app sandbox. Settings use UserDefaults. The widget reads a snapshot via Keychain Sharing (keychain-access-groups), without App Groups on Personal Team.";
+"docs.security.s1.body" = "The book is stored in the app’s protected area on the device. Settings stay in the app’s local storage. The widget reads a snapshot shared between the app and the widget.";
 
 "docs.security.s2.title" = "Voice and audio";
-"docs.security.s2.body" = "iPhone speech recognition is on-device only. Audio is buffered for recognition and is not saved as a recording file. If the on-device model is missing, recognition does not start.";
+"docs.security.s2.body" = "iPhone speech recognition runs on this device only. Audio is used for recognition and is not saved as a recording file. If recognition on this device is unavailable, it does not start.";
 
 "docs.security.s3.title" = "App lock";
 "docs.security.s3.body" = "Optional lock (Face ID / Touch ID / passcode) covers the UI when returning to the app. Biometrics remain in iOS.";
 
 "docs.security.s4.title" = "Network surface";
-"docs.security.s4.body" = "Outbound requests are limited to exchange-rate fetches from NBRB / currency-api / ExchangeRate-API. Ledger and profile data are not included. This build has no developer backend for ledger sync.";
+"docs.security.s4.body" = "Outbound requests are limited to exchange-rate fetches (NBRB and fallback sources). Entries and profile data are not included. There is no developer server for book sync.";
 
 "docs.security.s5.title" = "What is not included";
-"docs.security.s5.body" = "Ledger sync uses Apple CloudKit private database on your iCloud account; the developer has no server that holds your book. There is no separate user password that encrypts the database beyond iOS device protection and the App Store sandbox.";
+"docs.security.s5.body" = "Book sync uses your private iCloud; the developer has no server that holds your book. There is no separate user password that encrypts the database beyond iOS device protection and App Store app isolation.";
 
 "docs.security.s6.title" = "How to delete data";
-"docs.security.s6.body" = "Export CSV if needed, then use Delete all data in Settings (clears this device and the synced iCloud copy) or delete the app to remove the app container.";
+"docs.security.s6.body" = "Export CSV if needed, then use Delete all data in Settings (clears this device and the synced iCloud copy) or delete the app to remove its data.";
 
 "docs.security.s7.title" = "Report a concern";
 "docs.security.s7.body" = "Email checkmoney@mellowapps.app if you find a vulnerability or an inaccuracy in this overview.";
@@ -699,18 +699,18 @@
 "docs.terms.s3.body" = "CheckMoney is a personal expense and income tracker. It is not a bank, tax or investment advisor, or payment processor. You are responsible for the accuracy of amounts and categories you enter.";
 
 "docs.terms.s4.title" = "Your content";
-"docs.terms.s4.body" = "Entries you create stay on device. CSV export and Share Sheet transfers are at your discretion and risk. Do not use the app to store or share unlawful content.";
+"docs.terms.s4.body" = "Entries you create stay on the device. CSV export and transfers via Share are at your discretion and risk. Do not use the app to store or share unlawful content.";
 
 "docs.terms.s5.title" = "Planned features";
-"docs.terms.s5.body" = "Device-to-device ledger sync uses your private iCloud (CloudKit) when available. Family shared spaces are not part of this version.";
+"docs.terms.s5.body" = "Device-to-device book sync uses your private iCloud when available. Family shared spaces are not part of a full shared book in this version; a shared budget is invite-only.";
 
 "docs.terms.s6.title" = "Disclaimer and liability";
 "docs.terms.s6.body" = "The app is provided as is to the extent allowed by law. The developer does not warrant uninterrupted operation, third-party exchange-rate accuracy, or data survival after device failure, loss, or deleting the app without a backup. To the maximum extent permitted by applicable law, liability is limited to the amount you paid for the app (often zero if free).";
 
 "docs.terms.s7.title" = "Contact";
 "docs.terms.s7.body" = "Questions: checkmoney@mellowapps.app. Terms may be updated; the new version will appear in-app and on the site when needed.";
-"docs.security.s8.title" = "Permission usage strings (Info.plist)";
-"docs.security.s8.body" = "The app declares: NSMicrophoneUsageDescription - microphone only to dictate expense drafts on-device; audio is not stored or uploaded; NSSpeechRecognitionUsageDescription - on-device recognition for drafts, otherwise manual entry with no audio sent to Apple servers or the developer; NSFaceIDUsageDescription - lock the app with Face ID / Touch ID / device passcode. The Watch target sets its own microphone and speech strings for expense dictation. No other UsageDescription keys are in the iPhone Info.plist.";
+"docs.security.s8.title" = "App permissions";
+"docs.security.s8.body" = "Microphone - only to dictate expense drafts on this device; audio is not stored or uploaded. Speech recognition - on this device for drafts, otherwise manual entry with no audio sent to Apple servers or the developer. Face ID / Touch ID / device passcode - to lock the app. The Watch app has its own microphone and speech texts for expense dictation. No other permission prompts are declared for iPhone.";
 
 "settings.appearance" = "Theme";
 "settings.appearance.system" = "System";
@@ -722,13 +722,13 @@
 "onboarding.next" = "Next";
 "onboarding.start" = "Start";
 "onboarding.v2.intro.title" = "CheckMoney";
-"onboarding.v2.intro.body" = "Personal voice expense tracking. Belarusian ruble (BYN) by default: say an amount and category - the app drafts on device.";
+"onboarding.v2.intro.body" = "Personal voice expense tracking. Belarusian ruble (BYN) by default: say an amount and category - the app prepares a draft on this device.";
 "onboarding.v2.capture.title" = "How to add an expense";
 "onboarding.v2.capture.body" = "Hold the mic, add the widget, or ask Siri.";
 "onboarding.v2.applePay.title" = "Apple Pay auto-record";
-"onboarding.v2.applePay.body" = "Create a Transaction automation with Record expense once. Open the short guide when ready.";
+"onboarding.v2.applePay.body" = "Create a Transaction automation with Record expense once. Open the short guide when you are ready.";
 "onboarding.v2.privacy.title" = "Privacy";
-"onboarding.v2.privacy.body" = "Your ledger stays on this iPhone and syncs across your devices through your private iCloud when you are signed into iCloud. Speech recognition is on-device. No ads and no tracking.";
+"onboarding.v2.privacy.body" = "Your book stays on this iPhone and syncs across your devices through your private iCloud when you are signed into iCloud. Speech recognition stays on this device. No ads and no tracking.";
 "onboarding.v2.start.title" = "Ready to start";
 "onboarding.v2.start.body" = "You are set. Settings, profile, and documents stay a tap away from Home.";
 "settings.languageAndTheme" = "App language and theme";
@@ -739,7 +739,7 @@
 "settings.deleteAllData.confirmTitle" = "Delete all data?";
 "settings.deleteAllData.confirm" = "Delete all";
 "settings.deleteAllData.confirmBody" = "This deletes transactions, accounts, goals, debts, categories, recurring rules, and budgets on this device and in iCloud on all your devices. This cannot be undone.";
-"settings.deleteAllData.footer" = "Full reset of local ledger data and the synced iCloud copy.";
+"settings.deleteAllData.footer" = "Full reset of local book data and the synced iCloud copy.";
 "settings.deleteAllData.done" = "All data deleted. Defaults were restored.";
 "onboarding.pageFormat" = "Page %d of %d";
 "onboarding.v2.capture.lead" = "Three short steps.";
@@ -781,7 +781,7 @@
 "onboarding.demo.a11yHint" = "The phrase “coffee 5” becomes an expense. It is only an example, nothing is saved.";
 "onboarding.demo.a11yDone" = "This is how a voice entry looks.";
 
-/* Settings hub stacks (build 115) */
+/* Settings hub stacks */
 "settings.hub.appearance" = "Appearance and language";
 "settings.hub.appearance.subtitle" = "Interface language and theme";
 "settings.hub.money" = "Money";
@@ -797,22 +797,22 @@
 "settings.hub.about" = "About";
 "settings.hub.about.subtitle" = "Version, documents and support";
 "settings.hub.advanced" = "Advanced";
-"settings.hub.advanced.subtitle" = "Lock, data reset and diagnostics";
+"settings.hub.advanced.subtitle" = "Lock and data reset";
 "settings.search.prompt" = "Search settings";
 "settings.search.results" = "Results";
 "settings.status.cardLabel" = "CheckMoney and iCloud status";
-"settings.importExport.hint" = "JSON keeps accounts, categories, transactions, debts, goals and recurring. CSV is transactions only. Import and export are also in History.";
+"settings.importExport.hint" = "A full archive keeps accounts, categories, entries, debts, goals, and repeats. CSV is entries only. Import and export are also in History.";
 "settings.voiceSiri.voiceNote" = "Voice entry is on the Home screen: hold the mic and say the amount and category.";
 "settings.voiceSiri.quickEntryTitle" = "Quick record";
-"settings.voiceSiri.controlCenter" = "Control Center: add the Record expense control (Edit Controls / + at the bottom).";
-"settings.voiceSiri.actionButton" = "Action Button: Settings → Action Button → Controls → Record expense, or Shortcuts → Record expense.";
+"settings.voiceSiri.controlCenter" = "Control Center: add the “Record expense” control (the “+” button at the bottom of Control Center).";
+"settings.voiceSiri.actionButton" = "Action Button: Settings → Action Button → Controls → “Record expense”, or Shortcuts → Record expense.";
 "settings.voiceSiri.lockWidget" = "Lock Screen: add the Record expense circular mic widget. Unlock first, then voice starts.";
-"settings.voiceSiri.homeWidget" = "Home Screen: CheckMoney widget with a Record expense button.";
+"settings.voiceSiri.homeWidget" = "Home Screen: CheckMoney widget with a record-expense button.";
 "settings.voiceSiri.honestLimit" = "Widgets and Control Center cannot listen to the mic in place. CheckMoney opens straight into voice capture (same as holding the Home mic).";
-/* Family / couple shared budget (CloudKit CKShare) */
+/* Family / couple shared budget */
 "share.title" = "Shared budget";
 "share.defaultName" = "Family budget";
-"share.intro.body" = "A joint account for a couple or family. Invites use iCloud so your partner sees the same transactions. Your private ledger stays yours.";
+"share.intro.body" = "A shared account for a couple or family. Invite via iCloud: your partner sees the same entries. Your private book stays yours.";
 "share.create.nameLabel" = "Name";
 "share.create.namePlaceholder" = "For example, Family";
 "share.create.cta" = "Create shared budget";
@@ -820,7 +820,7 @@
 "share.refresh" = "Refresh";
 "share.section.budget" = "Shared budget";
 "share.section.add" = "New entry";
-"share.section.transactions" = "Shared transactions";
+"share.section.transactions" = "Shared entries";
 "share.field.name" = "Name";
 "share.field.role" = "Role";
 "share.field.balance" = "Balance";
@@ -836,10 +836,10 @@
 "share.action.leave" = "Leave shared budget";
 "share.action.clear" = "Remove local copy";
 "share.invite.footer" = "Opens the system iCloud sheet: link or message. Your partner accepts with their Apple ID.";
-"share.stop.footer" = "Participants lose access. Your private ledger is untouched.";
+"share.stop.footer" = "Participants lose access. Your private book is untouched.";
 "share.leave.footer" = "You stop seeing the shared account. The owner keeps their data.";
 "share.confirm.stopTitle" = "Stop sharing?";
-"share.confirm.stopBody" = "Your partner will no longer see this shared budget. Private transactions in your book are not deleted.";
+"share.confirm.stopBody" = "Your partner will no longer see this shared budget. Private entries in your book are not deleted.";
 "share.confirm.leaveTitle" = "Leave shared budget?";
 "share.confirm.leaveBody" = "The shared account leaves this device. The owner keeps their data.";
 "share.confirm.clearTitle" = "Remove local copy?";
@@ -848,20 +848,20 @@
 "share.status.inviting" = "Invite pending";
 "share.status.inviting.detail" = "Waiting for your partner to accept the iCloud invite.";
 "share.status.active" = "Active";
-"share.status.active.detail" = "Both participants see shared transactions through iCloud.";
+"share.status.active.detail" = "Both people see shared entries through iCloud.";
 "share.status.disconnected" = "Disconnected";
 "share.status.unavailable" = "No iCloud - sign in under Apple ID settings.";
 "share.status.error" = "Error";
 "share.disconnected.body" = "Sharing is off. Create a new budget or remove the local copy.";
-"share.empty.transactions" = "No shared transactions yet.";
+"share.empty.transactions" = "No shared entries yet.";
 "share.uncategorized" = "Shared";
 "share.privacy.title" = "Privacy";
-"share.privacy.body" = "The shared budget lives in your iCloud shared zone and is visible only to invited Apple IDs. The developer runs no servers and cannot read it. Your private ledger syncs separately in private iCloud and never joins the shared budget unless you add entries there yourself.";
-"share.privacy.footer" = "Shared budget is a separate account. Your private ledger stays private.";
-"share.settings.footer" = "Couple or family: invite via iCloud, shared transactions. Private ledger stays separate.";
+"share.privacy.body" = "The shared budget lives in your iCloud and is visible only to invited Apple IDs. The developer runs no servers and cannot read it. Your private book syncs separately in private iCloud and never joins the shared budget unless you add entries there yourself.";
+"share.privacy.footer" = "Shared budget is a separate account. Your private book stays private.";
+"share.settings.footer" = "Couple or family: invite via iCloud, shared entries. Your private book stays separate.";
 "share.a11y.balance" = "Shared budget balance: %@";
 "share.goal.section" = "Family goal";
-"share.goal.footer" = "A shared savings goal visible to every participant. Your private ledger stays untouched.";
+"share.goal.footer" = "A shared savings goal visible to every participant. Your private book stays untouched.";
 "share.goal.empty" = "No shared goal yet - create the first one.";
 "share.goal.name" = "Goal name";
 "share.goal.target" = "Target amount";
@@ -872,12 +872,12 @@
 "share.goal.markDone" = "Mark as reached";
 "share.goal.createdBy" = "Created by %@";
 "a11y.voice.sharedGoal" = "Family goal";
-"share.error.missingShare" = "Could not find the iCloud share object.";
-"share.error.missingZone" = "Could not find the shared budget zone. Accept the invite again.";
+"share.error.missingShare" = "Could not open the iCloud shared budget. Try again.";
+"share.error.missingZone" = "Shared budget not found. Accept the invite again.";
 
 /* Spaces shell - aligned with live share */
 
-/* Live Activity / Dynamic Island */
+/* Live Activity */
 "liveActivity.section" = "Live Activity";
 "liveActivity.enabled" = "Show daily pace on Lock Screen";
-"liveActivity.hint" = "Dynamic Island and Lock Screen show today's spend plus remaining daily and weekly pace from your monthly budget. Off by default. Updates when you add a spend.";
+"liveActivity.hint" = "Dynamic Island and Lock Screen show today’s spending and the remaining daily and weekly pace from your monthly limit. Off by default. Updates when you add a spend.";
