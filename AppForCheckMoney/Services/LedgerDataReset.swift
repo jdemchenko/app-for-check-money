@@ -28,6 +28,7 @@ enum LedgerDataReset {
         try? LocalSyncStore.writeSnapshot(.empty)
         try? LocalSyncStore.writePendingAdds([])
         ApplePayOfferStore.clearForDataReset()
+        VoiceLockTipStore.clearForDataReset()
 
         // Categories reseed when empty; cash account defers while CloudKit first-import waits.
         SeedData.ensureDefaults(in: context)

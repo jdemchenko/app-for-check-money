@@ -15,6 +15,7 @@ struct AddTransactionView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
     @Namespace private var chipGlide
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
@@ -99,6 +100,12 @@ struct AddTransactionView: View {
                 speech.allowsSilenceFinish = false
                 speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
             }
+            speech.onEngineAbandoned = {
+                micSession.reset()
+                speech.allowsSilenceFinish = false
+                speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
+            }
+            speech.recoverStaleFailedStatus()
             entryCurrency = currencySettings.entryCurrency
             accountId = AccountCatalog.primaryId(in: accounts)
             if categoryId == nil {
@@ -108,6 +115,19 @@ struct AddTransactionView: View {
                 formFocus = .amount
             }
             Task { await speech.prepare() }
+        }
+        .onChange(of: scenePhase) { _, phase in
+            switch phase {
+            case .background, .inactive:
+                abandonMicForBackground()
+            case .active:
+                speech.recoverStaleFailedStatus()
+                if micSession.isActive, !speech.isListening {
+                    micSession.reset()
+                }
+            @unknown default:
+                break
+            }
         }
         .onChange(of: type) { _, _ in
             if let categoryId,
@@ -168,6 +188,7 @@ struct AddTransactionView: View {
     private func handleMicSessionEvent(_ event: MicHoldSession.Event) {
         switch event {
         case .began:
+            speech.recoverStaleFailedStatus()
             Haptics.micDown()
             Haptics.prepare()
             applySilencePolicyForCurrentSession()
@@ -176,17 +197,31 @@ struct AddTransactionView: View {
             }
         case .locked:
             Haptics.micLock()
+            VoiceLockTipStore.markShown()
             applySilencePolicyForCurrentSession()
         case .finished:
+            VoiceLockTipStore.markShown()
             if speech.isListening {
                 speech.stop()
             }
             Haptics.micUp()
         case .cancelled:
+            VoiceLockTipStore.markShown()
             speech.cancel()
             draft = nil
             Haptics.warning()
         }
+    }
+
+    private func abandonMicForBackground() {
+        guard micSession.isActive || speech.isListening else {
+            speech.recoverStaleFailedStatus()
+            return
+        }
+        _ = micSession.abandonForBackground()
+        speech.allowsSilenceFinish = false
+        speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
+        speech.abandonForBackground()
     }
 
     private func applySilencePolicyForCurrentSession() {
