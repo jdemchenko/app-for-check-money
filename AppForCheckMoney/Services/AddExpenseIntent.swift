@@ -665,11 +665,14 @@ struct LogExpenseFromTextIntent: AppIntent {
     }
 }
 
-/// Opens CheckMoney into voice / dictation mode (widget / Action Button / secondary Siri).
+/// Opens CheckMoney into voice / dictation mode (Action Button / Shortcuts / App Shortcuts).
+///
+/// Control Center and Home/Lock widget buttons use `WidgetOpenVoiceIntent` (same quick-action
+/// store). Free-form mic still needs the app foreground - widgets cannot listen in-place.
 struct OpenVoiceExpenseIntent: AppIntent {
     static var title: LocalizedStringResource = .init(
         "intent.voice.title",
-        defaultValue: "Voice expense"
+        defaultValue: "Record expense"
     )
     static var description: IntentDescription {
         IntentDescription(.init(
@@ -682,7 +685,7 @@ struct OpenVoiceExpenseIntent: AppIntent {
     static var openAppWhenRun: Bool { true }
 
     static var parameterSummary: some ParameterSummary {
-        Summary("Start voice expense entry")
+        Summary("Record expense")
     }
 
     @MainActor
@@ -772,7 +775,7 @@ struct CheckMoneyShortcuts: AppShortcutsProvider {
             ],
             shortTitle: LocalizedStringResource(
                 "intent.voice.title",
-                defaultValue: "Voice expense",
+                defaultValue: "Record expense",
                 table: "AppShortcuts"
             ),
             systemImageName: "mic.fill"

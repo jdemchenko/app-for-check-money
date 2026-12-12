@@ -514,19 +514,19 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Voice expense"
+            "value": "Record expense"
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Голосовой ввод"
+            "value": "Записать расход"
           }
         },
         "be": {
           "stringUnit": {
             "state": "translated",
-            "value": "Галасавы ўвод"
+            "value": "Запісаць выдатак"
           }
         }
       }

@@ -431,7 +431,7 @@
 "space.experimentalBody" = "Spaces don’t filter the ledger yet. Shared placeholders stay on this iPhone - no multi-ledger isolation.";
 
 
-"intent.voice.title" = "Voice expense";
+"intent.voice.title" = "Record expense";
 "intent.voice.description" = "Open CheckMoney and start voice expense entry.";
 "intent.add.title" = "Add expense";
 "intent.add.description" = "Log a CheckMoney expense by amount and optional note.";
@@ -682,7 +682,7 @@
 "onboarding.pageFormat" = "Page %d of %d";
 "onboarding.v2.capture.lead" = "Three short steps.";
 "onboarding.v2.capture.step1" = "Hold the mic on Home and say an amount and category.";
-"onboarding.v2.capture.step2" = "Add the CheckMoney widget to Home Screen to see balance and open the app quickly.";
+"onboarding.v2.capture.step2" = "Add the Record expense widget or Control - CheckMoney opens straight into voice capture.";
 "onboarding.v2.capture.step3" = "Siri: “Log an expense in Check Money” → “What should I log?” → “coffee 5”.";
 "history.dataMenu" = "Import and export";
 "history.filtersActive" = "Active";
@@ -725,7 +725,7 @@
 "settings.hub.money" = "Money";
 "settings.hub.money.subtitle" = "Currency, accounts, limits, goals, debts, recurring";
 "settings.hub.voiceSiri" = "Voice and Siri";
-"settings.hub.voiceSiri.subtitle" = "Siri phrases and Shortcuts";
+"settings.hub.voiceSiri.subtitle" = "Siri, Control Center, Action Button, widgets";
 "settings.hub.applePay" = "Apple Pay and auto-log";
 "settings.hub.applePay.subtitle" = "Setup guide and remembered stores";
 "settings.hub.data" = "Data and iCloud";
@@ -741,3 +741,9 @@
 "settings.status.cardLabel" = "CheckMoney and iCloud status";
 "settings.importExport.hint" = "JSON keeps accounts, categories, transactions, debts, goals and recurring. CSV is transactions only. Import and export are also in History.";
 "settings.voiceSiri.voiceNote" = "Voice entry is on the Home screen: hold the mic and say the amount and category.";
+"settings.voiceSiri.quickEntryTitle" = "Quick record";
+"settings.voiceSiri.controlCenter" = "Control Center: add the Record expense control (Edit Controls / + at the bottom).";
+"settings.voiceSiri.actionButton" = "Action Button: Settings → Action Button → Controls → Record expense, or Shortcuts → Record expense.";
+"settings.voiceSiri.lockWidget" = "Lock Screen: add the Record expense circular mic widget. Unlock first, then voice starts.";
+"settings.voiceSiri.homeWidget" = "Home Screen: CheckMoney widget with a Record expense button.";
+"settings.voiceSiri.honestLimit" = "Widgets and Control Center cannot listen to the mic in place. CheckMoney opens straight into voice capture (same as holding the Home mic).";

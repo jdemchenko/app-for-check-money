@@ -426,7 +426,7 @@
 "reminder.openSettings" = "Адкрыць Налады";
 
 
-"intent.voice.title" = "Галасавы ўвод";
+"intent.voice.title" = "Запісаць выдатак";
 "intent.voice.description" = "Адкрыць CheckMoney і пачаць галасавы ўвод выдатку.";
 "intent.add.title" = "Дадаць выдатак";
 "intent.add.description" = "Запісаць выдатак CheckMoney па суме і неабавязковай нататцы.";
@@ -681,7 +681,7 @@
 "onboarding.pageFormat" = "Старонка %d з %d";
 "onboarding.v2.capture.lead" = "Тры кароткія крокі.";
 "onboarding.v2.capture.step1" = "Утрымлівайце мікрафон на галоўным экране і скажыце суму і катэгорыю.";
-"onboarding.v2.capture.step2" = "Дадайце віджэт CheckMoney на Home Screen, каб бачыць баланс і хутка адкрыць праграму.";
+"onboarding.v2.capture.step2" = "Дадайце віджэт або Control «Запісаць выдатак» - праграма адкрыецца адразу ў рэжыме голасу.";
 "onboarding.v2.capture.step3" = "Siri: «Запішы расход у Check Money» → «Што запісаць?» → «кава 5».";
 "history.dataMenu" = "Імпарт і экспарт";
 "history.filtersActive" = "Абраныя";
@@ -724,7 +724,7 @@
 "settings.hub.money" = "Грошы";
 "settings.hub.money.subtitle" = "Валюта, рахункі, ліміты, мэты, даўгі, паўторы";
 "settings.hub.voiceSiri" = "Голас і Siri";
-"settings.hub.voiceSiri.subtitle" = "Фразы Siri і Каманды";
+"settings.hub.voiceSiri.subtitle" = "Siri, Control Center, Action Button, віджэты";
 "settings.hub.applePay" = "Apple Pay і аўтазапіс";
 "settings.hub.applePay.subtitle" = "Інструкцыя і запомненыя крамы";
 "settings.hub.data" = "Даныя і iCloud";
@@ -740,3 +740,9 @@
 "settings.status.cardLabel" = "CheckMoney і статус iCloud";
 "settings.importExport.hint" = "JSON захоўвае рахункі, катэгорыі, аперацыі, даўгі, мэты і паўторы. CSV - толькі аперацыі. Імпарт і экспарт таксама ёсць у Гісторыі.";
 "settings.voiceSiri.voiceNote" = "Галасавы ўвод на галоўным экране: ўтрымлівайце мікрафон і назавіце суму і катэгорыю.";
+"settings.voiceSiri.quickEntryTitle" = "Хуткі запіс";
+"settings.voiceSiri.controlCenter" = "Control Center: дадайце элемент «Запісаць выдатак» (кнопка «+» ўнізе Цэнтра кіравання).";
+"settings.voiceSiri.actionButton" = "Action Button: Налады → Action Button → Controls → «Запісаць выдатак», альбо Каманды → Record expense / Запісаць выдатак.";
+"settings.voiceSiri.lockWidget" = "Экран блакіроўкі: віджэт «Запісаць выдатак» (круг з мікрафонам). Спачатку разблакіроўка, потым голас.";
+"settings.voiceSiri.homeWidget" = "Home Screen: віджэт CheckMoney з кнопкай запісу выдатку.";
+"settings.voiceSiri.honestLimit" = "Мікрафон нельга слухаць проста з віджэта ці Цэнтра кіравання. CheckMoney адкрываецца адразу ў рэжыме запісу (як утрымліванне мікрафона на галоўным).";
