@@ -1,9 +1,11 @@
 #!/usr/bin/env node
 /**
  * Guards SpeechRecognizer AVAudioSession policy:
- * - prepare() / prewarmAudioPath() must NOT setActive or setCategory (music must keep playing)
- * - recording uses playAndRecord; prefer mixWithOthers, duckOthers as fallback
- * - end of recording notifies others so background music can resume
+ * - Light prewarm when foreign audio plays: no setActive / setCategory
+ * - Full prewarm when silent: may activate early for fast mic start
+ * - Recording uses playAndRecord; prefer mixWithOthers, duckOthers as fallback
+ * - End of recording notifies others so background music can resume
+ * - Foreground rechecks prewarm branch; background releases idle full prewarm
  * - watchOS dictation path must not touch AVAudioSession
  *
  * Keep markers in sync with AppForCheckMoney/Services/SpeechRecognizer.swift
@@ -35,13 +37,17 @@ if (!policyBlock) {
   ok("AudioSessionPolicy present");
   const block = policyBlock[0];
   for (const needle of [
-    "activateOnlyOnRecordingStart = true",
     'category = "playAndRecord"',
     "preferMixWithOthersOnStart = true",
     "duckOthers = true",
     "notifyOthersOnDeactivation = true",
     "prepareMustNotActivate = true",
-    "prewarmMustNotTouchSession = true",
+    "lightPrewarmWhenOtherAudioPlaying = true",
+    "lightPrewarmMustNotTouchSession = true",
+    "fullPrewarmWhenSilent = true",
+    "fullPrewarmMayActivateSession = true",
+    "recheckPrewarmOnForeground = true",
+    "releaseIdlePrewarmOnBackground = true",
   ]) {
     if (!block.includes(needle)) fail(`AudioSessionPolicy missing ${needle}`);
     else ok(`policy: ${needle}`);
@@ -59,10 +65,10 @@ if (!prepareFn) {
   fail("prepare() not found");
 } else {
   const body = prepareFn[0];
-  if (/setActive\s*\(|setCategory\s*\(|activateSessionForSpeech\s*\(/.test(body)) {
-    fail("prepare() must not activate or configure AVAudioSession");
+  if (/setActive\s*\(|setCategory\s*\(/.test(body)) {
+    fail("prepare() must not call setActive/setCategory directly");
   } else {
-    ok("prepare() does not touch AVAudioSession APIs");
+    ok("prepare() does not call setActive/setCategory directly");
   }
 }
 
@@ -72,28 +78,107 @@ if (!speech.includes("func prewarmAudioPath()")) {
   ok("prewarmAudioPath() present");
 }
 
-const prewarmFn = speech.match(/func prewarmAudioPath\(\) \{[\s\S]*?\n    \}/);
-if (!prewarmFn) {
-  fail("prewarmAudioPath body missing");
+if (!speech.includes("isOtherAudioPlaying")) {
+  fail("must read AVAudioSession.isOtherAudioPlaying");
 } else {
-  const body = prewarmFn[0];
-  if (/setActive\s*\(|setCategory\s*\(|AVAudioSession|AVAudioEngine|activateSession/.test(body)) {
-    fail("prewarmAudioPath must not touch AVAudioSession or create/start AVAudioEngine");
+  ok("reads isOtherAudioPlaying");
+}
+
+if (!speech.includes("secondaryAudioShouldBeSilencedHint")) {
+  fail("must read secondaryAudioShouldBeSilencedHint");
+} else {
+  ok("reads secondaryAudioShouldBeSilencedHint");
+}
+
+if (!speech.includes("static func isForeignAudioPlaying")) {
+  fail("isForeignAudioPlaying helper missing");
+} else {
+  ok("isForeignAudioPlaying helper present");
+}
+
+const lightFn = speech.match(/private func prewarmLightPath\(\) \{[\s\S]*?\n    \}/);
+if (!lightFn) {
+  fail("prewarmLightPath() missing (other-audio branch)");
+} else {
+  ok("prewarmLightPath() present");
+  const body = lightFn[0];
+  if (/setActive\s*\(|setCategory\s*\(|activateSessionForSpeech\s*\(/.test(body)) {
+    fail("prewarmLightPath must not activate or configure AVAudioSession");
   } else {
-    ok("prewarmAudioPath does not touch session or engine");
+    ok("prewarmLightPath does not touch session activation");
+  }
+  if (!body.includes("AVAudioEngine()")) {
+    fail("prewarmLightPath should prepare engine shell without starting");
+  } else {
+    ok("prewarmLightPath prepares engine shell");
+  }
+  if (!body.includes("deactivateSessionNotifyingOthers")) {
+    fail("prewarmLightPath should release a prior full-prewarm session");
+  } else {
+    ok("prewarmLightPath releases prior full prewarm");
   }
 }
 
-if (/configureSessionCategoryIfNeeded/.test(speech)) {
-  fail("configureSessionCategoryIfNeeded must not exist (category only at recording start)");
+const fullFn = speech.match(/private func prewarmFullPath\(\) \{[\s\S]*?\n    \}/);
+if (!fullFn) {
+  fail("prewarmFullPath() missing (silent branch)");
 } else {
-  ok("no category-only prewarm helper");
+  ok("prewarmFullPath() present");
+  const body = fullFn[0];
+  if (!body.includes("activateSessionForSpeech()")) {
+    fail("prewarmFullPath must activate session when nothing else is playing");
+  } else {
+    ok("prewarmFullPath activates session when silent");
+  }
+  if (!body.includes("prewarmLightPath()")) {
+    fail("prewarmFullPath should fall back to light on activation failure");
+  } else {
+    ok("prewarmFullPath falls back to light on failure");
+  }
+}
+
+const routeFn = speech.match(/func prewarmAudioPath\(\) \{[\s\S]*?\n    \}/);
+if (!routeFn) {
+  fail("prewarmAudioPath body missing");
+} else {
+  const body = routeFn[0];
+  if (!body.includes("isForeignAudioPlaying()")) {
+    fail("prewarmAudioPath must branch on isForeignAudioPlaying()");
+  } else {
+    ok("prewarmAudioPath branches on foreign audio");
+  }
+  if (!body.includes("prewarmLightPath()") || !body.includes("prewarmFullPath()")) {
+    fail("prewarmAudioPath must call both light and full branches");
+  } else {
+    ok("prewarmAudioPath routes to light and full");
+  }
+  // Router itself must not call setActive/setCategory directly.
+  if (/setActive\s*\(|setCategory\s*\(/.test(body)) {
+    fail("prewarmAudioPath router must not call setActive/setCategory directly");
+  } else {
+    ok("prewarmAudioPath router has no direct session calls");
+  }
+}
+
+if (!speech.includes("func releaseIdlePrewarmSession()")) {
+  fail("releaseIdlePrewarmSession() missing");
+} else {
+  ok("releaseIdlePrewarmSession() present");
+}
+
+const releaseFn = speech.match(/func releaseIdlePrewarmSession\(\) \{[\s\S]*?\n    \}/);
+if (!releaseFn) {
+  fail("releaseIdlePrewarmSession body missing");
+} else if (!releaseFn[0].includes("deactivateSessionNotifyingOthers")) {
+  fail("releaseIdlePrewarmSession must deactivate with notify others");
+} else {
+  ok("releaseIdlePrewarmSession deactivates notifying others");
 }
 
 // setActive(true) only inside activateSessionForSpeech
 const setActiveTrues = [...speech.matchAll(/setActive\(\s*true/g)];
 if (setActiveTrues.length === 0) {
-  fail("setActive(true) missing from recording start");
+  fail("setActive(true) missing from session activation");
 } else {
   ok(`setActive(true) sites: ${setActiveTrues.length}`);
 }
@@ -218,13 +303,42 @@ if (offenders.length) {
   ok("no other Swift file activates AVAudioSession");
 }
 
-// Home / Add must still call prewarm after prepare (recognizers only).
+// Home / Add: prewarm + foreground recheck + background release.
 const home = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/HomeView.swift"), "utf8");
 const add = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/AddTransactionView.swift"), "utf8");
+
 if (!home.includes("prewarmAudioPath()")) fail("HomeView should call prewarmAudioPath");
 else ok("HomeView calls prewarmAudioPath");
 if (!add.includes("prewarmAudioPath()")) fail("AddTransactionView should call prewarmAudioPath");
 else ok("AddTransactionView calls prewarmAudioPath");
+
+if (!home.includes("releaseIdlePrewarmSession()")) {
+  fail("HomeView must release idle full prewarm on background");
+} else {
+  ok("HomeView releases idle prewarm on background");
+}
+if (!add.includes("releaseIdlePrewarmSession()")) {
+  fail("AddTransactionView must release idle full prewarm on background");
+} else {
+  ok("AddTransactionView releases idle prewarm on background");
+}
+
+// Foreground recheck: scenePhase .active must call prewarmAudioPath
+function sceneActiveCallsPrewarm(src, label) {
+  const idx = src.indexOf(".onChange(of: scenePhase)");
+  if (idx < 0) {
+    fail(`${label} missing scenePhase onChange`);
+    return;
+  }
+  const window = src.slice(idx, idx + 900);
+  if (!/case \.active:[\s\S]*prewarmAudioPath\(\)/.test(window)) {
+    fail(`${label} must recheck prewarmAudioPath on scenePhase .active`);
+  } else {
+    ok(`${label} rechecks prewarm on foreground`);
+  }
+}
+sceneActiveCallsPrewarm(home, "HomeView");
+sceneActiveCallsPrewarm(add, "AddTransactionView");
 
 if (failed) {
   console.error(`\n${failed} failure(s)`);

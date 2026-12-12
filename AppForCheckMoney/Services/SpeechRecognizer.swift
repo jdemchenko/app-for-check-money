@@ -130,19 +130,73 @@ final class SpeechRecognizer: ObservableObject {
             status = .unavailable(L10n.string("voice.permissionDenied"))
         } else {
             status = .idle
-            // Do not touch AVAudioSession here — permissions alone must not stop
-            // background music. Session activates only in `start()`.
+            // Permissions alone never touch the session; `prewarmAudioPath`
+            // picks light vs full based on whether other audio is playing.
             prewarmAudioPath()
         }
     }
 
-    /// Warm speech recognizers only. **Never** touches `AVAudioSession`
-    /// (`setCategory` / `setActive` / duck) and never creates/`start`s the engine —
-    /// those interrupt or duck Music / Spotify until the user holds the mic.
+    /// Warm the speech path for a fast first hold.
+    /// - Other audio playing → **light**: recognizers + engine shell only
+    ///   (no `setCategory` / `setActive` — Music / Spotify keep playing).
+    /// - Silence → **full**: activate `.playAndRecord` early for max speed.
+    /// Call again on every foreground so the branch tracks live music state.
     func prewarmAudioPath() {
         applyLocalePlan()
         // Touch recognizer availability so the first hold skips cold locale setup.
         _ = recognizers.map(\.isAvailable)
+
+        // Never change session ownership while a real utterance is in flight.
+        guard !isListening, !wantsListening, releaseTailTask == nil else { return }
+
+        if Self.isForeignAudioPlaying() {
+            prewarmLightPath()
+        } else {
+            prewarmFullPath()
+        }
+    }
+
+    /// True when Music / Spotify / podcasts own the route — light prewarm only.
+    static func isForeignAudioPlaying(
+        session: AVAudioSession = .sharedInstance()
+    ) -> Bool {
+        session.isOtherAudioPlaying || session.secondaryAudioShouldBeSilencedHint
+    }
+
+    /// Light prewarm: recognizers already warmed; create engine shell without
+    /// activating AVAudioSession. If a previous full prewarm still owns the
+    /// session, release it so background music continues.
+    private func prewarmLightPath() {
+        if sessionOwned {
+            deactivateSessionNotifyingOthers()
+        }
+        if audioEngine == nil {
+            audioEngine = AVAudioEngine()
+        }
+        // Do not start the engine and do not setCategory / setActive.
+    }
+
+    /// Full prewarm: nothing else is playing, so activate the session early
+    /// and prepare the engine for the fastest possible finger-down start.
+    private func prewarmFullPath() {
+        do {
+            try activateSessionForSpeech()
+            if audioEngine == nil {
+                audioEngine = AVAudioEngine()
+            }
+            audioEngine?.prepare()
+        } catch {
+            // Session refused — degrade to light so we never leave a half-active session.
+            prewarmLightPath()
+        }
+    }
+
+    /// Background / inactive: drop a full-prewarm session so Music can start
+    /// while the app is not using the mic. No-op during a real recording.
+    func releaseIdlePrewarmSession() {
+        guard !isListening, !wantsListening, releaseTailTask == nil else { return }
+        guard sessionOwned else { return }
+        deactivateSessionNotifyingOthers()
     }
 
     func start() {
@@ -398,21 +452,26 @@ final class SpeechRecognizer: ObservableObject {
     // MARK: - Session
 
     /// Policy mirrored by `scripts/audio-session-selftest.mjs`.
-    /// Activate only for a real mic hold; prefer mixWithOthers, duck as fallback;
-    /// release with `.notifyOthersOnDeactivation` so Music / podcasts resume.
-    /// `prewarm` / `prepare` must never call setCategory or setActive.
+    /// Light prewarm when foreign audio plays; full prewarm (early activate)
+    /// only when silent. Recording always activates with mix preferred / duck
+    /// fallback and releases with `.notifyOthersOnDeactivation`.
     enum AudioSessionPolicy {
-        static let activateOnlyOnRecordingStart = true
         static let category = "playAndRecord"
         static let preferMixWithOthersOnStart = true
         static let duckOthers = true
         static let notifyOthersOnDeactivation = true
         static let prepareMustNotActivate = true
-        static let prewarmMustNotTouchSession = true
+        static let lightPrewarmWhenOtherAudioPlaying = true
+        static let lightPrewarmMustNotTouchSession = true
+        static let fullPrewarmWhenSilent = true
+        static let fullPrewarmMayActivateSession = true
+        static let recheckPrewarmOnForeground = true
+        static let releaseIdlePrewarmOnBackground = true
     }
 
     /// Configure + activate AVAudioSession for SFSpeechRecognizer input.
-    /// Call only from `start()` — never from `prepare()` / `prewarmAudioPath()`.
+    /// Used from `start()` and from full (silent) prewarm only — never from
+    /// light prewarm while Music / Spotify is playing.
     private func activateSessionForSpeech() throws {
         let session = AVAudioSession.sharedInstance()
 

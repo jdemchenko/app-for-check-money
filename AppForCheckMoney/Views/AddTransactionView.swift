@@ -127,6 +127,8 @@ struct AddTransactionView: View {
                 abandonMicForBackground()
             case .active:
                 speech.recoverStaleFailedStatus()
+                // Recheck foreign audio and pick light vs full prewarm.
+                speech.prewarmAudioPath()
                 if micSession.isActive, !speech.isListening {
                     micSession.reset()
                 }
@@ -225,6 +227,7 @@ struct AddTransactionView: View {
     private func abandonMicForBackground() {
         guard micSession.isActive || speech.isListening else {
             speech.recoverStaleFailedStatus()
+            speech.releaseIdlePrewarmSession()
             return
         }
         _ = micSession.abandonForBackground()

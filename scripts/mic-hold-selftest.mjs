@@ -233,8 +233,11 @@ check(speech.includes("func recoverStaleFailedStatus()"), "SpeechRecognizer.reco
 check(speech.includes("onEngineAbandoned"), "SpeechRecognizer.onEngineAbandoned exists");
 check(speech.includes("forceEndFromSystemEvent"), "SpeechRecognizer force-ends on interruption/route");
 check(
-  speech.includes("activateOnlyOnRecordingStart = true") && speech.includes(".duckOthers"),
-  "audio session still activate-on-start + duckOthers"
+  speech.includes("lightPrewarmWhenOtherAudioPlaying = true") &&
+    speech.includes("fullPrewarmWhenSilent = true") &&
+    speech.includes(".duckOthers") &&
+    speech.includes("isOtherAudioPlaying"),
+  "audio session light/full prewarm + duckOthers"
 );
 check(
   fs

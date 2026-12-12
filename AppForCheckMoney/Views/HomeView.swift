@@ -226,6 +226,8 @@ struct HomeView: View {
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 consumeWidgetQuickAction()
                 speech.recoverStaleFailedStatus()
+                // Recheck Music / Spotify and pick light vs full prewarm.
+                speech.prewarmAudioPath()
             }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
@@ -233,6 +235,7 @@ struct HomeView: View {
                     abandonMicForBackground()
                 case .active:
                     speech.recoverStaleFailedStatus()
+                    speech.prewarmAudioPath()
                     if micSession.isActive, !speech.isListening {
                         micSession.reset()
                     }
@@ -883,6 +886,8 @@ struct HomeView: View {
     private func abandonMicForBackground() {
         guard micSession.isActive || speech.isListening else {
             speech.recoverStaleFailedStatus()
+            // Drop full-prewarm session so Music can start while we are backgrounded.
+            speech.releaseIdlePrewarmSession()
             return
         }
         _ = micSession.abandonForBackground()
