@@ -611,7 +611,6 @@ struct HistoryView: View {
             : Set(transactions.map(\.id))
         var inserted = 0
         var skipped = 0
-        var created: [MoneyTransaction] = []
 
         for row in rows {
             // CSV export includes id in the last column when present — CSVImportRow has no id,
@@ -641,7 +640,6 @@ struct HistoryView: View {
                 accountId: accountId
             )
             modelContext.insert(tx)
-            created.append(tx)
             inserted += 1
         }
         do {
@@ -657,7 +655,8 @@ struct HistoryView: View {
                 importMessage = String(format: L10n.string("import.successFormat"), inserted)
             }
         } catch {
-            for tx in created { modelContext.delete(tx) }
+            // Roll back deletes + inserts together so a failed replace cannot wipe later.
+            modelContext.rollback()
             importMessage = L10n.string("store.saveFailed")
         }
     }

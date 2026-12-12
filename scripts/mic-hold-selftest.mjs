@@ -304,11 +304,7 @@ check(reset.includes("VoiceLockTipStore.clearForDataReset()"), "data reset clear
 
 const pbx = fs.readFileSync(path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"), "utf8");
 check(pbx.includes("VoiceLockTipStore.swift in Sources"), "VoiceLockTipStore in pbxproj Sources");
-<<<<<<< HEAD
-check(/CURRENT_PROJECT_VERSION = 151;/.test(pbx), "build number is 151");
-=======
-check(/CURRENT_PROJECT_VERSION = 157;/.test(pbx), "build number is 157");
->>>>>>> 78bc108 (fix(voice): keep decimal commas intact in multi-tx parse)
+check(/CURRENT_PROJECT_VERSION = 165;/.test(pbx), "build number is 165");
 
 const ru = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/ru.lproj/Localizable.strings"), "utf8");
 const en = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/en.lproj/Localizable.strings"), "utf8");
