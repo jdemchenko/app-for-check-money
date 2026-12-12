@@ -43,8 +43,13 @@ struct CategoryBudgetsView: View {
                                             .trimmingCharacters(in: .whitespaces)
                                         if normalized.isEmpty {
                                             settings.setCategoryBudget(nil, for: cat.id)
-                                        } else if let value = Double(normalized), value > 0 {
-                                            settings.setCategoryBudget(value, for: cat.id)
+                                        } else if let value = Double(normalized) {
+                                            // 0 / non-positive clears; invalid parse leaves prior until valid input.
+                                            if value > 0 {
+                                                settings.setCategoryBudget(value, for: cat.id)
+                                            } else {
+                                                settings.setCategoryBudget(nil, for: cat.id)
+                                            }
                                         }
                                     }
                                 )
@@ -66,9 +71,7 @@ struct CategoryBudgetsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .onAppear {
             bootstrapMissingTexts()
-            if focusedCategoryId == nil {
-                focusedCategoryId = focusOrder.first
-            }
+            // Do not auto-pop the keyboard on a long category list.
         }
     }
 

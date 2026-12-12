@@ -359,6 +359,18 @@
 "accounts.add" = "Новый счет";
 "accounts.name" = "Название";
 "accounts.opening" = "Начальный баланс";
+"recurring.paused" = "На паузе";
+"recurring.active" = "Включен";
+"history.linkedTransferHint" = "Это перевод или платеж по цели/долгу - тип менять нельзя, чтобы не сбить остатки.";
+"stats.emptyIncomeOnlyHint" = "Добавьте расходы, чтобы увидеть разбивку по категориям.";
+"stats.emptyIncomeOnly" = "Пока только доходы";
+"accounts.transferCurrencyHint" = "Сумма в валюте счета: %@";
+"accounts.transferNote" = "Перевод";
+"accounts.transferHint" = "Сумма спишется с одного счета и зачислится на другой. В статистике расходов перевод не учитывается.";
+"accounts.transferTo" = "Куда";
+"accounts.transferFrom" = "Откуда";
+"accounts.transfer" = "Перевод";
+"accounts.currentBalance" = "Текущий остаток";
 "accounts.create" = "Создать счет";
 "accounts.countFormat" = "%d активных";
 "accounts.empty" = "Пока нет счетов";
@@ -371,13 +383,12 @@
 "accounts.primaryBadge" = "основной";
 "accounts.archive" = "В архив";
 "accounts.deleteConfirm" = "Удалить счет «%@»?";
-"accounts.deleteHint" = "Операции этого счета перейдут на основной. Отменить будет нельзя.";
+"accounts.deleteHint" = "Операции, цели и долги этого счета перейдут на основной. Отменить будет нельзя.";
 "accounts.needOne" = "Нужен хотя бы один счет";
 "account.cashBYN" = "Наличные BYN";
 "account.generalDefault" = "Общий счет";
 "field.account" = "Счет";
-"ledger.homeTotalHint" = "Сумма счетов с флагом «на Главной», в валюте отображения.";
-
+"ledger.homeTotalHint" = "Сумма счетов, которые учитываются на Главной, в валюте отображения.";
 "budget.accounts" = "Бюджеты по счетам";
 "budget.accountsHint" = "Месячный лимит трат со счета (в валюте общего бюджета).";
 

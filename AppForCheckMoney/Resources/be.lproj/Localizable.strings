@@ -355,6 +355,18 @@
 "accounts.add" = "Новы рахунак";
 "accounts.name" = "Назва";
 "accounts.opening" = "Пачатковы баланс";
+"recurring.paused" = "Прыпынены";
+"recurring.active" = "Уключаны";
+"history.linkedTransferHint" = "Гэта перавод або плацеж па мэце/даугу - тып мяняць нельга, каб не збіць астаткі.";
+"stats.emptyIncomeOnlyHint" = "Дадайце расходы, каб убачыць разбіуку па катэгорыях.";
+"stats.emptyIncomeOnly" = "Пакуль толькі даходы";
+"accounts.transferCurrencyHint" = "Сума у валюце рахунку: %@";
+"accounts.transferNote" = "Перавод";
+"accounts.transferHint" = "Сума спішацца з аднаго рахунку і залічыцца на другі. У статыстыцы расходау перавод не улічваецца.";
+"accounts.transferTo" = "Куды";
+"accounts.transferFrom" = "Адкуль";
+"accounts.transfer" = "Перавод";
+"accounts.currentBalance" = "Бягучы астатак";
 "accounts.create" = "Стварыць рахунак";
 "accounts.countFormat" = "%d актыўных";
 "accounts.empty" = "Пакуль няма рахункаў";
@@ -367,13 +379,12 @@
 "accounts.primaryBadge" = "асноўны";
 "accounts.archive" = "У архіў";
 "accounts.deleteConfirm" = "Выдаліць рахунак «%@»?";
-"accounts.deleteHint" = "Аперацыі гэтага рахунку пяройдуць на асноўны. Адмяніць будзе нельга.";
+"accounts.deleteHint" = "Аперацыі, мэты і даугі гэтага рахунку пяройдуць на асноуны. Адмяніць будзе нельга.";
 "accounts.needOne" = "Патрэбны хаця б адзін рахунак";
 "account.cashBYN" = "Наяўныя BYN";
 "account.generalDefault" = "Агульны счет";
 "field.account" = "Рахунак";
-"ledger.homeTotalHint" = "Сума рахункаў са сцягам «на Галоўнай», у валюце адлюстравання.";
-
+"ledger.homeTotalHint" = "Сума рахункау, якія улічваюцца на Галоунай, у валюце адлюстравання.";
 "budget.accounts" = "Бюджэты па рахунках";
 "budget.accountsHint" = "Месячны ліміт выдаткаў з рахунку (у валюце агульнага бюджэту).";
 

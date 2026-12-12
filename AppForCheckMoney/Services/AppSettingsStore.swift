@@ -297,8 +297,14 @@ final class AppSettingsStore: ObservableObject {
 
     private static func readMirroredSnapshot(from defaults: UserDefaults) -> MirroredSnapshot {
         let enabled = defaults.bool(forKey: Key.budgetEnabled)
-        let storedAmount = defaults.double(forKey: Key.budgetAmount)
-        let amount = storedAmount > 0 ? storedAmount : 1000
+        // First-run default 1000 only when the key was never written.
+        // A deliberate 0 (cleared field) must survive relaunch.
+        let amount: Double
+        if defaults.object(forKey: Key.budgetAmount) == nil {
+            amount = 1000
+        } else {
+            amount = defaults.double(forKey: Key.budgetAmount)
+        }
         let currency = AppCurrency.parse(defaults.string(forKey: Key.budgetCurrency))
         let preferCloud = defaults.bool(forKey: Key.iCloudPrefer)
 
@@ -468,9 +474,10 @@ struct AccountLimitPrefs: Codable, Equatable {
         countTransfers: Bool = true,
         alertsEnabled: Bool = true
     ) -> AccountLimitPrefs {
-        AccountLimitPrefs(
+        let capped = amount > 0 ? min(max(0, alertThreshold), amount) : max(0, alertThreshold)
+        return AccountLimitPrefs(
             amount: amount,
-            alertThreshold: max(0, alertThreshold),
+            alertThreshold: capped,
             countTransfers: countTransfers,
             alertsEnabled: alertsEnabled
         )

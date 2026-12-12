@@ -65,6 +65,7 @@ struct RecurringListView: View {
                             if let rule = pendingDelete {
                                 modelContext.delete(rule)
                                 try? modelContext.save()
+                                PhoneWatchSync.shared.pushSnapshot()
                             }
                             pendingDelete = nil
                         },
@@ -110,10 +111,15 @@ struct RecurringListView: View {
                 set: {
                     rule.isActive = $0
                     try? modelContext.save()
+                    PhoneWatchSync.shared.pushSnapshot()
                 }
             ))
             .labelsHidden()
-            .accessibilityLabel(L10n.string("recurring.title"))
+            .accessibilityLabel(
+                rule.isActive
+                    ? L10n.string("recurring.active")
+                    : L10n.string("recurring.paused")
+            )
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
@@ -205,6 +211,12 @@ struct RecurringEditorSheet: View {
                     }
                     .pickerStyle(.segmented)
                     AccountPickerField(accounts: accounts, selectedId: $accountId)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(L10n.string("field.currency"))
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
+                        CurrencyChipPicker(selection: $currency)
+                    }
                     TextField(L10n.string("field.notePlaceholder"), text: $note)
                         .submitLabel(.done)
                         .focused($focus, equals: .note)

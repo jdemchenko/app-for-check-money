@@ -359,6 +359,18 @@
 "accounts.add" = "New account";
 "accounts.name" = "Name";
 "accounts.opening" = "Opening balance";
+"recurring.paused" = "Paused";
+"recurring.active" = "On";
+"history.linkedTransferHint" = "This is a transfer or a goal/debt payment - the type stays locked so balances stay correct.";
+"stats.emptyIncomeOnlyHint" = "Add some expenses to see the category breakdown.";
+"stats.emptyIncomeOnly" = "Income only so far";
+"accounts.transferCurrencyHint" = "Amount in the source account currency: %@";
+"accounts.transferNote" = "Transfer";
+"accounts.transferHint" = "Money leaves one account and lands on another. Transfers are not counted as spending in Stats.";
+"accounts.transferTo" = "To";
+"accounts.transferFrom" = "From";
+"accounts.transfer" = "Transfer";
+"accounts.currentBalance" = "Current balance";
 "accounts.create" = "Create account";
 "accounts.countFormat" = "%d active";
 "accounts.empty" = "No accounts yet";
@@ -371,10 +383,10 @@
 "accounts.primaryBadge" = "primary";
 "accounts.archive" = "Archive";
 "accounts.deleteConfirm" = "Delete account “%@”?";
-"accounts.deleteHint" = "Its transactions move to the primary account. This can’t be undone.";
+"accounts.deleteHint" = "Its transactions, goals, and debts move to the primary account. This can't be undone.";
 "accounts.needOne" = "Keep at least one account";
 "field.account" = "Account";
-"ledger.homeTotalHint" = "Sum of accounts flagged for Home, in display currency.";
+"ledger.homeTotalHint" = "Sum of accounts included on Home, in the display currency.";
 "account.cashBYN" = "Cash BYN";
 "account.generalDefault" = "General account";
 

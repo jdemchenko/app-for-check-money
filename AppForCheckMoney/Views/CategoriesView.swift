@@ -238,7 +238,9 @@ struct CategoriesView: View {
 
     private func confirmPendingDelete() {
         guard let cat = pendingDelete else { return }
+        let catId = cat.id
         pendingDelete = nil
+        AppSettingsStore.shared.setCategoryBudget(nil, for: catId)
         _ = SeedData.deleteUserCategory(cat, in: modelContext)
         PhoneWatchSync.shared.pushSnapshot()
     }
@@ -555,6 +557,8 @@ struct CategoryEditorSheet: View {
 
         switch state {
         case .create:
+            let nextOrder = ((try? modelContext.fetch(FetchDescriptor<MoneyCategory>())) ?? [])
+                .map(\.sortOrder).max() ?? 0
             let cat = MoneyCategory(
                 nameRu: ru,
                 nameEn: en.isEmpty ? ru : en,
@@ -563,11 +567,12 @@ struct CategoryEditorSheet: View {
                 colorHex: hex.isEmpty ? "8E8E93" : hex,
                 symbolName: symbolName.isEmpty ? "circle.fill" : symbolName,
                 isDefault: false,
-                sortOrder: 1000
+                sortOrder: nextOrder + 1
             )
             modelContext.insert(cat)
         case .edit(let cat):
             let nextEn = en.isEmpty ? ru : en
+            let previousKind = cat.kind
             if let seed = cat.effectiveSeedKey {
                 let customized = !SharedCategoryLocalization.matchesSeedLabels(
                     seedKey: seed,
@@ -576,9 +581,21 @@ struct CategoryEditorSheet: View {
                 )
                 cat.nameCustomized = customized
                 cat.seedKey = seed
+                // Detect presentation edits vs seed catalog so launch refresh keeps them.
+                if let item = SeedData.seedPresentation(for: seed) {
+                    let keywordsCSV = keywords.joined(separator: ",")
+                    cat.presentationCustomized =
+                        kind != item.kind
+                        || (hex.isEmpty ? "8E8E93" : hex) != item.colorHex
+                        || (symbolName.isEmpty ? "circle.fill" : symbolName) != item.symbolName
+                        || keywordsCSV != item.keywords.joined(separator: ",")
+                } else {
+                    cat.presentationCustomized = true
+                }
             } else {
                 cat.seedKey = ""
                 cat.nameCustomized = false
+                cat.presentationCustomized = false
             }
             cat.nameRu = ru
             cat.nameEn = nextEn
@@ -586,6 +603,10 @@ struct CategoryEditorSheet: View {
             cat.keywords = keywords
             cat.colorHex = hex.isEmpty ? "8E8E93" : hex
             cat.symbolName = symbolName.isEmpty ? "circle.fill" : symbolName
+            // Income-only categories cannot keep an expense budget row.
+            if previousKind.matches(.expense), !kind.matches(.expense) {
+                AppSettingsStore.shared.setCategoryBudget(nil, for: cat.id)
+            }
         }
         try? modelContext.save()
         PhoneWatchSync.shared.pushSnapshot()

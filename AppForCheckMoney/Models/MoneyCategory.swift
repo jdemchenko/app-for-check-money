@@ -20,6 +20,10 @@ final class MoneyCategory {
     /// User edited the display name of a seed category - keep stored nameRu/nameEn.
     /// CloudKit-safe: optional with false default.
     var nameCustomized: Bool = false
+    /// User edited kind / keywords / color / symbol of a seed category.
+    /// When true, launch refresh must not wipe those fields.
+    /// CloudKit-safe: optional with false default.
+    var presentationCustomized: Bool = false
 
     init(
         id: String = UUID().uuidString,
@@ -32,7 +36,8 @@ final class MoneyCategory {
         isDefault: Bool = false,
         sortOrder: Int = 0,
         seedKey: String = "",
-        nameCustomized: Bool = false
+        nameCustomized: Bool = false,
+        presentationCustomized: Bool = false
     ) {
         self.id = id
         self.nameRu = nameRu
@@ -45,6 +50,7 @@ final class MoneyCategory {
         self.sortOrder = sortOrder
         self.seedKey = seedKey
         self.nameCustomized = nameCustomized
+        self.presentationCustomized = presentationCustomized
     }
 
     var kind: CategoryKind {

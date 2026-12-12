@@ -68,11 +68,16 @@ struct HistoryView: View {
             case .card: if tx.paymentMethod != .card { return false }
             case .unspecified: if tx.paymentMethod != .unspecified { return false }
             }
-            if let fromDate {
+            var rangeFrom = fromDate
+            var rangeTo = toDate
+            if let a = rangeFrom, let b = rangeTo, a > b {
+                swap(&rangeFrom, &rangeTo)
+            }
+            if let fromDate = rangeFrom {
                 let start = Calendar.current.startOfDay(for: fromDate)
                 if tx.date < start { return false }
             }
-            if let toDate {
+            if let toDate = rangeTo {
                 let end = Calendar.current.date(
                     bySettingHour: 23, minute: 59, second: 59, of: toDate
                 ) ?? toDate
@@ -82,21 +87,26 @@ struct HistoryView: View {
                 let cat = categories.first { $0.id == tx.categoryId }
                 let amountPlain = String(format: "%g", tx.amount)
                 let amountFixed = String(format: "%.2f", tx.amount)
+                let amountComma = amountFixed.replacingOccurrences(of: ".", with: ",")
+                let queryNorm = q.replacingOccurrences(of: ",", with: ".")
+                let typeTitle = L10n.string(tx.type == .income ? "type.income" : "type.expense")
                 let hay = (
                     [tx.note ?? ""]
                         + (cat.map(categorySearchNames) ?? [])
                         + [
                             amountPlain,
                             amountFixed,
+                            amountComma,
                             tx.currency.code,
                             tx.currency.displaySymbol,
                             tx.currency.plainSymbol,
                             tx.paymentMethod.title,
                             tx.type.rawValue,
+                            typeTitle,
                             accounts.first { $0.id == (tx.accountId.isEmpty ? AccountIDs.cashBYN : tx.accountId) }?.name ?? "",
                         ]
                 ).joined(separator: " ").lowercased()
-                if !hay.contains(q) { return false }
+                if !hay.contains(q), !hay.contains(queryNorm) { return false }
             }
             return true
         }
@@ -377,10 +387,16 @@ struct HistoryView: View {
     private func confirmPendingDelete() {
         guard let tx = pendingDelete else { return }
         modelContext.delete(tx)
-        try? modelContext.save()
-        PhoneWatchSync.shared.pushSnapshot()
-        if selected?.id == tx.id { selected = nil }
-        pendingDelete = nil
+        do {
+            try modelContext.save()
+            PhoneWatchSync.shared.pushSnapshot()
+            if selected?.id == tx.id { selected = nil }
+            pendingDelete = nil
+        } catch {
+            modelContext.rollback()
+            importMessage = L10n.string("store.saveFailed")
+            pendingDelete = nil
+        }
     }
 
     private var historyList: some View {
@@ -709,7 +725,7 @@ struct HistoryView: View {
 
     private func dayHeader(_ day: Date, items: [MoneyTransaction]) -> some View {
         let daySpend = items
-            .filter { $0.type == .expense }
+            .filter { $0.type == .expense && !$0.isLedgerTransfer }
             .reduce(0.0) { $0 + $1.amountIn(currencySettings.displayCurrency) }
         return HStack {
             Text(MoneyFormat.dayLabel(day))

@@ -332,18 +332,22 @@ enum StatsPeriod: String, CaseIterable, Identifiable {
         case .all:
             return true
         case .week:
-            guard let start = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)) else {
+            guard let start = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)),
+                  let endExclusive = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+            else {
                 return calendar.isDate(date, equalTo: now, toGranularity: .weekOfYear)
             }
-            return date >= start && date <= now.addingTimeInterval(86400)
+            return date >= start && date < endExclusive
         case .month:
             let comps = calendar.dateComponents([.year, .month], from: now)
-            guard let start = calendar.date(from: comps) else { return false }
-            return date >= start && date <= now.addingTimeInterval(86400)
+            guard let start = calendar.date(from: comps),
+                  let endExclusive = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now))
+            else { return false }
+            return date >= start && date < endExclusive
         }
     }
 
-    /// Prior window of the same length (for quiet “vs last …” comparisons). Nil for `.all`.
+    /// Prior window of the **same elapsed length** (MTD/WTD vs prior MTD/WTD). Nil for `.all`.
     func previousRange(now: Date = .now, calendar: Calendar = .current) -> (start: Date, end: Date)? {
         switch self {
         case .all:
@@ -352,13 +356,15 @@ enum StatsPeriod: String, CaseIterable, Identifiable {
             guard let thisStart = calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)),
                   let prevStart = calendar.date(byAdding: .weekOfYear, value: -1, to: thisStart)
             else { return nil }
-            return (prevStart, thisStart)
+            let elapsed = max(0, now.timeIntervalSince(thisStart))
+            return (prevStart, prevStart.addingTimeInterval(elapsed))
         case .month:
             let comps = calendar.dateComponents([.year, .month], from: now)
             guard let thisStart = calendar.date(from: comps),
                   let prevStart = calendar.date(byAdding: .month, value: -1, to: thisStart)
             else { return nil }
-            return (prevStart, thisStart)
+            let elapsed = max(0, now.timeIntervalSince(thisStart))
+            return (prevStart, prevStart.addingTimeInterval(elapsed))
         }
     }
 }
