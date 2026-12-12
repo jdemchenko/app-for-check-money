@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eef3f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#090e0e" media="(prefers-color-scheme: dark)">
+  <style>
+    html{background-color:#eef3f1;min-height:100%;min-height:100lvh}
+    @media (prefers-color-scheme:dark){html:not([data-theme="light"]){background-color:#090e0e}}
+    html[data-theme="light"]{background-color:#eef3f1}
+    html[data-theme="dark"]{background-color:#090e0e}
+    html,body{min-height:100%;min-height:100dvh;min-height:100lvh;background-color:inherit}
+    body{margin:0;background-color:inherit}
+  </style>
+  <title>Как мы сделали доступным - CheckMoney</title>
+  <meta name="description" content="Как CheckMoney делает учет трат доступным: голос без рук и без зрения, VoiceOver, контраст, белорусская речь, ваш iCloud без трекеров.">
+  <link rel="canonical" href="https://checkmoney.mellowapps.app/accessibility/">
+  <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/accessibility/">
+  <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/accessibility/">
+  <link rel="alternate" hreflang="x-default" href="https://checkmoney.mellowapps.app/accessibility/">
+  <link rel="icon" type="image/png" sizes="32x32" href="../assets/favicon-v6-32.png" id="cm-icon-32">
+  <link rel="icon" type="image/png" sizes="16x16" href="../assets/favicon-v6-16.png" id="cm-icon-16">
+  <link rel="icon" type="image/png" sizes="48x48" href="../assets/favicon-v6-48.png" id="cm-icon-48">
+  <link rel="icon" href="../assets/favicon-v6.ico" sizes="any" id="cm-icon-ico">
+  <link rel="apple-touch-icon" href="../assets/apple-touch-icon-v6.png">
+  <script>
+  (function () {
+    var ua = navigator.userAgent;
+    if (!/Safari/i.test(ua) || /Chrome|Chromium|CriOS|Edg|OPR/i.test(ua)) return;
+    var base = "../assets/";
+    var el;
+    if ((el = document.getElementById("cm-icon-32"))) el.href = base + "favicon-safari-v6-32.png";
+    if ((el = document.getElementById("cm-icon-16"))) el.href = base + "favicon-safari-v6-16.png";
+    if ((el = document.getElementById("cm-icon-48"))) el.href = base + "favicon-safari-v6-48.png";
+    if ((el = document.getElementById("cm-icon-ico"))) el.href = base + "favicon-safari-v6.ico";
+  })();
+  </script>
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://checkmoney.mellowapps.app/accessibility/">
+  <meta property="og:title" content="Как мы сделали доступным - CheckMoney">
+  <meta property="og:description" content="Голос, VoiceOver, контраст, белорусская речь и приватность без трекеров.">
+  <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="../styles.css?v=cm34a11y">
+  <script src="../theme.js?v=cm34a11y"></script>
+  <script src="../site.js?v=cm34a11y" defer></script>
+</head>
+<body>
+  <div class="top-blur" aria-hidden="true">
+    <span class="top-blur__layer" style="--b:1px;--stop:100%"></span>
+    <span class="top-blur__layer" style="--b:2px;--stop:82%"></span>
+    <span class="top-blur__layer" style="--b:4px;--stop:68%"></span>
+    <span class="top-blur__layer" style="--b:8px;--stop:54%"></span>
+    <span class="top-blur__layer" style="--b:14px;--stop:40%"></span>
+    <span class="top-blur__layer" style="--b:24px;--stop:28%"></span>
+    <span class="top-blur__tint"></span>
+  </div>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="../">
+        <img src="../assets/icon-180.png" width="44" height="44" decoding="async" alt="">
+        <span>CheckMoney</span>
+      </a>
+      <nav class="nav" aria-label="Разделы">
+        <a href="../">О приложении</a>
+        <a href="./" aria-current="page">Доступность</a>
+        <a href="../support/">Поддержка</a>
+        <a href="../privacy/">Конфиденциальность</a>
+      </nav>
+      <div class="header-controls" data-settings>
+        <div class="lang-switch" role="group" aria-label="Язык">
+          <button type="button" class="lang-btn" data-lang-choice="ru" aria-pressed="false">RU</button>
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Переключить на темную тему">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none">
+            <path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4 4.2 19.8M19.8 4.2l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none">
+            <path d="M20 13.5A7.5 7.5 0 1 1 10.5 4 6 6 0 0 0 20 13.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap page-main prose">
+    <h1>Как мы сделали доступным</h1>
+    <p class="lead">CheckMoney задуман так, чтобы вести бюджет голосом - без рук и без зрения - и чтобы системные настройки iOS реально работали. Обновлено: 12 декабря 2026. Описываем только то, что уже в приложении.</p>
+
+    <div class="panel">
+      <h2>Главная идея</h2>
+      <p>Учет трат часто ломается на мелких формах. Мы сделали привычку короче: зажал микрофон, сказал сумму, подтвердил. Голос - не демо-фича, а основной путь. Ручной ввод всегда рядом, если речь недоступна.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Голос и зрение</h2>
+      <ul>
+        <li>Удержание микрофона на Главной: сумма и категория из обычной фразы, несколько трат за раз, лист подтверждения.</li>
+        <li>VoiceOver: подписи микрофона и подсказки жестов, суммы словами, роторы в Истории и Категориях, объявления тихих вех.</li>
+        <li>Быстрая запись из Пункта управления, Action Button или виджета - приложение открывается уже слушающим. Микрофон система не дает слушать прямо из виджета без открытия приложения - это честный лимит iOS.</li>
+        <li>Siri: короткая фраза, затем вопрос «Что записать?» - так устроены App Shortcuts, и мы не обещаем всю сумму одной волшебной репликой.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Контраст, движение, шрифт</h2>
+      <ul>
+        <li><strong>Differentiate Without Color</strong> - доход и расход читаются не только цветом (символы и усиленный ink).</li>
+        <li><strong>Increase Contrast</strong> - плотнее вторичный текст и границы на спокойном Liquid Glass.</li>
+        <li><strong>Reduce Motion</strong> и <strong>Reduce Transparency</strong> - тихие вехи и подтверждения становятся спокойнее и плотнее.</li>
+        <li><strong>Dynamic Type</strong> - крупные суммы и списки растут вместе с системным шрифтом.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Язык и Беларусь</h2>
+      <p>Интерфейс: русский, беларуская, English. BYN в приоритете.</p>
+      <p>У Apple нет белорусской диктовки. Для белорусских фраз берем русский on-device распознаватель и локальный лексикон. Живой текст может чуть русифицироваться - сумма и категория все равно разбираются. Аудио не уходит на серверы разработчика.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Спокойный продукт, не дашборд</h2>
+      <ul>
+        <li>Итоги месяца - тихая карточка; картинка для шаринга без имен счетов.</li>
+        <li>Тихие вехи: лимит выдержан, цель достигнута, первая неделя записей - без streak-давления.</li>
+        <li>Семейный общий бюджет через ваш iCloud (CKShare) - отдельно от личной книги; выход понятный.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Приватность как часть доступности</h2>
+      <p>Нет аккаунта CheckMoney. Нет трекеров и рекламы. Нет облачного ИИ над голосом или тратами. Личная книга - на устройстве и в вашем частном iCloud. Общий бюджет - в iCloud участников. Курсы валют - отдельный сетевой запрос без содержимого книги.</p>
+      <p>Подробнее: <a href="../privacy/">политика конфиденциальности</a>.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Что можно проверить на iPhone</h2>
+      <ul>
+        <li>Настройки → Универсальный доступ → VoiceOver: запись голосом и чтение сумм.</li>
+        <li>Differentiate Without Color / Increase Contrast / Reduce Motion на Главной, Статистике и Итогах месяца.</li>
+        <li>Крупный шрифт на балансе и списках.</li>
+        <li>Язык приложения беларуская + фраза вроде «купіў хлеб».</li>
+        <li>Пункт управления → «Записать расход».</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Контакт</h2>
+      <p>Если что-то мешает пользоваться - напишите. Мы читаем такие письма внимательно.</p>
+      <p class="contact-mail"><a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
+      <p><a href="../support/">Страница поддержки</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer-inner">
+      <div>
+        <a class="footer-brand" href="https://mellowapps.app/" rel="noopener">mellowapps</a>
+        <p class="footer-credit"><a href="https://mellowapps.app/" rel="noopener">Сделано студией Mellowapps</a></p>
+      </div>
+      <div>
+        <p style="margin:0;"><a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
+        <p class="footer-meta"><a href="../support/">Поддержка</a> · <a href="../privacy/">Конфиденциальность</a> · <a href="./">Доступность</a> · <a href="../en/accessibility/" data-set-lang="en">English</a></p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
