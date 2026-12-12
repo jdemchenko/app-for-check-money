@@ -5,11 +5,41 @@ enum DataStore {
     /// iCloud container — must match entitlements / developer portal.
     static let cloudKitContainerID = "iCloud.com.jdemchenko.CheckMoney"
 
+    /// Remembers a prior successful CloudKit open so Shortcuts cannot fall back to a
+    /// separate on-device store while the UI book already lives in iCloud.
+    private static let cloudOpenedOnceKey = "icloud.container.openedOnce"
+
+    private static let lock = NSLock()
+    /// Process-wide cache so App Intents / Shortcuts reuse the same store as the UI
+    /// and never open a second local fallback while the app already holds CloudKit.
+    private static var cachedContainer: ModelContainer?
+
     /// Builds the SwiftData container with CloudKit private DB when possible.
     /// Same configuration path always (no prefer-flag store switch) so local ledger
     /// is not orphaned into a second empty store. If CloudKit configuration fails
-    /// (missing entitlement / schema), falls back to local-only without crashing.
+    /// on a first install, falls back to local-only without crashing.
+    /// Cached after the first successful open in this process.
     static func makeContainer() throws -> ModelContainer {
+        lock.lock()
+        if let cachedContainer {
+            lock.unlock()
+            return cachedContainer
+        }
+        lock.unlock()
+
+        let built = try openContainer()
+
+        lock.lock()
+        if let cachedContainer {
+            lock.unlock()
+            return cachedContainer
+        }
+        cachedContainer = built
+        lock.unlock()
+        return built
+    }
+
+    private static func openContainer() throws -> ModelContainer {
         let schema = Schema([
             MoneyTransaction.self,
             MoneyCategory.self,
@@ -27,9 +57,15 @@ enum DataStore {
                 cloudKitDatabase: .private(cloudKitContainerID)
             )
             let container = try ModelContainer(for: schema, configurations: [cloud])
+            UserDefaults.standard.set(true, forKey: cloudOpenedOnceKey)
             CloudKitSyncMonitor.shared.noteContainerMode(.cloudKit)
             return container
         } catch {
+            // After a successful CloudKit open, never create a parallel local store
+            // (Apple Pay / Siri would write where the UI never looks).
+            if UserDefaults.standard.bool(forKey: cloudOpenedOnceKey) {
+                throw error
+            }
             let local = ModelConfiguration(
                 schema: schema,
                 isStoredInMemoryOnly: false,
