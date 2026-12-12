@@ -184,14 +184,15 @@ enum AppTheme {
     }
 
     /// Expense on metal plates (Overview / Month summary / share / daily bars).
-    /// Same crimson family as `expense` (`#EC5C5C` / `#B42318`); dark stays a bright
-    /// crimson (not dusty rose) so Month summary + Overview keep AA on graphite metal.
+    /// Same crimson family as glass `expense` (`#EC5C5C` / `#B42318` / IC `#FF6E6E`):
+    /// dark uses saturated `#FF6B6B` (not dusty-rose `#FFAEAE`) — ≥4.5:1 on plate face
+    /// `#2C3339` / deeper stops; Increase Contrast lifts toward `#FF8080`.
     static func metalExpense(_ scheme: ColorScheme, increased: Bool? = nil) -> Color {
         metalSemantic(
             scheme,
-            dark: "FFAEAE",
+            dark: "FF6B6B",
             light: "9B1C14",
-            darkIncreased: "FFC0C0",
+            darkIncreased: "FF8080",
             lightIncreased: "681F1F",
             increased: increased
         )
