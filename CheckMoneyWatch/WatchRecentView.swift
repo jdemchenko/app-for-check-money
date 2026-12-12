@@ -40,17 +40,15 @@ struct WatchRecentView: View {
                     }
                 } else {
                     ForEach(recentRows, id: \.id) { tx in
-                        BynText(
-                            WatchExpenseLine.format(
-                                tx: tx,
-                                categories: store.snapshot.categories,
-                                languageCode: languageCode
-                            ),
-                            style: .caption,
-                            monospacedDigit: true
+                        let line = WatchExpenseLine.format(
+                            tx: tx,
+                            categories: store.snapshot.categories,
+                            languageCode: languageCode
                         )
-                        .lineLimit(2)
-                        .minimumScaleFactor(0.8)
+                        BynText(line, style: .caption, monospacedDigit: true)
+                            .lineLimit(2)
+                            .minimumScaleFactor(0.8)
+                            .accessibilityLabel(CurrencyAmountFormat.plainifying(line))
                     }
                 }
             } header: {

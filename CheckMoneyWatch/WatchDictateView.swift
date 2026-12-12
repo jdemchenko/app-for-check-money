@@ -1,8 +1,10 @@
 import SwiftUI
+import WatchKit
 
 /// Tap mic → system dictation → SharedVoiceParser.parseMany → confirm when needed → sync.
 struct WatchDictateView: View {
     @EnvironmentObject private var store: WatchStore
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @StateObject private var speech = WatchSpeechRecognizer()
 
     @State private var statusLine: String = ""
@@ -11,6 +13,7 @@ struct WatchDictateView: View {
     @State private var showFallbackSheet = false
     @State private var pendingDrafts: [SharedVoiceDraft] = []
     @State private var showBatchConfirm = false
+    @State private var confirmHapticTick = 0
     @FocusState private var sheetFocused: Bool
 
     private var languageCode: String { WatchStore.uiLanguageCode }
@@ -89,6 +92,10 @@ struct WatchDictateView: View {
             }
             #endif
         }
+        .onReceive(NotificationCenter.default.publisher(for: .watchStartDictate)) { _ in
+            startDictation()
+        }
+        .sensoryFeedback(.success, trigger: confirmHapticTick)
         .sheet(isPresented: $showFallbackSheet) {
             NavigationStack {
                 Form {
@@ -153,21 +160,31 @@ struct WatchDictateView: View {
                       ? Color.red.opacity(0.85)
                       : Color.accentColor.opacity(0.9))
                 .frame(width: 88, height: 88)
-                .scaleEffect(speech.isListening ? 1.06 : 1.0)
-                .animation(.easeInOut(duration: 0.15), value: speech.isListening)
+                .scaleEffect(reduceMotion ? 1.0 : (speech.isListening ? 1.06 : 1.0))
 
             Image(systemName: speech.isListening ? "waveform" : "mic.fill")
                 .font(.title2.weight(.semibold))
                 .foregroundStyle(.white)
         }
         .accessibilityLabel(WatchL10n.tr(ru: "Диктовка", be: "Дыктоўка", en: "Dictate"))
-        .onTapGesture {
-            guard !speech.isListening else { return }
-            flashSaved = false
-            statusLine = WatchL10n.tr(ru: "Говорите...", be: "Гаварыце...", en: "Listening...")
-            speech.start()
-        }
+        .accessibilityHint(
+            WatchL10n.tr(
+                ru: "Записать трату голосом",
+                be: "Запісаць трату голасам",
+                en: "Record an expense by voice"
+            )
+        )
+        .onTapGesture { startDictation() }
         .sensoryFeedback(.impact(weight: .medium), trigger: speech.isListening)
+        .animation(reduceMotion ? nil : .easeInOut(duration: 0.15), value: speech.isListening)
+    }
+
+    private func startDictation() {
+        guard !speech.isListening else { return }
+        flashSaved = false
+        statusLine = WatchL10n.tr(ru: "Говорите...", be: "Гаварыце...", en: "Listening...")
+        WKInterfaceDevice.current().play(.start)
+        speech.start()
     }
 
     private func handleFinished(_ text: String) {
@@ -224,6 +241,8 @@ struct WatchDictateView: View {
         }
         flashSaved = true
         statusLine = ""
+        confirmHapticTick &+= 1
+        WKInterfaceDevice.current().play(.success)
         Task {
             try? await Task.sleep(nanoseconds: 2_800_000_000)
             flashSaved = false

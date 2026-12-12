@@ -151,9 +151,12 @@ final class PhoneWatchSync: NSObject, ObservableObject {
         let monthStart = cal.date(from: cal.dateComponents([.year, .month], from: now)) ?? now
         let dayStart = cal.startOfDay(for: now)
 
+        let settings = AppSettingsStore.shared
+        let budgetCurrency = settings.budgetCurrency
         var income = 0.0
         var expense = 0.0
         var todayExpense = 0.0
+        var budgetSpent = 0.0
         for tx in txs {
             let converted = tx.amountIn(display)
             if tx.date >= monthStart {
@@ -162,6 +165,9 @@ final class PhoneWatchSync: NSObject, ObservableObject {
             }
             if tx.type == .expense, tx.date >= dayStart {
                 todayExpense += converted
+            }
+            if settings.budgetEnabled, tx.type == .expense, tx.date >= monthStart {
+                budgetSpent += tx.amountIn(budgetCurrency)
             }
         }
 
@@ -199,7 +205,11 @@ final class PhoneWatchSync: NSObject, ObservableObject {
                 ? SharedBareRubleCurrency.rub.rawValue
                 : SharedBareRubleCurrency.byn.rawValue,
             learnedCategoryWeights: SharedCategoryLearning.exportWeights(),
-            accounts: accountDTOs
+            accounts: accountDTOs,
+            budgetEnabled: settings.budgetEnabled,
+            budgetAmount: settings.budgetAmount,
+            budgetSpent: budgetSpent,
+            budgetCurrencyRaw: budgetCurrency.rawValue
         )
     }
 }
