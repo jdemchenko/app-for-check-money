@@ -2243,6 +2243,20 @@ a.footer-brand:hover { color: var(--accent-ink); }
   .header-controls { margin-left: 0.35rem; }
 }
 
+/* Keep the 5-item capsule readable at laptop widths without overflow */
+@media (min-width: 900px) and (max-width: 1100px) {
+  .nav {
+    gap: 0.1rem;
+    font-size: 0.84rem;
+  }
+  .nav a {
+    padding: 0 0.62rem;
+  }
+  .site-header-inner {
+    gap: 0.65rem;
+  }
+}
+
 /* Mobile / tablet: floating Liquid Glass pill below status bar (mellowapps) */
 @media (max-width: 899px) {
   /* Match mellowapps: cheaper blur only — keep desktop fill alphas (0.38/0.52 light, 0.36/0.50 dark) */
