@@ -108,6 +108,10 @@ check(theme.includes("quietBorderWidth"), "Theme quietBorderWidth for Increase C
 check(theme.includes("hairline(_ scheme: ColorScheme, increased"), "Theme hairline Increase Contrast");
 check(theme.includes("moneyInk(isIncome"), "Theme moneyInk Differentiate Without Color");
 check(theme.includes("metalMoneyInk"), "Theme metalMoneyInk Differentiate Without Color");
+check(theme.includes('dark: "5AE08A"'), "metalIncome dark matches vivid emerald (not mint wash)");
+check(theme.includes('dark: "FFAEAE"'), "metalExpense dark is bright crimson on metal");
+check(theme.includes('light: "145A32"'), "metalIncome light deepened for Overview AA");
+check(theme.includes('light: "9B1C14"'), "metalExpense light matches glass IC crimson");
 check(theme.includes("struct QuietTrackHatch"), "Theme QuietTrackHatch for over-budget DwC");
 check(
   theme.includes("colorSchemeContrast") && theme.includes("labelSecondary(scheme, increased:"),
@@ -118,6 +122,40 @@ check(home.includes("accessibilityDifferentiateWithoutColor"), "Home reads Diffe
 check(home.includes("QuietTrackHatch"), "Home budget track hatches when DwC + over");
 check(stats.includes("accessibilityDifferentiateWithoutColor"), "Stats reads Differentiate Without Color");
 check(stats.includes("moneyKindSymbol"), "Stats income/expense use non-color symbols");
+check(stats.includes("metalMoneyInk"), "Stats Overview uses metalMoneyInk");
+check(stats.includes("increased: increased"), "Stats metalMoneyInk passes Increase Contrast");
+check(
+  stats.includes("metalExpense(colorScheme") && !/metalIncome\(colorScheme/.test(stats),
+  "Stats daily expense bars use metalExpense (not metalIncome)"
+);
+
+const monthSummary = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/Components/MonthSummaryCardView.swift"),
+  "utf8"
+);
+check(monthSummary.includes("metalMoneyInk"), "Month summary card uses metalMoneyInk");
+check(
+  monthSummary.includes("increased: increased"),
+  "Month summary metalMoneyInk respects Increase Contrast"
+);
+
+const share = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Services/MonthSummaryShare.swift"),
+  "utf8"
+);
+check(
+  share.includes("forceIncreasedContrast"),
+  "Month summary share PNG passes Increase Contrast explicitly"
+);
+
+const milestone = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/Components/QuietMilestoneOverlay.swift"),
+  "utf8"
+);
+check(
+  milestone.includes("labelSecondary(colorScheme, increased:"),
+  "Quiet milestone body uses denser secondary on Increase Contrast"
+);
 check(history.includes("a11y.rotor.income"), "History income accessibilityRotor");
 check(history.includes("a11y.rotor.expense"), "History expense accessibilityRotor");
 

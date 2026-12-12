@@ -146,9 +146,9 @@ struct QuietMilestoneOverlay: View {
             VStack(alignment: .leading, spacing: 4) {
                 Text(item.title)
                     .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
+                    .foregroundStyle(AppTheme.quietConfirmTitle(colorScheme, increased: increased))
                 BynText(item.body, style: .footnote)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(AppTheme.labelSecondary(colorScheme, increased: increased))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityLabel(CurrencyAmountFormat.plainifying(item.body))
             }
