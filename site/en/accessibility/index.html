@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#eef3f1" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#090e0e" media="(prefers-color-scheme: dark)">
+  <style>
+    html{background-color:#eef3f1;min-height:100%;min-height:100lvh}
+    @media (prefers-color-scheme:dark){html:not([data-theme="light"]){background-color:#090e0e}}
+    html[data-theme="light"]{background-color:#eef3f1}
+    html[data-theme="dark"]{background-color:#090e0e}
+    html,body{min-height:100%;min-height:100dvh;min-height:100lvh;background-color:inherit}
+    body{margin:0;background-color:inherit}
+  </style>
+  <title>How we made it accessible - CheckMoney</title>
+  <meta name="description" content="How CheckMoney makes expense tracking accessible: voice hands-free and without sight, VoiceOver, contrast, Belarusian speech, your iCloud with no trackers.">
+  <link rel="canonical" href="https://checkmoney.mellowapps.app/en/accessibility/">
+  <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/accessibility/">
+  <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/accessibility/">
+  <link rel="alternate" hreflang="x-default" href="https://checkmoney.mellowapps.app/accessibility/">
+  <link rel="icon" type="image/png" sizes="32x32" href="../../assets/favicon-v6-32.png" id="cm-icon-32">
+  <link rel="icon" type="image/png" sizes="16x16" href="../../assets/favicon-v6-16.png" id="cm-icon-16">
+  <link rel="icon" type="image/png" sizes="48x48" href="../../assets/favicon-v6-48.png" id="cm-icon-48">
+  <link rel="icon" href="../../assets/favicon-v6.ico" sizes="any" id="cm-icon-ico">
+  <link rel="apple-touch-icon" href="../../assets/apple-touch-icon-v6.png">
+  <script>
+  (function () {
+    var ua = navigator.userAgent;
+    if (!/Safari/i.test(ua) || /Chrome|Chromium|CriOS|Edg|OPR/i.test(ua)) return;
+    var base = "../../assets/";
+    var el;
+    if ((el = document.getElementById("cm-icon-32"))) el.href = base + "favicon-safari-v6-32.png";
+    if ((el = document.getElementById("cm-icon-16"))) el.href = base + "favicon-safari-v6-16.png";
+    if ((el = document.getElementById("cm-icon-48"))) el.href = base + "favicon-safari-v6-48.png";
+    if ((el = document.getElementById("cm-icon-ico"))) el.href = base + "favicon-safari-v6.ico";
+  })();
+  </script>
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://checkmoney.mellowapps.app/en/accessibility/">
+  <meta property="og:title" content="How we made it accessible - CheckMoney">
+  <meta property="og:description" content="Voice, VoiceOver, contrast, Belarusian speech, and privacy without trackers.">
+  <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
+  <script>document.documentElement.classList.add("js");</script>
+  <link rel="stylesheet" href="../../styles.css?v=cm34a11y">
+  <script src="../../theme.js?v=cm34a11y"></script>
+  <script src="../../site.js?v=cm34a11y" defer></script>
+</head>
+<body>
+  <div class="top-blur" aria-hidden="true">
+    <span class="top-blur__layer" style="--b:1px;--stop:100%"></span>
+    <span class="top-blur__layer" style="--b:2px;--stop:82%"></span>
+    <span class="top-blur__layer" style="--b:4px;--stop:68%"></span>
+    <span class="top-blur__layer" style="--b:8px;--stop:54%"></span>
+    <span class="top-blur__layer" style="--b:14px;--stop:40%"></span>
+    <span class="top-blur__layer" style="--b:24px;--stop:28%"></span>
+    <span class="top-blur__tint"></span>
+  </div>
+  <header class="site-header">
+    <div class="site-header-inner">
+      <a class="brand" href="../">
+        <img src="../../assets/icon-180.png" width="44" height="44" decoding="async" alt="">
+        <span>CheckMoney</span>
+      </a>
+      <nav class="nav" aria-label="Sections">
+        <a href="../">About</a>
+        <a href="./" aria-current="page">Accessibility</a>
+        <a href="../support/">Support</a>
+        <a href="../privacy/">Privacy</a>
+      </nav>
+      <div class="header-controls" data-settings>
+        <div class="lang-switch" role="group" aria-label="Language">
+          <button type="button" class="lang-btn" data-lang-choice="ru" aria-pressed="false">RU</button>
+          <button type="button" class="lang-btn" data-lang-choice="en" aria-pressed="false">EN</button>
+        </div>
+        <button type="button" class="theme-toggle" data-theme-toggle aria-label="Switch to dark theme">
+          <svg class="icon-sun" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none">
+            <path d="M12 4V2M12 22v-2M4 12H2M22 12h-2M5.6 5.6 4.2 4.2M19.8 19.8l-1.4-1.4M5.6 18.4 4.2 19.8M19.8 4.2l-1.4 1.4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            <circle cx="12" cy="12" r="4" stroke="currentColor" stroke-width="1.8"/>
+          </svg>
+          <svg class="icon-moon" viewBox="0 0 24 24" aria-hidden="true" focusable="false" fill="none">
+            <path d="M20 13.5A7.5 7.5 0 1 1 10.5 4 6 6 0 0 0 20 13.5Z" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap page-main prose">
+    <h1>How we made it accessible</h1>
+    <p class="lead">CheckMoney is built so you can keep a budget by voice - hands-free and without sight - and so iOS accessibility settings actually matter. Updated: 12 December 2026. We only describe what already ships.</p>
+
+    <div class="panel">
+      <h2>The idea</h2>
+      <p>Expense tracking often dies in tiny forms. We made the habit shorter: hold the mic, say the amount, confirm. Voice is the primary path, not a demo. Manual entry stays available when speech is unavailable.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Voice and sight</h2>
+      <ul>
+        <li>Hold-to-talk on Home: amount and category from an everyday phrase, several spends at once, confirmation sheet.</li>
+        <li>VoiceOver: mic labels and gesture hints, amounts in words, rotors in History and Categories, quiet milestone announcements.</li>
+        <li>Quick entry from Control Center, Action Button, or the widget - the app opens already listening. iOS will not listen from a widget without opening the app - that limit is honest.</li>
+        <li>Siri: a short trigger, then “What should I log?” - App Shortcuts cannot take a free amount in one phrase, and we do not pretend otherwise.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Contrast, motion, type</h2>
+      <ul>
+        <li><strong>Differentiate Without Color</strong> - income and expense are not color-only (symbols and stronger ink).</li>
+        <li><strong>Increase Contrast</strong> - denser secondary text and borders on quiet Liquid Glass.</li>
+        <li><strong>Reduce Motion</strong> and <strong>Reduce Transparency</strong> - milestones and confirms stay calmer and more opaque.</li>
+        <li><strong>Dynamic Type</strong> - key totals and lists grow with system text size.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Language and Belarus</h2>
+      <p>UI languages: Russian, Belarusian, English. BYN-first.</p>
+      <p>Apple has no Belarusian dictation. For Belarusian phrases we use on-device Russian recognition plus a local lexicon. The live transcript may look a bit Russified - amount and category still parse. Audio never goes to developer servers.</p>
+    </div>
+
+    <div class="panel">
+      <h2>A calm product, not a dashboard</h2>
+      <ul>
+        <li>Month summary - a quiet card; share image without account names.</li>
+        <li>Quiet milestones: limit held, goal reached, first week of logging - no streak pressure.</li>
+        <li>Shared family budget through your iCloud (CKShare) - separate from the private ledger; leaving is clear.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Privacy as accessibility</h2>
+      <p>No CheckMoney account. No trackers or ads. No cloud AI over voice or spends. Private ledger on device and in your private iCloud. Shared budget in participants’ iCloud. Exchange rates are a separate network call without ledger contents.</p>
+      <p>More detail: <a href="../privacy/">privacy policy</a>.</p>
+    </div>
+
+    <div class="panel">
+      <h2>What to try on iPhone</h2>
+      <ul>
+        <li>Settings → Accessibility → VoiceOver: voice logging and spoken amounts.</li>
+        <li>Differentiate Without Color / Increase Contrast / Reduce Motion on Home, Stats, and Month summary.</li>
+        <li>Larger text on balance and lists.</li>
+        <li>App language Belarusian + a phrase like “купіў хлеб”.</li>
+        <li>Control Center → “Record expense”.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Contact</h2>
+      <p>If something gets in the way - email us. We read those notes carefully.</p>
+      <p class="contact-mail"><a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
+      <p><a href="../support/">Support page</a></p>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap site-footer-inner">
+      <div>
+        <a class="footer-brand" href="https://mellowapps.app/" rel="noopener">mellowapps</a>
+        <p class="footer-credit"><a href="https://mellowapps.app/" rel="noopener">Made by Mellowapps</a></p>
+      </div>
+      <div>
+        <p style="margin:0;"><a href="mailto:checkmoney@mellowapps.app">checkmoney@mellowapps.app</a></p>
+        <p class="footer-meta"><a href="../support/">Support</a> · <a href="../privacy/">Privacy</a> · <a href="./">Accessibility</a> · <a href="../../accessibility/" data-set-lang="ru">Русский</a></p>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

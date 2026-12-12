@@ -31,6 +31,7 @@
       "/": "/en/",
       "/privacy/": "/en/privacy/",
       "/support/": "/en/support/",
+      "/accessibility/": "/en/accessibility/",
       "/wallet/": "/en/wallet/",
       "/404.html": "/en/404.html"
     };
@@ -38,6 +39,7 @@
       "/en/": "/",
       "/en/privacy/": "/privacy/",
       "/en/support/": "/support/",
+      "/en/accessibility/": "/accessibility/",
       "/en/wallet/": "/wallet/",
       "/en/404.html": "/404.html"
     };
