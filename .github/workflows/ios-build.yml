@@ -212,11 +212,32 @@ jobs:
           shoot home-light-ax-large
           shoot history-light-ax-large -screenshotTab history
           shoot stats-light-ax-large -screenshotTab stats
+          shoot categories-light-ax-large -screenshotTab categories
+          shoot ledger-light-ax-large -screenshotSheet ledger
+          shoot accounts-light-ax-large -screenshotSheet ledger -screenshotLedgerPath accounts
+          shoot goals-light-ax-large -screenshotSheet ledger -screenshotLedgerPath goals
+          shoot spaces-light-ax-large -screenshotSheet settings -screenshotSettingsPath spaces
           xcrun simctl ui "$UDID" appearance dark
           shoot settings-dark-ax-large -screenshotSheet settings
           shoot home-dark-ax-large
           shoot stats-dark-ax-large -screenshotTab stats
           shoot stats-daily-dark-ax-large -screenshotTab stats -screenshotScroll daily
+          # AX5 (accessibilityXXXL) — Dynamic Type smoke for Inclusivity.
+          xcrun simctl ui "$UDID" content_size accessibility-extra-extra-extra-large
+          xcrun simctl ui "$UDID" appearance light
+          shoot home-light-ax5
+          shoot history-light-ax5 -screenshotTab history
+          shoot stats-light-ax5 -screenshotTab stats
+          shoot categories-light-ax5 -screenshotTab categories
+          shoot settings-light-ax5 -screenshotSheet settings
+          shoot ledger-light-ax5 -screenshotSheet ledger
+          shoot accounts-light-ax5 -screenshotSheet ledger -screenshotLedgerPath accounts
+          shoot goals-light-ax5 -screenshotSheet ledger -screenshotLedgerPath goals
+          shoot spaces-light-ax5 -screenshotSheet settings -screenshotSettingsPath spaces
+          xcrun simctl ui "$UDID" appearance dark
+          shoot home-dark-ax5
+          shoot stats-dark-ax5 -screenshotTab stats
+          shoot settings-dark-ax5 -screenshotSheet settings
           xcrun simctl ui "$UDID" content_size large
           # Increase Contrast (best-effort; simctl/Accessibility keys vary by runtime).
           xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility DarkenSystemColorsEnabled -bool YES || true
@@ -242,6 +263,18 @@ jobs:
           shoot stats-light-dwc -screenshotTab stats
           xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility DifferentiateWithoutColor -bool NO || true
           xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility AXDifferentiateWithoutColorEnabled -bool NO || true
+          # Reduce Motion / Reduce Transparency (best-effort Accessibility keys).
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool YES || true
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceTransparencyStatus -bool YES || true
+          xcrun simctl ui "$UDID" appearance dark
+          shoot home-dark-reduce-motion
+          shoot settings-dark-reduce-motion -screenshotSheet settings
+          shoot stats-dark-reduce-motion -screenshotTab stats
+          xcrun simctl ui "$UDID" appearance light
+          shoot home-light-reduce-motion
+          shoot categories-light-reduce-motion -screenshotTab categories
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceMotionEnabled -bool NO || true
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility ReduceTransparencyStatus -bool NO || true
           # Onboarding signature moment, final frame of the «кофе 5» demo.
           xcrun simctl spawn "$UDID" defaults write "$BUNDLE" settings.onboarding.done -bool NO
           shoot onboarding-demo-dark -screenshotOnboardingDemo YES

@@ -48,6 +48,11 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                 .accessibilityHint(accessibilityHint)
                 .accessibilityAddTraits(.isButton)
                 .accessibilityAddTraits(.startsMediaSession)
+                .accessibilityInputLabels([
+                    L10n.string("a11y.mic.label"),
+                    L10n.string("a11y.voice.mic"),
+                    accessibilityLabel,
+                ])
                 .accessibilityAction { handleAccessibilityActivate() }
                 .accessibilityAction(.magicTap) { handleAccessibilityActivate() }
                 .accessibilityAction(named: L10n.string("voice.lock")) {

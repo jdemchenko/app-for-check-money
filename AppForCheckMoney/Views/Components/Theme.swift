@@ -876,6 +876,9 @@ struct GlassCircleButton: View {
         .buttonStyle(QuietPressButtonStyle(pressedScale: 0.94))
         .accessibilityLabel(label)
         .accessibilityValue(value ?? "")
+        .accessibilityAddTraits(.isButton)
+        .accessibilityInputLabels([label])
+        .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
     }
 }
 

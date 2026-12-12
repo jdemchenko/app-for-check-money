@@ -220,6 +220,25 @@ struct AccountsView: View {
         .padding(.vertical, 4)
         .accessibilityElement(children: .contain)
         .accessibilityLabel(accountSpokenLabel(account, native: native, display: display))
+        .accessibilityHint(L10n.string("a11y.row.openHint"))
+        .accessibilityInputLabels([
+            account.name,
+            L10n.string("accounts.title"),
+            L10n.string("a11y.voice.account"),
+        ])
+        .accessibilityAction(named: L10n.string("common.edit")) {
+            editingId = account.id
+        }
+        .accessibilityAction(named: L10n.string("accounts.setPrimary")) {
+            guard !account.isPrimary else { return }
+            setPrimary(account)
+        }
+        .accessibilityAction(named: L10n.string("accounts.archive")) {
+            archive(account)
+        }
+        .accessibilityAction(named: L10n.string("common.delete")) {
+            pendingDelete = account
+        }
     }
 
     private func accountSpokenLabel(_ account: MoneyAccount, native: Double, display: Double) -> String {

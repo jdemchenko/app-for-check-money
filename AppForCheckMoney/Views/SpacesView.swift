@@ -373,6 +373,11 @@ struct SpacesView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(transactionA11y(tx, currency: currency))
+        .accessibilityInputLabels([
+            tx.categoryName.isEmpty ? L10n.string("share.uncategorized") : tx.categoryName,
+            L10n.string("share.section.transactions"),
+            L10n.string("a11y.voice.sharedTxn"),
+        ])
     }
 
     // MARK: - Pieces

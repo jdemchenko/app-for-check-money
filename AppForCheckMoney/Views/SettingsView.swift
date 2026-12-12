@@ -370,6 +370,10 @@ struct SettingsView: View {
         .accessibilityLabel(L10n.string(destination.titleKey))
         .accessibilityHint(L10n.string(destination.subtitleKey))
         .accessibilityIdentifier("settings.hub.\(destination.rawValue)")
+        .accessibilityInputLabels([
+            L10n.string(destination.titleKey),
+            L10n.string(destination.subtitleKey),
+        ])
     }
 
     private func filteredDestinations(query: String) -> [SettingsHubDestination] {
@@ -1312,13 +1316,21 @@ struct SettingsView: View {
     }
 
     /// CI: `-screenshotSettingsPath money` (with `-screenshotSheet settings`) opens a stack.
+    /// `-screenshotSettingsPath spaces` opens the shared-budget sheet from Data.
     private func openScreenshotPathIfNeeded() {
         #if DEBUG
         guard let raw = UserDefaults.standard.string(forKey: "screenshotSettingsPath"),
-              let destination = SettingsHubDestination(rawValue: raw),
               path.isEmpty
         else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            if raw == "spaces" {
+                path.append(SettingsHubDestination.data)
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
+                    showSharedBudget = true
+                }
+                return
+            }
+            guard let destination = SettingsHubDestination(rawValue: raw) else { return }
             path.append(destination)
         }
         #endif

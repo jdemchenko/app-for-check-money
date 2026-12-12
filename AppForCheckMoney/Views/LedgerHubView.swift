@@ -88,7 +88,23 @@ struct LedgerHubView: View {
             .sheet(isPresented: $showAccounts) { AccountsView() }
             .sheet(isPresented: $showGoals) { GoalsView() }
             .sheet(isPresented: $showDebts) { DebtsView() }
+            .onAppear { openScreenshotLedgerPathIfNeeded() }
         }
+    }
+
+    /// CI: `-screenshotSheet ledger -screenshotLedgerPath accounts|goals|debts`
+    private func openScreenshotLedgerPathIfNeeded() {
+        #if DEBUG
+        guard let raw = UserDefaults.standard.string(forKey: "screenshotLedgerPath") else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
+            switch raw {
+            case "accounts": showAccounts = true
+            case "goals": showGoals = true
+            case "debts": showDebts = true
+            default: break
+            }
+        }
+        #endif
     }
 
     private func row(
@@ -133,5 +149,6 @@ struct LedgerHubView: View {
         .accessibilityValue(subtitle)
         .accessibilityHint(L10n.string("a11y.row.openHint"))
         .accessibilityAddTraits(.isButton)
+        .accessibilityInputLabels([title, subtitle])
     }
 }

@@ -429,6 +429,11 @@ struct HistoryView: View {
         .buttonStyle(.plain)
         .listRowBackground(ListRowGlassBackground())
         .accessibilityHint(historyRowHint)
+        .accessibilityInputLabels([
+            categories.first { $0.id == tx.categoryId }?.displayName() ?? L10n.string("category.unknown"),
+            L10n.string("tab.history"),
+            L10n.string("a11y.voice.transaction"),
+        ])
         .accessibilityAction(named: L10n.string("common.edit")) {
             editing = tx
         }
