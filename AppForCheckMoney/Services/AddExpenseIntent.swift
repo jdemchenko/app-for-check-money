@@ -489,10 +489,8 @@ struct ExpenseCategoryEntity: AppEntity, Hashable {
     var synonyms: [String]
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(
-            title: LocalizedStringResource(stringLiteral: title),
-            synonyms: synonyms.map { LocalizedStringResource(stringLiteral: $0) }
-        )
+        // Synonyms stay on the entity for EntityStringQuery matching; title is enough for Siri UI.
+        DisplayRepresentation(title: "\(title)")
     }
 
     /// Seed expense banks — stable ids + spoken synonyms for Siri matching.
@@ -734,7 +732,7 @@ struct LogSpokenExpenseIntent: AppIntent {
     }
 
     @MainActor
-    mutating func perform() async throws -> some IntentResult & ProvidesDialog {
+    func perform() async throws -> some IntentResult & ProvidesDialog {
         var spoken = phrase.trimmingCharacters(in: .whitespacesAndNewlines)
         if spoken.isEmpty {
             spoken = try await $phrase.requestValue(
@@ -748,8 +746,9 @@ struct LogSpokenExpenseIntent: AppIntent {
         let preview = try await SpokenExpenseWriter.preview(phrase: spoken)
         let previewText = preview.map(\.summary).joined(separator: "; ")
         let confirm = String(format: L10n.string("intent.spoken.confirm"), previewText)
-        try await requestConfirmation(
-            actionName: .add,
+        // Parameter-scoped confirm keeps AppIntent.perform non-mutating (Xcode 26).
+        _ = try await $phrase.requestConfirmation(
+            for: spoken,
             dialog: IntentDialog(stringLiteral: confirm)
         )
 
@@ -806,11 +805,8 @@ struct AddCategorizedExpenseIntent: AppIntent {
     }
 
     @MainActor
-    mutating func perform() async throws -> some IntentResult & ProvidesDialog {
+    func perform() async throws -> some IntentResult & ProvidesDialog {
         guard amount > 0 else { throw AddExpenseIntentError.invalidAmount }
-        guard await AppLockService.authorizeWriteIfNeeded() else {
-            throw AddExpenseIntentError.locked
-        }
 
         let container = try DataStore.makeContainer()
         let context = ModelContext(container)
@@ -838,12 +834,16 @@ struct AddCategorizedExpenseIntent: AppIntent {
         let prefix = L10n.string("intent.spoken.addedPrefix")
         let summary = "\(prefix) \(categoryName) \(money)"
 
-        try await requestConfirmation(
-            actionName: .add,
+        _ = try await $amount.requestConfirmation(
+            for: amount,
             dialog: IntentDialog(
                 stringLiteral: String(format: L10n.string("intent.spoken.confirm"), summary)
             )
         )
+
+        guard await AppLockService.authorizeWriteIfNeeded() else {
+            throw AddExpenseIntentError.locked
+        }
 
         let tx = MoneyTransaction(
             amount: rounded,

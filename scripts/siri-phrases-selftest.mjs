@@ -98,7 +98,7 @@ check(
   "AddCategorizedExpenseIntent missing"
 );
 check(
-  /requestConfirmation\(/.test(swift),
+  /\$\w+\.requestConfirmation\(/.test(swift),
   "Siri confirmation dialog missing on spoken/categorized intents"
 );
 
