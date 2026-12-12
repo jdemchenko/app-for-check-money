@@ -722,25 +722,24 @@ struct SettingsView: View {
     @ViewBuilder
     private var siriSection: some View {
         Section {
-            Picker(
-                L10n.string("voice.speechLang.title"),
-                selection: Binding(
-                    get: { SpeechRecognitionLanguage.current },
-                    set: { SpeechRecognitionLanguage.select($0) }
-                )
-            ) {
+            Picker(selection: Binding(
+                get: { SpeechRecognitionLanguage.current },
+                set: { SpeechRecognitionLanguage.select($0) }
+            )) {
                 ForEach(SpeechRecognitionLanguage.allCases) { option in
-                    Text(L10n.string(option.titleKey)).tag(option)
+                    L10n.text(option.titleKey).tag(option)
                 }
+            } label: {
+                L10n.text("voice.speechLang.title")
             }
             .accessibilityIdentifier("settings.voice.speechLanguage")
-            Text(L10n.string(SpeechRecognitionLanguage.current.subtitleKey))
+            L10n.text(SpeechRecognitionLanguage.current.subtitleKey)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         } header: {
-            Text(L10n.string("voice.speechLang.title"))
+            L10n.text("voice.speechLang.title")
         } footer: {
-            Text(L10n.string("voice.speechLang.footer"))
+            L10n.text("voice.speechLang.footer")
         }
 
         Section {
