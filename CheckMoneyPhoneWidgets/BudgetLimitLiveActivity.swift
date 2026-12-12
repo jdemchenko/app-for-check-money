@@ -115,8 +115,8 @@ private enum LiveActivityCopy {
         dayRemaining: String,
         weekRemaining: String,
         budgetEnabled: Bool,
-        dayOver: Bool,
-        weekOver: Bool
+        isDayOver: Bool,
+        isWeekOver: Bool
     ) -> String {
         if !budgetEnabled {
             switch lang {
@@ -125,8 +125,8 @@ private enum LiveActivityCopy {
             default: return "CheckMoney. Потрачено сегодня \(today)."
             }
         }
-        let dayLabel = dayOver ? dayOver(lang) : dayLeft(lang)
-        let weekLabel = weekOver ? weekOver(lang) : weekLeft(lang)
+        let dayLabel = isDayOver ? dayOver(lang) : dayLeft(lang)
+        let weekLabel = isWeekOver ? weekOver(lang) : weekLeft(lang)
         switch lang {
         case "en":
             return "CheckMoney. Spent today \(today). \(dayLabel) \(dayRemaining). \(weekLabel) \(weekRemaining)."
@@ -232,8 +232,8 @@ struct BudgetLimitLockScreenView: View {
             dayRemaining: LiveActivityFormat.amount(state.dailyRemaining, code: state.currencyCode),
             weekRemaining: LiveActivityFormat.amount(state.weeklyRemaining, code: state.currencyCode),
             budgetEnabled: state.budgetEnabled,
-            dayOver: state.isDailyOver,
-            weekOver: state.isWeeklyOver
+            isDayOver: state.isDailyOver,
+            isWeekOver: state.isWeeklyOver
         )
     }
 
