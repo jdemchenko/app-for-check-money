@@ -11,6 +11,12 @@ enum TextNormalizer {
         s = s.replacingOccurrences(of: "і", with: "и")
         s = s.replacingOccurrences(of: "ў", with: "у")
         s = s.replacingOccurrences(of: "ґ", with: "г")
+        // Protect decimal commas/dots (`3,5` / `7.40`) before punctuation → space.
+        s = s.replacingOccurrences(
+            of: #"(\d)[.,](\d{1,2})(?!\d)"#,
+            with: "$1XDECX$2",
+            options: .regularExpression
+        )
         // Keep letters, digits, spaces
         s = s.unicodeScalars.map { scalar -> Character in
             if CharacterSet.alphanumerics.contains(scalar) || scalar == " " {
@@ -19,6 +25,11 @@ enum TextNormalizer {
             // Treat punctuation as space so "АЗС," still yields "азс"
             return " "
         }.reduce(into: "") { $0.append($1) }
+        s = s.replacingOccurrences(
+            of: #"(\d)xdecx(\d)"#,
+            with: "$1.$2",
+            options: [.regularExpression, .caseInsensitive]
+        )
         s = s.replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
         return s.trimmingCharacters(in: .whitespacesAndNewlines)
     }
