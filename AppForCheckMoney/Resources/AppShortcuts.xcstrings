@@ -1,6 +1,41 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Add in ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Add in ${applicationName}",
+              "Add with ${applicationName}",
+              "${applicationName} add"
+            ]
+          }
+        },
+        "ru": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Добавь в ${applicationName}",
+              "Добавь ${applicationName}",
+              "${applicationName} добавь"
+            ]
+          }
+        },
+        "be": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Дадай у ${applicationName}",
+              "Дадай ${applicationName}",
+              "${applicationName} дадай"
+            ]
+          }
+        }
+      }
+    },
     "Log an expense in ${applicationName}": {
       "extractionState": "manual",
       "localizations": {
@@ -26,8 +61,7 @@
               "Запиши расход ${applicationName}",
               "${applicationName} запиши расход",
               "Записать расход в ${applicationName}",
-              "Залогируй расход в ${applicationName}",
-              "Потратил в ${applicationName}"
+              "Залогируй расход в ${applicationName}"
             ]
           }
         },
@@ -39,8 +73,7 @@
               "Запішы выдатак ${applicationName}",
               "${applicationName} запішы выдатак",
               "Запісаць выдатак у ${applicationName}",
-              "Залагіруй выдатак у ${applicationName}",
-              "Патраціў у ${applicationName}"
+              "Залагіруй выдатак у ${applicationName}"
             ]
           }
         }
@@ -266,21 +299,26 @@
         }
       }
     },
-    "Note an expense in ${applicationName}": {
+    "Spent in ${applicationName}": {
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
+          "stringSet": {
             "state": "translated",
-            "value": "Note an expense in ${applicationName}"
+            "values": [
+              "Spent in ${applicationName}",
+              "I spent in ${applicationName}",
+              "${applicationName} spent"
+            ]
           }
         },
         "ru": {
           "stringSet": {
             "state": "translated",
             "values": [
-              "Учти расход в ${applicationName}",
-              "Учти трату в ${applicationName}"
+              "Потратил в ${applicationName}",
+              "Потратила в ${applicationName}",
+              "${applicationName} потратил"
             ]
           }
         },
@@ -288,28 +326,33 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Улічы выдатак у ${applicationName}",
-              "Улічы трату ў ${applicationName}"
+              "Патраціў у ${applicationName}",
+              "Патраціла ў ${applicationName}",
+              "${applicationName} патраціў"
             ]
           }
         }
       }
     },
-    "Enter a spend in ${applicationName}": {
+    "Add ${category} expense in ${applicationName}": {
       "extractionState": "manual",
       "localizations": {
         "en": {
-          "stringUnit": {
+          "stringSet": {
             "state": "translated",
-            "value": "Enter a spend in ${applicationName}"
+            "values": [
+              "Add ${category} expense in ${applicationName}",
+              "Add ${category} spending in ${applicationName}"
+            ]
           }
         },
         "ru": {
           "stringSet": {
             "state": "translated",
             "values": [
-              "Внеси трату в ${applicationName}",
-              "Добавь покупку в ${applicationName}"
+              "Добавь расход ${category} в ${applicationName}",
+              "Добавь трату ${category} в ${applicationName}",
+              "Добавь ${category} в ${applicationName}"
             ]
           }
         },
@@ -317,8 +360,73 @@
           "stringSet": {
             "state": "translated",
             "values": [
-              "Унясі трату ў ${applicationName}",
-              "Дадай пакупку ў ${applicationName}"
+              "Дадай выдатак ${category} у ${applicationName}",
+              "Дадай трату ${category} у ${applicationName}",
+              "Дадай ${category} у ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Log ${category} spend in ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Log ${category} spend in ${applicationName}",
+              "Log ${category} expense in ${applicationName}"
+            ]
+          }
+        },
+        "ru": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Запиши расход ${category} в ${applicationName}",
+              "Запиши трату ${category} в ${applicationName}"
+            ]
+          }
+        },
+        "be": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Запішы выдатак ${category} у ${applicationName}",
+              "Запішы трату ${category} у ${applicationName}"
+            ]
+          }
+        }
+      }
+    },
+    "Record ${category} in ${applicationName}": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Record ${category} in ${applicationName}",
+              "Record ${category} expense in ${applicationName}"
+            ]
+          }
+        },
+        "ru": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Зафиксируй ${category} в ${applicationName}",
+              "Отметь ${category} в ${applicationName}"
+            ]
+          }
+        },
+        "be": {
+          "stringSet": {
+            "state": "translated",
+            "values": [
+              "Зафіксуй ${category} у ${applicationName}",
+              "Адзнач ${category} у ${applicationName}"
             ]
           }
         }
@@ -504,6 +612,29 @@
           "stringUnit": {
             "state": "translated",
             "value": "Запісаць фразу"
+          }
+        }
+      }
+    },
+    "intent.categoryAdd.title": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add categorized expense"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Расход по категории"
+          }
+        },
+        "be": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выдатак па катэгорыі"
           }
         }
       }

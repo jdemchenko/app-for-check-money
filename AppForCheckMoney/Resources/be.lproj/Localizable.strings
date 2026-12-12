@@ -450,11 +450,20 @@
 "intent.record.title" = "Запіс выдатку";
 "intent.record.description" = "Ціха запісаць выдатак Apple Pay / Wallet (сума, валюта, крама, карта).";
 "intent.spoken.title" = "Запісаць фразу";
-"intent.spoken.description" = "Разабраць фразу накшталт «кава 5» і захаваць без адкрыцця праграмы.";
-"intent.spoken.phrase" = "Фраза";
+"intent.spoken.description" = "Разабраць фразу накшталт «7 руб прадукты» і захаваць без адкрыцця праграмы.";
+"intent.spoken.phrase" = "Што запісаць";
 "intent.spoken.ask" = "Што запісаць?";
+"intent.spoken.confirm" = "Запісаць: %@?";
+"intent.spoken.confirmAction" = "Запісаць";
 "intent.spoken.addedPrefix" = "Дададзена:";
 "intent.spoken.addedTitle" = "Дададзена";
+"intent.category.type" = "Катэгорыя";
+"intent.category.ask" = "Якая катэгорыя?";
+"intent.categoryAdd.title" = "Выдатак па катэгорыі";
+"intent.categoryAdd.description" = "Запісаць выдатак у названую катэгорыю; Siri спытае суму.";
+"intent.add.amountTitle" = "Сума";
+"intent.add.askAmount" = "Якая сума?";
+"intent.add.noteTitle" = "Нататка";
 "intent.error.invalidAmount" = "Сума павінна быць больш за нуль";
 "intent.error.noCategory" = "Няма катэгорыі выдатку";
 "intent.error.locked" = "Разблакуйце CheckMoney, каб дадаць выдатак";
@@ -462,10 +471,12 @@
 "intent.error.parseFailed" = "Не ўдалося знайсці суму ў фразе";
 
 "siri.hint.title" = "Siri";
-"siri.hint.body" = "Скажыце Siri: %@. Затым назавіце расход, напрыклад «кава 5».";
+"siri.hint.body" = "Скажыце Siri: %@. Яна спытае «Што запісаць?» - адкажыце, напрыклад «7 руб прадукты» або «пяць рублёў хлеб».";
 "siri.hint.quoted" = "«%@»";
 "siri.hint.or" = " або ";
-"siri.hint.footer" = "Siri разумее гэтыя фразы толькі на мове, выбранай у Налады → Siri → Мова; беларускай мовы ў Siri няма - фразы па-руску або па-англійску. Пасля ўсталявання ці абнаўлення адкрыйце CheckMoney і пачакайце хвіліну.";
+"siri.hint.category" = "З катэгорыяй у фразе: %@ - потым назавіце суму.";
+"siri.hint.appleLimit" = "Абмежаванне Apple: вольную суму накшталт «7 руб» нельга ўшыць у саму фразу App Shortcut - толькі праз адказ на «Што запісаць?» або праз катэгорыю (AppEntity), а суму потым.";
+"siri.hint.footer" = "Siri разумее гэтыя фразы толькі на мове, выбранай у Налады → Siri → Мова; беларускай мовы ў Siri няма - фразы па-руску або па-англійску. Імёны: CheckMoney, Чек Мани. Пасля ўсталявання ці абнаўлення адкрыйце CheckMoney і пачакайце хвіліну.";
 "siri.hint.openForm" = "Або проста адкрыць форму: %@.";
 "siri.check.language" = "Мова iPhone (Siri звычайна такая ж): %@";
 "siri.check.openSettings" = "Праверыць Siri для CheckMoney";
@@ -697,7 +708,7 @@
 "onboarding.v2.capture.lead" = "Тры кароткія крокі.";
 "onboarding.v2.capture.step1" = "Утрымлівайце мікрафон на галоўным экране і скажыце суму і катэгорыю.";
 "onboarding.v2.capture.step2" = "Дадайце віджэт або Control «Запісаць выдатак» - праграма адкрыецца адразу ў рэжыме голасу.";
-"onboarding.v2.capture.step3" = "Siri: «Запішы расход у Check Money» → «Што запісаць?» → «кава 5».";
+"onboarding.v2.capture.step3" = "Siri: «Дадай у Check Money» (па-руску/англійску) → «Што запісаць?» → «7 руб прадукты».";
 "history.dataMenu" = "Імпарт і экспарт";
 "history.filtersActive" = "Абраныя";
 "a11y.income" = "даход";
