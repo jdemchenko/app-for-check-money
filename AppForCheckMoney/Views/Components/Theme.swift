@@ -263,12 +263,40 @@ enum AppTheme {
         return AngularGradient(colors: [hi, lo, hi.opacity(0.7), lo, hi], center: .center)
     }
 
-    static func labelSecondary(_ scheme: ColorScheme) -> Color {
-        Color.secondary
+    static func labelSecondary(_ scheme: ColorScheme, increased: Bool = false) -> Color {
+        if increased {
+            return scheme == .dark ? Color.white.opacity(0.82) : Color(hex: "3A3A3C")
+        }
+        return Color.secondary
     }
 
-    static func labelTertiary(_ scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.secondary.opacity(0.85) : Color(hex: "636366")
+    static func labelTertiary(_ scheme: ColorScheme, increased: Bool = false) -> Color {
+        if increased {
+            return scheme == .dark ? Color.white.opacity(0.70) : Color(hex: "48484A")
+        }
+        return scheme == .dark ? Color.secondary.opacity(0.85) : Color(hex: "636366")
+    }
+
+    /// Income / expense ink. When Differentiate Without Color is on, stay on primary and
+    /// rely on +/−, arrows, and spoken labels (Guitar Wiz / ADA Inclusivity pattern).
+    static func moneyInk(isIncome: Bool, differentiateWithoutColor: Bool) -> Color {
+        if differentiateWithoutColor { return Color.primary }
+        return isIncome ? income : expense
+    }
+
+    /// Metal-plate income / expense; same DwC rule as `moneyInk`.
+    static func metalMoneyInk(
+        isIncome: Bool,
+        scheme: ColorScheme,
+        differentiateWithoutColor: Bool
+    ) -> Color {
+        if differentiateWithoutColor { return metalPrimary(scheme) }
+        return isIncome ? metalIncome(scheme) : metalExpense(scheme)
+    }
+
+    /// SF Symbol that is not color-only: down-left = income, up-right = expense.
+    static func moneyKindSymbol(isIncome: Bool) -> String {
+        isIncome ? "arrow.down.left" : "arrow.up.right"
     }
 
     static func hairline(_ scheme: ColorScheme, increased: Bool = false) -> Color {
@@ -305,8 +333,17 @@ enum AppTheme {
         scheme == .dark ? Color.primary.opacity(0.10) : Color.black.opacity(0.06)
     }
 
-    static func trackValue(_ scheme: ColorScheme, emphasized: Bool = false) -> Color {
-        if emphasized { return AppTheme.expense.opacity(scheme == .dark ? 0.80 : 0.90) }
+    static func trackValue(
+        _ scheme: ColorScheme,
+        emphasized: Bool = false,
+        differentiateWithoutColor: Bool = false
+    ) -> Color {
+        if emphasized {
+            if differentiateWithoutColor {
+                return Color.primary.opacity(scheme == .dark ? 0.88 : 0.72)
+            }
+            return AppTheme.expense.opacity(scheme == .dark ? 0.80 : 0.90)
+        }
         return AppTheme.accent.opacity(scheme == .dark ? 0.55 : 0.65)
     }
 
@@ -1386,14 +1423,43 @@ enum CheckMoneyKeyboard {
 
 private struct ThemeSecondaryForeground: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     func body(content: Content) -> some View {
-        content.foregroundStyle(AppTheme.labelSecondary(scheme))
+        content.foregroundStyle(
+            AppTheme.labelSecondary(scheme, increased: contrast == .increased)
+        )
     }
 }
 
 private struct ThemeTertiaryForeground: ViewModifier {
     @Environment(\.colorScheme) private var scheme
+    @Environment(\.colorSchemeContrast) private var contrast
     func body(content: Content) -> some View {
-        content.foregroundStyle(AppTheme.labelTertiary(scheme))
+        content.foregroundStyle(
+            AppTheme.labelTertiary(scheme, increased: contrast == .increased)
+        )
+    }
+}
+
+/// Diagonal hatch over a filled track when color alone is not enough (DwC / over budget).
+struct QuietTrackHatch: View {
+    var body: some View {
+        Canvas { context, size in
+            let step: CGFloat = 5
+            var x: CGFloat = -size.height
+            while x < size.width + size.height {
+                var path = Path()
+                path.move(to: CGPoint(x: x, y: size.height))
+                path.addLine(to: CGPoint(x: x + size.height, y: 0))
+                context.stroke(
+                    path,
+                    with: .color(Color.primary.opacity(0.28)),
+                    lineWidth: 1
+                )
+                x += step
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 }

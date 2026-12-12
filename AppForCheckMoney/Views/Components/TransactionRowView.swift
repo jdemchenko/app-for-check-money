@@ -7,6 +7,7 @@ struct TransactionRowView: View {
     var displayCurrency: AppCurrency? = nil
 
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
 
     var body: some View {
         Group {
@@ -83,7 +84,9 @@ struct TransactionRowView: View {
     private var amountText: some View {
         BynText(MoneyFormat.signed(transaction: transaction), style: .body, weight: .semibold, monospacedDigit: true)
             .foregroundStyle(
-                transaction.type == .income ? AppTheme.income : Color.primary
+                differentiateWithoutColor
+                    ? Color.primary
+                    : (transaction.type == .income ? AppTheme.income : Color.primary)
             )
     }
 

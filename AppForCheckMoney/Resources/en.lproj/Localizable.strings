@@ -702,6 +702,8 @@
 "a11y.menu" = "Menu";
 "a11y.rotor.transactions" = "Transactions";
 "a11y.rotor.categories" = "Categories";
+"a11y.rotor.income" = "Income";
+"a11y.rotor.expense" = "Expenses";
 "a11y.feature.swipeDelete" = "Swipe left to delete. Confirmation is quiet, not a system sheet.";
 "a11y.feature.holdMic" = "Hold the microphone to log a spend by voice.";
 "settings.haptics" = "Haptics";

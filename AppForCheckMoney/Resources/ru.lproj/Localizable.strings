@@ -701,6 +701,8 @@
 "a11y.menu" = "Меню";
 "a11y.rotor.transactions" = "Операции";
 "a11y.rotor.categories" = "Категории";
+"a11y.rotor.income" = "Доходы";
+"a11y.rotor.expense" = "Расходы";
 "a11y.feature.swipeDelete" = "Проведите влево, чтобы удалить. Подтверждение тихое, без системного окна.";
 "a11y.feature.holdMic" = "Удерживайте микрофон, чтобы записать трату голосом.";
 "settings.haptics" = "Тактильный отклик";

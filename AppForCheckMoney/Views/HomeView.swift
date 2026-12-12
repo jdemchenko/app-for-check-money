@@ -11,6 +11,7 @@ struct HomeView: View {
     @Environment(\.launchHomePulseToken) private var launchHomePulseToken
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.layoutDirection) private var layoutDirection
     /// Hero money scales with Dynamic Type; BYN glyph stays on the attributed run.
     @ScaledMetric(relativeTo: .largeTitle) private var balanceSize: CGFloat = 48
@@ -440,9 +441,11 @@ struct HomeView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     } icon: {
-                        Image(systemName: "arrow.down.left")
+                        Image(systemName: AppTheme.moneyKindSymbol(isIncome: true))
                     }
-                    .foregroundStyle(AppTheme.income)
+                    .foregroundStyle(
+                        AppTheme.moneyInk(isIncome: true, differentiateWithoutColor: differentiateWithoutColor)
+                    )
                     .accessibilityLabel(
                         CurrencyAmountFormat.plainifying(
                             L10n.string("a11y.income") + " " + MoneyFormat.spoken(income, code: displayCurrency)
@@ -454,9 +457,11 @@ struct HomeView: View {
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     } icon: {
-                        Image(systemName: "arrow.up.right")
+                        Image(systemName: AppTheme.moneyKindSymbol(isIncome: false))
                     }
-                    .foregroundStyle(AppTheme.expense)
+                    .foregroundStyle(
+                        AppTheme.moneyInk(isIncome: false, differentiateWithoutColor: differentiateWithoutColor)
+                    )
                     .accessibilityLabel(
                         CurrencyAmountFormat.plainifying(
                             L10n.string("a11y.expense") + " " + MoneyFormat.spoken(expense, code: displayCurrency)
@@ -474,7 +479,9 @@ struct HomeView: View {
                             .themeSecondary()
                         Spacer(minLength: 8)
                         BynText("−" + MoneyFormat.currency(todayExpense, code: displayCurrency), style: .caption, weight: .semibold, monospacedDigit: true)
-                            .foregroundStyle(AppTheme.expense)
+                            .foregroundStyle(
+                                AppTheme.moneyInk(isIncome: false, differentiateWithoutColor: differentiateWithoutColor)
+                            )
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
@@ -497,7 +504,9 @@ struct HomeView: View {
                                     + MoneyFormat.currency(limit, code: settings.budgetCurrency)
                             , style: .caption, weight: .semibold, monospacedDigit: true)
                             .foregroundStyle(
-                                progress >= 1 ? AppTheme.expense : AppTheme.labelSecondary(colorScheme)
+                                progress >= 1
+                                    ? AppTheme.moneyInk(isIncome: false, differentiateWithoutColor: differentiateWithoutColor)
+                                    : AppTheme.labelSecondary(colorScheme)
                             )
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
@@ -507,7 +516,19 @@ struct HomeView: View {
                                 AppTheme.continuousRect(3)
                                     .fill(AppTheme.trackFill(colorScheme))
                                 AppTheme.continuousRect(3)
-                                    .fill(AppTheme.trackValue(colorScheme, emphasized: progress >= 1))
+                                    .fill(
+                                        AppTheme.trackValue(
+                                            colorScheme,
+                                            emphasized: progress >= 1,
+                                            differentiateWithoutColor: differentiateWithoutColor
+                                        )
+                                    )
+                                    .overlay {
+                                        if progress >= 1, differentiateWithoutColor {
+                                            QuietTrackHatch()
+                                                .clipShape(AppTheme.continuousRect(3))
+                                        }
+                                    }
                                     .frame(width: max(4, geo.size.width * progress))
                             }
                         }
@@ -536,7 +557,9 @@ struct HomeView: View {
                                         + MoneyFormat.currency(row.limit, code: settings.budgetCurrency)
                                 , style: .caption, weight: .semibold, monospacedDigit: true)
                                 .foregroundStyle(
-                                    row.progress >= 1 ? AppTheme.expense : AppTheme.labelSecondary(colorScheme)
+                                    row.progress >= 1
+                                        ? AppTheme.moneyInk(isIncome: false, differentiateWithoutColor: differentiateWithoutColor)
+                                        : AppTheme.labelSecondary(colorScheme)
                                 )
                                 .lineLimit(1)
                                 .minimumScaleFactor(0.7)
@@ -546,7 +569,19 @@ struct HomeView: View {
                                     AppTheme.continuousRect(2)
                                         .fill(AppTheme.trackFill(colorScheme))
                                     AppTheme.continuousRect(2)
-                                        .fill(AppTheme.trackValue(colorScheme, emphasized: row.progress >= 1))
+                                        .fill(
+                                            AppTheme.trackValue(
+                                                colorScheme,
+                                                emphasized: row.progress >= 1,
+                                                differentiateWithoutColor: differentiateWithoutColor
+                                            )
+                                        )
+                                        .overlay {
+                                            if row.progress >= 1, differentiateWithoutColor {
+                                                QuietTrackHatch()
+                                                    .clipShape(AppTheme.continuousRect(2))
+                                            }
+                                        }
                                         .frame(width: max(4, geo.size.width * row.progress))
                                 }
                             }
