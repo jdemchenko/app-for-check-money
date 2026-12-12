@@ -53,6 +53,72 @@ enum StatsEngine {
         now: Date = .now
     ) -> StatsSnapshot {
         let filtered = transactions.filter { period.contains($0.date, now: now) }
+        let priorRange = period.previousRange(now: now)
+        return buildSnapshot(
+            filtered: filtered,
+            allTransactions: transactions,
+            categories: categories,
+            period: period,
+            displayCurrency: displayCurrency,
+            priorRange: priorRange
+        )
+    }
+
+    /// Calendar-month card (offset 0 = current month up to now; negative = full past months).
+    static func monthSnapshot(
+        transactions: [MoneyTransaction],
+        categories: [MoneyCategory],
+        displayCurrency: AppCurrency,
+        monthOffset: Int = 0,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> StatsSnapshot {
+        guard let range = calendarMonthRange(offset: monthOffset, from: now, calendar: calendar) else {
+            return snapshot(
+                transactions: transactions,
+                categories: categories,
+                period: .month,
+                displayCurrency: displayCurrency,
+                now: now
+            )
+        }
+        let endExclusive = monthOffset == 0
+            ? min(range.end, now.addingTimeInterval(86400))
+            : range.end
+        let filtered = transactions.filter { $0.date >= range.start && $0.date < endExclusive }
+        let priorStart = calendar.date(byAdding: .month, value: -1, to: range.start) ?? range.start
+        return buildSnapshot(
+            filtered: filtered,
+            allTransactions: transactions,
+            categories: categories,
+            period: .month,
+            displayCurrency: displayCurrency,
+            priorRange: (priorStart, range.start)
+        )
+    }
+
+    /// Start of calendar month at `offset` relative to `now` (0 = this month).
+    static func calendarMonthRange(
+        offset: Int,
+        from now: Date = .now,
+        calendar: Calendar = .current
+    ) -> (start: Date, end: Date)? {
+        let comps = calendar.dateComponents([.year, .month], from: now)
+        guard let thisStart = calendar.date(from: comps),
+              let start = calendar.date(byAdding: .month, value: offset, to: thisStart),
+              let end = calendar.date(byAdding: .month, value: 1, to: start)
+        else { return nil }
+        return (start, end)
+    }
+
+    private static func buildSnapshot(
+        filtered: [MoneyTransaction],
+        allTransactions: [MoneyTransaction],
+        categories: [MoneyCategory],
+        period: StatsPeriod,
+        displayCurrency: AppCurrency,
+        priorRange: (start: Date, end: Date)?
+    ) -> StatsSnapshot {
         var income = 0.0
         var expense = 0.0
         var expenseCount = 0
@@ -86,8 +152,8 @@ enum StatsEngine {
             .sorted { $0.amount > $1.amount }
 
         let priorExpenseValue: Double? = {
-            guard let range = period.previousRange(now: now) else { return nil }
-            return transactions
+            guard let range = priorRange else { return nil }
+            return allTransactions
                 .filter { $0.type == .expense && $0.date >= range.start && $0.date < range.end }
                 .reduce(0.0) { $0 + $1.amountIn(displayCurrency) }
         }()

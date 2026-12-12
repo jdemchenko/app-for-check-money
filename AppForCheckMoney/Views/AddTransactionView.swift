@@ -311,6 +311,7 @@ struct AddTransactionView: View {
                                 .padding(.vertical, 3)
                                 .background(.thinMaterial, in: AppTheme.continuousRect(AppTheme.radiusControl))
                                 .foregroundStyle(.secondary)
+                                .accessibilityLabel(L10n.string("category.hint.learned"))
                         }
                     }
 
@@ -339,6 +340,14 @@ struct AddTransactionView: View {
                             }
                             .buttonStyle(.plain)
                         }
+                    }
+
+                    if autoAssigned {
+                        Text(L10n.string("category.hint.learned"))
+                            .font(.caption2)
+                            .foregroundStyle(.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("add.category.hint")
                     }
                 }
 
@@ -421,6 +430,12 @@ struct AddTransactionView: View {
         modelContext.insert(tx)
         if (try? modelContext.save()) != nil {
             Haptics.saved()
+            rememberSmartCategory(
+                note: tx.note ?? "",
+                phrase: draft?.rawText ?? "",
+                chosenCategoryId: categoryId,
+                wasAutoAssigned: autoAssigned
+            )
         } else {
             Haptics.error()
         }
@@ -443,6 +458,39 @@ struct AddTransactionView: View {
         speech.clearTranscript()
         if embeddedInSheet {
             dismiss()
+        }
+    }
+
+    /// On-device «word / merchant → category» (CM-7). No network, geo, or Wallet API.
+    private func rememberSmartCategory(
+        note: String,
+        phrase: String,
+        chosenCategoryId: String,
+        wasAutoAssigned: Bool
+    ) {
+        guard chosenCategoryId != "savings" else { return }
+        let corpus = [phrase, note]
+            .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+        guard !corpus.isEmpty else { return }
+        let allowed = Set(categories.map(\.id))
+        if wasAutoAssigned {
+            SharedCategoryLearning.rememberObservation(
+                text: corpus,
+                categoryId: chosenCategoryId,
+                allowedCategoryIds: allowed
+            )
+        } else {
+            SharedCategoryLearning.rememberCorrection(
+                text: corpus,
+                categoryId: chosenCategoryId,
+                allowedCategoryIds: allowed
+            )
+        }
+        let merchantSource = note.isEmpty ? phrase : note
+        if MerchantCategoryRules.key(for: merchantSource) != nil {
+            MerchantCategoryRules.remember(merchant: merchantSource, categoryId: chosenCategoryId)
         }
     }
 }

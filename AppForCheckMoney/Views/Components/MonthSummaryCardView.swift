@@ -2,30 +2,63 @@ import SwiftUI
 
 /// Quiet metal month-summary card for Statistics and share bitmaps.
 /// Never includes personal account names - categories and totals only.
+///
+/// In-app (`shareLayout == false`): soft assemble of totals / top categories + share bars,
+/// Reduce Motion → final state immediately. Share PNG path stays static for ImageRenderer.
+/// `quietInApp` hides the big balance block so Stats Overview is not duplicated.
 struct MonthSummaryCardView: View {
     let snapshot: StatsSnapshot
+    /// Calendar month this card represents (title + VoiceOver).
+    var referenceDate: Date = .now
     /// Fixed layout for ImageRenderer share bitmaps; flexible for in-app list.
     var shareLayout: Bool = false
     var colorScheme: ColorScheme = .dark
     /// Optional override for ImageRenderer share PNGs (`\.colorSchemeContrast` is not writable).
     var forceIncreasedContrast: Bool? = nil
+    /// When true (in-app), play a quiet entrance; ignored for share bitmaps.
+    var animateEntrance: Bool = true
+    /// In-app only: skip Overview-duplicating totals; keep delta + top categories.
+    var quietInApp: Bool = false
 
     @Environment(\.colorSchemeContrast) private var contrast
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @Environment(\.locale) private var locale
 
+    /// 0 = hidden, 1 = header, 2 = totals, 3 = delta + top categories (bars fill).
+    @State private var revealStep: Int = 0
+    @State private var barProgress: CGFloat = 0
+    @State private var entranceGeneration: Int = 0
+
     private var increased: Bool { forceIncreasedContrast ?? (contrast == .increased) }
+    private var shouldAnimate: Bool { animateEntrance && !shareLayout && !reduceMotion }
+    private var showsTotals: Bool { shareLayout || !quietInApp }
 
     var body: some View {
         let _ = locale
         VStack(alignment: .leading, spacing: shareLayout ? 20 : AppTheme.spaceItem) {
-            header
-            totals
+            if !quietInApp || shareLayout {
+                header
+                    .opacity(opacity(for: 1))
+                    .offset(y: offset(for: 1))
+            }
+
+            if showsTotals {
+                totals
+                    .opacity(opacity(for: 2))
+                    .offset(y: offset(for: 2))
+            }
+
             if let delta = snapshot.expenseDelta {
                 deltaRow(delta)
+                    .opacity(opacity(for: 3))
+                    .offset(y: offset(for: 3))
             }
             if !snapshot.top3.isEmpty {
                 topCategories
+                    .opacity(opacity(for: 3))
+                    .offset(y: offset(for: 3))
             }
             if shareLayout {
                 Spacer(minLength: 0)
@@ -45,6 +78,56 @@ struct MonthSummaryCardView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(spokenSummary)
+        .onAppear { runEntranceIfNeeded() }
+        .onChange(of: snapshotToken) { _, _ in
+            runEntranceIfNeeded(reset: true)
+        }
+    }
+
+    private var snapshotToken: String {
+        [
+            monthTitle,
+            String(snapshot.transactionCount),
+            String(Int(snapshot.expense * 100)),
+            String(Int(snapshot.income * 100)),
+            snapshot.top3.map(\.id).joined(separator: ","),
+        ].joined(separator: "|")
+    }
+
+    private func opacity(for step: Int) -> Double {
+        if shareLayout || !shouldAnimate || revealStep >= step { return 1 }
+        return 0
+    }
+
+    private func offset(for step: Int) -> CGFloat {
+        if shareLayout || !shouldAnimate || revealStep >= step { return 0 }
+        return 8
+    }
+
+    private func runEntranceIfNeeded(reset: Bool = false) {
+        if shareLayout || !animateEntrance || reduceMotion {
+            revealStep = 3
+            barProgress = 1
+            return
+        }
+        if reset {
+            revealStep = 0
+            barProgress = 0
+        }
+        entranceGeneration += 1
+        let generation = entranceGeneration
+        Task { @MainActor in
+            withAnimation(AppTheme.springSoft) { revealStep = 1 }
+            try? await Task.sleep(nanoseconds: 90_000_000)
+            guard generation == entranceGeneration else { return }
+            withAnimation(AppTheme.springFluid) { revealStep = 2 }
+            try? await Task.sleep(nanoseconds: 110_000_000)
+            guard generation == entranceGeneration else { return }
+            withAnimation(AppTheme.springFluid) {
+                revealStep = 3
+                barProgress = 1
+            }
+        }
     }
 
     private var header: some View {
@@ -57,12 +140,17 @@ struct MonthSummaryCardView: View {
                 Text(monthTitle)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                    .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+                    .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 8)
             if !shareLayout {
                 Text("\(snapshot.transactionCount) \(L10n.string("stats.ops"))")
                     .font(.caption.weight(.medium))
                     .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                    .lineLimit(2)
+                    .minimumScaleFactor(0.8)
+                    .contentTransition(shouldAnimate ? .numericText() : .opacity)
             }
         }
     }
@@ -77,8 +165,9 @@ struct MonthSummaryCardView: View {
                 monospacedDigit: true
             )
             .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
-            .minimumScaleFactor(0.6)
-            .lineLimit(1)
+            .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.7 : 0.6)
+            .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
+            .contentTransition(shouldAnimate ? .numericText() : .opacity)
 
             HStack(spacing: 18) {
                 moneyColumn(
@@ -122,6 +211,7 @@ struct MonthSummaryCardView: View {
             .foregroundStyle(ink)
             .lineLimit(1)
             .minimumScaleFactor(0.7)
+            .contentTransition(shouldAnimate ? .numericText() : .opacity)
         }
     }
 
@@ -156,27 +246,60 @@ struct MonthSummaryCardView: View {
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
             ForEach(Array(snapshot.top3.enumerated()), id: \.element.id) { index, row in
-                HStack(spacing: 8) {
-                    Text("\(index + 1)")
-                        .font(.caption.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
-                        .frame(width: 14, alignment: .trailing)
-                    Image(systemName: row.symbolName)
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
-                        .frame(width: 18)
-                    Text(row.name)
-                        .font(shareLayout ? .callout : .subheadline)
+                VStack(alignment: .leading, spacing: 4) {
+                    HStack(spacing: 8) {
+                        Text("\(index + 1)")
+                            .font(.caption.weight(.semibold).monospacedDigit())
+                            .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                            .frame(width: 14, alignment: .trailing)
+                        Image(systemName: row.symbolName)
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                            .frame(width: 18)
+                        Text(row.name)
+                            .font(shareLayout ? .callout : .subheadline)
+                            .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
+                            .lineLimit(1)
+                        Spacer(minLength: 6)
+                        BynText(
+                            MoneyFormat.currency(row.amount, code: snapshot.displayCurrency),
+                            style: .caption,
+                            weight: .semibold,
+                            monospacedDigit: true
+                        )
                         .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
-                        .lineLimit(1)
-                    Spacer(minLength: 6)
-                    BynText(
-                        MoneyFormat.currency(row.amount, code: snapshot.displayCurrency),
-                        style: .caption,
-                        weight: .semibold,
-                        monospacedDigit: true
-                    )
-                    .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
+                        .contentTransition(shouldAnimate ? .numericText() : .opacity)
+                    }
+                    // Quiet share progress — pattern + fill so DwC / Increase Contrast stay honest.
+                    GeometryReader { geo in
+                        ZStack(alignment: .leading) {
+                            Capsule(style: .continuous)
+                                .fill(Color.primary.opacity(increased ? 0.14 : 0.08))
+                            Capsule(style: .continuous)
+                                .fill(AppTheme.metalExpense(colorScheme, increased: increased))
+                                .frame(
+                                    width: max(
+                                        0,
+                                        geo.size.width * CGFloat(min(max(row.share, 0), 1)) * barProgress
+                                    )
+                                )
+                            if differentiateWithoutColor {
+                                Capsule(style: .continuous)
+                                    .strokeBorder(
+                                        Color.primary.opacity(increased ? 0.45 : 0.28),
+                                        style: StrokeStyle(lineWidth: increased ? 1.5 : 1, dash: [3, 2])
+                                    )
+                                    .frame(
+                                        width: max(
+                                            0,
+                                            geo.size.width * CGFloat(min(max(row.share, 0), 1)) * barProgress
+                                        )
+                                    )
+                            }
+                        }
+                    }
+                    .frame(height: increased ? 6 : 4)
+                    .accessibilityHidden(true)
                 }
             }
         }
@@ -215,7 +338,7 @@ struct MonthSummaryCardView: View {
     }
 
     private var monthTitle: String {
-        Date.now.formatted(.dateTime.month(.wide).year().locale(L10n.uiLocale))
+        referenceDate.formatted(.dateTime.month(.wide).year().locale(L10n.uiLocale))
     }
 
     private var spokenSummary: String {
@@ -234,7 +357,10 @@ struct MonthSummaryCardView: View {
             )
         }
         for (index, row) in snapshot.top3.enumerated() {
-            parts.append("\(index + 1). \(row.name), \(MoneyFormat.spoken(row.amount, code: snapshot.displayCurrency))")
+            let pct = Int((row.share * 100).rounded())
+            parts.append(
+                "\(index + 1). \(row.name), \(MoneyFormat.spoken(row.amount, code: snapshot.displayCurrency)), \(pct)%"
+            )
         }
         return CurrencyAmountFormat.plainifying(parts.joined(separator: ". "))
     }

@@ -197,6 +197,11 @@ jobs:
           shoot history-dark -screenshotTab history
           shoot stats-dark -screenshotTab stats
           shoot stats-daily-dark -screenshotTab stats -screenshotScroll daily
+          # Month card: Week/All hide it; Month shows collapsed + expanded variants.
+          shoot stats-week-dark -screenshotTab stats -screenshotStatsPeriod week
+          shoot stats-month-dark -screenshotTab stats -screenshotStatsPeriod month
+          shoot stats-month-expanded-dark -screenshotTab stats -screenshotStatsPeriod month -screenshotMonthExpanded 1
+          shoot stats-all-dark -screenshotTab stats -screenshotStatsPeriod all
           xcrun simctl ui "$UDID" appearance light
           shoot settings-light -screenshotSheet settings
           shoot settings-money-light -screenshotSheet settings -screenshotSettingsPath money
@@ -206,6 +211,9 @@ jobs:
           shoot history-light -screenshotTab history
           shoot stats-light -screenshotTab stats
           shoot stats-daily-light -screenshotTab stats -screenshotScroll daily
+          shoot stats-week-light -screenshotTab stats -screenshotStatsPeriod week
+          shoot stats-month-light -screenshotTab stats -screenshotStatsPeriod month
+          shoot stats-all-light -screenshotTab stats -screenshotStatsPeriod all
           xcrun simctl ui "$UDID" content_size accessibility-large
           shoot settings-light-ax-large -screenshotSheet settings
           shoot settings-money-light-ax-large -screenshotSheet settings -screenshotSettingsPath money

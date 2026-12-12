@@ -73,11 +73,15 @@ enum SettingsHubDestination: String, CaseIterable, Hashable, Identifiable {
         case .voiceSiri:
             return ["siri.hint.title", "siri.check.openSettings"]
         case .applePay:
-            return ["applePay.title", "applePay.showSteps", "applePay.openShortcuts"]
+            return [
+                "applePay.title", "applePay.showSteps", "applePay.openShortcuts",
+                "applePay.merchantRules.reset", "category.learning.reset",
+            ]
         case .data:
             return [
                 "icloud.title", "export.share", "import.title", "export.json", "export.csv",
                 "share.title", "share.create.cta", "space.title",
+                "category.learning.reset", "privacy.categoryLearning",
             ]
         case .notifications:
             return [
@@ -92,6 +96,7 @@ enum SettingsHubDestination: String, CaseIterable, Hashable, Identifiable {
         case .advanced:
             return [
                 "lock.title", "settings.dataSection", "settings.deleteAllData",
+                "category.learning.reset", "privacy.categoryLearning",
                 "settings.showOnboarding",
             ]
         }
@@ -139,6 +144,8 @@ struct SettingsView: View {
     @State private var didDeleteAllData = false
     @State private var confirmResetMerchantRules = false
     @State private var merchantRuleCount = MerchantCategoryRules.count
+    @State private var confirmResetCategoryLearning = false
+    @State private var categoryLearningCount = SharedCategoryLearning.learnedTokenCount
     @FocusState private var budgetFocused: Bool
 
     @State private var exportURL: URL?
@@ -211,10 +218,25 @@ struct SettingsView: View {
                         },
                         onCancel: { confirmResetMerchantRules = false }
                     )
+                } else if confirmResetCategoryLearning {
+                    QuietConfirmOverlay(
+                        title: L10n.string("category.learning.confirmTitle"),
+                        message: L10n.string("category.learning.confirmBody"),
+                        confirmTitle: L10n.string("category.learning.reset"),
+                        confirmDestructive: true,
+                        onConfirm: {
+                            confirmResetCategoryLearning = false
+                            SharedCategoryLearning.clearAll()
+                            categoryLearningCount = SharedCategoryLearning.learnedTokenCount
+                            PhoneWatchSync.shared.pushSnapshot()
+                        },
+                        onCancel: { confirmResetCategoryLearning = false }
+                    )
                 }
             }
             .animation(.easeOut(duration: 0.2), value: confirmDeleteAllData)
             .animation(.easeOut(duration: 0.2), value: confirmResetMerchantRules)
+            .animation(.easeOut(duration: 0.2), value: confirmResetCategoryLearning)
             .alert(
                 L10n.string("settings.deleteAllData"),
                 isPresented: $didDeleteAllData
@@ -754,43 +776,74 @@ struct SettingsView: View {
 
     // MARK: - Apple Pay
 
+    private var applePayFooterText: String {
+        [
+            L10n.string("applePay.body"),
+            L10n.string("applePay.walletNote"),
+            L10n.string("applePay.terminalOnlyNote"),
+            L10n.string("applePay.merchantRules.footer"),
+            L10n.string("privacy.categoryLearning"),
+        ].joined(separator: "\n")
+    }
+
     private var applePaySection: some View {
         Section {
-            Button {
-                showApplePayGuide = true
-            } label: {
-                Label(L10n.string("applePay.showSteps"), systemImage: "list.number")
-            }
-            .accessibilityIdentifier("settings.applePay.guide")
-            Button {
-                openShortcutsApp()
-            } label: {
-                Label(L10n.string("applePay.openShortcuts"), systemImage: "arrow.up.forward.app")
-            }
-            .accessibilityIdentifier("settings.applePay.shortcuts")
-            Button(role: .destructive) {
-                confirmResetMerchantRules = true
-            } label: {
-                LabeledContent {
-                    Text("\(merchantRuleCount)")
-                        .monospacedDigit()
-                } label: {
-                    Label(L10n.string("applePay.merchantRules.reset"), systemImage: "arrow.counterclockwise")
-                }
-            }
-            .disabled(merchantRuleCount == 0)
-            .accessibilityIdentifier("settings.applePay.resetMerchants")
-            .onAppear { merchantRuleCount = MerchantCategoryRules.count }
+            applePayGuideButtons
+            applePayResetButtons
         } header: {
             Text(L10n.string("applePay.title"))
         } footer: {
-            Text(
-                L10n.string("applePay.body")
-                    + "\n" + L10n.string("applePay.walletNote")
-                    + "\n" + L10n.string("applePay.terminalOnlyNote")
-                    + "\n" + L10n.string("applePay.merchantRules.footer")
-            )
+            Text(applePayFooterText)
         }
+        .onAppear {
+            merchantRuleCount = MerchantCategoryRules.count
+            categoryLearningCount = SharedCategoryLearning.learnedTokenCount
+        }
+    }
+
+    @ViewBuilder
+    private var applePayGuideButtons: some View {
+        Button {
+            showApplePayGuide = true
+        } label: {
+            Label(L10n.string("applePay.showSteps"), systemImage: "list.number")
+        }
+        .accessibilityIdentifier("settings.applePay.guide")
+        Button {
+            openShortcutsApp()
+        } label: {
+            Label(L10n.string("applePay.openShortcuts"), systemImage: "arrow.up.forward.app")
+        }
+        .accessibilityIdentifier("settings.applePay.shortcuts")
+    }
+
+    @ViewBuilder
+    private var applePayResetButtons: some View {
+        Button(role: .destructive) {
+            confirmResetMerchantRules = true
+        } label: {
+            LabeledContent {
+                Text("\(merchantRuleCount)")
+                    .monospacedDigit()
+            } label: {
+                Label(L10n.string("applePay.merchantRules.reset"), systemImage: "arrow.counterclockwise")
+            }
+        }
+        .disabled(merchantRuleCount == 0)
+        .accessibilityIdentifier("settings.applePay.resetMerchants")
+
+        Button(role: .destructive) {
+            confirmResetCategoryLearning = true
+        } label: {
+            LabeledContent {
+                Text("\(categoryLearningCount)")
+                    .monospacedDigit()
+            } label: {
+                Label(L10n.string("category.learning.reset"), systemImage: "text.badge.checkmark")
+            }
+        }
+        .disabled(categoryLearningCount == 0)
+        .accessibilityIdentifier("settings.categoryLearning.reset")
     }
 
     // MARK: - Data & iCloud
@@ -1056,8 +1109,29 @@ struct SettingsView: View {
         }
     }
 
+    private var dataResetFooterText: String {
+        [
+            L10n.string("privacy.categoryLearning"),
+            L10n.string("settings.deleteAllData.footer"),
+        ].joined(separator: "\n")
+    }
+
     private var dataResetSection: some View {
         Section {
+            Button(role: .destructive) {
+                confirmResetCategoryLearning = true
+            } label: {
+                LabeledContent {
+                    Text("\(categoryLearningCount)")
+                        .monospacedDigit()
+                } label: {
+                    Label(L10n.string("category.learning.reset"), systemImage: "text.badge.checkmark")
+                }
+            }
+            .disabled(categoryLearningCount == 0)
+            .accessibilityIdentifier("settings.advanced.categoryLearning.reset")
+            .onAppear { categoryLearningCount = SharedCategoryLearning.learnedTokenCount }
+
             Button(L10n.string("settings.deleteAllData"), role: .destructive) {
                 deleteAllError = nil
                 confirmDeleteAllData = true
@@ -1071,7 +1145,7 @@ struct SettingsView: View {
         } header: {
             Text(L10n.string("settings.dataSection"))
         } footer: {
-            Text(L10n.string("settings.deleteAllData.footer"))
+            Text(dataResetFooterText)
         }
     }
 

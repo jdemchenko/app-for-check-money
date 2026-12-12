@@ -143,6 +143,15 @@ check(
   monthSummary.includes("metalSecondary(colorScheme, increased: increased)"),
   "Month summary top-N index uses metalSecondary (not raw tertiary)"
 );
+check(
+  monthSummary.includes("accessibilityReduceMotion"),
+  "Month summary entrance respects Reduce Motion"
+);
+check(
+  monthSummary.includes("barProgress") || monthSummary.includes("row.share"),
+  "Month summary shows quiet category progress"
+);
+check(stats.includes("monthOffset"), "Stats month card browses monthOffset");
 
 const spaces = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Views/SpacesView.swift"),
@@ -171,6 +180,18 @@ const share = fs.readFileSync(
 check(
   share.includes("forceIncreasedContrast"),
   "Month summary share PNG passes Increase Contrast explicitly"
+);
+check(
+  share.includes("allowAccessingOriginalFile: true"),
+  "Month summary ShareLink allows original PNG file access"
+);
+check(
+  share.includes("DataRepresentation(exportedContentType: .png)"),
+  "Month summary ShareLink exports PNG DataRepresentation"
+);
+check(
+  stats.includes("period == .month") && stats.includes("monthCardExpanded"),
+  "Month summary card is Month-only and collapsible"
 );
 
 const milestone = fs.readFileSync(

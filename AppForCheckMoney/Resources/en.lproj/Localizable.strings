@@ -74,6 +74,14 @@
 "stats.shareMonthHint" = "Exports a quiet picture with totals and top categories. Account names are not included.";
 "stats.shareMonthPrivacy" = "The shared picture shows totals and categories only - not account names.";
 "stats.shareMonthFooter" = "Totals only - no account names";
+"stats.monthPrevious" = "Previous month";
+"stats.monthNext" = "Next month";
+"stats.monthSwipeHint" = "Swipe the card left or right to move between months. Share exports the month on screen.";
+"stats.monthExpand" = "Expand month summary";
+"stats.monthCollapse" = "Collapse month summary";
+"stats.monthExpanded" = "Expanded";
+"stats.monthCollapsed" = "Collapsed";
+"stats.monthToggleHint" = "Shows month categories and change versus last month.";
 
 "milestone.limitHeld.title" = "Limit held";
 "milestone.limitHeld.body" = "Last month stayed within the plan. Quiet win.";
@@ -99,6 +107,10 @@
 "type.both" = "Both";
 
 "category.auto" = "Auto";
+"category.hint.learned" = "Suggested from a word or store you used before - stored only on this device.";
+"category.learning.reset" = "Reset learned categories";
+"category.learning.confirmTitle" = "Reset learned categories?";
+"category.learning.confirmBody" = "Word and store hints go back to built-in rules. Past records stay as they are. Nothing is sent to a server.";
 "category.unknown" = "Uncategorized";
 "category.seed.housing" = "Housing";
 "category.seed.food" = "Food";
@@ -442,9 +454,10 @@
 "space.developerNeeded" = "Both devices need an iCloud sign-in.";
 "privacy.title" = "Privacy";
 "privacy.body" = "Honest about what is local vs optional.";
-"privacy.local" = "Your ledger lives on this iPhone (SwiftData). Voice recognition stays on-device when available; otherwise use manual entry. No ads.";
+"privacy.local" = "Your ledger lives on this iPhone (SwiftData). Voice recognition stays on-device when available; otherwise use manual entry. Seller and word → category hints are learned locally. No ads.";
 "privacy.optionalSync" = "Ledger sync uses your private iCloud when signed in on the device. Family shared spaces are not promised in v1.";
 "privacy.noAds" = "No ads or trackers. Exchange rates: NBRB, with currency-api and ExchangeRate-API.com fallbacks (Rates by ExchangeRate-API.com) for display totals only.";
+"privacy.categoryLearning" = "Category hints from sellers and words stay on this device (and your private iCloud copy of the ledger). No cloud AI, no location, no Wallet API. Reset anytime under Apple Pay or Advanced.";
 
 "store.failedTitle" = "Couldn’t open your ledger";
 "store.failedBody" = "CheckMoney won’t use a temporary in-memory store. Fix storage and relaunch so nothing is lost.";
@@ -609,8 +622,7 @@
 "docs.privacy.s2.body" = "The developer does not receive or store on developer servers your transactions, categories, budgets, goals, debts, accounts, voice recordings, or transcripts. PrivacyInfo.xcprivacy sets NSPrivacyTracking to false and lists no collected data types. The only routine network call is fetching exchange rates (see below); that request does not include your transactions, name, or an account id.";
 
 "docs.privacy.s3.title" = "On-device data";
-"docs.privacy.s3.body" = "The device may store: transactions, categories, budgets and limits, goals, debts, in-app wallets, settings (including language and currency), a widget snapshot via Keychain Sharing between the app and the widget, and iCloud Key-Value settings mirrored across your devices. When iCloud is available, the ledger also syncs through CloudKit private database. Data remains on the device (and in your private iCloud) until you delete the app or export/import CSV by your own action.";
-
+"docs.privacy.s3.body" = "The device may store: transactions, categories, budgets and limits, goals, debts, in-app wallets, settings (including language and currency), a widget snapshot via Keychain Sharing between the app and the widget, and iCloud Key-Value settings mirrored across your devices. When iCloud is available, the ledger also syncs through CloudKit private database. Data remains on the device (and in your private iCloud) until you delete the app or export/import CSV by your own action. On-device category hints (seller or word → category) stay local; reset them in Settings.";
 "docs.privacy.s4.title" = "Voice, microphone, and Speech Recognition";
 "docs.privacy.s4.body" = "On iPhone, the microphone and Speech framework are used only to draft an expense. Recognition requires an on-device model (requiresOnDeviceRecognition). If on-device recognition is unavailable, recognition does not start - use manual entry; audio is not sent to Apple servers or the developer. The app does not keep audio recordings. Drafts enter the ledger only after confirmation or a confident in-app parse. On Apple Watch, dictation is also for expense drafts that sync to iPhone via WatchConnectivity.";
 
