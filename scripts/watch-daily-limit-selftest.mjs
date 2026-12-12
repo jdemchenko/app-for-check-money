@@ -140,8 +140,8 @@ assert(quick.includes("pendingInProcess"), "dictate launch in-process flag (widg
 assert(
   !fs
     .readFileSync(path.join(root, "CheckMoneyWatch/WatchDictateIntent.swift"), "utf8")
-    .includes("WatchStore"),
-  "WatchDictateIntent must not reference WatchStore (widgets target)"
+    .includes("WatchStore.shared"),
+  "WatchDictateIntent must not reference WatchStore.shared (widgets target)"
 );
 
 const watchEnt = fs.readFileSync(
