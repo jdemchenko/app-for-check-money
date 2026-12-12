@@ -14,7 +14,7 @@
     body{margin:0;background-color:inherit}
   </style>
   <title>How we made it accessible - CheckMoney</title>
-  <meta name="description" content="How CheckMoney makes expense tracking accessible: voice hands-free and without sight, VoiceOver, contrast, Belarusian speech, your iCloud with no trackers.">
+  <meta name="description" content="How CheckMoney makes expense tracking accessible: voice, VoiceOver, Calm mode, Live Activity, Watch, smart categories, family goals, your iCloud with no trackers.">
   <link rel="canonical" href="https://checkmoney.mellowapps.app/en/accessibility/">
   <link rel="alternate" hreflang="en" href="https://checkmoney.mellowapps.app/en/accessibility/">
   <link rel="alternate" hreflang="ru" href="https://checkmoney.mellowapps.app/accessibility/">
@@ -39,12 +39,12 @@
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://checkmoney.mellowapps.app/en/accessibility/">
   <meta property="og:title" content="How we made it accessible - CheckMoney">
-  <meta property="og:description" content="Voice, VoiceOver, contrast, Belarusian speech, and privacy without trackers.">
+  <meta property="og:description" content="Voice, VoiceOver, Calm mode, Live Activity, Watch, and privacy without trackers.">
   <meta property="og:image" content="https://checkmoney.mellowapps.app/assets/og-cover.png">
   <script>document.documentElement.classList.add("js");</script>
-  <link rel="stylesheet" href="../../styles.css?v=cm34a11y">
-  <script src="../../theme.js?v=cm34a11y"></script>
-  <script src="../../site.js?v=cm34a11y" defer></script>
+  <link rel="stylesheet" href="../../styles.css?v=cm35pass2">
+  <script src="../../theme.js?v=cm35pass2"></script>
+  <script src="../../site.js?v=cm35pass2" defer></script>
 </head>
 <body>
   <div class="top-blur" aria-hidden="true">
@@ -88,62 +88,90 @@
 
   <main class="wrap page-main prose">
     <h1>How we made it accessible</h1>
-    <p class="lead">CheckMoney is built so you can keep a budget by voice - hands-free and without sight - and so iOS accessibility settings actually matter. Updated: 12 December 2026. We only describe what already ships.</p>
+    <p class="lead">CheckMoney is built so you can keep a budget by voice - hands-free and without sight - and so iOS and watchOS accessibility settings actually matter. Updated: 12 December 2026 (build 140). We only describe what already ships.</p>
 
     <div class="panel">
       <h2>The idea</h2>
-      <p>Expense tracking often dies in tiny forms. We made the habit shorter: hold the mic, say the amount, confirm. Voice is the primary path, not a demo. Manual entry stays available when speech is unavailable.</p>
+      <p>Expense tracking often dies in tiny forms. We made the habit shorter: hold the mic, say the amount, confirm. Voice is the primary path. Manual entry stays available.</p>
     </div>
 
     <div class="panel">
       <h2>Voice and sight</h2>
       <ul>
-        <li>Hold-to-talk on Home: amount and category from an everyday phrase, several spends at once, confirmation sheet.</li>
-        <li>VoiceOver: mic labels and gesture hints, amounts in words, rotors in History and Categories, quiet milestone announcements.</li>
-        <li>Quick entry from Control Center, Action Button, or the widget - the app opens already listening. iOS will not listen from a widget without opening the app - that limit is honest.</li>
-        <li>Siri: a short trigger, then “What should I log?” - App Shortcuts cannot take a free amount in one phrase, and we do not pretend otherwise.</li>
+        <li>Hold-to-talk: amount and category from an everyday phrase, several spends at once, confirmation sheet.</li>
+        <li>VoiceOver: mic labels and gestures, amounts in words, rotors, custom actions on Goals, Accounts, History, and Categories.</li>
+        <li>Voice Control: clear input names.</li>
+        <li>Quick entry from Control Center, Action Button, or the widget - the app opens already listening.</li>
+        <li>Siri: a short trigger, then “What should I log?” - honest App Shortcuts limit.</li>
+        <li>Background music keeps playing when you open CheckMoney. It ducks only while you hold the mic.</li>
       </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Calm mode</h2>
+      <p>In Settings → Appearance, on by default. Limit and milestone wording stays soft - no red alarms and no streak pressure. No ads or trackers.</p>
     </div>
 
     <div class="panel">
       <h2>Contrast, motion, type</h2>
       <ul>
-        <li><strong>Differentiate Without Color</strong> - income and expense are not color-only (symbols and stronger ink).</li>
-        <li><strong>Increase Contrast</strong> - denser secondary text and borders on quiet Liquid Glass.</li>
-        <li><strong>Reduce Motion</strong> and <strong>Reduce Transparency</strong> - milestones and confirms stay calmer and more opaque.</li>
-        <li><strong>Dynamic Type</strong> - key totals and lists grow with system text size.</li>
+        <li><strong>Differentiate Without Color</strong> - income and expense are not color-only.</li>
+        <li><strong>Increase Contrast</strong> - denser secondary text and borders.</li>
+        <li><strong>Reduce Motion</strong> and <strong>Reduce Transparency</strong> - quieter month-report, milestone, and Live Activity motion.</li>
+        <li><strong>Dynamic Type</strong> - key totals and lists scale, including very large sizes (AX5 in our checks).</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Live Activity and Dynamic Island</h2>
+      <p>Optional (Settings → Notifications, off by default): Lock Screen and Dynamic Island show today’s spend and remaining daily / weekly pace from the monthly budget - without opening the app. Updates when you log a spend.</p>
+    </div>
+
+    <div class="panel">
+      <h2>Month summary and smart entry</h2>
+      <ul>
+        <li>Month summary card in Stats: collapsed by default, soft expand, month paging, shareable PNG without account names.</li>
+        <li>Category hints from words and merchants you already used - on this device only, no cloud AI. Reset in Settings.</li>
+      </ul>
+    </div>
+
+    <div class="panel">
+      <h2>Apple Watch</h2>
+      <ul>
+        <li>Dictate expenses and see recent amounts.</li>
+        <li>Complications: today, soft daily remaining, quick voice (Smart Stack / watch face).</li>
+        <li>Balance glance with large text and VoiceOver.</li>
+        <li>Action Button / Shortcuts → dictate.</li>
       </ul>
     </div>
 
     <div class="panel">
       <h2>Language and Belarus</h2>
       <p>UI languages: Russian, Belarusian, English. BYN-first.</p>
-      <p>Apple has no Belarusian dictation. For Belarusian phrases we use on-device Russian recognition plus a local lexicon. The live transcript may look a bit Russified - amount and category still parse. Audio never goes to developer servers.</p>
+      <p>Apple has no Belarusian dictation. For Belarusian phrases we use on-device Russian recognition plus a local lexicon. Audio never goes to developer servers.</p>
     </div>
 
     <div class="panel">
-      <h2>A calm product, not a dashboard</h2>
-      <ul>
-        <li>Month summary - a quiet card; share image without account names.</li>
-        <li>Quiet milestones: limit held, goal reached, first week of logging - no streak pressure.</li>
-        <li>Shared family budget through your iCloud (CKShare) - separate from the private ledger; leaving is clear.</li>
-      </ul>
+      <h2>Family</h2>
+      <p>Shared budget and a shared savings goal through your iCloud (CKShare). The private ledger stays separate. Leaving is clear.</p>
     </div>
 
     <div class="panel">
       <h2>Privacy as accessibility</h2>
-      <p>No CheckMoney account. No trackers or ads. No cloud AI over voice or spends. Private ledger on device and in your private iCloud. Shared budget in participants’ iCloud. Exchange rates are a separate network call without ledger contents.</p>
+      <p>No CheckMoney account. No trackers or ads. No cloud AI over voice, spends, or category hints. Private ledger on device and in your private iCloud. Shared budget and goal in participants’ iCloud.</p>
       <p>More detail: <a href="../privacy/">privacy policy</a>.</p>
     </div>
 
     <div class="panel">
-      <h2>What to try on iPhone</h2>
+      <h2>What to try on iPhone and Watch</h2>
       <ul>
-        <li>Settings → Accessibility → VoiceOver: voice logging and spoken amounts.</li>
-        <li>Differentiate Without Color / Increase Contrast / Reduce Motion on Home, Stats, and Month summary.</li>
-        <li>Larger text on balance and lists.</li>
-        <li>App language Belarusian + a phrase like “купіў хлеб”.</li>
-        <li>Control Center → “Record expense”.</li>
+        <li>VoiceOver + Voice Control on Home, Goals, and Accounts.</li>
+        <li>Calm mode on/off and limit tone.</li>
+        <li>Live Activity after enabling the toggle and a monthly budget.</li>
+        <li>Month summary → expand → share PNG.</li>
+        <li>Repeat a word/merchant → category hint.</li>
+        <li>Watch: complications, dictate, remaining.</li>
+        <li>Music in background → open CheckMoney → hold mic.</li>
       </ul>
     </div>
 
