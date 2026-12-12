@@ -83,7 +83,7 @@ enum SharedCloudKitError {
             return L10n.string("share.error.missingZone")
         case .alreadyShared, .referenceViolation:
             return L10n.string("share.error.shareConflict")
-        case .participantMayNeedVerification, .participantAlreadyExists:
+        case .participantMayNeedVerification:
             return L10n.string("share.error.invite")
         default:
             return L10n.string("share.error.generic")
