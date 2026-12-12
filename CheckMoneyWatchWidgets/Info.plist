@@ -20,6 +20,9 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- Must match Watch app: TeamID.com.jdemchenko.CheckMoney.watch -->
+	<key>CheckMoneyKeychainAccessGroup</key>
+	<string>$(AppIdentifierPrefix)com.jdemchenko.CheckMoney.watch</string>
 	<key>UIAppFonts</key>
 	<array>
 		<string>CheckMoneyBYN.ttf</string>

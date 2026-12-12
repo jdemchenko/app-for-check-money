@@ -12,11 +12,17 @@ enum WatchQuickAction: String {
         UserDefaults.standard.set(action.rawValue, forKey: defaultsKey)
     }
 
-    /// Returns and clears the pending action (if any).
-    static func consume() -> WatchQuickAction? {
+    /// Peek without clearing (Root can switch to Dictate before Dictate consumes).
+    static func peek() -> WatchQuickAction? {
         guard let raw = UserDefaults.standard.string(forKey: defaultsKey),
               let action = WatchQuickAction(rawValue: raw)
         else { return nil }
+        return action
+    }
+
+    /// Returns and clears the pending action (if any).
+    static func consume() -> WatchQuickAction? {
+        guard let action = peek() else { return nil }
         UserDefaults.standard.removeObject(forKey: defaultsKey)
         return action
     }

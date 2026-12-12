@@ -22,6 +22,9 @@ struct WatchOpenDictateIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult {
         WatchQuickAction.save(.dictate)
+        // Flag survives cold start until Dictate / Root consume it (NotificationCenter
+        // alone can fire before SwiftUI subscribers exist).
+        WatchStore.shared.pendingDictateLaunch = true
         NotificationCenter.default.post(name: .watchStartDictate, object: nil)
         return .result()
     }

@@ -92,8 +92,19 @@ struct WatchDictateView: View {
             }
             #endif
         }
+        .onAppear {
+            if store.consumeDictateLaunch() {
+                startDictation()
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .watchStartDictate)) { _ in
             startDictation()
+        }
+        .onChange(of: store.pendingDictateLaunch) { _, pending in
+            guard pending else { return }
+            if store.consumeDictateLaunch() {
+                startDictation()
+            }
         }
         .sensoryFeedback(.success, trigger: confirmHapticTick)
         .sheet(isPresented: $showFallbackSheet) {

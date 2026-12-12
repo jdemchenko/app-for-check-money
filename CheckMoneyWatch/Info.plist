@@ -20,6 +20,9 @@
 	<string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key>
 	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<!-- Expanded at build: TeamID.com.jdemchenko.CheckMoney.watch (must match entitlements). -->
+	<key>CheckMoneyKeychainAccessGroup</key>
+	<string>$(AppIdentifierPrefix)com.jdemchenko.CheckMoney.watch</string>
 	<key>MinimumOSVersion</key>
 	<string>$(WATCHOS_DEPLOYMENT_TARGET)</string>
 	<key>NSMicrophoneUsageDescription</key>

@@ -12,6 +12,8 @@ final class WatchStore: NSObject, ObservableObject {
     /// One line per saved draft, e.g. «−30 Продукты», «−15 Такси».
     @Published private(set) var lastSavedLines: [String] = []
     @Published var lastError: String?
+    /// Set by Action Button / complication intent before Dictate view may be listening.
+    @Published var pendingDictateLaunch = false
 
     private var session: WCSession?
 
@@ -139,11 +141,22 @@ final class WatchStore: NSObject, ObservableObject {
             )
             snap.recent.insert(dto, at: 0)
             if snap.recent.count > 20 { snap.recent = Array(snap.recent.prefix(20)) }
+            // Optimistic totals only when the txn currency matches the field currency
+            // (Watch has no FX table). Phone snapshot corrects everything after merge.
+            let pendingCurrency = pending.currencyRaw
             if pending.typeRaw == "income" {
-                snap.monthIncome += pending.amount
+                if pendingCurrency == snap.displayCurrencyRaw {
+                    snap.monthIncome += pending.amount
+                }
             } else {
-                snap.todayExpense += pending.amount
-                snap.monthExpense += pending.amount
+                if pendingCurrency == snap.displayCurrencyRaw {
+                    snap.todayExpense += pending.amount
+                    snap.monthExpense += pending.amount
+                }
+                if pendingCurrency == snap.budgetCurrencyRaw {
+                    snap.todayExpenseBudget += pending.amount
+                    snap.budgetSpent += pending.amount
+                }
             }
             snap.updatedAt = .now
             snapshot = snap
@@ -207,7 +220,18 @@ final class WatchStore: NSObject, ObservableObject {
         snapshot = snap
         SharedBareRubleCurrency.applySynced(snap.bareRubleCurrencyRaw)
         SharedCategoryLearning.replaceAll(snap.learnedCategoryWeights)
+        WatchL10n.applySyncedLanguageCode(snap.languageCode)
         try? LocalSyncStore.writeSnapshot(snap)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
+    /// Consume a pending Action Button / complication dictate launch.
+    @discardableResult
+    func consumeDictateLaunch() -> Bool {
+        let fromDefaults = WatchQuickAction.consume() == .dictate
+        let fromFlag = pendingDictateLaunch
+        pendingDictateLaunch = false
+        return fromDefaults || fromFlag
     }
 }
 

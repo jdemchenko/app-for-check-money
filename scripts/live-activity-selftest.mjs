@@ -148,6 +148,21 @@ if (!attrs.includes("struct BudgetLimitAttributes: ActivityAttributes")) {
   ok("ActivityAttributes present");
 }
 
+const controller = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Services/LiveActivityController.swift"),
+  "utf8"
+);
+if (!controller.includes("paceCurrency")) {
+  fail("LiveActivityController must normalize spend+budget to one currency");
+} else {
+  ok("Live Activity currency normalization");
+}
+if (!controller.includes("staleDate")) {
+  fail("LiveActivityController missing staleDate");
+} else {
+  ok("staleDate set for end-of-day");
+}
+
 if (process.exitCode) {
   console.error("live-activity-selftest: failed");
   process.exit(1);
