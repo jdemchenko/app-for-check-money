@@ -211,7 +211,9 @@
 "date.yesterday" = "Yesterday";
 "date.dayBeforeYesterday" = "Day before yesterday";
 "date.morning" = "morning";
+"date.afternoon" = "afternoon";
 "date.evening" = "evening";
+"date.night" = "at night";
 
 "common.save" = "Save";
 "common.skip" = "Skip";

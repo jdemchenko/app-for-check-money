@@ -60,9 +60,19 @@ enum IntentTransactionParsing {
            br.firstMatch(in: text, options: [], range: NSRange(text.startIndex..., in: text)) != nil {
             return "byn"
         }
-        if text.contains("₽") || lower.contains("rub") || lower.contains("rur")
-            || lower.contains("руб") || lower.contains("рф") {
+        // Explicit RF / ₽ / RUB → rub. Bare «руб»/«р» follow Settings (usually BYN).
+        if text.contains("₽") || lower.contains("rur") || lower.contains("рф")
+            || lower.contains("российск") || lower.contains("русск") {
             return "rub"
+        }
+        if lower.contains("rub") {
+            // Word "ruble(s)" without Belarusian qualifier → rub; bare ISO "rub" too.
+            if lower.contains("ruble") || lower.range(of: #"(?<![a-z])rub(?![a-z])"#, options: .regularExpression) != nil {
+                return "rub"
+            }
+        }
+        if lower.contains("руб") {
+            return SharedBareRubleCurrency.current.rawValue == "rub" ? "rub" : "byn"
         }
         if text.contains("$") || lower.contains("usd") || lower.contains("dollar") {
             return "usd"

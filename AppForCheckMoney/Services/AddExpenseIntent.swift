@@ -634,7 +634,9 @@ enum SpokenExpenseWriter {
 
         var rows: [ResolvedRow] = []
         for draft in drafts {
-            if draft.blocksAutosave { continue }
+            // Negations must never persist. Other blocksAutosave cases (approx, transfer,
+            // refund, debt, collapsed multi) still go through Siri confirm → save.
+            if SharedVoiceParser.isNegationSpeech(draft.rawText) { continue }
             // Recurring speech needs the in-app confirm UI — skip quietly in background.
             if draft.frequency != nil { continue }
             guard let amount = draft.amount, amount > 0 else { continue }

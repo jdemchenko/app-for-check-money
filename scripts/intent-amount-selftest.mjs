@@ -11,9 +11,11 @@ function detectCurrencyCode(raw) {
 
   if (lower.includes("byn") || lower.includes("byr") || lower.includes("бел")) return "byn";
   if (/(?<![a-z])br(?![a-z])/i.test(text)) return "byn";
-  if (text.includes("₽") || lower.includes("rub") || lower.includes("rur") || lower.includes("руб") || lower.includes("рф")) {
+  if (text.includes("₽") || lower.includes("rur") || lower.includes("рф") || lower.includes("российск") || lower.includes("русск")) {
     return "rub";
   }
+  if (lower.includes("ruble") || /(?<![a-z])rub(?![a-z])/.test(lower)) return "rub";
+  if (lower.includes("руб")) return "byn"; // Settings default bare ruble
   if (text.includes("$") || lower.includes("usd") || lower.includes("dollar")) return "usd";
   if (text.includes("€") || lower.includes("eur") || lower.includes("euro")) return "eur";
   if (text.includes("£") || lower.includes("gbp") || lower.includes("pound") || lower.includes("фунт")) {
