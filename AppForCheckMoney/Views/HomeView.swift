@@ -492,6 +492,8 @@ struct HomeView: View {
                     let spent = summary.budgetSpent
                     let limit = settings.budgetAmount
                     let progress = min(1, max(0, spent / limit))
+                    let overPlan = progress >= 1
+                    let calm = settings.calmModeEnabled
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
                             Text(L10n.string("budget.title"))
@@ -504,8 +506,12 @@ struct HomeView: View {
                                     + MoneyFormat.currency(limit, code: settings.budgetCurrency)
                             , style: .caption, weight: .semibold, monospacedDigit: true)
                             .foregroundStyle(
-                                progress >= 1
-                                    ? AppTheme.moneyInk(isIncome: false, differentiateWithoutColor: differentiateWithoutColor)
+                                overPlan
+                                    ? CalmTone.overPlanInk(
+                                        calm: calm,
+                                        differentiateWithoutColor: differentiateWithoutColor,
+                                        colorScheme: colorScheme
+                                    )
                                     : AppTheme.labelSecondary(colorScheme)
                             )
                             .lineLimit(1)
@@ -517,14 +523,20 @@ struct HomeView: View {
                                     .fill(AppTheme.trackFill(colorScheme))
                                 AppTheme.continuousRect(3)
                                     .fill(
-                                        AppTheme.trackValue(
-                                            colorScheme,
-                                            emphasized: progress >= 1,
-                                            differentiateWithoutColor: differentiateWithoutColor
-                                        )
+                                        overPlan
+                                            ? CalmTone.overPlanTrack(
+                                                calm: calm,
+                                                differentiateWithoutColor: differentiateWithoutColor,
+                                                colorScheme: colorScheme
+                                            )
+                                            : AppTheme.trackValue(
+                                                colorScheme,
+                                                emphasized: false,
+                                                differentiateWithoutColor: differentiateWithoutColor
+                                            )
                                     )
                                     .overlay {
-                                        if progress >= 1, differentiateWithoutColor {
+                                        if overPlan, differentiateWithoutColor {
                                             QuietTrackHatch()
                                                 .clipShape(AppTheme.continuousRect(3))
                                         }
@@ -536,6 +548,13 @@ struct HomeView: View {
                         .clipShape(AppTheme.continuousRect(3))
                         .accessibilityLabel(L10n.string("budget.title"))
                         .accessibilityValue("\(Int((progress * 100).rounded()))%")
+                        if overPlan {
+                            Text(L10n.string(calm ? "budget.calm.overHint" : "budget.overHint"))
+                                .font(.caption2)
+                                .themeTertiary()
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("budget.overHint")
+                        }
                     }
                 }
 
@@ -558,7 +577,11 @@ struct HomeView: View {
                                 , style: .caption, weight: .semibold, monospacedDigit: true)
                                 .foregroundStyle(
                                     row.progress >= 1
-                                        ? AppTheme.moneyInk(isIncome: false, differentiateWithoutColor: differentiateWithoutColor)
+                                        ? CalmTone.overPlanInk(
+                                            calm: settings.calmModeEnabled,
+                                            differentiateWithoutColor: differentiateWithoutColor,
+                                            colorScheme: colorScheme
+                                        )
                                         : AppTheme.labelSecondary(colorScheme)
                                 )
                                 .lineLimit(1)
@@ -570,11 +593,17 @@ struct HomeView: View {
                                         .fill(AppTheme.trackFill(colorScheme))
                                     AppTheme.continuousRect(2)
                                         .fill(
-                                            AppTheme.trackValue(
-                                                colorScheme,
-                                                emphasized: row.progress >= 1,
-                                                differentiateWithoutColor: differentiateWithoutColor
-                                            )
+                                            row.progress >= 1
+                                                ? CalmTone.overPlanTrack(
+                                                    calm: settings.calmModeEnabled,
+                                                    differentiateWithoutColor: differentiateWithoutColor,
+                                                    colorScheme: colorScheme
+                                                )
+                                                : AppTheme.trackValue(
+                                                    colorScheme,
+                                                    emphasized: false,
+                                                    differentiateWithoutColor: differentiateWithoutColor
+                                                )
                                         )
                                         .overlay {
                                             if row.progress >= 1, differentiateWithoutColor {

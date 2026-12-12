@@ -367,9 +367,19 @@
 "limit.noticeBody" = "Limit for account %@: %@ left of %@";
 "limit.reachedBody" = "Limit for account %@: reached (%@)";
 "limit.exceededBody" = "Limit for account %@: exceeded (limit %@)";
+"limit.calm.noticeTitle" = "Gentle limit note";
+"limit.calm.noticeBody" = "Account %@: %@ left of %@. Just a quiet heads-up.";
+"limit.calm.reachedBody" = "Account %@: this month's plan (%@) is used. A guide, not a grade.";
+"limit.calm.exceededBody" = "Account %@: spending is past the plan (%@). Adjust later if you like - no rush.";
 "limit.remainingFormat" = "Limit: %@ of %@";
 "limit.permissionDenied" = "Notifications are off for CheckMoney. Turn them on in System Settings.";
 "limit.openSystemSettings" = "Open Settings";
+"budget.overHint" = "This month's plan is used up.";
+"budget.calm.overHint" = "This month's plan is already used - a guide, not an alarm.";
+"settings.calmMode" = "Calm mode";
+"settings.calmMode.section" = "Notice tone";
+"settings.calmMode.hint" = "Limit notices and milestones use soft wording - no red alarms. No ads or trackers.";
+"a11y.voice.calmMode" = "Calm mode";
 
 "goals.title" = "Goals";
 "goals.add" = "New goal";

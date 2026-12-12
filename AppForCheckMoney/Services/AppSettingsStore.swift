@@ -19,6 +19,8 @@ enum AppSettingsKey {
     static let reminderHour = "settings.reminder.hour"
     static let language = "settings.language"
     static let appearance = "settings.appearance"
+    /// Soft limit / milestone tone (device-local, default on).
+    static let calmModeEnabled = "settings.calmMode.enabled"
 }
 
 /// Lightweight preferences (budget, lock, onboarding).
@@ -167,6 +169,11 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// Soft Social-Impact tone for limit notices and over-plan cues (default on).
+    @Published var calmModeEnabled: Bool {
+        didSet { defaults.set(calmModeEnabled, forKey: Key.calmModeEnabled) }
+    }
+
     /// Skip window/trait work while restoring stored prefs in `init`.
     private var publishesAppearanceSideEffects = false
     /// Skip KVS push while loading from disk / remote mirror.
@@ -182,6 +189,12 @@ final class AppSettingsStore: ObservableObject {
         let hour = hourStored ?? 21
         let language = AppLanguage.parse(defaults.string(forKey: Key.language))
         let appearanceValue = AppAppearance.parse(defaults.string(forKey: Key.appearance))
+        let calmMode: Bool
+        if defaults.object(forKey: Key.calmModeEnabled) != nil {
+            calmMode = defaults.bool(forKey: Key.calmModeEnabled)
+        } else {
+            calmMode = true
+        }
 
         let done: Bool
         if defaults.object(forKey: Key.onboardingDone) != nil {
@@ -210,6 +223,7 @@ final class AppSettingsStore: ObservableObject {
         reminderHour = max(0, min(23, hour))
         preferredLanguage = language
         appearance = appearanceValue
+        calmModeEnabled = calmMode
         onboardingDone = done
         publishesAppearanceSideEffects = true
         suppressMirrorPush = false

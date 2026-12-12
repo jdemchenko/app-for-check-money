@@ -215,9 +215,11 @@ final class CheckMoneyNotificationDelegate: NSObject, UNUserNotificationCenterDe
         if kind.hasPrefix("limit.") {
             let title = notification.request.content.title
             let body = notification.request.content.body
+            let raw = kind.replacingOccurrences(of: "limit.", with: "")
+            let toneKind = CalmTone.LimitKind(rawValue: raw) ?? .threshold
             await MainActor.run {
                 // If evaluate already toasted, this is a no-op queue append; still fine.
-                LimitNoticePresenter.shared.present(title: title, body: body)
+                LimitNoticePresenter.shared.present(kind: toneKind, title: title, body: body)
             }
             return [.list, .sound]
         }

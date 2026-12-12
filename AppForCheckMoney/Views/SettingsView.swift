@@ -62,6 +62,7 @@ enum SettingsHubDestination: String, CaseIterable, Hashable, Identifiable {
         case .appearance:
             return [
                 "settings.language", "settings.appearance", "settings.languageAndTheme",
+                "settings.calmMode",
             ]
         case .money:
             return [
@@ -482,23 +483,39 @@ struct SettingsView: View {
     // MARK: - Appearance
 
     private var appearanceSections: some View {
-        Section {
-            Picker(L10n.string("settings.language"), selection: $settings.preferredLanguage) {
-                ForEach(AppLanguage.allCases, id: \.self) { lang in
-                    Text(L10n.string(lang.titleKey)).tag(lang)
+        Group {
+            Section {
+                Picker(L10n.string("settings.language"), selection: $settings.preferredLanguage) {
+                    ForEach(AppLanguage.allCases, id: \.self) { lang in
+                        Text(L10n.string(lang.titleKey)).tag(lang)
+                    }
                 }
-            }
-            .accessibilityIdentifier("settings.language")
-            Picker(L10n.string("settings.appearance"), selection: $settings.appearance) {
-                ForEach(AppAppearance.allCases, id: \.self) { appearance in
-                    Text(L10n.string(appearance.titleKey)).tag(appearance)
+                .accessibilityIdentifier("settings.language")
+                Picker(L10n.string("settings.appearance"), selection: $settings.appearance) {
+                    ForEach(AppAppearance.allCases, id: \.self) { appearance in
+                        Text(L10n.string(appearance.titleKey)).tag(appearance)
+                    }
                 }
+                .accessibilityIdentifier("settings.appearance")
+            } header: {
+                Text(L10n.string("settings.languageAndTheme"))
+            } footer: {
+                Text(L10n.string("settings.languageAndThemeHint"))
             }
-            .accessibilityIdentifier("settings.appearance")
-        } header: {
-            Text(L10n.string("settings.languageAndTheme"))
-        } footer: {
-            Text(L10n.string("settings.languageAndThemeHint"))
+
+            Section {
+                Toggle(L10n.string("settings.calmMode"), isOn: $settings.calmModeEnabled)
+                    .accessibilityIdentifier("settings.calmMode")
+                    .accessibilityHint(L10n.string("settings.calmMode.hint"))
+                    .accessibilityInputLabels([
+                        L10n.string("settings.calmMode"),
+                        L10n.string("a11y.voice.calmMode"),
+                    ])
+            } header: {
+                Text(L10n.string("settings.calmMode.section"))
+            } footer: {
+                Text(L10n.string("settings.calmMode.hint"))
+            }
         }
     }
 

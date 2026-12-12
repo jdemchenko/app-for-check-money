@@ -367,9 +367,19 @@
 "limit.noticeBody" = "Лимит по счету %@: осталось %@ из %@";
 "limit.reachedBody" = "Лимит по счету %@: достигнут (%@)";
 "limit.exceededBody" = "Лимит по счету %@: превышен (лимит %@)";
+"limit.calm.noticeTitle" = "Напоминание о лимите";
+"limit.calm.noticeBody" = "По счету %@: осталось %@ из %@. Можно просто заметить и продолжить.";
+"limit.calm.reachedBody" = "По счету %@: план на месяц %@ уже выбран. Это ориентир, не оценка.";
+"limit.calm.exceededBody" = "По счету %@: траты выше плана (%@). Можно скорректировать позже - без спешки.";
 "limit.remainingFormat" = "Лимит: %@ из %@";
 "limit.permissionDenied" = "Уведомления выключены для CheckMoney. Включите их в Настройках системы.";
 "limit.openSystemSettings" = "Открыть Настройки";
+"budget.overHint" = "План на месяц исчерпан.";
+"budget.calm.overHint" = "План на месяц уже выбран - это ориентир, не тревога.";
+"settings.calmMode" = "Спокойный режим";
+"settings.calmMode.section" = "Тон уведомлений";
+"settings.calmMode.hint" = "Превышение лимита и вехи - мягкими словами, без красных тревог. Без рекламы и трекеров.";
+"a11y.voice.calmMode" = "Спокойный режим";
 
 "goals.title" = "Цели";
 "goals.add" = "Новая цель";
