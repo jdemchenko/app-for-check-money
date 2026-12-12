@@ -182,11 +182,12 @@ struct HomeView: View {
                 .presentationDragIndicator(.visible)
                 .presentationCornerRadius(AppTheme.radiusPanel)
             }
-            .sheet(isPresented: $showSettings) {
+            // Full screen (not a detent sheet): hub + searchable Form should not
+            // fight swipe-to-dismiss, and the metal canvas must cover the home
+            // indicator without a see-through strip over Home.
+            .fullScreenCover(isPresented: $showSettings) {
                 SettingsView()
-                    .presentationDetents([.large, .medium])
-                    .presentationDragIndicator(.visible)
-                    .presentationCornerRadius(AppTheme.radiusPanel)
+                    .environmentObject(settings)
                     .checkMoneyAppearance(settings)
             }
             .sheet(isPresented: $showLedger) {
