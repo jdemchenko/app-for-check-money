@@ -180,6 +180,8 @@ struct WatchSnapshot: Codable, Hashable {
     var budgetSpent: Double
     /// ISO-ish currency raw for budget amounts (`byn` / `usd` / …).
     var budgetCurrencyRaw: String
+    /// Phone in-app UI language (`ru` / `be` / `en`) — Watch mirrors this, not the watchOS locale.
+    var languageCode: String
 
     var displayCurrency: SharedCurrencyCode {
         SharedCurrencyCode(rawValue: displayCurrencyRaw) ?? .byn
@@ -208,14 +210,15 @@ struct WatchSnapshot: Codable, Hashable {
             budgetEnabled: false,
             budgetAmount: 0,
             budgetSpent: 0,
-            budgetCurrencyRaw: SharedCurrencyCode.byn.rawValue
+            budgetCurrencyRaw: SharedCurrencyCode.byn.rawValue,
+            languageCode: "ru"
         )
     }
 
     enum CodingKeys: String, CodingKey {
         case updatedAt, displayCurrencyRaw, monthIncome, monthExpense, todayExpense
         case categories, recent, bareRubleCurrencyRaw, learnedCategoryWeights, accounts
-        case budgetEnabled, budgetAmount, budgetSpent, budgetCurrencyRaw
+        case budgetEnabled, budgetAmount, budgetSpent, budgetCurrencyRaw, languageCode
     }
 
     init(
@@ -232,7 +235,8 @@ struct WatchSnapshot: Codable, Hashable {
         budgetEnabled: Bool = false,
         budgetAmount: Double = 0,
         budgetSpent: Double = 0,
-        budgetCurrencyRaw: String = SharedCurrencyCode.byn.rawValue
+        budgetCurrencyRaw: String = SharedCurrencyCode.byn.rawValue,
+        languageCode: String = "ru"
     ) {
         self.updatedAt = updatedAt
         self.displayCurrencyRaw = displayCurrencyRaw
@@ -248,6 +252,7 @@ struct WatchSnapshot: Codable, Hashable {
         self.budgetAmount = budgetAmount
         self.budgetSpent = budgetSpent
         self.budgetCurrencyRaw = budgetCurrencyRaw
+        self.languageCode = languageCode
     }
 
     init(from decoder: Decoder) throws {
@@ -271,6 +276,7 @@ struct WatchSnapshot: Codable, Hashable {
         budgetSpent = try c.decodeIfPresent(Double.self, forKey: .budgetSpent) ?? 0
         budgetCurrencyRaw = try c.decodeIfPresent(String.self, forKey: .budgetCurrencyRaw)
             ?? displayCurrencyRaw
+        languageCode = try c.decodeIfPresent(String.self, forKey: .languageCode) ?? "ru"
     }
 }
 

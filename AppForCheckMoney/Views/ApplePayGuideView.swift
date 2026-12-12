@@ -19,12 +19,12 @@ struct ApplePayGuideView: View {
     var body: some View {
         ScrollView {
             LazyVStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
-                Text(L10n.string("applePay.guideIntro"))
+                L10n.text("applePay.guideIntro")
                     .font(.body)
                     .themeSecondary()
                     .fixedSize(horizontal: false, vertical: true)
 
-                Text(L10n.string("applePay.terminalOnlyNote"))
+                L10n.text("applePay.terminalOnlyNote")
                     .font(.footnote)
                     .themeTertiary()
                     .fixedSize(horizontal: false, vertical: true)
@@ -41,7 +41,7 @@ struct ApplePayGuideView: View {
                             }
                             .accessibilityHidden(true)
 
-                        Text(L10n.string(step.textKey))
+                        L10n.verbatim(L10n.string(step.textKey))
                             .font(.subheadline)
                             .foregroundStyle(.primary)
                             .fixedSize(horizontal: false, vertical: true)
@@ -65,7 +65,7 @@ struct ApplePayGuideView: View {
                             }
                             .frame(maxWidth: .infinity)
                             .accessibilityLabel(L10n.string("applePay.example.alt"))
-                        Text(L10n.string("applePay.example.caption"))
+                        L10n.text("applePay.example.caption")
                             .font(.footnote)
                             .multilineTextAlignment(.center)
                             .accessibilityHidden(true)

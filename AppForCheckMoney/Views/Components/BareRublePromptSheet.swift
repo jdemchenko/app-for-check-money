@@ -18,7 +18,7 @@ struct BareRublePromptSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(L10n.string("settings.bareRubleHint"))
+                    L10n.text("settings.bareRubleHint")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                         .listRowBackground(Color.clear)
@@ -80,7 +80,7 @@ struct BareRubleSettingsForm: View {
                 bareRow(.byn, title: L10n.string("settings.bareRubleByn"))
                 bareRow(.rub, title: L10n.string("settings.bareRubleRub"))
             } footer: {
-                Text(L10n.string("settings.bareRubleHint"))
+                L10n.text("settings.bareRubleHint")
             }
         }
         .navigationTitle(L10n.string("settings.bareRubleTitle"))

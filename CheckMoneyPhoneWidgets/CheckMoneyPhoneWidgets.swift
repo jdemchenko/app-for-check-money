@@ -102,8 +102,14 @@ private struct WidgetPalette {
 }
 
 private enum WidgetCopy {
-    /// Preferred UI language for Control Center / widget gallery (no app snapshot yet).
+    /// Preferred UI language: phone in-app language from widget snapshot, else system.
     static var preferredLanguage: String {
+        if let code = SharedWidgetSnapshotStore.load()?.languageCode {
+            let short = code.lowercased()
+            if short.hasPrefix("be") { return "be" }
+            if short.hasPrefix("ru") { return "ru" }
+            if short.hasPrefix("en") { return "en" }
+        }
         let code = Locale.preferredLanguages.first?.lowercased() ?? "en"
         if code.hasPrefix("be") { return "be" }
         if code.hasPrefix("ru") { return "ru" }

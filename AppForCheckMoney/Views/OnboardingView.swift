@@ -131,13 +131,13 @@ struct OnboardingView: View {
     private func capturePage(minHeight: CGFloat) -> some View {
         onboardingScrollCard(minHeight: minHeight) {
             iconBadge("list.number")
-            Text(L10n.string("onboarding.v2.capture.title"))
+            L10n.text("onboarding.v2.capture.title")
                 .font(AppTheme.TypeScale.title2)
                 .multilineTextAlignment(.center)
                 .foregroundStyle(.primary)
                 .frame(maxWidth: .infinity)
 
-            Text(L10n.string("onboarding.v2.capture.lead"))
+            L10n.text("onboarding.v2.capture.lead")
                 .font(AppTheme.TypeScale.callout)
                 .multilineTextAlignment(.center)
                 .themeSecondary()
@@ -166,7 +166,7 @@ struct OnboardingView: View {
                 showApplePayGuide = true
             } label: {
                 HStack(spacing: 8) {
-                    Text(L10n.string("applePay.showSteps"))
+                    L10n.text("applePay.showSteps")
                         .font(.body.weight(.semibold))
                     Image(systemName: "chevron.right")
                         .font(.caption.weight(.semibold))
@@ -202,9 +202,9 @@ struct OnboardingView: View {
                     .foregroundStyle(AppTheme.accent)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(L10n.string("onboarding.v2.privacy.title"))
+                    L10n.text("onboarding.v2.privacy.title")
                         .font(AppTheme.TypeScale.subheadline.weight(.semibold))
-                    Text(L10n.string("onboarding.v2.privacy.body"))
+                    L10n.text("onboarding.v2.privacy.body")
                         .font(AppTheme.TypeScale.footnote)
                         .themeSecondary()
                         .fixedSize(horizontal: false, vertical: true)
@@ -340,7 +340,7 @@ private struct OnboardingVoiceDemo: View {
             ZStack {
                 switch stage {
                 case .idle:
-                    Text(L10n.string("onboarding.demo.tap"))
+                    L10n.text("onboarding.demo.tap")
                         .font(AppTheme.TypeScale.footnote.weight(.medium))
                         .themeTertiary()
                         .transition(.opacity)
@@ -358,7 +358,7 @@ private struct OnboardingVoiceDemo: View {
 
             if stage == .saved {
                 HStack(spacing: 12) {
-                    Text(L10n.string("onboarding.demo.done"))
+                    L10n.text("onboarding.demo.done")
                         .font(AppTheme.TypeScale.footnote)
                         .themeSecondary()
                         .fixedSize(horizontal: false, vertical: true)
@@ -412,7 +412,7 @@ private struct OnboardingVoiceDemo: View {
         HStack(spacing: AppTheme.spaceItem) {
             CategoryGlyph(symbolName: "fork.knife", colorHex: "8E8E93", size: 36)
             VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.string("onboarding.demo.category"))
+                L10n.text("onboarding.demo.category")
                     .font(AppTheme.TypeScale.body.weight(.medium))
                 Text(phrase + " · " + L10n.string("date.today"))
                     .font(AppTheme.TypeScale.footnote)
@@ -444,7 +444,7 @@ private struct OnboardingVoiceDemo: View {
 
     private var todayLine: some View {
         HStack {
-            Text(L10n.string("onboarding.demo.today"))
+            L10n.text("onboarding.demo.today")
                 .font(AppTheme.TypeScale.footnote.weight(.medium))
                 .themeSecondary()
             Spacer(minLength: 8)

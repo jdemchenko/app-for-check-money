@@ -134,7 +134,7 @@ struct MonthSummaryCardView: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             BrandMark(size: shareLayout ? 28 : 22)
             VStack(alignment: .leading, spacing: 2) {
-                Text(L10n.string("stats.monthSummary"))
+                L10n.text("stats.monthSummary")
                     .font(shareLayout ? .title3.weight(.semibold) : .headline)
                     .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
                 Text(monthTitle)
@@ -242,7 +242,7 @@ struct MonthSummaryCardView: View {
 
     private var topCategories: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text(L10n.string("stats.top3"))
+            L10n.text("stats.top3")
                 .font(.caption.weight(.semibold))
                 .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
             ForEach(Array(snapshot.top3.enumerated()), id: \.element.id) { index, row in
@@ -307,11 +307,11 @@ struct MonthSummaryCardView: View {
 
     private var brandFooter: some View {
         HStack(spacing: 8) {
-            Text(L10n.string("app.name"))
+            L10n.text("app.name")
                 .font(.footnote.weight(.semibold))
                 .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
             Spacer(minLength: 0)
-            Text(L10n.string("stats.shareMonthFooter"))
+            L10n.text("stats.shareMonthFooter")
                 .font(.caption2)
                 .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
                 .multilineTextAlignment(.trailing)

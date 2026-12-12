@@ -227,7 +227,7 @@ struct HistoryView: View {
                     pendingCSVRows = nil
                 }
             } message: {
-                Text(L10n.string("import.modeHint"))
+                L10n.text("import.modeHint")
             }
             .alert(
                 L10n.string("export.share"),
@@ -270,7 +270,7 @@ struct HistoryView: View {
     private var historyTopBar: some View {
         VStack(spacing: AppTheme.spaceTight) {
             HStack(spacing: AppTheme.spaceTight) {
-                Text(L10n.string("tab.history"))
+                L10n.text("tab.history")
                     .font(.largeTitle.weight(.bold))
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
@@ -731,32 +731,38 @@ struct HistoryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     QuietSectionLabel(text: L10n.string("field.type"))
-                    Picker(L10n.string("field.type"), selection: $typeFilter) {
-                        Text(L10n.string("filter.all")).tag(TypeFilter.all)
-                        Text(L10n.string("type.expense")).tag(TypeFilter.expense)
-                        Text(L10n.string("type.income")).tag(TypeFilter.income)
+                    Picker(selection: $typeFilter) {
+                        L10n.text("filter.all").tag(TypeFilter.all)
+                        L10n.text("type.expense").tag(TypeFilter.expense)
+                        L10n.text("type.income").tag(TypeFilter.income)
+                    } label: {
+                        L10n.text("field.type")
                     }
                     .pickerStyle(.segmented)
 
                     QuietSectionLabel(text: L10n.string("field.payment"))
-                    Picker(L10n.string("field.payment"), selection: $paymentFilter) {
-                        Text(L10n.string("filter.all")).tag(PaymentFilter.all)
-                        Text(L10n.string("payment.cash")).tag(PaymentFilter.cash)
-                        Text(L10n.string("payment.card")).tag(PaymentFilter.card)
-                        Text(L10n.string("payment.unspecified")).tag(PaymentFilter.unspecified)
+                    Picker(selection: $paymentFilter) {
+                        L10n.text("filter.all").tag(PaymentFilter.all)
+                        L10n.text("payment.cash").tag(PaymentFilter.cash)
+                        L10n.text("payment.card").tag(PaymentFilter.card)
+                        L10n.text("payment.unspecified").tag(PaymentFilter.unspecified)
+                    } label: {
+                        L10n.text("field.payment")
                     }
                     .pickerStyle(.segmented)
 
                     Group {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(L10n.string("field.category"))
+                            L10n.text("field.category")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
-                            Picker(L10n.string("field.category"), selection: $categoryFilter) {
-                                Text(L10n.string("filter.all")).tag("all")
+                            Picker(selection: $categoryFilter) {
+                                L10n.text("filter.all").tag("all")
                                 ForEach(categories, id: \.id) { cat in
-                                    Text(cat.displayName()).tag(cat.id)
+                                    Text(verbatim: cat.displayName()).tag(cat.id)
                                 }
+                            } label: {
+                                L10n.text("field.category")
                             }
                             .labelsHidden()
                         }
@@ -764,14 +770,16 @@ struct HistoryView: View {
 
                     Group {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(L10n.string("accounts.title"))
+                            L10n.text("accounts.title")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
-                            Picker(L10n.string("accounts.title"), selection: $accountFilter) {
-                                Text(L10n.string("filter.all")).tag("all")
+                            Picker(selection: $accountFilter) {
+                                L10n.text("filter.all").tag("all")
                                 ForEach(accounts.filter { !$0.isArchived }, id: \.id) { account in
-                                    Text("\(account.name) · \(account.currency.code)").tag(account.id)
+                                    Text(verbatim: "\(account.name) · \(account.currency.code)").tag(account.id)
                                 }
+                            } label: {
+                                L10n.text("accounts.title")
                             }
                             .labelsHidden()
                         }
@@ -784,33 +792,35 @@ struct HistoryView: View {
                                 get: { fromDate != nil },
                                 set: { fromDate = $0 ? (fromDate ?? Date.now) : nil }
                             )) {
-                                Text(L10n.string("history.useFrom"))
+                                L10n.text("history.useFrom")
                             }
                             if fromDate != nil {
                                 DatePicker(
-                                    L10n.string("history.from"),
                                     selection: Binding(
                                         get: { fromDate ?? Date.now },
                                         set: { fromDate = $0 }
                                     ),
                                     displayedComponents: .date
-                                )
+                                ) {
+                                    L10n.text("history.from")
+                                }
                             }
                             Toggle(isOn: Binding(
                                 get: { toDate != nil },
                                 set: { toDate = $0 ? (toDate ?? Date.now) : nil }
                             )) {
-                                Text(L10n.string("history.useTo"))
+                                L10n.text("history.useTo")
                             }
                             if toDate != nil {
                                 DatePicker(
-                                    L10n.string("history.to"),
                                     selection: Binding(
                                         get: { toDate ?? Date.now },
                                         set: { toDate = $0 }
                                     ),
                                     displayedComponents: .date
-                                )
+                                ) {
+                                    L10n.text("history.to")
+                                }
                             }
                         }
                     }
@@ -855,20 +865,20 @@ struct HistoryView: View {
                                 category: categories.first { $0.id == tx.categoryId },
                                 displayCurrency: currencySettings.displayCurrency
                             )
-                            Text(L10n.string("field.currency") + ": " + tx.currency.code)
+                            Text(verbatim: L10n.string("field.currency") + ": " + tx.currency.code)
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                         }
                     }
                     if tx.paymentMethod != .unspecified {
-                        Text(L10n.string("field.payment") + ": " + tx.paymentMethod.title)
+                        Text(verbatim: L10n.string("field.payment") + ": " + tx.paymentMethod.title)
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                     }
                     if let note = tx.note, !note.isEmpty {
                         Group {
                             VStack(alignment: .leading, spacing: 6) {
-                                Text(L10n.string("field.note"))
+                                L10n.text("field.note")
                                     .font(.footnote)
                                     .foregroundStyle(.secondary)
                                 Text(note)

@@ -493,6 +493,9 @@ enum AppAppearance: String, CaseIterable, Identifiable, Codable {
         }
     }
 
+    /// Theme label in the active in-app language (never device locale).
+    var menuTitle: String { L10n.string(titleKey) }
+
     /// `nil` follows the system setting (SwiftUI). Pair with `applyToAllWindows` for UIKit.
     var preferredColorScheme: ColorScheme? {
         switch self {

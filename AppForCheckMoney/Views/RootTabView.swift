@@ -65,17 +65,41 @@ struct RootTabView: View {
         // Touch `preferredLanguage` so SwiftUI re-evaluates labels when it changes.
         let _ = settings.preferredLanguage
         TabView(selection: $selectedTab) {
-            Tab(L10n.string("tab.home"), systemImage: "house.fill", value: AppTab.home) {
+            Tab(value: AppTab.home) {
                 HomeView(selectedTab: $selectedTab)
+            } label: {
+                Label {
+                    L10n.text("tab.home")
+                } icon: {
+                    Image(systemName: "house.fill")
+                }
             }
-            Tab(L10n.string("tab.stats"), systemImage: "chart.bar.fill", value: AppTab.stats) {
+            Tab(value: AppTab.stats) {
                 StatsView()
+            } label: {
+                Label {
+                    L10n.text("tab.stats")
+                } icon: {
+                    Image(systemName: "chart.bar.fill")
+                }
             }
-            Tab(L10n.string("tab.history"), systemImage: "list.bullet", value: AppTab.history) {
+            Tab(value: AppTab.history) {
                 HistoryView()
+            } label: {
+                Label {
+                    L10n.text("tab.history")
+                } icon: {
+                    Image(systemName: "list.bullet")
+                }
             }
-            Tab(L10n.string("tab.categories"), systemImage: "folder.fill", value: AppTab.categories) {
+            Tab(value: AppTab.categories) {
                 CategoriesView()
+            } label: {
+                Label {
+                    L10n.text("tab.categories")
+                } icon: {
+                    Image(systemName: "folder.fill")
+                }
             }
         }
         .tint(AppTheme.accent)

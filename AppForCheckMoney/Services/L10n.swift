@@ -1,4 +1,5 @@
 import Foundation
+import SwiftUI
 
 /// App UI language. Voice input detects the spoken language separately (see `SpeechLanguagePicker`).
 enum AppLanguage: String, CaseIterable, Identifiable, Hashable {
@@ -15,6 +16,17 @@ enum AppLanguage: String, CaseIterable, Identifiable, Hashable {
         case .ru: return "language.ru"
         case .be: return "language.be"
         case .en: return "language.en"
+        }
+    }
+
+    /// Language names are always autonyms (not translated with the UI language).
+    /// "System" still follows the active UI language via `L10n`.
+    var menuTitle: String {
+        switch self {
+        case .system: return L10n.string("language.system")
+        case .ru: return "Русский"
+        case .be: return "Беларуская"
+        case .en: return "English"
         }
     }
 
@@ -42,6 +54,8 @@ enum AppLanguage: String, CaseIterable, Identifiable, Hashable {
 }
 
 /// Thin wrapper over Localizable.strings (en / ru / be). Respects Profile language switch.
+/// Single source of truth for in-app locale + bundle — use `string` / `text` / `uiLocale`
+/// instead of `String(localized:)`, bare `Text("key")`, or `Locale.current`.
 enum L10n {
     static let languageDefaultsKey = "settings.language"
 
@@ -72,8 +86,14 @@ enum L10n {
         preferredLanguage.locale
     }
 
+    /// Look up `key` in the bundle for the active in-app language (not the device locale).
     static func string(_ key: String) -> String {
-        let bundle = localizationBundle()
+        string(key, languageCode: languageCode)
+    }
+
+    /// Look up `key` in an explicit language bundle (`ru` / `be` / `en` / …).
+    static func string(_ key: String, languageCode explicit: String) -> String {
+        let bundle = localizationBundle(languageCode: explicit)
         let value = bundle.localizedString(forKey: key, value: nil, table: nil)
         // If the key is missing in the chosen bundle, `localizedString` returns the key.
         if value != key { return value }
@@ -84,8 +104,25 @@ enum L10n {
         return key
     }
 
-    private static func localizationBundle() -> Bundle {
-        let short = String(languageCode.prefix(2)).lowercased()
+    /// SwiftUI text that must not be re-localized by Menu / Picker / UIKit chrome.
+    /// Form menus resolve `LocalizedStringKey` against the **device** locale, which mixes
+    /// languages when the in-app language differs from the system language.
+    static func text(_ key: String) -> Text {
+        Text(verbatim: string(key))
+    }
+
+    /// Same as `text`, for already-resolved copy (autonyms, formatted strings).
+    static func verbatim(_ value: String) -> Text {
+        Text(verbatim: value)
+    }
+
+    /// Bundle for the active in-app language (tests / widgets / debug).
+    static func localizationBundle() -> Bundle {
+        localizationBundle(languageCode: languageCode)
+    }
+
+    static func localizationBundle(languageCode explicit: String) -> Bundle {
+        let short = String(explicit.prefix(2)).lowercased()
         if let path = Bundle.main.path(forResource: short, ofType: "lproj"),
            let bundle = Bundle(path: path) {
             return bundle

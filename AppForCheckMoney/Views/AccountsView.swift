@@ -47,7 +47,7 @@ struct AccountsView: View {
                         ContentUnavailableView(
                             L10n.string("accounts.empty"),
                             systemImage: "creditcard",
-                            description: Text(L10n.string("accounts.emptyHint"))
+                            description: L10n.text("accounts.emptyHint")
                         )
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
@@ -58,7 +58,7 @@ struct AccountsView: View {
                         }
                     }
                 } header: {
-                    Text(L10n.string("accounts.list"))
+                    L10n.text("accounts.list")
                 }
 
                 Section {
@@ -73,10 +73,12 @@ struct AccountsView: View {
                                 set: { createFocus = $0 }
                             )
                         }
-                    Picker(L10n.string("field.currency"), selection: $currency) {
+                    Picker(selection: $currency) {
                         ForEach(AppCurrency.allCases) { code in
-                            Text(code.code).tag(code)
+                            Text(verbatim: code.code).tag(code)
                         }
+                    } label: {
+                        L10n.text("field.currency")
                     }
                     TextField(L10n.string("accounts.opening"), text: $openingText)
                         .keyboardType(.decimalPad)
@@ -95,7 +97,7 @@ struct AccountsView: View {
                     Button(L10n.string("accounts.create")) { createAccount() }
                         .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
                 } header: {
-                    Text(L10n.string("accounts.add"))
+                    L10n.text("accounts.add")
                 }
 
                 if let saveError {
@@ -105,7 +107,7 @@ struct AccountsView: View {
                 }
                 if limitPermissionDenied {
                     Section {
-                        Text(L10n.string("limit.permissionDenied"))
+                        L10n.text("limit.permissionDenied")
                             .foregroundStyle(.orange)
                         Button(L10n.string("limit.openSystemSettings")) {
                             ReminderService.openSystemSettings()
@@ -177,7 +179,7 @@ struct AccountsView: View {
                     HStack(spacing: 6) {
                         Text(account.name).font(.body.weight(.semibold))
                         if account.isPrimary {
-                            Text(L10n.string("accounts.primaryBadge"))
+                            L10n.text("accounts.primaryBadge")
                                 .font(.caption2.weight(.semibold))
                                 .foregroundStyle(.secondary)
                         }
@@ -437,10 +439,12 @@ private struct AccountEditSheet: View {
                                 set: { focus = $0 }
                             )
                         }
-                    Picker(L10n.string("field.currency"), selection: $currency) {
+                    Picker(selection: $currency) {
                         ForEach(AppCurrency.allCases) { code in
-                            Text(code.code).tag(code)
+                            Text(verbatim: code.code).tag(code)
                         }
+                    } label: {
+                        L10n.text("field.currency")
                     }
                     // Same copy as create («Начальный баланс») — value is the
                     // current wallet total the user sees in the list.
@@ -459,7 +463,7 @@ private struct AccountEditSheet: View {
                         currency: currency
                     )
                     if limitPermissionDenied {
-                        Text(L10n.string("limit.permissionDenied"))
+                        L10n.text("limit.permissionDenied")
                             .foregroundStyle(.orange)
                         Button(L10n.string("limit.openSystemSettings")) {
                             ReminderService.openSystemSettings()

@@ -114,7 +114,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                     .opacity(0.45 + 0.55 * pull)
                     .offset(y: reduceMotion ? 0 : (1 - session.lockProgress) * 8)
 
-                Text(L10n.string("voice.lockHint"))
+                L10n.text("voice.lockHint")
                     .font(AppTheme.TypeScale.caption2.weight(.medium))
                     .foregroundStyle(Color.secondary)
                     .multilineTextAlignment(.center)
@@ -139,7 +139,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
 
     private var stopButton: some View {
         Button(action: emitStop) {
-            Text(L10n.string("voice.stop"))
+            L10n.text("voice.stop")
                 .font(.system(size: compact ? 13 : 14, weight: .semibold))
                 .foregroundStyle(AppTheme.accent)
                 .padding(.horizontal, compact ? 12 : 14)

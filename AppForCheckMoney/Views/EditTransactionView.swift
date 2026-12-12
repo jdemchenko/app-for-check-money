@@ -42,7 +42,7 @@ struct EditTransactionView: View {
                 VStack(alignment: .leading, spacing: 18) {
                     Group {
                         VStack(alignment: .leading, spacing: 10) {
-                            Text(L10n.string("field.amount"))
+                            L10n.text("field.amount")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                             TextField("0", text: $amountText)
@@ -52,9 +52,11 @@ struct EditTransactionView: View {
                         }
                     }
 
-                    Picker(L10n.string("field.type"), selection: $type) {
-                        Text(L10n.string("type.expense")).tag(TransactionType.expense)
-                        Text(L10n.string("type.income")).tag(TransactionType.income)
+                    Picker(selection: $type) {
+                        L10n.text("type.expense").tag(TransactionType.expense)
+                        L10n.text("type.income").tag(TransactionType.income)
+                    } label: {
+                        L10n.text("field.type")
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: type) { _, _ in
@@ -84,20 +86,22 @@ struct EditTransactionView: View {
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(L10n.string("field.currency"))
+                        L10n.text("field.currency")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         CurrencyChipPicker(selection: $currency)
                     }
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(L10n.string("field.payment"))
+                        L10n.text("field.payment")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
-                        Picker(L10n.string("field.payment"), selection: $paymentMethod) {
+                        Picker(selection: $paymentMethod) {
                             ForEach(PaymentMethod.allCases) { method in
-                                Text(method.title).tag(method)
+                                Text(verbatim: method.title).tag(method)
                             }
+                        } label: {
+                            L10n.text("field.payment")
                         }
                         .pickerStyle(.segmented)
                     }
@@ -105,7 +109,7 @@ struct EditTransactionView: View {
                     AccountPickerField(accounts: accounts, selectedId: $accountId)
 
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(L10n.string("field.note"))
+                        L10n.text("field.note")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
                         TextField(L10n.string("field.notePlaceholder"), text: $note, axis: .vertical)
@@ -118,7 +122,9 @@ struct EditTransactionView: View {
                             }
                     }
 
-                    DatePicker(L10n.string("field.date"), selection: $date, displayedComponents: .date)
+                    DatePicker(selection: $date, displayedComponents: .date) {
+                        L10n.text("field.date")
+                    }
                 }
                 .padding(20)
             }

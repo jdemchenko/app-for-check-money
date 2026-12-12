@@ -29,13 +29,13 @@ struct CategoriesView: View {
                             categoryButton(cat, canDelete: false)
                         }
                     } header: {
-                        Text(L10n.string("categories.defaults"))
+                        L10n.text("categories.defaults")
                     }
                 }
 
                 Section {
                     if custom.isEmpty {
-                        Text(L10n.string("categories.customEmpty"))
+                        L10n.text("categories.customEmpty")
                             .font(.subheadline)
                             .foregroundStyle(.secondary)
                             .listRowBackground(Color.clear)
@@ -52,7 +52,7 @@ struct CategoriesView: View {
                         }
                     }
                 } header: {
-                    Text(L10n.string("categories.custom"))
+                    L10n.text("categories.custom")
                 }
             }
             .listStyle(.insetGrouped)
@@ -321,16 +321,18 @@ struct CategoryEditorSheet: View {
                     }
 
                     QuietSectionLabel(text: L10n.string("field.type"))
-                    Picker(L10n.string("field.type"), selection: $kind) {
-                        Text(L10n.string("type.expense")).tag(CategoryKind.expense)
-                        Text(L10n.string("type.income")).tag(CategoryKind.income)
-                        Text(L10n.string("type.both")).tag(CategoryKind.both)
+                    Picker(selection: $kind) {
+                        L10n.text("type.expense").tag(CategoryKind.expense)
+                        L10n.text("type.income").tag(CategoryKind.income)
+                        L10n.text("type.both").tag(CategoryKind.both)
+                    } label: {
+                        L10n.text("field.type")
                     }
                     .pickerStyle(.segmented)
 
                     Group {
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(L10n.string("categories.keywords"))
+                            L10n.text("categories.keywords")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
                             TextField(L10n.string("categories.keywordsHint"), text: $keywordsText, axis: .vertical)
@@ -344,7 +346,7 @@ struct CategoryEditorSheet: View {
                                         set: { focus = $0 }
                                     )
                                 }
-                            Text(L10n.string("categories.keywordsAuto"))
+                            L10n.text("categories.keywordsAuto")
                                 .font(.caption2)
                                 .foregroundStyle(.tertiary)
                         }
@@ -376,7 +378,7 @@ struct CategoryEditorSheet: View {
                                 .frame(maxWidth: .infinity)
 
                             if !symbolSuggestions.isEmpty {
-                                Text(L10n.string("categories.symbolSuggest"))
+                                L10n.text("categories.symbolSuggest")
                                     .font(.caption2)
                                     .foregroundStyle(.tertiary)
                                 ScrollView(.horizontal, showsIndicators: false) {
@@ -419,7 +421,7 @@ struct CategoryEditorSheet: View {
                         Button(role: .destructive) {
                             onRequestDelete?(cat)
                         } label: {
-                            Text(L10n.string("categories.delete"))
+                            L10n.text("categories.delete")
                                 .font(.body.weight(.medium))
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 14)

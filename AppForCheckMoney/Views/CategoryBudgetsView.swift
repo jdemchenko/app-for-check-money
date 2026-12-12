@@ -23,7 +23,7 @@ struct CategoryBudgetsView: View {
                     ContentUnavailableView(
                         L10n.string("settings.categoryBudgetsEmpty"),
                         systemImage: "tag",
-                        description: Text(L10n.string("settings.categoryBudgetsEmptyHint"))
+                        description: L10n.text("settings.categoryBudgetsEmptyHint")
                     )
                     .frame(maxWidth: .infinity)
                     .listRowBackground(Color.clear)
@@ -58,7 +58,7 @@ struct CategoryBudgetsView: View {
                     }
                 }
             } footer: {
-                Text(L10n.string("settings.categoryBudgetsHint"))
+                L10n.text("settings.categoryBudgetsHint")
             }
         }
         .checkMoneyFormKeyboard(focus: $focusedCategoryId, orderedFields: focusOrder)

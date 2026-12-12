@@ -42,16 +42,16 @@ struct DocumentDetailView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 22) {
-                    Text(L10n.string("\(document.sectionPrefix).lead"))
+                    L10n.text("\(document.sectionPrefix).lead")
                         .font(.body)
                         .themeSecondary()
                         .fixedSize(horizontal: false, vertical: true)
 
                     ForEach(1...document.sectionCount, id: \.self) { index in
                         VStack(alignment: .leading, spacing: 8) {
-                            Text(L10n.string("\(document.sectionPrefix).s\(index).title"))
+                            L10n.text("\(document.sectionPrefix).s\(index).title")
                                 .font(.headline.weight(.semibold))
-                            Text(L10n.string("\(document.sectionPrefix).s\(index).body"))
+                            L10n.text("\(document.sectionPrefix).s\(index).body")
                                 .font(.subheadline)
                                 .themeSecondary()
                                 .fixedSize(horizontal: false, vertical: true)

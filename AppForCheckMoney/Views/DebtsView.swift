@@ -72,7 +72,7 @@ struct DebtsView: View {
                         ContentUnavailableView(
                             L10n.string("debt.empty"),
                             systemImage: "person.2",
-                            description: Text(L10n.string("debt.emptyHint"))
+                            description: L10n.text("debt.emptyHint")
                         )
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
@@ -98,16 +98,20 @@ struct DebtsView: View {
                     TextField(L10n.string("debt.amount"), text: $amountText)
                         .keyboardType(.decimalPad)
                         .focused($createFocus, equals: .amount)
-                    Picker(L10n.string("debt.direction"), selection: $direction) {
+                    Picker(selection: $direction) {
                         ForEach(DebtDirection.allCases) { d in
-                            Text(d.title).tag(d)
+                            Text(verbatim: d.title).tag(d)
                         }
+                    } label: {
+                        L10n.text("debt.direction")
                     }
                     .pickerStyle(.segmented)
-                    Picker(L10n.string("field.currency"), selection: $currency) {
+                    Picker(selection: $currency) {
                         ForEach(AppCurrency.allCases) { code in
-                            Text(code.code).tag(code)
+                            Text(verbatim: code.code).tag(code)
                         }
+                    } label: {
+                        L10n.text("field.currency")
                     }
                     AccountPickerField(accounts: accounts, selectedId: $accountId)
                     TextField(L10n.string("field.note"), text: $note)
@@ -123,7 +127,7 @@ struct DebtsView: View {
                                 || (Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
                         )
                 } header: {
-                    Text(L10n.string("debt.add"))
+                    L10n.text("debt.add")
                 }
 
                 if let saveError {
@@ -198,18 +202,18 @@ struct DebtsView: View {
     private var summaryBlock: some View {
         Group {
             VStack(alignment: .leading, spacing: 6) {
-                Text(L10n.string("debt.summary"))
+                L10n.text("debt.summary")
                     .font(.footnote.weight(.semibold))
                     .themeSecondary()
                 HStack {
-                    Text(L10n.string("debt.iOwe"))
+                    L10n.text("debt.iOwe")
                     Spacer()
                     BynText(MoneyFormat.currency(summaryIOwe, code: currencySettings.displayCurrency), style: .subheadline, monospacedDigit: true)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
                 }
                 HStack {
-                    Text(L10n.string("debt.owedToMe"))
+                    L10n.text("debt.owedToMe")
                     Spacer()
                     BynText(MoneyFormat.currency(summaryOwedToMe, code: currencySettings.displayCurrency), style: .subheadline, monospacedDigit: true)
                         .lineLimit(1)
@@ -272,7 +276,7 @@ struct DebtsView: View {
 
                 if debt.isSettled {
                     HStack(spacing: 12) {
-                        Text(L10n.string("debt.settled"))
+                        L10n.text("debt.settled")
                             .font(.caption.weight(.medium))
                             .themeTertiary()
                         Spacer()
@@ -519,13 +523,15 @@ private struct DebtEditSheet: View {
                     TextField(L10n.string("debt.amount"), text: $amountText)
                         .keyboardType(.decimalPad)
                         .focused($focus, equals: .amount)
-                    Picker(L10n.string("debt.direction"), selection: $direction) {
+                    Picker(selection: $direction) {
                         ForEach(DebtDirection.allCases) { d in
-                            Text(d.title).tag(d)
+                            Text(verbatim: d.title).tag(d)
                         }
+                    } label: {
+                        L10n.text("debt.direction")
                     }
                     .pickerStyle(.segmented)
-                    Text(L10n.string("field.currency"))
+                    L10n.text("field.currency")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
                     CurrencyChipPicker(selection: $currency)
