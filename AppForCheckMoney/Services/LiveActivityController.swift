@@ -100,7 +100,11 @@ enum LiveActivityController {
             )
             log.info("Live Activity started")
         } catch {
-            log.error("Live Activity request failed: \(error.localizedDescription, privacy: .public)")
+            // Domain/code only — no personal budget figures in unified logs.
+            let ns = error as NSError
+            log.error(
+                "Live Activity request failed domain=\(ns.domain, privacy: .public) code=\(ns.code, privacy: .public)"
+            )
         }
     }
 

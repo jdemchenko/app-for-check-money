@@ -195,7 +195,12 @@ struct AccountsView: View {
             .animation(.easeOut(duration: 0.2), value: pendingDeleteId)
             .onAppear {
                 AccountCatalog.ensurePrimary(in: accounts)
-                try? modelContext.save()
+                do {
+                    try modelContext.save()
+                    saveError = nil
+                } catch {
+                    saveError = L10n.string("store.saveFailed")
+                }
             }
         }
     }

@@ -255,20 +255,33 @@ enum AppTheme {
         ]
     }
 
-    /// Mic plate, center → rim. Light uses the lighter metal (`#9AA3AB → #3A444C`).
+    /// Mic plate, center → rim. Light stays in the same aluminium family as
+    /// `metalPlateStops` (header) - only a touch deeper at the rim, never charcoal.
     static func micPlateStops(_ scheme: ColorScheme) -> [Color] {
         scheme == .dark
             ? [Color(hex: "3A434B"), Color(hex: "1E2429"), Color(hex: "0E1114")]
-            : [Color(hex: "B4BCC3"), Color(hex: "9AA3AB"), Color(hex: "3A444C")]
+            : [Color(hex: "F2F4F7"), Color(hex: "E2E6EA"), Color(hex: "C9D0D7")]
     }
 
     static func micGlyph(_ scheme: ColorScheme) -> Color {
         scheme == .dark ? Color(hex: "ECF2F6") : Color(hex: "15191D")
     }
 
+    /// Toolbar / lock / cancel chrome fill - same metal family as the Home header plate.
+    /// Light is mid-plate aluminium (`#E2E6EA`), not bright white glass or dark gray.
+    static func chromeControlFill(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: "2C3339") : Color(hex: "E2E6EA")
+    }
+
+    /// Slightly deeper chrome for pressed / emphasized secondary controls on light metal.
+    static func chromeControlFillPressed(_ scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color(hex: "22282D") : Color(hex: "D3D9DE")
+    }
+
     static func chromeRing(_ scheme: ColorScheme) -> AngularGradient {
         let hi = Color.white.opacity(scheme == .dark ? 0.85 : 0.95)
-        let lo = Color(hex: scheme == .dark ? "5C666F" : "7D8790")
+        // Light rim stays near header plate mid-stops (`#C3CAD1`), not charcoal.
+        let lo = Color(hex: scheme == .dark ? "5C666F" : "C3CAD1")
         return AngularGradient(colors: [hi, lo, hi.opacity(0.7), lo, hi], center: .center)
     }
 
@@ -921,7 +934,7 @@ private struct GlassCircleBackground: View {
     var body: some View {
         ZStack {
             if reduceTransparency {
-                Circle().fill(AppTheme.cardOpaque(scheme))
+                Circle().fill(AppTheme.chromeControlFill(scheme))
             } else {
                 glassLayer
             }
@@ -937,10 +950,18 @@ private struct GlassCircleBackground: View {
 
     @ViewBuilder
     private var glassLayer: some View {
+        // Light: metal mid-stop fill (matches header plate). Dark keeps quiet glass tint.
         if #available(iOS 26.0, *) {
             Circle()
-                .fill(AppTheme.cardTint(scheme))
+                .fill(
+                    scheme == .light
+                        ? AppTheme.chromeControlFill(scheme).opacity(0.92)
+                        : AppTheme.cardTint(scheme)
+                )
                 .glassEffect(.regular, in: Circle())
+        } else if scheme == .light {
+            Circle()
+                .fill(AppTheme.chromeControlFill(scheme))
         } else {
             Circle()
                 .fill(.ultraThinMaterial)
@@ -1095,7 +1116,7 @@ private struct QuietInteractiveGlassCircle: ViewModifier {
                     Circle()
                         .fill(Color.black)
                         // Keep `.shadow` and `.drawingGroup` within a few lines for home-perf-selftest.
-                        .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.22), radius: diameter * (12.0 / 112.0), y: diameter * (6.0 / 112.0))
+                        .shadow(color: .black.opacity(scheme == .dark ? 0.5 : 0.12), radius: diameter * (12.0 / 112.0), y: diameter * (6.0 / 112.0))
                         .padding(shadowRoom)
                         .drawingGroup()
                         .padding(-shadowRoom)

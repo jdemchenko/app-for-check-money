@@ -371,7 +371,7 @@ final class SpeechRecognizer: ObservableObject {
                 if case .failed = status {
                     // keep existing failed message
                 } else {
-                    status = .failed(L10n.string("voice.sessionFailed"))
+                    status = .failed(UserFacingError.speech(error))
                 }
                 onEngineAbandoned?()
                 return
@@ -538,9 +538,7 @@ final class SpeechRecognizer: ObservableObject {
     }
 
     private static func friendlySessionError(_ error: Error) -> String {
-        // Never surface raw AVAudio / system jargon under the mic.
-        _ = error
-        return L10n.string("voice.sessionFailed")
+        UserFacingError.speech(error)
     }
 
     // MARK: - Lifecycle helpers

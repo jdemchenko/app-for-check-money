@@ -7,7 +7,6 @@ struct AppForCheckMoneyApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) private var appDelegate
 
     private let container: ModelContainer?
-    private let containerError: String?
 
     init() {
         BynCurrencySymbol.registerFontIfNeeded()
@@ -37,13 +36,14 @@ struct AppForCheckMoneyApp: App {
         do {
             let built = try DataStore.makeContainer()
             container = built
-            containerError = nil
             SeedData.ensureDefaults(in: built.mainContext)
             _ = RecurringEngine.applyDue(in: built.mainContext)
             _ = LedgerDeduper.mergeDuplicates(in: built.mainContext)
         } catch {
             container = nil
-            containerError = error.localizedDescription
+            #if DEBUG
+            print("Persistent store open failed: \(error.localizedDescription)")
+            #endif
         }
     }
 
@@ -65,7 +65,7 @@ struct AppForCheckMoneyApp: App {
                     }
                     .modelContainer(container)
             } else {
-                PersistentStoreFailureView(detail: containerError ?? L10n.string("store.failed"))
+                PersistentStoreFailureView()
             }
         }
     }
@@ -73,13 +73,12 @@ struct AppForCheckMoneyApp: App {
 
 /// Blocking error — never silently fall back to an in-memory ledger.
 struct PersistentStoreFailureView: View {
-    let detail: String
-
     var body: some View {
         VStack(spacing: 16) {
             Image(systemName: "externaldrive.badge.exclamationmark")
-                .font(.system(size: 44, weight: .light))
+                .font(.largeTitle.weight(.light))
                 .foregroundStyle(.secondary)
+                .accessibilityHidden(true)
             L10n.text("store.failedTitle")
                 .font(.title2.weight(.semibold))
                 .multilineTextAlignment(.center)
@@ -87,18 +86,11 @@ struct PersistentStoreFailureView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            #if DEBUG
-            if !detail.isEmpty {
-                Text(detail)
-                    .font(.caption.monospaced())
-                    .foregroundStyle(.tertiary)
-                    .multilineTextAlignment(.center)
-            }
-            #endif
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .background(Color(.systemBackground))
+        .accessibilityElement(children: .combine)
     }
 }
 
@@ -122,6 +114,9 @@ private struct AppRootHost: View {
     @State private var showInitialBalancePrompt = false
     @State private var showApplePayOffer = false
     @State private var showApplePayGuide = false
+    /// Bumps when the calendar day, clock, or time zone changes while the app is alive
+    /// so “today” totals and Live Activity refresh without a cold relaunch.
+    @State private var calendarEpoch = 0
 
     private var isUnlocked: Bool { !settings.lockEnabled || unlocked }
 
@@ -153,6 +148,7 @@ private struct AppRootHost: View {
         ZStack {
             RootTabView()
                 .environment(\.launchHomePulseToken, launchWow.homePulseToken)
+                .id(calendarEpoch)
 
             if settings.lockEnabled && !unlocked {
                 AppLockGate { unlocked = true }
@@ -324,6 +320,27 @@ private struct AppRootHost: View {
             default:
                 break
             }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name.NSCalendarDayChanged)) { _ in
+            bumpCalendarEpoch()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name.NSSystemTimeZoneDidChange)) { _ in
+            bumpCalendarEpoch()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSNotification.Name.NSSystemClockDidChange)) { _ in
+            bumpCalendarEpoch()
+        }
+    }
+
+    private func bumpCalendarEpoch() {
+        calendarEpoch &+= 1
+        publishWidget()
+        Task {
+            await AccountLimitService.evaluateAllAndNotify(
+                accounts: accounts,
+                transactions: transactions,
+                settings: settings
+            )
         }
     }
 
