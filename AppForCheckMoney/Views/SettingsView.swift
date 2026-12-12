@@ -160,6 +160,8 @@ struct SettingsView: View {
     @ObservedObject private var sharedBudget = SharedBudgetService.shared
 
     var body: some View {
+        // Presentations/overlays attach to the NavigationStack so they stay above
+        // pushed hub destinations (Delete all, Apple Pay resets, import dialogs).
         NavigationStack(path: $path) {
             Form {
                 Group {
@@ -191,157 +193,169 @@ struct SettingsView: View {
                 openScreenshotPathIfNeeded()
             }
             .checkMoneyAppearance(settings)
-            .overlay {
-                if confirmDeleteAllData {
-                    QuietConfirmOverlay(
-                        title: L10n.string("settings.deleteAllData.confirmTitle"),
-                        message: L10n.string("settings.deleteAllData.confirmBody"),
-                        confirmTitle: L10n.string("settings.deleteAllData.confirm"),
-                        confirmDestructive: true,
-                        dismissOnBackdropTap: false,
-                        onConfirm: {
-                            confirmDeleteAllData = false
-                            performDeleteAllData()
-                        },
-                        onCancel: { confirmDeleteAllData = false }
-                    )
-                } else if confirmResetMerchantRules {
-                    QuietConfirmOverlay(
-                        title: L10n.string("applePay.merchantRules.confirmTitle"),
-                        message: L10n.string("applePay.merchantRules.confirmBody"),
-                        confirmTitle: L10n.string("applePay.merchantRules.reset"),
-                        confirmDestructive: true,
-                        onConfirm: {
-                            confirmResetMerchantRules = false
-                            MerchantCategoryRules.resetAll()
-                            merchantRuleCount = MerchantCategoryRules.count
-                        },
-                        onCancel: { confirmResetMerchantRules = false }
-                    )
-                } else if confirmResetCategoryLearning {
-                    QuietConfirmOverlay(
-                        title: L10n.string("category.learning.confirmTitle"),
-                        message: L10n.string("category.learning.confirmBody"),
-                        confirmTitle: L10n.string("category.learning.reset"),
-                        confirmDestructive: true,
-                        onConfirm: {
-                            confirmResetCategoryLearning = false
-                            SharedCategoryLearning.clearAll()
-                            categoryLearningCount = SharedCategoryLearning.learnedTokenCount
-                            PhoneWatchSync.shared.pushSnapshot()
-                        },
-                        onCancel: { confirmResetCategoryLearning = false }
-                    )
-                }
-            }
-            .animation(.easeOut(duration: 0.2), value: confirmDeleteAllData)
-            .animation(.easeOut(duration: 0.2), value: confirmResetMerchantRules)
-            .animation(.easeOut(duration: 0.2), value: confirmResetCategoryLearning)
-            .alert(
-                L10n.string("settings.deleteAllData"),
-                isPresented: $didDeleteAllData
-            ) {
-                Button(L10n.string("common.ok"), role: .cancel) {}
-            } message: {
-                L10n.text("settings.deleteAllData.done")
-            }
-            .confirmationDialog(
-                L10n.string("import.modeTitle"),
-                isPresented: $showImportModePicker,
-                titleVisibility: .visible
-            ) {
-                Button(L10n.string("import.modeMerge")) {
-                    commitPendingImport(mode: .merge)
-                }
-                Button(L10n.string("import.modeReplace"), role: .destructive) {
-                    commitPendingImport(mode: .replace)
-                }
-                Button(L10n.string("common.cancel"), role: .cancel) {
-                    pendingImportPayload = nil
-                    pendingCSVRows = nil
-                }
-            } message: {
-                L10n.text("import.modeHint")
-            }
-            .alert(
-                L10n.string("export.share"),
-                isPresented: Binding(
-                    get: { exportError != nil },
-                    set: { if !$0 { exportError = nil } }
-                )
-            ) {
-                Button(L10n.string("common.ok"), role: .cancel) { exportError = nil }
-            } message: {
-                Text(exportError ?? "")
-            }
-            .alert(
-                L10n.string("import.title"),
-                isPresented: Binding(
-                    get: { importMessage != nil },
-                    set: { if !$0 { importMessage = nil } }
-                )
-            ) {
-                Button(L10n.string("common.ok"), role: .cancel) { importMessage = nil }
-            } message: {
-                Text(importMessage ?? "")
-            }
-            .sheet(isPresented: $showShare) {
-                if let exportURL {
-                    ShareSheet(items: [exportURL])
-                }
-            }
-            .fileImporter(
-                isPresented: $showImporter,
-                allowedContentTypes: [.json, .commaSeparatedText, .plainText],
-                allowsMultipleSelection: false
-            ) { result in
-                switch result {
-                case .success(let urls):
-                    if let url = urls.first { importFile(from: url) }
-                case .failure:
-                    importMessage = L10n.string("import.failed")
-                }
-            }
-            .sheet(isPresented: $showRecurring) {
-                RecurringListView()
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
-                    .checkMoneyAppearance(settings)
-            }
-            .sheet(isPresented: $showSharedBudget) {
-                SpacesView()
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
-                    .checkMoneyAppearance(settings)
-            }
-            .sheet(isPresented: $showLedger) {
-                LedgerHubView()
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
-                    .checkMoneyAppearance(settings)
-            }
-            .sheet(item: $openDocument) { doc in
-                DocumentDetailView(document: doc)
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
-                    .checkMoneyAppearance(settings)
-            }
-            .sheet(isPresented: $showApplePayGuide) {
-                NavigationStack { ApplePayGuideView() }
-                    .presentationDetents([.large])
-                    .presentationDragIndicator(.visible)
-                    .checkMoneyAppearance(settings)
-            }
-            #if DEBUG
-            .fullScreenCover(isPresented: $showOnboardingReplay) {
-                OnboardingView {
-                    settings.onboardingDone = true
-                    showOnboardingReplay = false
-                }
-                .environmentObject(settings)
-            }
-            #endif
         }
+        .overlay {
+            if confirmDeleteAllData {
+                QuietConfirmOverlay(
+                    title: L10n.string("settings.deleteAllData.confirmTitle"),
+                    message: L10n.string("settings.deleteAllData.confirmBody"),
+                    confirmTitle: L10n.string("settings.deleteAllData.confirm"),
+                    confirmDestructive: true,
+                    dismissOnBackdropTap: false,
+                    onConfirm: {
+                        confirmDeleteAllData = false
+                        performDeleteAllData()
+                    },
+                    onCancel: { confirmDeleteAllData = false }
+                )
+            } else if confirmResetMerchantRules {
+                QuietConfirmOverlay(
+                    title: L10n.string("applePay.merchantRules.confirmTitle"),
+                    message: L10n.string("applePay.merchantRules.confirmBody"),
+                    confirmTitle: L10n.string("applePay.merchantRules.reset"),
+                    confirmDestructive: true,
+                    onConfirm: {
+                        confirmResetMerchantRules = false
+                        MerchantCategoryRules.resetAll()
+                        merchantRuleCount = MerchantCategoryRules.count
+                    },
+                    onCancel: { confirmResetMerchantRules = false }
+                )
+            } else if confirmResetCategoryLearning {
+                QuietConfirmOverlay(
+                    title: L10n.string("category.learning.confirmTitle"),
+                    message: L10n.string("category.learning.confirmBody"),
+                    confirmTitle: L10n.string("category.learning.reset"),
+                    confirmDestructive: true,
+                    onConfirm: {
+                        confirmResetCategoryLearning = false
+                        SharedCategoryLearning.clearAll()
+                        categoryLearningCount = SharedCategoryLearning.learnedTokenCount
+                        PhoneWatchSync.shared.pushSnapshot()
+                    },
+                    onCancel: { confirmResetCategoryLearning = false }
+                )
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: confirmDeleteAllData)
+        .animation(.easeOut(duration: 0.2), value: confirmResetMerchantRules)
+        .animation(.easeOut(duration: 0.2), value: confirmResetCategoryLearning)
+        .alert(
+            L10n.string("settings.deleteAllData"),
+            isPresented: $didDeleteAllData
+        ) {
+            Button(L10n.string("common.ok"), role: .cancel) {}
+        } message: {
+            Text(L10n.string("settings.deleteAllData.done"))
+        }
+        .confirmationDialog(
+            L10n.string("import.modeTitle"),
+            isPresented: $showImportModePicker,
+            titleVisibility: .visible
+        ) {
+            Button(L10n.string("import.modeMerge")) {
+                commitPendingImport(mode: .merge)
+            }
+            Button(importReplaceTitle, role: .destructive) {
+                commitPendingImport(mode: .replace)
+            }
+            Button(L10n.string("common.cancel"), role: .cancel) {
+                pendingImportPayload = nil
+                pendingCSVRows = nil
+            }
+        } message: {
+            Text(importModeHint)
+        }
+        .alert(
+            L10n.string("export.share"),
+            isPresented: Binding(
+                get: { exportError != nil },
+                set: { if !$0 { exportError = nil } }
+            )
+        ) {
+            Button(L10n.string("common.ok"), role: .cancel) { exportError = nil }
+        } message: {
+            Text(exportError ?? "")
+        }
+        .alert(
+            L10n.string("import.title"),
+            isPresented: Binding(
+                get: { importMessage != nil },
+                set: { if !$0 { importMessage = nil } }
+            )
+        ) {
+            Button(L10n.string("common.ok"), role: .cancel) { importMessage = nil }
+        } message: {
+            Text(importMessage ?? "")
+        }
+        .sheet(isPresented: $showShare) {
+            if let exportURL {
+                ShareSheet(items: [exportURL])
+            }
+        }
+        .fileImporter(
+            isPresented: $showImporter,
+            allowedContentTypes: [.json, .commaSeparatedText, .plainText],
+            allowsMultipleSelection: false
+        ) { result in
+            switch result {
+            case .success(let urls):
+                if let url = urls.first { importFile(from: url) }
+            case .failure:
+                importMessage = L10n.string("import.failed")
+            }
+        }
+        .sheet(isPresented: $showRecurring) {
+            RecurringListView()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .checkMoneyAppearance(settings)
+        }
+        .sheet(isPresented: $showSharedBudget) {
+            SpacesView()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .checkMoneyAppearance(settings)
+        }
+        .sheet(isPresented: $showLedger) {
+            LedgerHubView()
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .checkMoneyAppearance(settings)
+        }
+        .sheet(item: $openDocument) { doc in
+            DocumentDetailView(document: doc)
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .checkMoneyAppearance(settings)
+        }
+        .sheet(isPresented: $showApplePayGuide) {
+            NavigationStack { ApplePayGuideView() }
+                .presentationDetents([.large])
+                .presentationDragIndicator(.visible)
+                .checkMoneyAppearance(settings)
+        }
+        #if DEBUG
+        .fullScreenCover(isPresented: $showOnboardingReplay) {
+            OnboardingView {
+                settings.onboardingDone = true
+                showOnboardingReplay = false
+            }
+            .environmentObject(settings)
+        }
+        #endif
+    }
+
+    private var importReplaceTitle: String {
+        pendingCSVRows != nil
+            ? L10n.string("import.modeReplaceTransactions")
+            : L10n.string("import.modeReplace")
+    }
+
+    private var importModeHint: String {
+        pendingCSVRows != nil
+            ? L10n.string("import.modeHintCSV")
+            : L10n.string("import.modeHint")
     }
 
     // MARK: - Hub
@@ -629,7 +643,6 @@ struct SettingsView: View {
                             settings.budgetAmount = value > 0 ? value : 0
                         }
                     }
-                    .onAppear { budgetFocused = true }
                 Picker(selection: $settings.budgetCurrency) {
                     ForEach(AppCurrency.allCases) { code in
                         Text(verbatim: code.code).tag(code)
@@ -1011,6 +1024,14 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.liveActivity.enabled")
                 .accessibilityLabel(L10n.string("liveActivity.enabled"))
                 .accessibilityHint(L10n.string("liveActivity.hint"))
+            if settings.liveActivityEnabled, !LiveActivityController.areActivitiesEnabled {
+                Text(L10n.string("liveActivity.systemOff"))
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link(L10n.string("limit.openSystemSettings"), destination: url)
+                }
+            }
         } header: {
             L10n.text("liveActivity.section")
         } footer: {
@@ -1025,7 +1046,11 @@ struct SettingsView: View {
                     guard enabled else { return }
                     Task { @MainActor in
                         let granted = await ReminderService.requestAuthorization()
-                        if !granted { settings.reminderDeniedBanner = true }
+                        if granted {
+                            settings.reminderDeniedBanner = false
+                        } else {
+                            settings.reminderDeniedBanner = true
+                        }
                     }
                 }
                 .accessibilityIdentifier("settings.reminder.enabled")
@@ -1059,10 +1084,23 @@ struct SettingsView: View {
                     guard enabled else { return }
                     Task { @MainActor in
                         let granted = await ReminderService.requestAuthorization()
-                        if !granted { settings.reminderDeniedBanner = true }
+                        if granted {
+                            settings.reminderDeniedBanner = false
+                        } else {
+                            settings.limitNoticesEnabled = false
+                            settings.reminderDeniedBanner = true
+                        }
                     }
                 }
                 .accessibilityIdentifier("settings.limit.notices")
+            if settings.reminderDeniedBanner {
+                Text(L10n.string("limit.permissionDenied"))
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    Link(L10n.string("limit.openSystemSettings"), destination: url)
+                }
+            }
         } header: {
             L10n.text("limit.noticesSection")
         } footer: {

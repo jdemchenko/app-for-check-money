@@ -124,6 +124,8 @@ final class AppSettingsStore: ObservableObject {
                     reminderEnabled = false
                     suppressReminderSideEffects = false
                     reminderDeniedBanner = true
+                } else if ok {
+                    reminderDeniedBanner = false
                 }
             }
         }
@@ -151,6 +153,8 @@ final class AppSettingsStore: ObservableObject {
                     reminderEnabled = false
                     suppressReminderSideEffects = false
                     reminderDeniedBanner = true
+                } else if ok {
+                    reminderDeniedBanner = false
                 }
             }
         }
@@ -297,14 +301,10 @@ final class AppSettingsStore: ObservableObject {
 
     private static func readMirroredSnapshot(from defaults: UserDefaults) -> MirroredSnapshot {
         let enabled = defaults.bool(forKey: Key.budgetEnabled)
-        // First-run default 1000 only when the key was never written.
-        // A deliberate 0 (cleared field) must survive relaunch.
-        let amount: Double
-        if defaults.object(forKey: Key.budgetAmount) == nil {
-            amount = 1000
-        } else {
-            amount = defaults.double(forKey: Key.budgetAmount)
-        }
+        // No silent 1000: missing key means unset (0) until the user enters a budget.
+        let amount = defaults.object(forKey: Key.budgetAmount) == nil
+            ? 0
+            : max(0, defaults.double(forKey: Key.budgetAmount))
         let currency = AppCurrency.parse(defaults.string(forKey: Key.budgetCurrency))
         let preferCloud = defaults.bool(forKey: Key.iCloudPrefer)
 

@@ -14,6 +14,11 @@ extension Notification.Name {
 enum LiveActivityController {
     private static let log = Logger(subsystem: "com.jdemchenko.CheckMoney", category: "LiveActivity")
 
+    /// System Focus / Settings gate for Live Activities (ActivityKit).
+    static var areActivitiesEnabled: Bool {
+        ActivityAuthorizationInfo().areActivitiesEnabled
+    }
+
     /// Sync from the same publish path as Home Screen widgets (manual, voice, Siri, Apple Pay).
     static func sync(
         transactions: [MoneyTransaction],

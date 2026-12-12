@@ -87,10 +87,14 @@ struct PersistentStoreFailureView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .multilineTextAlignment(.center)
-            Text(detail)
-                .font(.caption.monospaced())
-                .foregroundStyle(.tertiary)
-                .multilineTextAlignment(.center)
+            #if DEBUG
+            if !detail.isEmpty {
+                Text(detail)
+                    .font(.caption.monospaced())
+                    .foregroundStyle(.tertiary)
+                    .multilineTextAlignment(.center)
+            }
+            #endif
         }
         .padding(28)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -198,15 +202,20 @@ private struct AppRootHost: View {
             .checkMoneyAppearance(settings)
             .interactiveDismissDisabled()
         }
-        .sheet(isPresented: $showApplePayOffer) {
+        .sheet(isPresented: $showApplePayOffer, onDismiss: {
+            // Any dismiss (Setup / Later / swipe) counts once - avoid re-offer loops.
+            ApplePayOfferStore.markOffered()
+        }) {
             ApplePayOfferSheet(
                 onOpenGuide: {
+                    ApplePayOfferStore.markOffered()
                     showApplePayOffer = false
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
                         showApplePayGuide = true
                     }
                 },
                 onDismiss: {
+                    ApplePayOfferStore.markOffered()
                     showApplePayOffer = false
                 }
             )
@@ -251,6 +260,9 @@ private struct AppRootHost: View {
                 )
                 if settings.reminderEnabled && !ok {
                     settings.reminderEnabled = false
+                    settings.reminderDeniedBanner = true
+                } else if ok {
+                    settings.reminderDeniedBanner = false
                 }
                 await ReminderService.scheduleRecurringDayBefore(rules: recurringRules)
                 AccountLimitService.migrateFireStateIfNeeded()

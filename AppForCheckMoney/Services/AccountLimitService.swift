@@ -271,7 +271,8 @@ enum AccountLimitService {
         let calm = settings.calmModeEnabled
         var delivered: Set<NoticeKind> = []
         if !auth {
-            // Still show in-app toast so the user sees something while fixing permission.
+            // In-app toast only while fixing permission. Do not advance fire state in
+            // background without auth - otherwise later grant misses the rest of the month.
             if foreground {
                 for kind in kinds {
                     let toneKind = CalmTone.LimitKind(rawValue: kind.rawValue) ?? .threshold

@@ -538,15 +538,9 @@ final class SpeechRecognizer: ObservableObject {
     }
 
     private static func friendlySessionError(_ error: Error) -> String {
-        let ns = error as NSError
-        let text = ns.localizedDescription.lowercased()
-        if text.contains("session activation failed")
-            || text.contains("activating")
-            || ns.code == 560_557_684
-            || ns.domain == NSOSStatusErrorDomain {
-            return L10n.string("voice.sessionFailed")
-        }
-        return ns.localizedDescription
+        // Never surface raw AVAudio / system jargon under the mic.
+        _ = error
+        return L10n.string("voice.sessionFailed")
     }
 
     // MARK: - Lifecycle helpers

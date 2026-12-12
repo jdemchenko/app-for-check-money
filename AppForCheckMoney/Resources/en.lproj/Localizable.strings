@@ -35,7 +35,7 @@
 "settings.displayCurrency" = "Display currency";
 "settings.displayCurrencyHint" = "Totals convert into this currency. Existing transactions keep their own currency.";
 "settings.entryCurrency" = "Default for new entries";
-"settings.entryCurrencyHint" = "Stamped onto new voice/manual ops when no currency word is spoken.";
+"settings.entryCurrencyHint" = "Used for new voice or manual entries when no currency is spoken.";
 "settings.bareRubleTitle" = "How to read \"рубль\" and \"р\"";
 "settings.bareRubleHint" = "Bare руб / р / рублей follow this choice. Explicit BYN or RUB words always win. ₽ and RUB mean Russian ruble.";
 "settings.bareRubleByn" = "Belarusian ruble (BYN)";
@@ -275,7 +275,7 @@
 "export.share" = "Export data";
 "export.failed" = "Couldn’t create the file. Try again.";
 "export.empty" = "Nothing to export for the current filters.";
-"export.json" = "Full backup (JSON)";
+"export.json" = "Full backup";
 "export.csv" = "Transactions (CSV)";
 "export.pickerHint" = "A full archive keeps accounts, categories, entries, debts, goals, and repeats. CSV is entries only.";
 
@@ -288,9 +288,11 @@
 "import.invalidBackup" = "The backup file is damaged or unrecognized.";
 "import.unsupportedBackup" = "This backup version is not supported. Update the app.";
 "import.modeTitle" = "How to import?";
-"import.modeHint" = "Merge adds new rows and skips matches. Replace deletes current data and loads the file.";
+"import.modeHint" = "Merge adds missing rows by id. Replace clears accounts, categories, debts, goals, recurring, and transactions, then loads the backup.";
 "import.modeMerge" = "Merge with current data";
 "import.modeReplace" = "Replace all data";
+"import.modeReplaceTransactions" = "Replace transactions only";
+"import.modeHintCSV" = "Merge adds new rows and skips matches. Replace deletes current transactions only, then loads the CSV.";
 "import.backupSuccessFormat" = "Imported: %d accounts, %d categories, %d transactions, %d debts, %d goals, %d recurring (%d skipped).";
 
 "stats.daily" = "By day";
@@ -322,7 +324,7 @@
 "icloud.off" = "This device only - sync between devices is off.";
 "icloud.prefer" = "Prefer iCloud when available";
 "icloud.personalTeamNote" = "Sign in to iCloud on this device to sync your book across iPhone and iPad.";
-"icloud.restartNote" = "Ledger sync uses your Apple iCloud account.";
+"icloud.restartNote" = "Your book syncs through your Apple iCloud account.";
 "icloud.experimentalGate" = "Sync uses your private iCloud.";
 "icloud.status.on" = "on";
 "icloud.status.off" = "off";
@@ -343,6 +345,7 @@
 "icloud.mode.active" = "iCloud active";
 "icloud.mode.local" = "On this device only";
 "icloud.mode.checking" = "Checking…";
+"icloud.mode.temporary" = "iCloud temporarily unavailable";
 "icloud.retry" = "Check again";
 "icloud.openSystemSettings" = "Open Settings to sign in to iCloud";
 "icloud.hint.short" = "Your book syncs through your private iCloud when available.";
@@ -418,7 +421,7 @@
 "limit.permissionDenied" = "Notifications are off for CheckMoney. Turn them on in Settings.";
 "limit.openSystemSettings" = "Open Settings";
 "budget.overHint" = "This month's plan is used up.";
-"budget.calm.overHint" = "This month's plan is already used - a guide, not an alarm.";
+"budget.calm.overHint" = "This month's plan is already used up - a guide, not an alarm.";
 "settings.calmMode" = "Calm mode";
 "settings.calmMode.section" = "Notice tone";
 "settings.calmMode.hint" = "Limit notices and milestones use soft wording - no red alarms. No ads or trackers.";
@@ -491,8 +494,8 @@
 "privacy.categoryLearning" = "Category hints from sellers and words stay on this device (and your private iCloud copy of the book). No cloud AI, no location, no Wallet access. Reset anytime under Apple Pay or Advanced.";
 
 "store.failedTitle" = "Couldn’t open your book";
-"store.failedBody" = "Could not open permanent storage. Check free space and relaunch - nothing should be lost silently.";
-"store.failed" = "Persistent store unavailable.";
+"store.failedBody" = "Couldn't open your book data. Check free space and relaunch - nothing should be lost silently.";
+"store.failed" = "Couldn't open your book.";
 "store.saveFailed" = "Couldn’t save. Check free storage and try again.";
 
 "lock.unlockToSave" = "Unlock CheckMoney to save this change.";
@@ -742,7 +745,7 @@
 "settings.appearance.system" = "System";
 "settings.appearance.light" = "Light";
 "settings.appearance.dark" = "Dark";
-"settings.showOnboarding" = "Show onboarding";
+"settings.showOnboarding" = "Show intro";
 
 "onboarding.skip" = "Skip";
 "onboarding.next" = "Next";
@@ -751,7 +754,7 @@
 "onboarding.v2.intro.body" = "Personal voice expense tracking. Belarusian ruble (BYN) by default: say an amount and category - the app prepares a draft on this device.";
 "onboarding.v2.capture.title" = "How to add an expense";
 "onboarding.v2.capture.body" = "Hold the mic, add the widget, or ask Siri.";
-"onboarding.v2.applePay.title" = "Apple Pay auto-record";
+"onboarding.v2.applePay.title" = "Apple Pay auto-log";
 "onboarding.v2.applePay.body" = "Create a Transaction automation with Record expense once. Open the short guide when you are ready.";
 "onboarding.v2.privacy.title" = "Privacy";
 "onboarding.v2.privacy.body" = "Your book stays on this iPhone and syncs across your devices through your private iCloud when you are signed into iCloud. Speech recognition stays on this device. No ads and no tracking.";
@@ -904,6 +907,7 @@
 /* Spaces shell - aligned with live share */
 
 /* Live Activity */
-"liveActivity.section" = "Live Activity";
+"liveActivity.section" = "Lock Screen activity";
 "liveActivity.enabled" = "Show daily pace on Lock Screen";
 "liveActivity.hint" = "Dynamic Island and Lock Screen show today’s spending and the remaining daily and weekly pace from your monthly limit. Off by default. Updates when you add a spend.";
+"liveActivity.systemOff" = "Live Activities are turned off for CheckMoney in system Settings.";
