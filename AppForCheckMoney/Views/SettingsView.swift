@@ -776,59 +776,74 @@ struct SettingsView: View {
 
     // MARK: - Apple Pay
 
+    private var applePayFooterText: String {
+        [
+            L10n.string("applePay.body"),
+            L10n.string("applePay.walletNote"),
+            L10n.string("applePay.terminalOnlyNote"),
+            L10n.string("applePay.merchantRules.footer"),
+            L10n.string("privacy.categoryLearning"),
+        ].joined(separator: "\n")
+    }
+
     private var applePaySection: some View {
         Section {
-            Button {
-                showApplePayGuide = true
-            } label: {
-                Label(L10n.string("applePay.showSteps"), systemImage: "list.number")
-            }
-            .accessibilityIdentifier("settings.applePay.guide")
-            Button {
-                openShortcutsApp()
-            } label: {
-                Label(L10n.string("applePay.openShortcuts"), systemImage: "arrow.up.forward.app")
-            }
-            .accessibilityIdentifier("settings.applePay.shortcuts")
-            Button(role: .destructive) {
-                confirmResetMerchantRules = true
-            } label: {
-                LabeledContent {
-                    Text("\(merchantRuleCount)")
-                        .monospacedDigit()
-                } label: {
-                    Label(L10n.string("applePay.merchantRules.reset"), systemImage: "arrow.counterclockwise")
-                }
-            }
-            .disabled(merchantRuleCount == 0)
-            .accessibilityIdentifier("settings.applePay.resetMerchants")
-            Button(role: .destructive) {
-                confirmResetCategoryLearning = true
-            } label: {
-                LabeledContent {
-                    Text("\(categoryLearningCount)")
-                        .monospacedDigit()
-                } label: {
-                    Label(L10n.string("category.learning.reset"), systemImage: "text.badge.checkmark")
-                }
-            }
-            .disabled(categoryLearningCount == 0)
-            .accessibilityIdentifier("settings.categoryLearning.reset")
-            .onAppear {
-                merchantRuleCount = MerchantCategoryRules.count
-                categoryLearningCount = SharedCategoryLearning.learnedTokenCount
-            }
+            applePayGuideButtons
+            applePayResetButtons
         } header: {
             Text(L10n.string("applePay.title"))
         } footer: {
-            Text(
-                L10n.string("applePay.body")
-                    + "\n" + L10n.string("applePay.walletNote")
-                    + "\n" + L10n.string("applePay.terminalOnlyNote")
-                    + "\n" + L10n.string("applePay.merchantRules.footer")
-                    + "\n" + L10n.string("privacy.categoryLearning")
-            )
+            Text(applePayFooterText)
         }
+        .onAppear {
+            merchantRuleCount = MerchantCategoryRules.count
+            categoryLearningCount = SharedCategoryLearning.learnedTokenCount
+        }
+    }
+
+    @ViewBuilder
+    private var applePayGuideButtons: some View {
+        Button {
+            showApplePayGuide = true
+        } label: {
+            Label(L10n.string("applePay.showSteps"), systemImage: "list.number")
+        }
+        .accessibilityIdentifier("settings.applePay.guide")
+        Button {
+            openShortcutsApp()
+        } label: {
+            Label(L10n.string("applePay.openShortcuts"), systemImage: "arrow.up.forward.app")
+        }
+        .accessibilityIdentifier("settings.applePay.shortcuts")
+    }
+
+    @ViewBuilder
+    private var applePayResetButtons: some View {
+        Button(role: .destructive) {
+            confirmResetMerchantRules = true
+        } label: {
+            LabeledContent {
+                Text("\(merchantRuleCount)")
+                    .monospacedDigit()
+            } label: {
+                Label(L10n.string("applePay.merchantRules.reset"), systemImage: "arrow.counterclockwise")
+            }
+        }
+        .disabled(merchantRuleCount == 0)
+        .accessibilityIdentifier("settings.applePay.resetMerchants")
+
+        Button(role: .destructive) {
+            confirmResetCategoryLearning = true
+        } label: {
+            LabeledContent {
+                Text("\(categoryLearningCount)")
+                    .monospacedDigit()
+            } label: {
+                Label(L10n.string("category.learning.reset"), systemImage: "text.badge.checkmark")
+            }
+        }
+        .disabled(categoryLearningCount == 0)
+        .accessibilityIdentifier("settings.categoryLearning.reset")
     }
 
     // MARK: - Data & iCloud
@@ -1094,6 +1109,13 @@ struct SettingsView: View {
         }
     }
 
+    private var dataResetFooterText: String {
+        [
+            L10n.string("privacy.categoryLearning"),
+            L10n.string("settings.deleteAllData.footer"),
+        ].joined(separator: "\n")
+    }
+
     private var dataResetSection: some View {
         Section {
             Button(role: .destructive) {
@@ -1123,10 +1145,7 @@ struct SettingsView: View {
         } header: {
             Text(L10n.string("settings.dataSection"))
         } footer: {
-            Text(
-                L10n.string("privacy.categoryLearning")
-                    + "\n" + L10n.string("settings.deleteAllData.footer")
-            )
+            Text(dataResetFooterText)
         }
     }
 

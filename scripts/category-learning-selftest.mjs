@@ -253,6 +253,10 @@ ok("Stats month a11y actions", stats.includes("stats.monthPrevious") && stats.in
 const share = fs.readFileSync(path.join(root, "AppForCheckMoney/Services/MonthSummaryShare.swift"), "utf8");
 ok("Share PNG disables entrance", share.includes("animateEntrance: false"));
 ok("Share PNG passes referenceDate", share.includes("referenceDate"));
+ok(
+  "Share PNG does not write Reduce Motion env",
+  !share.includes("accessibilityReduceMotion")
+);
 
 for (const lang of ["en", "ru", "be"]) {
   const strings = fs.readFileSync(
