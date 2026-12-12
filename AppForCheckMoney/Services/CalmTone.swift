@@ -2,7 +2,7 @@ import SwiftUI
 
 /// Soft Social-Impact tone for limit notices and over-plan cues.
 /// Default on: no shame copy, no red alarms. Ads / trackers stay absent either way.
-@MainActor
+/// Nonisolated so AccountLimitService / notification helpers can resolve copy off MainActor.
 enum CalmTone {
     enum LimitKind: String {
         case threshold
@@ -10,18 +10,23 @@ enum CalmTone {
         case exceeded
     }
 
-    static var isEnabled: Bool {
-        AppSettingsStore.shared.calmModeEnabled
+    /// Reads the preference from UserDefaults (default on when unset).
+    nonisolated static var isEnabled: Bool {
+        let defaults = UserDefaults.standard
+        if defaults.object(forKey: AppSettingsKey.calmModeEnabled) != nil {
+            return defaults.bool(forKey: AppSettingsKey.calmModeEnabled)
+        }
+        return true
     }
 
-    static func limitTitle(kind: LimitKind, calm: Bool = isEnabled) -> String {
+    nonisolated static func limitTitle(kind: LimitKind, calm: Bool = isEnabled) -> String {
         if calm {
             return L10n.string("limit.calm.noticeTitle")
         }
         return L10n.string("limit.noticeTitle")
     }
 
-    static func limitBody(
+    nonisolated static func limitBody(
         kind: LimitKind,
         accountName: String,
         remaining: Double,
@@ -54,7 +59,7 @@ enum CalmTone {
         }
     }
 
-    static func limitSymbol(kind: LimitKind, calm: Bool = isEnabled) -> String {
+    nonisolated static func limitSymbol(kind: LimitKind, calm: Bool = isEnabled) -> String {
         if calm {
             switch kind {
             case .threshold: return "leaf"
