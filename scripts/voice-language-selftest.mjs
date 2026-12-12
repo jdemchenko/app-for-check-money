@@ -40,6 +40,11 @@ function looksBelarusian(text) {
   return false;
 }
 
+function sameLocale(a, b) {
+  if (a == null || b == null) return false;
+  return String(a).replace(/_/g, "-").toLowerCase() === String(b).replace(/_/g, "-").toLowerCase();
+}
+
 function plannedLocales(phoneLanguages, regionCode, supported, appLanguageCode = null) {
   const isSupported = (id) =>
     supported.size === 0 || supported.has(id) || supported.has(id.replace(/-/g, "_"));
@@ -69,10 +74,12 @@ function plannedLocales(phoneLanguages, regionCode, supported, appLanguageCode =
   let preferred = null;
   if (appLanguageCode && languageCode(appLanguageCode) === "be") {
     preferred = "ru-RU";
+  } else if (belarusianContext) {
+    preferred = "ru-RU";
   } else {
     for (const tag of phoneLanguages) {
       const lang = languageCode(tag);
-      if (lang === "ru" || lang === "be") {
+      if (lang === "ru") {
         preferred = "ru-RU";
         break;
       }
@@ -83,14 +90,21 @@ function plannedLocales(phoneLanguages, regionCode, supported, appLanguageCode =
     }
   }
 
-  const locales = [];
-  for (const id of [preferred, "ru-RU", englishLocale(null)].filter(Boolean)) {
-    if (!isSupported(id)) continue;
-    if (!locales.some((l) => languageCode(l) === languageCode(id))) locales.push(id);
+  let locales = [];
+  if (belarusianContext) {
+    // No English parallel lane: it turns «пяць рублёў» into «Pero Lo».
+    if (isSupported("ru-RU")) locales = ["ru-RU"];
+    preferred = locales.length ? "ru-RU" : null;
+  } else {
+    for (const id of [preferred, "ru-RU", englishLocale(null)].filter(Boolean)) {
+      if (!isSupported(id)) continue;
+      if (!locales.some((l) => languageCode(l) === languageCode(id))) locales.push(id);
+    }
+    preferred = preferred && locales.some((l) => sameLocale(l, preferred)) ? preferred : null;
   }
   return {
     locales,
-    preferred: preferred && locales.includes(preferred) ? preferred : null,
+    preferred,
     belarusianContext,
   };
 }
@@ -161,11 +175,15 @@ const swiftNeedles = [
   "score += belarusianHintBonus",
   'preferred = "ru-RU"',
   'for id in [preferred, "ru-RU", englishLocale(tag: nil)]',
+  "if belarusianContext",
+  "sameLocale",
+  "wantsBelarusianContext",
   "request.requiresOnDeviceRecognition = true",
   "request.contextualStrings = beHints",
   "BelarusianVoiceSupport.contextualStrings",
   "appleRecognizerLocaleSupported = false",
   "BelarusianVoiceSupport.foldSpeech",
+  "пяць рублёў",
 ];
 
 // MARK: - Cases
@@ -209,16 +227,18 @@ check("plan: Russian iPhone", plannedLocales(["ru-BY"], "BY", appleLocales), {
   preferred: "ru-RU",
   belarusianContext: false,
 });
-check("plan: Belarusian iPhone goes through ru-RU", plannedLocales(["be-BY"], "BY", appleLocales), {
-  locales: ["ru-RU", "en-US"],
+check("plan: Belarusian iPhone goes through ru-RU only", plannedLocales(["be-BY"], "BY", appleLocales), {
+  locales: ["ru-RU"],
   preferred: "ru-RU",
   belarusianContext: true,
 });
-check("plan: app UI Belarusian prefers ru + be context", plannedLocales(["en-US"], "US", appleLocales, "be"), {
-  locales: ["ru-RU", "en-US"],
+check("plan: app UI Belarusian prefers ru only (no en)", plannedLocales(["en-US"], "US", appleLocales, "be"), {
+  locales: ["ru-RU"],
   preferred: "ru-RU",
   belarusianContext: true,
 });
+check("plan: be UI never falls to en-US", plannedLocales(["en-US"], "US", appleLocales, "be").preferred, "ru-RU");
+check("plan: be UI locales exclude English", plannedLocales(["en-US"], "US", appleLocales, "be").locales.includes("en-US"), false);
 check("plan: German first, English second", plannedLocales(["de-DE", "en-US"], "DE", appleLocales), {
   locales: ["en-US", "ru-RU"],
   preferred: "en-US",
@@ -234,12 +254,18 @@ check("plan: ru recognizer missing", plannedLocales(["en-US"], "US", new Set(["e
   preferred: "en-US",
   belarusianContext: false,
 });
+check("plan: be with only en supported → empty (no en fallback)", plannedLocales(["be-BY"], "BY", new Set(["en-US"]), "be"), {
+  locales: [],
+  preferred: null,
+  belarusianContext: true,
+});
 check("plan: underscore locale ids", plannedLocales(["en-GB"], "GB", new Set(["en_GB", "ru_RU"])), {
   locales: ["en-GB", "ru-RU"],
   preferred: "en-GB",
   belarusianContext: false,
 });
-// Guard: Apple Dictation / SFSpeechRecognizer list has no be-BY — never invent one.
+check("sameLocale hyphen vs underscore", sameLocale("ru-RU", "ru_RU"), true);
+// Guard: Apple Dictation / SFSpeechRecognizer list has no be-BY - never invent one.
 check("plan: never invent be-BY recognizer", plannedLocales(["be-BY"], "BY", appleLocales).locales.includes("be-BY"), false);
 
 const en = (text, confidence = 0) => ({ localeId: "en-US", text, confidence, isPreferred: true });
@@ -268,6 +294,10 @@ const pickCases = [
   { name: "ru phone, «такси 10 byn»", lanes: [ruPhone("такси 10 byn"), enOther("Taxi 10 BYN")], want: "такси 10 byn" },
   { name: "be speech via ru-RU, «5 рублеў кофе»", lanes: [ruPhone("5 рублеў кофе"), enOther("Pyat rublev")], want: "5 рублеў кофе" },
   { name: "be-hint boosts ru over empty en", lanes: [ruPhone("купіў хлеб за пяць рублёў", 0.4), enOther("kupiu bread", 0.9)], want: "купіў хлеб за пяць рублёў" },
+  // Ivan: English lane alone would show «Pero Lo» for «пяць рублёў» - ru preferred must win.
+  { name: "Ivan Pero Lo vs пяць рублёў", lanes: [ruPhone("пяць рублёў", 0.35), enOther("Pero Lo", 0.85)], want: "пяць рублёў" },
+  { name: "Ivan Pero Lo alone never preferred when ru empty", lanes: [ruPhone("", 0), enOther("Pero Lo", 0.9)], want: "Pero Lo" },
+  { name: "be-only lane пяць рублёў", lanes: [ruPhone("пяць рублёў", 0.5)], want: "пяць рублёў" },
   // Phone language outside ru/be/en: best parse wins, lane order breaks ties.
   { name: "de phone, ru speech", lanes: [ru("продукты 20"), enOther("Product 20")], want: "продукты 20" },
   { name: "de phone, tie keeps first lane", lanes: [ru("кофе 5"), enOther("Coffee 5")], want: "кофе 5" },
@@ -292,6 +322,13 @@ const parseCases = [
   { text: "купіў хлеб за пяць рублёў", amount: 5, categoryId: "food", currency: "byn" },
   { text: "патраціў трыста рублёў на праезд", amount: 300, categoryId: "transport", currency: "byn" },
   { text: "атрымаў зарплату дзве тысячы", amount: 2000, categoryId: "salary", currency: null },
+  { text: "пяць рублёў", amount: 5, categoryId: null, currency: "byn" },
+  { text: "дзесяць рублёў", amount: 10, categoryId: null, currency: "byn" },
+  { text: "дваццаць рублёў", amount: 20, categoryId: null, currency: "byn" },
+  { text: "прадукты дзесяць рублёў", amount: 10, categoryId: "food", currency: "byn" },
+  { text: "кава пяць рублёў", amount: 5, categoryId: "food", currency: "byn" },
+  { text: "пяцьдзесят капеек", amount: 50, categoryId: null, currency: null },
+  { text: "Pero Lo", amount: null, categoryId: null, currency: null },
 ];
 for (const c of parseCases) {
   const d = parser.parse(c.text);
