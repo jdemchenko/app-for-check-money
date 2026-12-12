@@ -185,8 +185,9 @@ enum SharedVoiceParser {
         #"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand)"#
 
     /// Split multi-expense utterances: digit or spelled amounts; также / ещё / and.
+    /// Clause comma must NOT sit between digits (`3,5` is a decimal, not two txs).
     private static let multiSplit = try! NSRegularExpression(
-        pattern: #"(?i)(?:,\s*|\s+и\s+|\s+плюс\s+|\s+plus\s+|\s+and\s+|\s+также\s+|\s+а\s+ещ[её]\s+|\s+ещ[её]\s+)(?=(?:[^0-9]{0,40})?(?:\d|"# + spelledAmountLookahead + #"|чаевы|tip|tips))"#,
+        pattern: #"(?i)(?:(?<!\d),\s*|\s+и\s+|\s+плюс\s+|\s+plus\s+|\s+and\s+|\s+также\s+|\s+а\s+ещ[её]\s+|\s+ещ[её]\s+)(?=(?:[^0-9]{0,40})?(?:\d|"# + spelledAmountLookahead + #"|чаевы|tip|tips))"#,
         options: []
     )
 
@@ -273,7 +274,7 @@ enum SharedVoiceParser {
 
     private static let subscriptionCue = try! NSRegularExpression(
         pattern: #"(?i)"# + wb
-            + #"(?:подписк\#(letter)*(?:\s+(?:на\s+)?(?:программ\#(letter)*|сервис\#(letter)*|приложен\#(letter)*))?|subscription|netflix|spotify|яндекс\s*(?:music|plus|плюс|музык\w*)|yandex\s*(?:music|plus)|apple\s*music|эпл\s*мьюзик|эппл\s*мьюзик|эпл\s*music|youtube\s*premium|youtube\s*music)"#
+            + #"(?:подписк\#(letter)*(?:\s+(?:на\s+)?(?:программ\#(letter)*|сервис\#(letter)*|приложен\#(letter)*))?|subscription|netflix|spotify|яндекс\s*(?:music|plus|плюс|музык\#(letter)*)|yandex\s*(?:music|plus)|apple\s*music|эпл\s*мьюзик|эппл\s*мьюзик|эпл\s*music|youtube\s*premium|youtube\s*music)"#
             + wa,
         options: []
     )
@@ -287,7 +288,7 @@ enum SharedVoiceParser {
             pattern: #"(?i)"# + wb + #"(?:youtube\s*premium|youtube\s*music|ютюб\s*премиум|ютуб\s*премиум)"# + wa, options: []
         )),
         ("yandex_music", try! NSRegularExpression(
-            pattern: #"(?i)"# + wb + #"(?:яндекс\s*music|yandex\s*music|яндекс\s*музык\w*)"# + wa, options: []
+            pattern: #"(?i)"# + wb + #"(?:яндекс\s*music|yandex\s*music|яндекс\s*музык"# + letter + #"*)"# + wa, options: []
         )),
         ("yandex_plus", try! NSRegularExpression(
             pattern: #"(?i)"# + wb + #"(?:яндекс\s*(?:plus|плюс)|yandex\s*plus)"# + wa, options: []
@@ -425,8 +426,8 @@ enum SharedVoiceParser {
         cleaned = cleaned.replacingOccurrences(of: ",", with: ".")
 
         let patterns = [
-            #"(?i)(\d+(?:[.,]\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)"#,
-            #"(?i)(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:[.,]\d{1,2})?)"#,
+            #"(?i)(\d+(?:[.,]\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|фунт(?:ов|а|ы)?|pounds?)"#,
+            #"(?i)(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:[.,]\d{1,2})?)"#,
             #"(\d+(?:[.,]\d{1,2})?)"#,
         ]
         for pattern in patterns {
@@ -2233,6 +2234,19 @@ extension SharedVoiceParser {
             || watchDrafts[0].categoryId != "food"
             || watchDrafts[0].accountId != "account-card" {
             failures.append("watch parity card account: \(watchDrafts)")
+        }
+
+        // Decimal comma must stay one amount — never spawn a phantom «5 доллара» draft.
+        let decimalSub = parseMany(
+            rawText: "подписка Apple Music 3,5 доллара",
+            categories: categories
+        )
+        if decimalSub.count != 1 {
+            failures.append("decimal 3,5 split count: \(decimalSub.count) \(decimalSub)")
+        } else if decimalSub[0].amount != 3.5 {
+            failures.append("decimal 3,5 amount: \(String(describing: decimalSub[0].amount))")
+        } else if decimalSub[0].currencyRaw != "usd" {
+            failures.append("decimal 3,5 currency: \(String(describing: decimalSub[0].currencyRaw))")
         }
 
         // Amount-first multi: «30 продукты, 15 такси» → two rows (Watch confirm + pending).

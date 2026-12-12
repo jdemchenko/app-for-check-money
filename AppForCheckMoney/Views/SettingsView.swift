@@ -722,6 +722,27 @@ struct SettingsView: View {
     @ViewBuilder
     private var siriSection: some View {
         Section {
+            Picker(selection: Binding(
+                get: { SpeechRecognitionLanguage.current },
+                set: { SpeechRecognitionLanguage.select($0) }
+            )) {
+                ForEach(SpeechRecognitionLanguage.allCases) { option in
+                    L10n.text(option.titleKey).tag(option)
+                }
+            } label: {
+                L10n.text("voice.speechLang.title")
+            }
+            .accessibilityIdentifier("settings.voice.speechLanguage")
+            L10n.text(SpeechRecognitionLanguage.current.subtitleKey)
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+        } header: {
+            L10n.text("voice.speechLang.title")
+        } footer: {
+            L10n.text("voice.speechLang.footer")
+        }
+
+        Section {
             L10n.text("settings.voiceSiri.voiceNote")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -1279,7 +1300,6 @@ struct SettingsView: View {
             : Set(transactions.map(\.id))
         var inserted = 0
         var skipped = 0
-        var created: [MoneyTransaction] = []
 
         for row in rows {
             let categoryId = resolveCategoryId(name: row.categoryName, type: row.type)
@@ -1307,7 +1327,6 @@ struct SettingsView: View {
                 accountId: accountId
             )
             modelContext.insert(tx)
-            created.append(tx)
             inserted += 1
         }
         do {
@@ -1323,7 +1342,8 @@ struct SettingsView: View {
                 importMessage = String(format: L10n.string("import.successFormat"), inserted)
             }
         } catch {
-            for tx in created { modelContext.delete(tx) }
+            // Roll back deletes + inserts together so a failed replace cannot wipe later.
+            modelContext.rollback()
             importMessage = L10n.string("store.saveFailed")
         }
     }

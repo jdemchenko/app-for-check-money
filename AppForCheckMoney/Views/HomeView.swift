@@ -226,6 +226,8 @@ struct HomeView: View {
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 consumeWidgetQuickAction()
                 speech.recoverStaleFailedStatus()
+                // Recheck Music / Spotify and pick light vs full prewarm.
+                speech.prewarmAudioPath()
             }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
@@ -233,6 +235,7 @@ struct HomeView: View {
                     abandonMicForBackground()
                 case .active:
                     speech.recoverStaleFailedStatus()
+                    speech.prewarmAudioPath()
                     if micSession.isActive, !speech.isListening {
                         micSession.reset()
                     }
@@ -743,7 +746,9 @@ struct HomeView: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: 280)
 
-            if VoiceLockTipStore.shouldShow, micSession.isIdle, !speech.isListening {
+            if SpeechRecognitionLanguage.shouldPromptOnHome, micSession.isIdle, !speech.isListening {
+                speechLanguageHomePrompt
+            } else if VoiceLockTipStore.shouldShow, micSession.isIdle, !speech.isListening {
                 L10n.text("voice.lockTip")
                     .font(AppTheme.TypeScale.caption.weight(.medium))
                     .themeTertiary()
@@ -792,6 +797,45 @@ struct HomeView: View {
         .padding(.vertical, 8)
     }
 
+    private var speechLanguageHomePrompt: some View {
+        VStack(spacing: 10) {
+            Text(L10n.string("onboarding.speechLang.title"))
+                .font(AppTheme.TypeScale.subheadline.weight(.semibold))
+                .multilineTextAlignment(.center)
+            Text(L10n.string("onboarding.speechLang.body"))
+                .font(AppTheme.TypeScale.caption)
+                .themeTertiary()
+                .multilineTextAlignment(.center)
+            VStack(spacing: 6) {
+                ForEach(SpeechRecognitionLanguage.allCases) { option in
+                    Button {
+                        SpeechRecognitionLanguage.select(option)
+                        Haptics.selection()
+                    } label: {
+                        Text(L10n.string(option.titleKey))
+                            .font(AppTheme.TypeScale.caption.weight(.semibold))
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background {
+                                AppTheme.continuousRect(AppTheme.radiusControl)
+                                    .fill(.ultraThinMaterial)
+                                    .overlay {
+                                        AppTheme.continuousRect(AppTheme.radiusControl)
+                                            .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
+                                    }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(L10n.string(option.titleKey))
+                }
+            }
+            .frame(maxWidth: 280)
+        }
+        .padding(.horizontal, 8)
+        .transition(.opacity)
+        .accessibilityElement(children: .contain)
+    }
+
     private var micGlyphName: String {
         if micSession.isLocked { return "stop.fill" }
         if speech.isListening { return "waveform" }
@@ -809,11 +853,17 @@ struct HomeView: View {
         switch event {
         case .began:
             speech.recoverStaleFailedStatus()
-            Haptics.micDown()
+            // Haptic already fired in HoldToTalkMicControl on finger-down.
             Haptics.prepare()
             applySilencePolicyForCurrentSession()
+            // Defer heavy AVAudioSession / engine work so SwiftUI can paint .holding first.
             if !speech.isListening {
-                speech.start()
+                DispatchQueue.main.async {
+                    guard self.micSession.isActive else { return }
+                    if !self.speech.isListening {
+                        self.speech.start()
+                    }
+                }
             }
         case .locked:
             Haptics.micLock()
@@ -836,6 +886,8 @@ struct HomeView: View {
     private func abandonMicForBackground() {
         guard micSession.isActive || speech.isListening else {
             speech.recoverStaleFailedStatus()
+            // Drop full-prewarm session so Music can start while we are backgrounded.
+            speech.releaseIdlePrewarmSession()
             return
         }
         _ = micSession.abandonForBackground()
@@ -1375,7 +1427,10 @@ struct HomeView: View {
             speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
         }
         speech.recoverStaleFailedStatus()
-        Task { await speech.prepare() }
+        Task {
+            await speech.prepare()
+            speech.prewarmAudioPath()
+        }
         runDebugSelfChecksIfNeeded()
         #if DEBUG
         // CI smoke: `-screenshotSheet settings|ledger` opens key sheets without tapping chrome.

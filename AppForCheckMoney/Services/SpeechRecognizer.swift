@@ -71,6 +71,10 @@ final class SpeechRecognizer: ObservableObject {
     private var tapInstalled = false
     /// True only while a real recording session owns the shared AVAudioSession.
     private var sessionOwned = false
+    /// Finger still wants listening — blocks late async `start()` after a quick release.
+    private var wantsListening = false
+    /// Last applied speech preference + app language (skip rebuilding recognizers when unchanged).
+    private var lastPlanSignature: String?
     private var interruptionObserver: NSObjectProtocol?
     private var routeObserver: NSObjectProtocol?
     /// After finger-up: keep the recognition task alive briefly so trailing words / `isFinal` can land.
@@ -92,22 +96,26 @@ final class SpeechRecognizer: ObservableObject {
         observeSessionEvents()
     }
 
-    private func applyLocalePlan() {
+    private func applyLocalePlan(force: Bool = false) {
+        let signature = "\(SpeechRecognitionLanguage.current.rawValue)|\(L10n.languageCode)"
+        if !force, signature == lastPlanSignature, !recognizers.isEmpty { return }
+        lastPlanSignature = signature
         let supported = Set(SFSpeechRecognizer.supportedLocales().map(\.identifier))
         let plan = SpeechLanguagePicker.plannedLocales(
             phoneLanguages: Locale.preferredLanguages,
             regionCode: Locale.current.region?.identifier,
             supported: supported,
-            appLanguageCode: L10n.languageCode
+            appLanguageCode: L10n.languageCode,
+            speechPreference: SpeechRecognitionLanguage.current
         )
         preferredLocaleId = plan.preferred
         wantsBelarusianContext = plan.belarusianContext
-        // `plan.belarusianContext` selects ru-RU only when UI/phone is be;
-        // contextualStrings are attached to the ru lane below. Never invent be-BY.
+        // Preferenced / Auto plan hard-binds one language family — never invent be-BY.
         recognizers = plan.locales.compactMap { SFSpeechRecognizer(locale: Locale(identifier: $0)) }
     }
 
     func prepare() async {
+        applyLocalePlan()
         guard !recognizers.isEmpty else {
             status = .unavailable(L10n.string("voice.unsupported"))
             return
@@ -122,47 +130,117 @@ final class SpeechRecognizer: ObservableObject {
             status = .unavailable(L10n.string("voice.permissionDenied"))
         } else {
             status = .idle
-            // Do not touch AVAudioSession here — permissions alone must not stop
-            // background music. Session activates only in `start()`.
+            // Permissions alone never touch the session; `prewarmAudioPath`
+            // picks light vs full based on whether other audio is playing.
+            prewarmAudioPath()
         }
     }
 
+    /// Warm the speech path for a fast first hold.
+    /// - Other audio playing → **light**: recognizers + engine shell only
+    ///   (no `setCategory` / `setActive` — Music / Spotify keep playing).
+    /// - Silence → **full**: activate `.playAndRecord` early for max speed.
+    /// Call again on every foreground so the branch tracks live music state.
+    func prewarmAudioPath() {
+        applyLocalePlan()
+        // Touch recognizer availability so the first hold skips cold locale setup.
+        _ = recognizers.map(\.isAvailable)
+
+        // Never change session ownership while a real utterance is in flight.
+        guard !isListening, !wantsListening, releaseTailTask == nil else { return }
+
+        if Self.isForeignAudioPlaying() {
+            prewarmLightPath()
+        } else {
+            prewarmFullPath()
+        }
+    }
+
+    /// True when Music / Spotify / podcasts own the route — light prewarm only.
+    static func isForeignAudioPlaying(
+        session: AVAudioSession = .sharedInstance()
+    ) -> Bool {
+        session.isOtherAudioPlaying || session.secondaryAudioShouldBeSilencedHint
+    }
+
+    /// Light prewarm: recognizers already warmed; create engine shell without
+    /// activating AVAudioSession. If a previous full prewarm still owns the
+    /// session, release it so background music continues.
+    private func prewarmLightPath() {
+        if sessionOwned {
+            deactivateSessionNotifyingOthers()
+        }
+        if audioEngine == nil {
+            audioEngine = AVAudioEngine()
+        }
+        // Do not start the engine and do not setCategory / setActive.
+    }
+
+    /// Full prewarm: nothing else is playing, so activate the session early
+    /// and prepare the engine for the fastest possible finger-down start.
+    private func prewarmFullPath() {
+        do {
+            try activateSessionForSpeech()
+            if audioEngine == nil {
+                audioEngine = AVAudioEngine()
+            }
+            audioEngine?.prepare()
+        } catch {
+            // Session refused — degrade to light so we never leave a half-active session.
+            prewarmLightPath()
+        }
+    }
+
+    /// Background / inactive: drop a full-prewarm session so Music can start
+    /// while the app is not using the mic. No-op during a real recording.
+    func releaseIdlePrewarmSession() {
+        guard !isListening, !wantsListening, releaseTailTask == nil else { return }
+        guard sessionOwned else { return }
+        deactivateSessionNotifyingOthers()
+    }
+
     func start() {
-        // Re-resolve preferred locale when the in-app language switches to Belarusian.
+        wantsListening = true
         applyLocalePlan()
         let available = recognizers.filter(\.isAvailable)
         guard !available.isEmpty else {
+            wantsListening = false
             status = .unavailable(L10n.string("voice.unsupported"))
             return
         }
         guard isAuthorized else {
             Task {
                 await prepare()
-                if isAuthorized { start() }
+                guard wantsListening, isAuthorized else { return }
+                start()
             }
             return
         }
 
         cancelSilenceWatch()
         cancelReleaseTail()
-        // Soft reset before a new utterance; session stays owned until this start finishes
-        // or an error path releases it.
-        teardownEngine(deactivateSession: false)
+        // Soft reset before a new utterance; keep session ownership when already active.
+        teardownEngine(deactivateSession: false, keepEngineShell: true)
         cancelLanes()
         transcript = ""
         didEmitFinished = false
 
-        // Privacy: on-device ASR only. Languages without a local model are skipped;
-        // if none has one, fail closed to manual entry.
+        // Privacy: on-device ASR only. Hard preference — never fall through to another
+        // language's model (English ASR turns Russian / Belarusian into Latin junk).
+        let resolved = SpeechRecognitionLanguage.current.resolved(appLanguageCode: L10n.languageCode)
         var onDevice = available.filter(\.supportsOnDeviceRecognition)
-        // Belarusian UI/phone: never fall through to English-only. English ASR turns
-        // «пяць рублёў» into Latin garbage («Pero Lo»). Require a Russian on-device model.
-        if wantsBelarusianContext {
+        switch resolved {
+        case .russian, .belarusian:
             onDevice = onDevice.filter {
                 SpeechLanguagePicker.languageCode(of: $0.locale.identifier) == "ru"
             }
+        case .english:
+            onDevice = onDevice.filter {
+                SpeechLanguagePicker.languageCode(of: $0.locale.identifier) == "en"
+            }
         }
         guard !onDevice.isEmpty else {
+            wantsListening = false
             status = .unavailable(L10n.string("voice.onDeviceUnavailable"))
             return
         }
@@ -170,7 +248,15 @@ final class SpeechRecognizer: ObservableObject {
         do {
             try activateSessionForSpeech()
         } catch {
+            wantsListening = false
             status = .failed(Self.friendlySessionError(error))
+            return
+        }
+
+        guard wantsListening else {
+            // Finger already up while we were activating — don't leave a zombie session.
+            teardownEngine(deactivateSession: true)
+            status = .idle
             return
         }
 
@@ -182,8 +268,8 @@ final class SpeechRecognizer: ObservableObject {
             request.taskHint = .dictation
             request.requiresOnDeviceRecognition = true
             let id = recognizer.locale.identifier
-            // be-BY is not an Apple Speech locale - bias the Russian model instead.
-            if SpeechLanguagePicker.languageCode(of: id) == "ru" {
+            // be-BY is not an Apple Speech locale - bias the Russian model only for BE mode.
+            if wantsBelarusianContext, SpeechLanguagePicker.languageCode(of: id) == "ru" {
                 request.contextualStrings = beHints
             }
             // Locale.identifier may be ru_RU while the plan uses ru-RU.
@@ -192,15 +278,20 @@ final class SpeechRecognizer: ObservableObject {
         }
         let requests = newLanes.map(\.request)
 
-        let audioEngine = AVAudioEngine()
+        let audioEngine = self.audioEngine ?? AVAudioEngine()
         let input = audioEngine.inputNode
         let format = Self.inputFormat(for: input)
         guard format.sampleRate > 0, format.channelCount > 0 else {
+            wantsListening = false
             teardownEngine(deactivateSession: true)
             status = .failed(L10n.string("voice.sessionFailed"))
             return
         }
 
+        if tapInstalled {
+            input.removeTap(onBus: 0)
+            tapInstalled = false
+        }
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
             for request in requests {
                 request.append(buffer)
@@ -212,6 +303,7 @@ final class SpeechRecognizer: ObservableObject {
         do {
             try audioEngine.start()
         } catch {
+            wantsListening = false
             teardownEngine(deactivateSession: true)
             status = .failed(Self.friendlySessionError(error))
             return
@@ -305,11 +397,13 @@ final class SpeechRecognizer: ObservableObject {
 
     /// Hold-to-talk finger-up / stop: stop capturing audio, wait briefly for trailing partials / `isFinal`, then emit.
     func stop() {
+        wantsListening = false
         beginGracefulStop()
     }
 
     /// Drop the in-flight utterance without calling `onUtteranceFinished` (Telegram-style cancel).
     func cancel() {
+        wantsListening = false
         cancelSilenceWatch()
         cancelReleaseTail()
         cancelLanes()
@@ -326,6 +420,7 @@ final class SpeechRecognizer: ObservableObject {
     /// App entered background / inactive: finish with a draft when we have text, otherwise cancel.
     /// Always leaves status idle and deactivates the session (Music can unduck).
     func abandonForBackground() {
+        wantsListening = false
         guard isListening || releaseTailTask != nil || sessionOwned else {
             recoverStaleFailedStatus()
             return
@@ -357,43 +452,51 @@ final class SpeechRecognizer: ObservableObject {
     // MARK: - Session
 
     /// Policy mirrored by `scripts/audio-session-selftest.mjs`.
-    /// Activate only for a real mic hold; duck other audio instead of stopping it;
-    /// release with `.notifyOthersOnDeactivation` so Music / podcasts resume.
+    /// Light prewarm when foreign audio plays; full prewarm (early activate)
+    /// only when silent. Recording always activates with mix preferred / duck
+    /// fallback and releases with `.notifyOthersOnDeactivation`.
     enum AudioSessionPolicy {
-        static let activateOnlyOnRecordingStart = true
         static let category = "playAndRecord"
+        static let preferMixWithOthersOnStart = true
         static let duckOthers = true
         static let notifyOthersOnDeactivation = true
         static let prepareMustNotActivate = true
+        static let lightPrewarmWhenOtherAudioPlaying = true
+        static let lightPrewarmMustNotTouchSession = true
+        static let fullPrewarmWhenSilent = true
+        static let fullPrewarmMayActivateSession = true
+        static let recheckPrewarmOnForeground = true
+        static let releaseIdlePrewarmOnBackground = true
     }
 
     /// Configure + activate AVAudioSession for SFSpeechRecognizer input.
-    /// Call only from `start()` — never from `prepare()` / permission prompts.
+    /// Used from `start()` and from full (silent) prewarm only — never from
+    /// light prewarm while Music / Spotify is playing.
     private func activateSessionForSpeech() throws {
         let session = AVAudioSession.sharedInstance()
 
-        // Prefer playAndRecord + duckOthers so Spotify / Apple Music keep playing
-        // (quieter) instead of being interrupted by a bare `.record` category.
-        do {
-            try session.setCategory(
-                .playAndRecord,
-                mode: .measurement,
-                options: [.duckOthers, .defaultToSpeaker]
-            )
-        } catch {
-            try session.setCategory(
-                .playAndRecord,
-                mode: .default,
-                options: [.duckOthers, .defaultToSpeaker]
-            )
+        // Prefer mixWithOthers so background music keeps playing at full level when possible.
+        // Fall back to duckOthers / mix+duck if the session rejects the softer options.
+        var activated = false
+        let attempts: [(AVAudioSession.Mode, AVAudioSession.CategoryOptions)] = [
+            (.measurement, [.mixWithOthers, .defaultToSpeaker]),
+            (.default, [.mixWithOthers, .defaultToSpeaker]),
+            (.measurement, [.duckOthers, .defaultToSpeaker]),
+            (.default, [.duckOthers, .mixWithOthers, .defaultToSpeaker]),
+        ]
+        for (mode, options) in attempts {
+            do {
+                try session.setCategory(.playAndRecord, mode: mode, options: options)
+                try? session.setPreferredSampleRate(44_100)
+                try? session.setPreferredIOBufferDuration(0.005)
+                try session.setActive(true)
+                activated = true
+                break
+            } catch {
+                continue
+            }
         }
-
-        try? session.setPreferredSampleRate(44_100)
-        try? session.setPreferredIOBufferDuration(0.005)
-
-        do {
-            try session.setActive(true)
-        } catch {
+        if !activated {
             try? session.setActive(false, options: [.notifyOthersOnDeactivation])
             try session.setCategory(
                 .playAndRecord,
@@ -494,6 +597,7 @@ final class SpeechRecognizer: ObservableObject {
     }
 
     private func emitFinishedAndCleanup() {
+        wantsListening = false
         cancelSilenceWatch()
         cancelReleaseTail()
 
@@ -502,7 +606,7 @@ final class SpeechRecognizer: ObservableObject {
         transcript = text
 
         cancelLanes()
-        teardownEngine(deactivateSession: true)
+        teardownEngine(deactivateSession: true, keepEngineShell: true)
 
         if case .failed = status {
             // keep failed UI state
@@ -515,7 +619,7 @@ final class SpeechRecognizer: ObservableObject {
         onUtteranceFinished?(text)
     }
 
-    private func teardownEngine(deactivateSession: Bool) {
+    private func teardownEngine(deactivateSession: Bool, keepEngineShell: Bool = false) {
         if let engine = audioEngine {
             if tapInstalled {
                 engine.inputNode.removeTap(onBus: 0)
@@ -524,8 +628,10 @@ final class SpeechRecognizer: ObservableObject {
             if engine.isRunning {
                 engine.stop()
             }
+            if !keepEngineShell {
+                audioEngine = nil
+            }
         }
-        audioEngine = nil
 
         if deactivateSession {
             deactivateSessionNotifyingOthers()
@@ -645,13 +751,15 @@ enum SpeechLanguagePicker {
     /// Below `preferredMargin`, so it never overrides a full parse point alone.
     static let belarusianHintBonus = 0.35
 
-    /// Russian and English recognizers at most (two on-device tasks keep the mic responsive).
-    /// Belarusian has no Apple recognizer, so `be` speech / UI goes through `ru-RU` + BE context.
+    /// One hard-bound language family per plan — no parallel English lane for Russian /
+    /// Belarusian speech (that produced «The boy the product…» / «Pero Lo»).
+    /// Belarusian has no Apple recognizer, so `be` goes through `ru-RU` + BE context.
     static func plannedLocales(
         phoneLanguages: [String],
         regionCode: String?,
         supported: Set<String>,
-        appLanguageCode: String? = nil
+        appLanguageCode: String? = nil,
+        speechPreference: SpeechRecognitionLanguage = .automatic
     ) -> Plan {
         func isSupported(_ id: String) -> Bool {
             supported.isEmpty || supported.contains(id) || supported.contains(id.replacingOccurrences(of: "-", with: "_"))
@@ -671,59 +779,34 @@ enum SpeechLanguagePicker {
             return "en-US"
         }
 
-        var belarusianContext = false
-        if let appLanguageCode, languageCode(of: appLanguageCode) == "be" {
-            belarusianContext = true
-        }
-        for tag in phoneLanguages where languageCode(of: tag) == "be" {
-            belarusianContext = true
-            break
-        }
+        let resolved = speechPreference.resolved(appLanguageCode: appLanguageCode)
+        // phoneLanguages retained for english region hints only (en-GB vs en-US).
+        let phoneEnglishTag = phoneLanguages.first { languageCode(of: $0) == "en" }
 
-        var preferred: String?
-        // In-app Belarusian UI → Russian recognizer with BE contextualStrings (never en-US).
-        if let appLanguageCode, languageCode(of: appLanguageCode) == "be" {
-            preferred = "ru-RU"
-        } else if belarusianContext {
-            // Phone language be-* without an explicit app override.
-            preferred = "ru-RU"
-        } else {
-            for tag in phoneLanguages {
-                let lang = languageCode(of: tag)
-                if lang == "ru" {
-                    preferred = "ru-RU"
-                    break
-                }
-                if lang == "en" {
-                    preferred = englishLocale(tag: tag)
-                    break
-                }
-            }
+        switch resolved {
+        case .russian:
+            let locales = isSupported("ru-RU") ? ["ru-RU"] : []
+            return Plan(
+                locales: locales,
+                preferred: locales.isEmpty ? nil : "ru-RU",
+                belarusianContext: false
+            )
+        case .belarusian:
+            let locales = isSupported("ru-RU") ? ["ru-RU"] : []
+            return Plan(
+                locales: locales,
+                preferred: locales.isEmpty ? nil : "ru-RU",
+                belarusianContext: true
+            )
+        case .english:
+            let en = englishLocale(tag: phoneEnglishTag)
+            let locales = isSupported(en) ? [en] : []
+            return Plan(
+                locales: locales,
+                preferred: locales.isEmpty ? nil : en,
+                belarusianContext: false
+            )
         }
-
-        var locales: [String] = []
-        if belarusianContext {
-            // Parallel English ASR mis-hears Belarusian as Latin junk («Pero Lo»).
-            // Stay on ru-RU only; Apple has no be-BY Speech locale.
-            if isSupported("ru-RU") {
-                locales = ["ru-RU"]
-            }
-            preferred = locales.isEmpty ? nil : "ru-RU"
-        } else {
-            for id in [preferred, "ru-RU", englishLocale(tag: nil)].compactMap({ $0 }) where isSupported(id) {
-                if !locales.contains(where: { languageCode(of: $0) == languageCode(of: id) }) {
-                    locales.append(id)
-                }
-            }
-            preferred = preferred.flatMap { id in
-                locales.contains(where: { sameLocale($0, id) }) ? id : nil
-            }
-        }
-        return Plan(
-            locales: locales,
-            preferred: preferred,
-            belarusianContext: belarusianContext
-        )
     }
 
     static func languageCode(of tag: String) -> String {

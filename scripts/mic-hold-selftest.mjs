@@ -233,8 +233,11 @@ check(speech.includes("func recoverStaleFailedStatus()"), "SpeechRecognizer.reco
 check(speech.includes("onEngineAbandoned"), "SpeechRecognizer.onEngineAbandoned exists");
 check(speech.includes("forceEndFromSystemEvent"), "SpeechRecognizer force-ends on interruption/route");
 check(
-  speech.includes("activateOnlyOnRecordingStart = true") && speech.includes(".duckOthers"),
-  "audio session still activate-on-start + duckOthers"
+  speech.includes("lightPrewarmWhenOtherAudioPlaying = true") &&
+    speech.includes("fullPrewarmWhenSilent = true") &&
+    speech.includes(".duckOthers") &&
+    speech.includes("isOtherAudioPlaying"),
+  "audio session light/full prewarm + duckOthers"
 );
 check(
   fs
@@ -286,6 +289,9 @@ check(
   !holdUI.includes('offset(y: compact ? -72 : -88)'),
   "lock chrome no longer sits above mic (balance header clear)"
 );
+check(holdUI.includes("highPriorityGesture"), "HoldToTalk uses highPriorityGesture vs ScrollView");
+check(holdUI.includes("Haptics.micDown()"), "HoldToTalk fires haptic on finger-down");
+check(/minWidth: compact \? 72 : 88/.test(holdUI), "HoldToTalk enlarged hit target");
 
 const add = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/AddTransactionView.swift"), "utf8");
 check(add.includes("abandonMicForBackground"), "AddTransaction abandons mic on background");
@@ -298,7 +304,7 @@ check(reset.includes("VoiceLockTipStore.clearForDataReset()"), "data reset clear
 
 const pbx = fs.readFileSync(path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"), "utf8");
 check(pbx.includes("VoiceLockTipStore.swift in Sources"), "VoiceLockTipStore in pbxproj Sources");
-check(/CURRENT_PROJECT_VERSION = 151;/.test(pbx), "build number is 151");
+check(/CURRENT_PROJECT_VERSION = 166;/.test(pbx), "build number is 166");
 
 const ru = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/ru.lproj/Localizable.strings"), "utf8");
 const en = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/en.lproj/Localizable.strings"), "utf8");

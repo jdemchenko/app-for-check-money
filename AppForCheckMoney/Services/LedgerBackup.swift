@@ -342,6 +342,39 @@ enum LedgerBackup {
     ) throws -> ApplyResult {
         var skipped = 0
 
+        do {
+            return try applyMutations(
+                payload,
+                mode: mode,
+                in: context,
+                existingAccounts: existingAccounts,
+                existingCategories: existingCategories,
+                existingTransactions: existingTransactions,
+                existingDebts: existingDebts,
+                existingGoals: existingGoals,
+                existingRecurring: existingRecurring,
+                skipped: &skipped
+            )
+        } catch {
+            // Mass deletes/inserts must not linger after a failed save.
+            context.rollback()
+            throw error
+        }
+    }
+
+    @MainActor
+    private static func applyMutations(
+        _ payload: Payload,
+        mode: Mode,
+        in context: ModelContext,
+        existingAccounts: [MoneyAccount],
+        existingCategories: [MoneyCategory],
+        existingTransactions: [MoneyTransaction],
+        existingDebts: [MoneyDebt],
+        existingGoals: [MoneyGoal],
+        existingRecurring: [RecurringRule],
+        skipped: inout Int
+    ) throws -> ApplyResult {
         if mode == .replace {
             for tx in existingTransactions { context.delete(tx) }
             for debt in existingDebts { context.delete(debt) }

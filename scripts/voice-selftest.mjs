@@ -116,7 +116,10 @@ function foldBelarusianSpeech(text) {
 function normalize(text) {
   let s = foldBelarusianSpeech(text).replace(/ё/g, "е");
   s = s.replace(/і/g, "и").replace(/ў/g, "у").replace(/ґ/g, "г");
+  // Protect decimal commas/dots (`3,5` / `7.40`) before punctuation → space.
+  s = s.replace(/(\d)[.,](\d{1,2})(?!\d)/g, "$1XDECX$2");
   s = [...s].map((ch) => (/[\p{L}\p{N}\s]/u.test(ch) ? ch : " ")).join("");
+  s = s.replace(/(\d)xdecx(\d)/gi, "$1.$2");
   return s.replace(/\s+/g, " ").trim();
 }
 
@@ -617,8 +620,8 @@ function parseAmount(text) {
 
   let cleaned = text.replace(/(\d)\s+(\d{3})\b/g, "$1$2").replace(/,/g, ".");
   const patterns = [
-    /(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)/i,
-    /(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)/i,
+    /(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|фунт(?:ов|а|ы)?|pounds?)/i,
+    /(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)/i,
     /(\d+(?:\.\d{1,2})?)/,
   ];
   for (const re of patterns) {
@@ -876,8 +879,9 @@ const MONTHLY_RE =
 const WEEKLY_RE =
   new RegExp(`${WB}(every\\s+week|each\\s+week|weekly|per\\s+week|раз\\s+в\\s+недел[юи]|каждую\\s+неделю|каждый\\s+недел[юи]|еженедельно)${WA}`, "i");
 const SPELLED_AMOUNT_LOOKAHEAD = "(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand)";
+// Clause comma must NOT sit between digits (`3,5` is a decimal, not two txs).
 const MULTI_SPLIT = new RegExp(
-  `(?:,\\s*|\\s+и\\s+|\\s+and\\s+|\\s+также\\s+|\\s+а\\s+ещ[её]\\s+|\\s+ещ[её]\\s+)(?=(?:[^0-9]{0,40})?(?:\\d|${SPELLED_AMOUNT_LOOKAHEAD}))`,
+  `(?:(?<!\\d),\\s*|\\s+и\\s+|\\s+плюс\\s+|\\s+plus\\s+|\\s+and\\s+|\\s+также\\s+|\\s+а\\s+ещ[её]\\s+|\\s+ещ[её]\\s+)(?=(?:[^0-9]{0,40})?(?:\\d|${SPELLED_AMOUNT_LOOKAHEAD}|чаевы|tip|tips))`,
   "gi"
 );
 const AMOUNT_SPAN = new RegExp(
@@ -905,7 +909,7 @@ const COMPANION_STRIP = new RegExp(
   "giu"
 );
 const SUBSCRIPTION_CUE = new RegExp(
-  `${WB}(?:подписк${LETTER}*(?:\\s+(?:на\\s+)?(?:программ${LETTER}*|сервис${LETTER}*|приложен${LETTER}*))?|subscription|netflix|spotify|яндекс\\s*(?:music|plus|плюс|музык\\w*)|yandex\\s*(?:music|plus)|apple\\s*music|эпл\\s*мьюзик|эппл\\s*мьюзик|эпл\\s*music|youtube\\s*premium|youtube\\s*music)${WA}`,
+  `${WB}(?:подписк${LETTER}*(?:\\s+(?:на\\s+)?(?:программ${LETTER}*|сервис${LETTER}*|приложен${LETTER}*))?|subscription|netflix|spotify|яндекс\\s*(?:music|plus|плюс|музык${LETTER}*)|yandex\\s*(?:music|plus)|apple\\s*music|эпл\\s*мьюзик|эппл\\s*мьюзик|эпл\\s*music|youtube\\s*premium|youtube\\s*music)${WA}`,
   "i"
 );
 const SUBSCRIPTION_BRANDS = [
@@ -924,7 +928,7 @@ const SUBSCRIPTION_BRANDS = [
   },
   {
     id: "yandex_music",
-    re: new RegExp(`${WB}(?:яндекс\\s*music|yandex\\s*music|яндекс\\s*музык\\w*)${WA}`, "i"),
+    re: new RegExp(`${WB}(?:яндекс\\s*music|yandex\\s*music|яндекс\\s*музык${LETTER}*)${WA}`, "i"),
     name: "Yandex Music",
   },
   {
@@ -1826,6 +1830,72 @@ const multiCases = [
         categoryId: "subscriptions",
         frequency: "monthly",
         subscriptionBrand: "yandex_music",
+      },
+    ],
+  },
+  {
+    name: "P0 decimal comma Apple Music 3,5 — no phantom $5",
+    input:
+      "Вчера я потратил 17 руб. на такси сегодня вечером я оплатил подписку из Apple Music 3,5 доллара",
+    expect: [
+      { amount: 17, categoryId: "transport", dayOffset: -1 },
+      {
+        amount: 3.5,
+        currency: "usd",
+        categoryId: "subscriptions",
+        dayOffset: 0,
+        dayPart: "evening",
+        frequency: "monthly",
+        subscriptionBrand: "apple_music",
+      },
+    ],
+  },
+  {
+    name: "P0 decimal comma Yandex Music 3,5 — no phantom $5",
+    input:
+      "Вчера я потратил 17 руб. на такси сегодня утром я купил продукты на 13 руб. и оплатил подписку Яндекс музыки 3,5 доллара",
+    expect: [
+      { amount: 17, categoryId: "transport", dayOffset: -1 },
+      { amount: 13, categoryId: "food", dayOffset: 0, dayPart: "morning" },
+      {
+        amount: 3.5,
+        currency: "usd",
+        categoryId: "subscriptions",
+        dayOffset: 0,
+        dayPart: "morning",
+        frequency: "monthly",
+        subscriptionBrand: "yandex_music",
+      },
+    ],
+  },
+  {
+    name: "P0 decimal 7,5 руб stays one draft",
+    input: "7,5 руб продукты",
+    expect: [{ amount: 7.5, categoryId: "food" }],
+  },
+  {
+    name: "P0 decimal 3,5 доллара apple music one draft",
+    input: "подписка 3,5 доллара apple music",
+    expect: [
+      {
+        amount: 3.5,
+        currency: "usd",
+        categoryId: "subscriptions",
+        frequency: "monthly",
+        subscriptionBrand: "apple_music",
+      },
+    ],
+  },
+  {
+    name: "regression clause comma still splits multi",
+    input: "продукты 30 евро, подписка 3 доллара",
+    expect: [
+      { amount: 30, currency: "eur", categoryId: "food" },
+      {
+        amount: 3,
+        currency: "usd",
+        categoryId: "subscriptions",
+        frequency: "monthly",
       },
     ],
   },

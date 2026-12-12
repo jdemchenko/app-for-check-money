@@ -12,6 +12,7 @@ struct InitialBalancePromptSheet: View {
     @State private var amountText = ""
     @State private var accountChoice: AccountChoice = .general
     @State private var isSaving = false
+    @State private var saveError: String?
     @FocusState private var amountFocused: Bool
 
     private enum AccountChoice: String, CaseIterable, Identifiable {
@@ -75,6 +76,14 @@ struct InitialBalancePromptSheet: View {
                 } footer: {
                     L10n.text("initialBalance.hint")
                 }
+
+                if let saveError {
+                    Section {
+                        Text(saveError)
+                            .font(.footnote)
+                            .foregroundStyle(AppTheme.expense)
+                    }
+                }
             }
             .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("initialBalance.title"))
@@ -113,16 +122,22 @@ struct InitialBalancePromptSheet: View {
         guard !isSaving else { return }
         guard let amount = parsedAmount else { return }
         isSaving = true
+        saveError = nil
         let account = resolveAccount(for: accountChoice)
         account.openingBalance = amount
         if account.currency == .byn, currencySettings.entryCurrency != .byn {
             account.currency = currencySettings.entryCurrency
         }
         AccountCatalog.ensurePrimary(in: (try? modelContext.fetch(FetchDescriptor<MoneyAccount>())) ?? accounts)
-        try? modelContext.save()
-        InitialBalanceStore.markShown()
-        PhoneWatchSync.shared.pushSnapshot()
-        onFinished()
+        do {
+            try modelContext.save()
+            InitialBalanceStore.markShown()
+            PhoneWatchSync.shared.pushSnapshot()
+            onFinished()
+        } catch {
+            isSaving = false
+            saveError = L10n.string("store.saveFailed")
+        }
     }
 
     private func skip() {

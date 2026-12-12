@@ -79,13 +79,21 @@ final class CloudKitSyncMonitor: ObservableObject {
     }
 
     func noteContainerMode(_ mode: ContainerMode, openErrorDescription: String? = nil) {
+        // Never demote CloudKit → localFallback (Shortcuts / App Intents must not
+        // flip Settings to "on this device only" or write a ghost local store).
+        var applied = false
         mutateSnapshot { snap in
+            if snap.containerMode == .cloudKit, mode == .localFallback {
+                return
+            }
             snap.containerMode = mode
             snap.openErrorDescription = openErrorDescription
             if mode == .localFallback {
                 snap.seedWaitTimedOut = true
             }
+            applied = true
         }
+        guard applied else { return }
         startIfNeeded()
         refreshAccountStatus()
         if mode == .cloudKit {
