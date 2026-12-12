@@ -4,17 +4,126 @@
  * Runs on Linux without Xcode. Keep in sync when changing Services/*.swift.
  */
 
+/** Mirrors `BelarusianVoiceSupport.foldSpeech` + `TextNormalizer.normalize`. */
+const BE_PHRASE_FOLDS = [
+  ["дзве тысячы", "две тысячи"],
+  ["дзве тысяча", "две тысячи"],
+  ["тры тысячы", "три тысячи"],
+  ["бел рублі", "белорусских рублей"],
+  ["бел рублёў", "белорусских рублей"],
+  ["беларускіх рублёў", "белорусских рублей"],
+  ["беларускіх рублёу", "белорусских рублей"],
+];
+const BE_TOKEN_FOLDS = {
+  нуль: "ноль",
+  адзін: "один",
+  адна: "одна",
+  дзве: "две",
+  тры: "три",
+  чатыры: "четыре",
+  пяць: "пять",
+  шэсць: "шесть",
+  сем: "семь",
+  восем: "восемь",
+  дзевяць: "девять",
+  дзесяць: "десять",
+  адзінаццаць: "одиннадцать",
+  дванаццаць: "двенадцать",
+  трынаццаць: "тринадцать",
+  чатырнаццаць: "четырнадцать",
+  пятнаццаць: "пятнадцать",
+  шаснаццаць: "шестнадцать",
+  семнаццаць: "семнадцать",
+  васемнаццаць: "восемнадцать",
+  дзевятнаццаць: "девятнадцать",
+  дваццаць: "двадцать",
+  трыццаць: "тридцать",
+  сорак: "сорок",
+  пяцьдзесят: "пятьдесят",
+  шэсцьдзесят: "шестьдесят",
+  семдзесят: "семьдесят",
+  восемдзесят: "восемьдесят",
+  дзевяноста: "девяносто",
+  дзвесце: "двести",
+  трыста: "триста",
+  чатырыста: "четыреста",
+  пяцьсот: "пятьсот",
+  шэсцьсот: "шестьсот",
+  семсот: "семьсот",
+  восемсот: "восемьсот",
+  дзевяцьсот: "девятьсот",
+  тысяча: "тысяча",
+  тысячы: "тысячи",
+  тысяч: "тысяч",
+  тышча: "тыща",
+  тышчы: "тыщи",
+  рубель: "рубль",
+  рублі: "рублей",
+  рубля: "рубля",
+  рублёў: "рублей",
+  рублеў: "рублей",
+  рублеу: "рублей",
+  рублев: "рублей",
+  капейка: "копейка",
+  капейкі: "копейки",
+  капеек: "копеек",
+  капейку: "копейку",
+  купіў: "купил",
+  купіла: "купила",
+  купілі: "купили",
+  куплю: "купил",
+  патраціў: "потратил",
+  патраціла: "потратила",
+  патрацілі: "потратили",
+  аплаціў: "оплатил",
+  аплаціла: "оплатила",
+  аплата: "оплата",
+  атрымаў: "получил",
+  атрымала: "получила",
+  атрымалі: "получили",
+  зарабіў: "заработал",
+  зарабіла: "заработала",
+  заробак: "зарплата",
+  зарплату: "зарплату",
+  зарплата: "зарплата",
+  хлеб: "хлеб",
+  хлеба: "хлеба",
+  малако: "молоко",
+  малака: "молока",
+  молоко: "молоко",
+  праезд: "проезд",
+  ежа: "еда",
+  ежы: "еды",
+  прадукты: "продукты",
+  прадуктаў: "продуктов",
+  кава: "кофе",
+  каву: "кофе",
+  кавы: "кофе",
+  таксі: "такси",
+  аўтобус: "автобус",
+  аўтобусе: "автобусе",
+  квартплата: "квартплата",
+  і: "и",
+};
+
+function foldBelarusianSpeech(text) {
+  let s = String(text).toLowerCase();
+  for (const [from, to] of BE_PHRASE_FOLDS) s = s.split(from).join(to);
+  return s.replace(/[\p{L}\p{N}]+/gu, (token) => BE_TOKEN_FOLDS[token] ?? token);
+}
+
 function normalize(text) {
-  let s = String(text).toLowerCase().replace(/ё/g, "е");
+  let s = foldBelarusianSpeech(text).replace(/ё/g, "е");
+  s = s.replace(/і/g, "и").replace(/ў/g, "у").replace(/ґ/g, "г");
   s = [...s].map((ch) => (/[\p{L}\p{N}\s]/u.test(ch) ? ch : " ")).join("");
   return s.replace(/\s+/g, " ").trim();
 }
 
-/** Unicode-safe token edges (JS \\b breaks on Cyrillic). */
-const WB = "(?<![0-9A-Za-zА-Яа-яЁё])";
-const WA = "(?![0-9A-Za-zА-Яа-яЁё])";
+/** Unicode-safe token edges (JS \\b breaks on Cyrillic). Includes Belarusian і/ў. */
+const WB = "(?<![0-9A-Za-zА-Яа-яЁёІіЎў])";
+const WA = "(?![0-9A-Za-zА-Яа-яЁёІіЎў])";
 /** JS `\w` is ASCII-only — use this after Cyrillic stems (бел…, европ…). */
-const WL = "[0-9A-Za-zА-Яа-яЁё_]*";
+const WL = "[0-9A-Za-zА-Яа-яЁёІіЎў_]*";
 
 const ONES = {
   ноль: 0, один: 1, одна: 1, два: 2, две: 2, три: 3, четыре: 4,
@@ -55,8 +164,8 @@ const SPELLED_TOKENS = new Set([
 /** Mirrors SharedBareRubleCurrency — bare «руб»/«р» map to this (byn|rub). */
 let bareRubleSetting = "byn";
 
-const CURRENCY_TOKEN = "(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?|rubles?|rub|₽|р\\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|pounds?|\\$|€|£)";
-const AMOUNT_CURRENCY_UNIT = "(?:₽|\\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?|rubles?|rub|р\\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)";
+const CURRENCY_TOKEN = "(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь|и)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|₽|р\\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|pounds?|\\$|€|£)";
+const AMOUNT_CURRENCY_UNIT = "(?:₽|\\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь|и)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|р\\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)";
 const AMOUNT_NUMBER = "(\\d+(?:\\s+\\d{3})*(?:[.,]\\d{1,2})?)";
 const COMMODITY_CURRENCY = new RegExp(
   `${WB}(?:покупк[ауие]|купил[аи]?|bought|buying|purchase[sd]?|buy)\\s+${CURRENCY_TOKEN}${WA}`,
@@ -94,6 +203,7 @@ const CATEGORIES = [
       "магазин", "покупк", "покупки",
       "поесть", "поел", "поела", "пообедал", "пообедала", "поужинал", "поужинала",
       "пятерочка",
+      "хлеб", "хлеба", "bread", "молоко", "молока", "milk", "малако",
     ],
   },
   {
@@ -248,6 +358,7 @@ const NOTE_SUPPRESS = new Set(
     "coffee", "обед", "lunch", "ужин", "dinner", "завтрак", "breakfast",
     "пицца", "pizza", "бургер", "burger", "снек", "snack", "ресторан",
     "restaurant", "кафе", "cafe", "столовая", "супермаркет", "supermarket",
+    "хлеб", "хлеба", "молоко", "молока",
     "транспорт", "transport", "азс", "azs", "заправка", "бензин", "топливо",
     "gas", "fuel", "petrol", "diesel", "дизель", "gas station", "petrol station",
     "такси", "taxi", "метро", "metro", "subway", "автобус", "bus", "парковка",
@@ -271,7 +382,7 @@ const NOTE_SUPPRESS = new Set(
     "магазин", "покупк", "покупки",
     "на", "за", "для", "и", "я", "получил", "получила", "потратил", "потратила",
     "закинул", "закинула", "пополнил", "купил", "купила", "заказал", "заказала",
-    "добавь", "кажется",
+    "добавь", "кажется", "оплата",
     "сегодня", "вчера", "позавчера", "утром", "вечером",
     "вчерашнего", "вчерашний", "дня", "день",
     "это", "будет", "свой", "свою",
@@ -320,7 +431,7 @@ const APPROX_CUE = new RegExp(
   "i"
 );
 const EXPENSE_CUES = new RegExp(
-  `${WB}(spent|spend|paid|pay|bought|buy|потратил|потратила|потрачено|оплатил|оплатила|купил|купила|заказал|заказала|расход|закинул|закинула|пополнил|пополнила|добавь|добавьте|добавить|итого)${WA}`,
+  `${WB}(spent|spend|paid|pay|bought|buy|потратил|потратила|потрачено|оплатил|оплатила|купил|купила|заказал|заказала|расход|закинул|закинула|пополнил|пополнила|добавь|добавьте|добавить|итого|оплата)${WA}`,
   "i"
 );
 /** ASCII `\w` misses Cyrillic endings — use an explicit letter class. */
@@ -477,7 +588,7 @@ function parseSpelled(text) {
 
 function parseRublesAndKopeks(text) {
   const patterns = [
-    /(\d+)\s*(?:руб(?:л(?:ей|я|ь)?)?|rubles?|byn|br)?\s*(\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?)/i,
+    /(\d+)\s*(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)?\s*(\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?)/i,
     /итого\s+(\d+)[.,]?(\d{1,2})?/i,
   ];
   for (const re of patterns) {
@@ -504,8 +615,8 @@ function parseAmount(text) {
 
   let cleaned = text.replace(/(\d)\s+(\d{3})\b/g, "$1$2").replace(/,/g, ".");
   const patterns = [
-    /(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)/i,
-    /(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)/i,
+    /(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)/i,
+    /(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)/i,
     /(\d+(?:\.\d{1,2})?)/,
   ];
   for (const re of patterns) {
@@ -562,7 +673,7 @@ function stripAmountsAndCurrency(text) {
   working = working.replace(/\d[\d\s.,]*/g, " ");
   working = working.replace(
     new RegExp(
-      `${WB}(белорусск\\w*|российск\\w*|русск\\w*|росс\\.?|бел\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?|rubles?|rub|₽|р\\.?|рф)${WA}`,
+      `${WB}(белорусск\\w*|российск\\w*|русск\\w*|росс\\.?|бел\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|₽|р\\.?|рф)${WA}`,
       "gi"
     ),
     " "
@@ -727,6 +838,12 @@ function inferCurrencyDetailed(text, bare = bareRubleSetting) {
       const token = looksLikeCurrencyToken(g1) ? g1 : g2;
       if (!best || m.index < best.index) best = { index: m.index, token };
     }
+  }
+  // Spelled amount + unit: «пять рублей» / «пяць рублёў» (no digits) — mirror Swift.
+  if (!best && parseAmount(text) != null && !/\d/.test(text)) {
+    const re = new RegExp(`${WB}${CURRENCY_TOKEN}${WA}`, "i");
+    const m = text.match(re);
+    if (m?.[0]) best = { index: m.index ?? 0, token: m[0] };
   }
   if (best) {
     return { currency: resolveCurrencyToken(best.token, bare), unitFound: true };
@@ -1037,6 +1154,7 @@ function isBeautySalon(text) {
 }
 
 function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null, bare = bareRubleSetting) {
+  rawText = foldBelarusianSpeech(rawText);
   const session = sessionCurrency ?? detectSessionCurrency(rawText);
   const anchor = detectDateAnchor(rawText);
   const offset = dayOffset ?? anchor?.offset ?? null;
@@ -1176,7 +1294,7 @@ function materializeSegments(segments, fullText, sessionCurrency) {
 }
 
 function parseMany(rawText) {
-  const trimmed = String(rawText).trim();
+  const trimmed = foldBelarusianSpeech(String(rawText)).trim();
   if (!trimmed) return [];
   const sessionCurrency = detectSessionCurrency(trimmed);
   const cleaned = stripCompanions(trimmed);
@@ -1439,6 +1557,60 @@ const cases = [
       categoryId: "subscriptions",
       frequency: "monthly",
       autosave: false,
+    },
+  },
+  {
+    name: "be купіў хлеб за пяць рублёў",
+    input: "купіў хлеб за пяць рублёў",
+    expect: {
+      amount: 5,
+      categoryId: "food",
+      currency: "byn",
+      type: "expense",
+      autosave: true,
+    },
+  },
+  {
+    name: "be патраціў трыста рублёў на праезд",
+    input: "патраціў трыста рублёў на праезд",
+    expect: {
+      amount: 300,
+      categoryId: "transport",
+      currency: "byn",
+      type: "expense",
+      autosave: true,
+    },
+  },
+  {
+    name: "be атрымаў зарплату дзве тысячы",
+    input: "атрымаў зарплату дзве тысячы",
+    expect: {
+      amount: 2000,
+      categoryId: "salary",
+      type: "income",
+      autosave: true,
+    },
+  },
+  {
+    name: "be малако тры рублі (akanye + currency)",
+    input: "малако тры рублі",
+    expect: {
+      amount: 3,
+      categoryId: "food",
+      currency: "byn",
+      type: "expense",
+      autosave: true,
+    },
+  },
+  {
+    name: "be аплата кавы дваццаць рублёў",
+    input: "аплата кавы дваццаць рублёў",
+    expect: {
+      amount: 20,
+      categoryId: "food",
+      currency: "byn",
+      type: "expense",
+      autosave: true,
     },
   },
 ];

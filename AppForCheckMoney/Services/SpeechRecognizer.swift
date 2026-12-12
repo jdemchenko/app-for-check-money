@@ -78,18 +78,25 @@ final class SpeechRecognizer: ObservableObject {
     var isListening: Bool { status == .listening }
 
     init() {
-        let supported = Set(SFSpeechRecognizer.supportedLocales().map(\.identifier))
-        let plan = SpeechLanguagePicker.plannedLocales(
-            phoneLanguages: Locale.preferredLanguages,
-            regionCode: Locale.current.region?.identifier,
-            supported: supported
-        )
-        preferredLocaleId = plan.preferred
-        recognizers = plan.locales.compactMap { SFSpeechRecognizer(locale: Locale(identifier: $0)) }
+        applyLocalePlan()
         if recognizers.isEmpty {
             status = .unavailable(L10n.string("voice.unsupported"))
         }
         observeSessionEvents()
+    }
+
+    private func applyLocalePlan() {
+        let supported = Set(SFSpeechRecognizer.supportedLocales().map(\.identifier))
+        let plan = SpeechLanguagePicker.plannedLocales(
+            phoneLanguages: Locale.preferredLanguages,
+            regionCode: Locale.current.region?.identifier,
+            supported: supported,
+            appLanguageCode: L10n.languageCode
+        )
+        preferredLocaleId = plan.preferred
+        // `plan.belarusianContext` selects ru-RU as preferred when UI/phone is be;
+        // contextualStrings are always attached to the ru lane below.
+        recognizers = plan.locales.compactMap { SFSpeechRecognizer(locale: Locale(identifier: $0)) }
     }
 
     func prepare() async {
@@ -113,6 +120,8 @@ final class SpeechRecognizer: ObservableObject {
     }
 
     func start() {
+        // Re-resolve preferred locale when the in-app language switches to Belarusian.
+        applyLocalePlan()
         let available = recognizers.filter(\.isAvailable)
         guard !available.isEmpty else {
             status = .unavailable(L10n.string("voice.unsupported"))
@@ -149,12 +158,17 @@ final class SpeechRecognizer: ObservableObject {
             return
         }
 
+        let beHints = BelarusianVoiceSupport.contextualStrings
         let newLanes: [Lane] = onDevice.map { recognizer in
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
             request.taskHint = .dictation
             request.requiresOnDeviceRecognition = true
             let id = recognizer.locale.identifier
+            // be-BY is not an Apple Speech locale — bias the Russian model instead.
+            if SpeechLanguagePicker.languageCode(of: id) == "ru" {
+                request.contextualStrings = beHints
+            }
             return Lane(localeId: id, isPreferred: id == preferredLocaleId, request: request)
         }
         let requests = newLanes.map(\.request)
@@ -551,8 +565,10 @@ enum SpeechLanguagePicker {
     struct Plan: Equatable {
         /// Recognizer locales to run in parallel, preferred first.
         var locales: [String]
-        /// Recognizer locale for the phone language (wins ties), `nil` when the phone is not ru / be / en.
+        /// Recognizer locale for the phone / app language (wins ties), `nil` when neither is ru / be / en.
         var preferred: String?
+        /// App or phone wants Belarusian — ru-RU lane gets BE contextualStrings; no be-BY recognizer exists.
+        var belarusianContext: Bool
     }
 
     struct Candidate: Equatable {
@@ -572,12 +588,17 @@ enum SpeechLanguagePicker {
     /// Below one parse point, so an extra amount / category / currency always decides.
     static let preferredMargin = 0.6
 
+    /// Small boost when the transcript still looks Belarusian (ў/і/дз or BE lexicon).
+    /// Below `preferredMargin`, so it never overrides a full parse point alone.
+    static let belarusianHintBonus = 0.35
+
     /// Russian and English recognizers at most (two on-device tasks keep the mic responsive).
-    /// Belarusian has no Apple recognizer, so `be` speech goes through `ru-RU`.
+    /// Belarusian has no Apple recognizer, so `be` speech / UI goes through `ru-RU` + BE context.
     static func plannedLocales(
         phoneLanguages: [String],
         regionCode: String?,
-        supported: Set<String>
+        supported: Set<String>,
+        appLanguageCode: String? = nil
     ) -> Plan {
         func isSupported(_ id: String) -> Bool {
             supported.isEmpty || supported.contains(id) || supported.contains(id.replacingOccurrences(of: "-", with: "_"))
@@ -597,16 +618,30 @@ enum SpeechLanguagePicker {
             return "en-US"
         }
 
+        var belarusianContext = false
+        if let appLanguageCode, languageCode(of: appLanguageCode) == "be" {
+            belarusianContext = true
+        }
+        for tag in phoneLanguages where languageCode(of: tag) == "be" {
+            belarusianContext = true
+            break
+        }
+
         var preferred: String?
-        for tag in phoneLanguages {
-            let lang = languageCode(of: tag)
-            if lang == "ru" || lang == "be" {
-                preferred = "ru-RU"
-                break
-            }
-            if lang == "en" {
-                preferred = englishLocale(tag: tag)
-                break
+        // In-app Belarusian UI → default to the Russian recognizer with BE contextualStrings.
+        if let appLanguageCode, languageCode(of: appLanguageCode) == "be" {
+            preferred = "ru-RU"
+        } else {
+            for tag in phoneLanguages {
+                let lang = languageCode(of: tag)
+                if lang == "ru" || lang == "be" {
+                    preferred = "ru-RU"
+                    break
+                }
+                if lang == "en" {
+                    preferred = englishLocale(tag: tag)
+                    break
+                }
             }
         }
 
@@ -616,7 +651,11 @@ enum SpeechLanguagePicker {
                 locales.append(id)
             }
         }
-        return Plan(locales: locales, preferred: preferred.flatMap { locales.contains($0) ? $0 : nil })
+        return Plan(
+            locales: locales,
+            preferred: preferred.flatMap { locales.contains($0) ? $0 : nil },
+            belarusianContext: belarusianContext
+        )
     }
 
     static func languageCode(of tag: String) -> String {
@@ -624,7 +663,8 @@ enum SpeechLanguagePicker {
     }
 
     /// Parse quality first (amount 4, category 3, currency 1), then recognizer confidence,
-    /// minus a penalty for Cyrillic in an English transcript (that audio was not English).
+    /// minus a penalty for Cyrillic in an English transcript (that audio was not English),
+    /// plus a small be-hint when the transcript still looks Belarusian.
     static func score(_ candidate: Candidate, signal: ParseSignal) -> Double {
         var score = 0.0
         if signal.hasAmount { score += 4 }
@@ -633,6 +673,10 @@ enum SpeechLanguagePicker {
         score += 0.5 * min(max(candidate.confidence, 0), 1)
         if languageCode(of: candidate.localeId) == "en" {
             score -= cyrillicShare(candidate.text)
+        }
+        if languageCode(of: candidate.localeId) == "ru",
+           BelarusianVoiceSupport.looksBelarusian(candidate.text) {
+            score += belarusianHintBonus
         }
         return score
     }

@@ -1,12 +1,13 @@
 import Foundation
 
 enum TextNormalizer {
-    /// Lowercase, ё→е, strip most punctuation, collapse whitespace.
+    /// Lowercase, fold Belarusian speech → RU stems, ё→е, strip most punctuation, collapse whitespace.
     static func normalize(_ text: String) -> String {
-        var s = text.lowercased()
+        // Fold while і/ў are still present («купіў» → «купил», «пяць» → «пять»).
+        var s = BelarusianVoiceSupport.foldSpeech(text)
         s = s.replacingOccurrences(of: "ё", with: "е")
         s = s.replacingOccurrences(of: "Ё", with: "е")
-        // Belarusian / Ukrainian lookalikes → Russian stems for shared learning keys.
+        // Leftover Belarusian / Ukrainian lookalikes → Russian stems for shared learning keys.
         s = s.replacingOccurrences(of: "і", with: "и")
         s = s.replacingOccurrences(of: "ў", with: "у")
         s = s.replacingOccurrences(of: "ґ", with: "г")

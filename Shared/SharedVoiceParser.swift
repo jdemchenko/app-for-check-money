@@ -64,12 +64,12 @@ struct SharedVoiceDraft: Equatable {
 // without compiling SharedVoiceParser).
 
 enum SharedVoiceParser {
-    /// Unicode-safe token boundary (JS `\b` breaks on Cyrillic).
-    private static let wb = #"(?<![0-9A-Za-zА-Яа-яЁё])"#
-    private static let wa = #"(?![0-9A-Za-zА-Яа-яЁё])"#
+    /// Unicode-safe token boundary (JS `\b` breaks on Cyrillic). Includes Belarusian і/ў.
+    private static let wb = #"(?<![0-9A-Za-zА-Яа-яЁёІіЎў])"#
+    private static let wa = #"(?![0-9A-Za-zА-Яа-яЁёІіЎў])"#
 
     private static let expenseCues = try! NSRegularExpression(
-        pattern: wb + #"(spent|spend|paid|pay|bought|buy|потратил|потратила|потрачено|оплатил|оплатила|купил|купила|заказал|заказала|расход|закинул|закинула|пополнил|пополнила|добавь|добавьте|добавить|итого)"# + wa,
+        pattern: wb + #"(spent|spend|paid|pay|bought|buy|потратил|потратила|потрачено|оплатил|оплатила|купил|купила|заказал|заказала|расход|закинул|закинула|пополнил|пополнила|добавь|добавьте|добавить|итого|оплата)"# + wa,
         options: [.caseInsensitive]
     )
     private static let incomeCues = try! NSRegularExpression(
@@ -113,7 +113,7 @@ enum SharedVoiceParser {
     /// Any currency *token* (amount unit or commodity mention).
     /// Qualifiers (бел… / российск… / русск… / росс. / руб рф) beat bare «руб»/«р».
     private static let currencyTokenPattern =
-        #"(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|бел\.?(?:\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|росс\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?|rubles?|rub|₽|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\s+стерлинг\w*)?|pounds?|\$|€|£)"#
+        #"(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?)?|бел\.?(?:\s*руб(?:л(?:ей|я|ь|и)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|росс\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|₽|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\s+стерлинг\w*)?|pounds?|\$|€|£)"#
 
     /// Currency words stripped from notes only when they were the **amount unit**.
     private static let currencyWords = try! NSRegularExpression(
@@ -171,7 +171,7 @@ enum SharedVoiceParser {
 
     /// Currency unit after a digit — used to find amount boundaries without «и»/comma.
     private static let amountCurrencyUnit =
-        #"(?:₽|\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|бел\.?(?:\s*руб(?:л(?:ей|я|ь)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?)?|росс\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)"#
+        #"(?:₽|\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?)?|бел\.?(?:\s*руб(?:л(?:ей|я|ь|и)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|росс\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)"#
 
     /// Amount+unit spans for «15 € … 30 $ …» splitting (keeps category words with each amount).
     private static let amountSpan = try! NSRegularExpression(
@@ -362,6 +362,7 @@ enum SharedVoiceParser {
         "coffee", "обед", "lunch", "ужин", "dinner", "завтрак", "breakfast",
         "пицца", "pizza", "бургер", "burger", "снек", "snack", "ресторан",
         "restaurant", "кафе", "cafe", "столовая", "супермаркет", "supermarket",
+        "хлеб", "хлеба", "молоко", "молока", // BE food words folded → RU; strip from notes
         // Transport / fuel signals
         "транспорт", "transport", "азс", "azs", "заправка", "бензин", "топливо",
         "gas", "fuel", "petrol", "diesel", "дизель", "gas station", "petrol station",
@@ -390,7 +391,7 @@ enum SharedVoiceParser {
         "категория", "category",
         "на", "за", "для", "и", "я", "получил", "получила", "потратил", "потратила",
         "закинул", "закинула", "пополнил", "купил", "купила", "заказал", "заказала",
-        "добавь", "кажется",
+        "добавь", "кажется", "оплата",
         "сегодня", "вчера", "позавчера", "утром", "вечером",
         "вчерашнего", "вчерашний", "дня", "день",
         "это", "будет", "свой", "свою",
@@ -424,8 +425,8 @@ enum SharedVoiceParser {
         cleaned = cleaned.replacingOccurrences(of: ",", with: ".")
 
         let patterns = [
-            #"(?i)(\d+(?:[.,]\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)"#,
-            #"(?i)(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:[.,]\d{1,2})?)"#,
+            #"(?i)(\d+(?:[.,]\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)"#,
+            #"(?i)(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:[.,]\d{1,2})?)"#,
             #"(\d+(?:[.,]\d{1,2})?)"#,
         ]
         for pattern in patterns {
@@ -635,7 +636,8 @@ enum SharedVoiceParser {
         categories: [SharedCategoryDTO],
         bareRubleCurrency: String = SharedBareRubleCurrency.current.rawValue
     ) -> [SharedVoiceDraft] {
-        let trimmed = rawText.trimmingCharacters(in: .whitespacesAndNewlines)
+        let trimmed = BelarusianVoiceSupport.foldSpeech(rawText)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return [] }
 
         let sessionCurrency = detectSessionCurrency(in: trimmed)
@@ -721,6 +723,8 @@ enum SharedVoiceParser {
         dayPart: String?,
         bareRubleCurrency: String = SharedBareRubleCurrency.current.rawValue
     ) -> SharedVoiceDraft {
+        // Belarusian orthography → RU stems before cues / currency / amount regexes.
+        let rawText = BelarusianVoiceSupport.foldSpeech(rawText)
         let brand = detectSubscriptionBrand(in: rawText)
         let subscription = detectSubscription(in: rawText) ?? (brand != nil ? "monthly" : nil)
         let frequency = detectFrequency(in: rawText) ?? subscription
@@ -1434,7 +1438,7 @@ enum SharedVoiceParser {
         // Drop lone «руб» / «р» / RUB and leftover qualifiers (российских / белорусских / росс. / рф).
         let rubOnly = try! NSRegularExpression(
             pattern: #"(?i)"# + wb
-                + #"(белорусск\w*|российск\w*|русск\w*|росс\.?|бел\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|еў|ёў)?)?|rubles?|rub|₽|р\.?|рф)"#
+                + #"(белорусск\w*|российск\w*|русск\w*|росс\.?|бел\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|₽|р\.?|рф)"#
                 + wa,
             options: []
         )
