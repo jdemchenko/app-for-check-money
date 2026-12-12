@@ -63,6 +63,8 @@ final class SpeechRecognizer: ObservableObject {
     private var lanes: [Lane] = []
     private var recognizers: [SFSpeechRecognizer] = []
     private var preferredLocaleId: String?
+    /// App / phone wants Belarusian: ru-RU only (no English parallel lane).
+    private var wantsBelarusianContext = false
     private var silenceTask: Task<Void, Never>?
     private var releaseTailTask: Task<Void, Never>?
     private var didEmitFinished = false
@@ -99,8 +101,9 @@ final class SpeechRecognizer: ObservableObject {
             appLanguageCode: L10n.languageCode
         )
         preferredLocaleId = plan.preferred
-        // `plan.belarusianContext` selects ru-RU as preferred when UI/phone is be;
-        // contextualStrings are always attached to the ru lane below.
+        wantsBelarusianContext = plan.belarusianContext
+        // `plan.belarusianContext` selects ru-RU only when UI/phone is be;
+        // contextualStrings are attached to the ru lane below. Never invent be-BY.
         recognizers = plan.locales.compactMap { SFSpeechRecognizer(locale: Locale(identifier: $0)) }
     }
 
@@ -151,7 +154,14 @@ final class SpeechRecognizer: ObservableObject {
 
         // Privacy: on-device ASR only. Languages without a local model are skipped;
         // if none has one, fail closed to manual entry.
-        let onDevice = available.filter(\.supportsOnDeviceRecognition)
+        var onDevice = available.filter(\.supportsOnDeviceRecognition)
+        // Belarusian UI/phone: never fall through to English-only. English ASR turns
+        // «пяць рублёў» into Latin garbage («Pero Lo»). Require a Russian on-device model.
+        if wantsBelarusianContext {
+            onDevice = onDevice.filter {
+                SpeechLanguagePicker.languageCode(of: $0.locale.identifier) == "ru"
+            }
+        }
         guard !onDevice.isEmpty else {
             status = .unavailable(L10n.string("voice.onDeviceUnavailable"))
             return
@@ -165,17 +175,20 @@ final class SpeechRecognizer: ObservableObject {
         }
 
         let beHints = BelarusianVoiceSupport.contextualStrings
+        let preferredId = preferredLocaleId
         let newLanes: [Lane] = onDevice.map { recognizer in
             let request = SFSpeechAudioBufferRecognitionRequest()
             request.shouldReportPartialResults = true
             request.taskHint = .dictation
             request.requiresOnDeviceRecognition = true
             let id = recognizer.locale.identifier
-            // be-BY is not an Apple Speech locale — bias the Russian model instead.
+            // be-BY is not an Apple Speech locale - bias the Russian model instead.
             if SpeechLanguagePicker.languageCode(of: id) == "ru" {
                 request.contextualStrings = beHints
             }
-            return Lane(localeId: id, isPreferred: id == preferredLocaleId, request: request)
+            // Locale.identifier may be ru_RU while the plan uses ru-RU.
+            let isPreferred = SpeechLanguagePicker.sameLocale(id, preferredId)
+            return Lane(localeId: id, isPreferred: isPreferred, request: request)
         }
         let requests = newLanes.map(\.request)
 
@@ -668,13 +681,16 @@ enum SpeechLanguagePicker {
         }
 
         var preferred: String?
-        // In-app Belarusian UI → default to the Russian recognizer with BE contextualStrings.
+        // In-app Belarusian UI → Russian recognizer with BE contextualStrings (never en-US).
         if let appLanguageCode, languageCode(of: appLanguageCode) == "be" {
+            preferred = "ru-RU"
+        } else if belarusianContext {
+            // Phone language be-* without an explicit app override.
             preferred = "ru-RU"
         } else {
             for tag in phoneLanguages {
                 let lang = languageCode(of: tag)
-                if lang == "ru" || lang == "be" {
+                if lang == "ru" {
                     preferred = "ru-RU"
                     break
                 }
@@ -686,20 +702,41 @@ enum SpeechLanguagePicker {
         }
 
         var locales: [String] = []
-        for id in [preferred, "ru-RU", englishLocale(tag: nil)].compactMap({ $0 }) where isSupported(id) {
-            if !locales.contains(where: { languageCode(of: $0) == languageCode(of: id) }) {
-                locales.append(id)
+        if belarusianContext {
+            // Parallel English ASR mis-hears Belarusian as Latin junk («Pero Lo»).
+            // Stay on ru-RU only; Apple has no be-BY Speech locale.
+            if isSupported("ru-RU") {
+                locales = ["ru-RU"]
+            }
+            preferred = locales.isEmpty ? nil : "ru-RU"
+        } else {
+            for id in [preferred, "ru-RU", englishLocale(tag: nil)].compactMap({ $0 }) where isSupported(id) {
+                if !locales.contains(where: { languageCode(of: $0) == languageCode(of: id) }) {
+                    locales.append(id)
+                }
+            }
+            preferred = preferred.flatMap { id in
+                locales.contains(where: { sameLocale($0, id) }) ? id : nil
             }
         }
         return Plan(
             locales: locales,
-            preferred: preferred.flatMap { locales.contains($0) ? $0 : nil },
+            preferred: preferred,
             belarusianContext: belarusianContext
         )
     }
 
     static func languageCode(of tag: String) -> String {
         String(tag.lowercased().prefix { $0 != "-" && $0 != "_" })
+    }
+
+    /// `Locale.identifier` often returns `ru_RU` while plans use `ru-RU`.
+    static func sameLocale(_ a: String?, _ b: String?) -> Bool {
+        guard let a, let b else { return false }
+        let norm: (String) -> String = {
+            $0.replacingOccurrences(of: "_", with: "-").lowercased()
+        }
+        return norm(a) == norm(b)
     }
 
     /// Parse quality first (amount 4, category 3, currency 1), then recognizer confidence,
