@@ -121,7 +121,7 @@ enum CSVImport {
             return Calendar.current.startOfDay(for: .now)
         }()
 
-        var type: TransactionType = amount < 0 ? .expense : .expense
+        var type: TransactionType = amount < 0 ? .expense : .income
         if let i = map.type, i < cells.count {
             type = parseType(cells[i], amount: amount)
         } else if amount < 0 {
@@ -216,14 +216,17 @@ enum CSVImport {
     }
 
     private static func parseType(_ raw: String, amount: Double) -> TransactionType {
-        let t = raw.lowercased()
-        if t.contains("income") || t.contains("доход") || t == "+" || t.contains("in") {
+        let t = raw.lowercased().trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.contains("income") || t.contains("доход") || t == "+" || t == "in"
+            || t.contains("приход") {
             return .income
         }
-        if t.contains("expense") || t.contains("расход") || t == "-" || t.contains("out") {
+        if t.contains("expense") || t.contains("расход") || t == "-" || t == "out"
+            || t.contains("трата") {
             return .expense
         }
-        return amount < 0 ? .expense : .expense
+        // Unknown / empty type cell: sign decides (positive → income).
+        return amount < 0 ? .expense : .income
     }
 
     private static func parseCurrency(_ raw: String) -> AppCurrency {

@@ -769,10 +769,20 @@ struct HomeView: View {
             }
 
             if case .unavailable(let message) = speech.status {
-                Text(message)
-                    .font(.caption)
-                    .themeTertiary()
-                    .multilineTextAlignment(.center)
+                VStack(spacing: 8) {
+                    Text(message)
+                        .font(.caption)
+                        .themeTertiary()
+                        .multilineTextAlignment(.center)
+                    if message == L10n.string("voice.permissionDenied") {
+                        Button(L10n.string("limit.openSystemSettings")) {
+                            ReminderService.openSystemSettings()
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.accent)
+                        .accessibilityIdentifier("home.voice.openSettings")
+                    }
+                }
             } else if case .failed(let message) = speech.status {
                 Text(message)
                     .font(.caption)
