@@ -291,6 +291,49 @@ jobs:
           xcrun simctl ui "$UDID" content_size accessibility-large
           shoot onboarding-demo-light-ax-large -screenshotOnboardingDemo YES
           xcrun simctl ui "$UDID" content_size large
+      - name: Watch companion build + screenshots (best-effort)
+        continue-on-error: true
+        run: |
+          set -e
+          mkdir -p screens/watch
+          # Build Watch app + widgets for Simulator (embedded by iPhone scheme already; explicit for artifacts).
+          xcodebuild build \
+            -project AppForCheckMoney.xcodeproj \
+            -scheme CheckMoneyWatch \
+            -configuration Debug \
+            -destination "generic/platform=watchOS Simulator" \
+            -derivedDataPath build-watch \
+            CODE_SIGNING_ALLOWED=NO \
+            | tee xcodebuild-watch.log | grep -E "error:|BUILD (SUCCEEDED|FAILED)" || true
+          grep -q "BUILD SUCCEEDED" xcodebuild-watch.log
+          WATCH_APP=$(find build-watch/Build/Products -path '*CheckMoneyWatch.app' -type d | head -1)
+          echo "WATCH_APP=$WATCH_APP"
+          ls -la "$WATCH_APP/PlugIns" 2>/dev/null || ls -la "$WATCH_APP" || true
+          # Boot a watchOS simulator when one is available.
+          WUDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys
+          data=json.load(sys.stdin)["devices"]
+          runtimes=sorted((r for r in data if "watchOS" in r), reverse=True)
+          for r in runtimes:
+              watches=[d for d in data[r] if "Watch" in d["name"] or "Apple Watch" in d["name"]]
+              if watches:
+                  print(watches[0]["udid"]); break
+          ')
+          if [ -z "$WUDID" ]; then
+            echo "No watchOS simulator available — skipping watch screenshots"
+            exit 0
+          fi
+          echo "Watch Simulator: $WUDID"
+          xcrun simctl boot "$WUDID" || true
+          xcrun simctl bootstatus "$WUDID" -b
+          xcrun simctl install "$WUDID" "$WATCH_APP" || true
+          xcrun simctl launch "$WUDID" com.jdemchenko.CheckMoney.watchkitapp || true
+          sleep 6
+          xcrun simctl io "$WUDID" screenshot screens/watch/dictate.png || true
+          # Soft page swipe is not reliable via simctl; capture a second frame after brief wait.
+          sleep 2
+          xcrun simctl io "$WUDID" screenshot screens/watch/glance.png || true
+          ls -la screens/watch || true
       - name: Crash reports
         if: always()
         run: |

@@ -172,9 +172,21 @@ struct WatchSnapshot: Codable, Hashable {
     var learnedCategoryWeights: SharedLearnedCategoryWeights
     /// Active wallets for «с карты» / «наличными» / «со счета …» on Watch.
     var accounts: [SharedAccountDTO]
+    /// Monthly budget master switch (phone Settings) — drives Watch daily-limit glance.
+    var budgetEnabled: Bool
+    /// Monthly spend ceiling in `budgetCurrencyRaw` (same semantics as phone Home).
+    var budgetAmount: Double
+    /// Month-to-date expenses counted toward the budget (budget currency).
+    var budgetSpent: Double
+    /// ISO-ish currency raw for budget amounts (`byn` / `usd` / …).
+    var budgetCurrencyRaw: String
 
     var displayCurrency: SharedCurrencyCode {
         SharedCurrencyCode(rawValue: displayCurrencyRaw) ?? .byn
+    }
+
+    var budgetCurrency: SharedCurrencyCode {
+        SharedCurrencyCode(rawValue: budgetCurrencyRaw) ?? displayCurrency
     }
 
     var balance: Double { monthIncome - monthExpense }
@@ -192,13 +204,18 @@ struct WatchSnapshot: Codable, Hashable {
             learnedCategoryWeights: .empty,
             accounts: [
                 SharedAccountDTO(id: "account-cash-byn", name: "Cash BYN")
-            ]
+            ],
+            budgetEnabled: false,
+            budgetAmount: 0,
+            budgetSpent: 0,
+            budgetCurrencyRaw: SharedCurrencyCode.byn.rawValue
         )
     }
 
     enum CodingKeys: String, CodingKey {
         case updatedAt, displayCurrencyRaw, monthIncome, monthExpense, todayExpense
         case categories, recent, bareRubleCurrencyRaw, learnedCategoryWeights, accounts
+        case budgetEnabled, budgetAmount, budgetSpent, budgetCurrencyRaw
     }
 
     init(
@@ -211,7 +228,11 @@ struct WatchSnapshot: Codable, Hashable {
         recent: [SharedTransactionDTO],
         bareRubleCurrencyRaw: String = SharedBareRubleCurrency.byn.rawValue,
         learnedCategoryWeights: SharedLearnedCategoryWeights = .empty,
-        accounts: [SharedAccountDTO] = []
+        accounts: [SharedAccountDTO] = [],
+        budgetEnabled: Bool = false,
+        budgetAmount: Double = 0,
+        budgetSpent: Double = 0,
+        budgetCurrencyRaw: String = SharedCurrencyCode.byn.rawValue
     ) {
         self.updatedAt = updatedAt
         self.displayCurrencyRaw = displayCurrencyRaw
@@ -223,6 +244,10 @@ struct WatchSnapshot: Codable, Hashable {
         self.bareRubleCurrencyRaw = bareRubleCurrencyRaw
         self.learnedCategoryWeights = learnedCategoryWeights
         self.accounts = accounts
+        self.budgetEnabled = budgetEnabled
+        self.budgetAmount = budgetAmount
+        self.budgetSpent = budgetSpent
+        self.budgetCurrencyRaw = budgetCurrencyRaw
     }
 
     init(from decoder: Decoder) throws {
@@ -241,6 +266,11 @@ struct WatchSnapshot: Codable, Hashable {
             forKey: .learnedCategoryWeights
         ) ?? .empty
         accounts = try c.decodeIfPresent([SharedAccountDTO].self, forKey: .accounts) ?? []
+        budgetEnabled = try c.decodeIfPresent(Bool.self, forKey: .budgetEnabled) ?? false
+        budgetAmount = try c.decodeIfPresent(Double.self, forKey: .budgetAmount) ?? 0
+        budgetSpent = try c.decodeIfPresent(Double.self, forKey: .budgetSpent) ?? 0
+        budgetCurrencyRaw = try c.decodeIfPresent(String.self, forKey: .budgetCurrencyRaw)
+            ?? displayCurrencyRaw
     }
 }
 

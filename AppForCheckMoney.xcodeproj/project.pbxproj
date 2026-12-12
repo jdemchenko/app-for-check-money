@@ -109,6 +109,14 @@
 		A91000000000000000000003 /* SharedVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000006 /* SharedVoiceSettings.swift */; };
 		A2000000000000000000000D /* AmountWords.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001D /* AmountWords.swift */; };
 		A2000000000000000000000E /* WatchDictateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000004 /* WatchDictateView.swift */; };
+		AWE00000000000000000001 /* WatchBalanceView.swift in Sources */ = {isa = PBXBuildFile; fileRef = BWE00000000000000000001 /* WatchBalanceView.swift */; };
+		AWE00000000000000000002 /* WatchDictateIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BWE00000000000000000002 /* WatchDictateIntent.swift */; };
+		AWE00000000000000000003 /* WatchDictateIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = BWE00000000000000000002 /* WatchDictateIntent.swift */; };
+		AWE00000000000000000004 /* WatchQuickAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = BWE00000000000000000003 /* WatchQuickAction.swift */; };
+		AWE00000000000000000005 /* WatchQuickAction.swift in Sources */ = {isa = PBXBuildFile; fileRef = BWE00000000000000000003 /* WatchQuickAction.swift */; };
+		AWE00000000000000000006 /* WatchDailyLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = BWE00000000000000000004 /* WatchDailyLimit.swift */; };
+		AWE00000000000000000007 /* WatchDailyLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = BWE00000000000000000004 /* WatchDailyLimit.swift */; };
+		AWE00000000000000000008 /* WatchDailyLimit.swift in Sources */ = {isa = PBXBuildFile; fileRef = BWE00000000000000000004 /* WatchDailyLimit.swift */; };
 		A20000000000000000000010 /* WatchL10n.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000008 /* WatchL10n.swift */; };
 		A2000000000000000000000F /* WatchSpeechRecognizer.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000005 /* WatchSpeechRecognizer.swift */; };
 
@@ -328,6 +336,10 @@
 		AP00000000000000000003 /* ApplePayOfferStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ApplePayOfferStore.swift; sourceTree = "<group>"; };
 		CB00000000000000000001 /* CategoryBudgetsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryBudgetsView.swift; sourceTree = "<group>"; };
 		B40000000000000000000004 /* WatchDictateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDictateView.swift; sourceTree = "<group>"; };
+		BWE00000000000000000001 /* WatchBalanceView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchBalanceView.swift; sourceTree = "<group>"; };
+		BWE00000000000000000002 /* WatchDictateIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDictateIntent.swift; sourceTree = "<group>"; };
+		BWE00000000000000000003 /* WatchQuickAction.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchQuickAction.swift; sourceTree = "<group>"; };
+		BWE00000000000000000004 /* WatchDailyLimit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchDailyLimit.swift; sourceTree = "<group>"; };
 		B40000000000000000000008 /* WatchL10n.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchL10n.swift; sourceTree = "<group>"; };
 		B40000000000000000000005 /* WatchSpeechRecognizer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchSpeechRecognizer.swift; sourceTree = "<group>"; };
 		B60000000000000000000001 /* AppSettingsStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppSettingsStore.swift; sourceTree = "<group>"; };
@@ -604,6 +616,8 @@
 			children = (
 				B10000000000000000000020 /* SyncModels.swift */,
 				B10000000000000000000021 /* LocalSyncStore.swift */,
+				BWE00000000000000000003 /* WatchQuickAction.swift */,
+				BWE00000000000000000004 /* WatchDailyLimit.swift */,
 				B1000000000000000000001D /* AmountWords.swift */,
 				B40000000000000000000001 /* TextNormalizer.swift */,
 				BBE000000000000000000001 /* BelarusianVoiceSupport.swift */,
@@ -630,6 +644,8 @@
 				B20000000000000000000002 /* WatchStore.swift */,
 				B20000000000000000000003 /* WatchRootView.swift */,
 				B40000000000000000000004 /* WatchDictateView.swift */,
+				BWE00000000000000000001 /* WatchBalanceView.swift */,
+				BWE00000000000000000002 /* WatchDictateIntent.swift */,
 				B40000000000000000000008 /* WatchL10n.swift */,
 				B40000000000000000000005 /* WatchSpeechRecognizer.swift */,
 				B20000000000000000000004 /* WatchHomeView.swift */,
@@ -931,6 +947,7 @@
 				A1000000000000000000001C /* PhoneWatchSync.swift in Sources */,
 				A1000000000000000000001D /* SyncModels.swift in Sources */,
 				A1000000000000000000001E /* LocalSyncStore.swift in Sources */,
+				AWE00000000000000000008 /* WatchDailyLimit.swift in Sources */,
 				A80000000000000000000001 /* SharedWidgetSnapshot.swift in Sources */,
 				A71000000000000000000011 /* SharedWidgetQuickAction.swift in Sources */,
 				A71000000000000000000013 /* WidgetHomeIntents.swift in Sources */,
@@ -1015,6 +1032,10 @@
 				A91000000000000000000003 /* SharedVoiceSettings.swift in Sources */,
 				A2000000000000000000000D /* AmountWords.swift in Sources */,
 				A2000000000000000000000E /* WatchDictateView.swift in Sources */,
+				AWE00000000000000000001 /* WatchBalanceView.swift in Sources */,
+				AWE00000000000000000002 /* WatchDictateIntent.swift in Sources */,
+				AWE00000000000000000004 /* WatchQuickAction.swift in Sources */,
+				AWE00000000000000000006 /* WatchDailyLimit.swift in Sources */,
 				A20000000000000000000010 /* WatchL10n.swift in Sources */,
 				A2000000000000000000000F /* WatchSpeechRecognizer.swift in Sources */,
 				A85000000000000000000012 /* BynCurrencySymbol.swift in Sources */,
@@ -1027,6 +1048,9 @@
 			buildActionMask = 2147483647;
 			files = (
 				A30000000000000000000001 /* CheckMoneyWatchWidgets.swift in Sources */,
+				AWE00000000000000000003 /* WatchDictateIntent.swift in Sources */,
+				AWE00000000000000000005 /* WatchQuickAction.swift in Sources */,
+				AWE00000000000000000007 /* WatchDailyLimit.swift in Sources */,
 				A30000000000000000000002 /* SyncModels.swift in Sources */,
 				ACL000000000000000000013 /* SharedCategoryLocalization.swift in Sources */,
 				A30000000000000000000003 /* LocalSyncStore.swift in Sources */,
@@ -1145,7 +1169,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1180,7 +1204,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1213,7 +1237,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1250,7 +1274,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1287,7 +1311,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1318,7 +1342,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1350,7 +1374,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1382,7 +1406,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 138;
+				CURRENT_PROJECT_VERSION = 139;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
