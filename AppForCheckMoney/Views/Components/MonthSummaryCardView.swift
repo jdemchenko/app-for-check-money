@@ -159,7 +159,7 @@ struct MonthSummaryCardView: View {
                 HStack(spacing: 8) {
                     Text("\(index + 1)")
                         .font(.caption.weight(.semibold).monospacedDigit())
-                        .foregroundStyle(.tertiary)
+                        .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
                         .frame(width: 14, alignment: .trailing)
                     Image(systemName: row.symbolName)
                         .font(.caption.weight(.semibold))

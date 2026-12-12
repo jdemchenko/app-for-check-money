@@ -7,6 +7,7 @@ struct SpacesView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @ObservedObject private var shareService = SharedBudgetService.shared
     @ObservedObject private var syncMonitor = CloudKitSyncMonitor.shared
 
@@ -151,7 +152,7 @@ struct SpacesView: View {
                 if syncMonitor.accountStatus == .noAccount || syncMonitor.accountStatus == .restricted {
                     Text(L10n.string("share.status.unavailable"))
                         .font(AppTheme.TypeScale.footnote)
-                        .foregroundStyle(.secondary)
+                        .themeSecondary()
                         .accessibilityIdentifier("share.unavailable")
                 }
             }
@@ -208,11 +209,11 @@ struct SpacesView: View {
 
                 LabeledContent(L10n.string("share.field.name")) {
                     Text(state.name)
-                        .foregroundStyle(.secondary)
+                        .themeSecondary()
                 }
                 LabeledContent(L10n.string("share.field.role")) {
                     Text(L10n.string(state.role == .owner ? "share.role.owner" : "share.role.participant"))
-                        .foregroundStyle(.secondary)
+                        .themeSecondary()
                 }
                 LabeledContent(L10n.string("share.field.balance")) {
                     BynText(
@@ -221,7 +222,12 @@ struct SpacesView: View {
                         weight: .semibold,
                         monospacedDigit: true
                     )
-                    .foregroundStyle(state.balance >= 0 ? AppTheme.income : AppTheme.expense)
+                    .foregroundStyle(
+                        AppTheme.moneyInk(
+                            isIncome: state.balance >= 0,
+                            differentiateWithoutColor: differentiateWithoutColor
+                        )
+                    )
                     .accessibilityLabel(
                         String(
                             format: L10n.string("share.a11y.balance"),
@@ -286,7 +292,7 @@ struct SpacesView: View {
                 if state.transactions.isEmpty {
                     Text(L10n.string("share.empty.transactions"))
                         .font(AppTheme.TypeScale.footnote)
-                        .foregroundStyle(.secondary)
+                        .themeSecondary()
                         .accessibilityIdentifier("share.emptyTx")
                 } else {
                     ForEach(state.transactions) { tx in
@@ -338,15 +344,15 @@ struct SpacesView: View {
                 HStack(spacing: 6) {
                     Text(tx.createdByDisplay)
                         .font(AppTheme.TypeScale.caption)
-                        .foregroundStyle(.secondary)
+                        .themeSecondary()
                     if let note = tx.note, !note.isEmpty {
                         Text("·")
                             .font(AppTheme.TypeScale.caption)
-                            .foregroundStyle(.tertiary)
+                            .themeTertiary()
                             .accessibilityHidden(true)
                         Text(note)
                             .font(AppTheme.TypeScale.caption)
-                            .foregroundStyle(.secondary)
+                            .themeSecondary()
                             .lineLimit(1)
                     }
                 }
@@ -358,7 +364,12 @@ struct SpacesView: View {
                 weight: .semibold,
                 monospacedDigit: true
             )
-            .foregroundStyle(tx.type == .income ? AppTheme.income : AppTheme.expense)
+            .foregroundStyle(
+                AppTheme.moneyInk(
+                    isIncome: tx.type == .income,
+                    differentiateWithoutColor: differentiateWithoutColor
+                )
+            )
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(transactionA11y(tx, currency: currency))
@@ -373,7 +384,7 @@ struct SpacesView: View {
                     .font(AppTheme.TypeScale.subheadline.weight(.semibold))
                 Text(L10n.string("share.privacy.body"))
                     .font(AppTheme.TypeScale.footnote)
-                    .foregroundStyle(.secondary)
+                    .themeSecondary()
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
@@ -392,7 +403,7 @@ struct SpacesView: View {
                         .font(AppTheme.TypeScale.headline)
                     Text(detail)
                         .font(AppTheme.TypeScale.footnote)
-                        .foregroundStyle(.secondary)
+                        .themeSecondary()
                         .fixedSize(horizontal: false, vertical: true)
                 }
             }

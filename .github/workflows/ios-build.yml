@@ -231,6 +231,17 @@ jobs:
           xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility DarkenSystemColorsEnabled -bool NO || true
           xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility EnhanceTextLegibilityEnabled -bool NO || true
           xcrun simctl spawn "$UDID" defaults delete "$BUNDLE" AppleIncreaseContrastEnabled || true
+          # Differentiate Without Color (best-effort; Accessibility keys vary by runtime).
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility DifferentiateWithoutColor -bool YES || true
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility AXDifferentiateWithoutColorEnabled -bool YES || true
+          xcrun simctl ui "$UDID" appearance dark
+          shoot home-dark-dwc
+          shoot stats-dark-dwc -screenshotTab stats
+          xcrun simctl ui "$UDID" appearance light
+          shoot home-light-dwc
+          shoot stats-light-dwc -screenshotTab stats
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility DifferentiateWithoutColor -bool NO || true
+          xcrun simctl spawn "$UDID" defaults write com.apple.Accessibility AXDifferentiateWithoutColorEnabled -bool NO || true
           # Onboarding signature moment, final frame of the «кофе 5» demo.
           xcrun simctl spawn "$UDID" defaults write "$BUNDLE" settings.onboarding.done -bool NO
           shoot onboarding-demo-dark -screenshotOnboardingDemo YES
