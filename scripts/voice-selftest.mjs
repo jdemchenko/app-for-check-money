@@ -63,6 +63,7 @@ const BE_TOKEN_FOLDS = {
   рублёў: "рублей",
   рублеў: "рублей",
   рублеу: "рублей",
+  рублёу: "рублей",
   рублев: "рублей",
   капейка: "копейка",
   капейкі: "копейки",
@@ -1628,6 +1629,76 @@ const cases = [
       currency: "byn",
       type: "expense",
       autosave: true,
+    },
+  },
+  {
+    name: "be пяць рублёў bare → 5 BYN",
+    input: "пяць рублёў",
+    expect: {
+      amount: 5,
+      currency: "byn",
+      type: "expense",
+      autosave: false,
+    },
+  },
+  {
+    name: "be дзесяць рублёў bare → 10 BYN",
+    input: "дзесяць рублёў",
+    expect: {
+      amount: 10,
+      currency: "byn",
+      type: "expense",
+      autosave: false,
+    },
+  },
+  {
+    name: "be дваццаць рублёў bare → 20 BYN",
+    input: "дваццаць рублёў",
+    expect: {
+      amount: 20,
+      currency: "byn",
+      type: "expense",
+      autosave: false,
+    },
+  },
+  {
+    name: "be прадукты дзесяць рублёў",
+    input: "прадукты дзесяць рублёў",
+    expect: {
+      amount: 10,
+      categoryId: "food",
+      currency: "byn",
+      type: "expense",
+      autosave: true,
+    },
+  },
+  {
+    name: "be кава пяць рублёў",
+    input: "кава пяць рублёў",
+    expect: {
+      amount: 5,
+      categoryId: "food",
+      currency: "byn",
+      type: "expense",
+      autosave: true,
+    },
+  },
+  {
+    name: "be пяцьдзесят капеек folds to spelled 50",
+    input: "пяцьдзесят капеек",
+    expect: {
+      amount: 50,
+      type: "expense",
+    },
+  },
+  {
+    name: "be ASR drop breve рублёу still BYN",
+    input: "пяць рублёу",
+    expect: {
+      amount: 5,
+      currency: "byn",
+      type: "expense",
+      autosave: false,
     },
   },
 ];
