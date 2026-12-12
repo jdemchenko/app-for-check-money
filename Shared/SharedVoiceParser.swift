@@ -2236,6 +2236,19 @@ extension SharedVoiceParser {
             failures.append("watch parity card account: \(watchDrafts)")
         }
 
+        // Decimal comma must stay one amount — never spawn a phantom «5 доллара» draft.
+        let decimalSub = parseMany(
+            rawText: "подписка Apple Music 3,5 доллара",
+            categories: categories
+        )
+        if decimalSub.count != 1 {
+            failures.append("decimal 3,5 split count: \(decimalSub.count) \(decimalSub)")
+        } else if decimalSub[0].amount != 3.5 {
+            failures.append("decimal 3,5 amount: \(String(describing: decimalSub[0].amount))")
+        } else if decimalSub[0].currencyRaw != "usd" {
+            failures.append("decimal 3,5 currency: \(String(describing: decimalSub[0].currencyRaw))")
+        }
+
         // Amount-first multi: «30 продукты, 15 такси» → two rows (Watch confirm + pending).
         let amountFirst = parseMany(rawText: "30 продукты, 15 такси", categories: categories)
         if amountFirst.count != 2 {
