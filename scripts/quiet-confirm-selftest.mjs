@@ -109,7 +109,8 @@ check(theme.includes("hairline(_ scheme: ColorScheme, increased"), "Theme hairli
 check(theme.includes("moneyInk(isIncome"), "Theme moneyInk Differentiate Without Color");
 check(theme.includes("metalMoneyInk"), "Theme metalMoneyInk Differentiate Without Color");
 check(theme.includes('dark: "5AE08A"'), "metalIncome dark matches vivid emerald (not mint wash)");
-check(theme.includes('dark: "FFAEAE"'), "metalExpense dark is bright crimson on metal");
+check(theme.includes('dark: "FF6B6B"'), "metalExpense dark is saturated crimson (not dusty rose)");
+check(theme.includes('darkIncreased: "FF8080"'), "metalExpense dark IC stays saturated red");
 check(theme.includes('light: "145A32"'), "metalIncome light deepened for Overview AA");
 check(theme.includes('light: "9B1C14"'), "metalExpense light matches glass IC crimson");
 check(theme.includes("struct QuietTrackHatch"), "Theme QuietTrackHatch for over-budget DwC");
