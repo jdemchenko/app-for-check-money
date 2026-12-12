@@ -24,12 +24,23 @@ const parser = new Function(
 // MARK: - Mirror of SpeechLanguagePicker
 
 const PREFERRED_MARGIN = 0.6;
+const BELARUSIAN_HINT_BONUS = 0.35;
 
 function languageCode(tag) {
   return String(tag).toLowerCase().split(/[-_]/)[0];
 }
 
-function plannedLocales(phoneLanguages, regionCode, supported) {
+function looksBelarusian(text) {
+  const lower = String(text).toLowerCase();
+  if (lower.includes("ў") || lower.includes("і")) return true;
+  if (lower.includes("дж") || lower.includes("дз")) return true;
+  for (const key of ["пяць", "трыста", "рублёў", "купіў", "патраціў", "атрымаў", "малако", "праезд"]) {
+    if (lower.includes(key)) return true;
+  }
+  return false;
+}
+
+function plannedLocales(phoneLanguages, regionCode, supported, appLanguageCode = null) {
   const isSupported = (id) =>
     supported.size === 0 || supported.has(id) || supported.has(id.replace(/-/g, "_"));
   const englishLocale = (tag) => {
@@ -46,16 +57,29 @@ function plannedLocales(phoneLanguages, regionCode, supported) {
     return "en-US";
   };
 
-  let preferred = null;
+  let belarusianContext = false;
+  if (appLanguageCode && languageCode(appLanguageCode) === "be") belarusianContext = true;
   for (const tag of phoneLanguages) {
-    const lang = languageCode(tag);
-    if (lang === "ru" || lang === "be") {
-      preferred = "ru-RU";
+    if (languageCode(tag) === "be") {
+      belarusianContext = true;
       break;
     }
-    if (lang === "en") {
-      preferred = englishLocale(tag);
-      break;
+  }
+
+  let preferred = null;
+  if (appLanguageCode && languageCode(appLanguageCode) === "be") {
+    preferred = "ru-RU";
+  } else {
+    for (const tag of phoneLanguages) {
+      const lang = languageCode(tag);
+      if (lang === "ru" || lang === "be") {
+        preferred = "ru-RU";
+        break;
+      }
+      if (lang === "en") {
+        preferred = englishLocale(tag);
+        break;
+      }
     }
   }
 
@@ -64,7 +88,11 @@ function plannedLocales(phoneLanguages, regionCode, supported) {
     if (!isSupported(id)) continue;
     if (!locales.some((l) => languageCode(l) === languageCode(id))) locales.push(id);
   }
-  return { locales, preferred: preferred && locales.includes(preferred) ? preferred : null };
+  return {
+    locales,
+    preferred: preferred && locales.includes(preferred) ? preferred : null,
+    belarusianContext,
+  };
 }
 
 function cyrillicShare(text) {
@@ -95,6 +123,9 @@ function score(candidate, signal) {
   if (signal.hasCurrency) s += 1;
   s += 0.5 * Math.min(Math.max(candidate.confidence ?? 0, 0), 1);
   if (languageCode(candidate.localeId) === "en") s -= cyrillicShare(candidate.text);
+  if (languageCode(candidate.localeId) === "ru" && looksBelarusian(candidate.text)) {
+    s += BELARUSIAN_HINT_BONUS;
+  }
   return s;
 }
 
@@ -114,17 +145,27 @@ function pick(candidates, parse = parseSignal) {
 
 // MARK: - Swift drift guard
 
-const swift = readFileSync(join(root, "AppForCheckMoney/Services/SpeechRecognizer.swift"), "utf8");
+const swift = [
+  readFileSync(join(root, "AppForCheckMoney/Services/SpeechRecognizer.swift"), "utf8"),
+  readFileSync(join(root, "Shared/BelarusianVoiceSupport.swift"), "utf8"),
+  readFileSync(join(root, "Shared/TextNormalizer.swift"), "utf8"),
+].join("\n");
 const swiftNeedles = [
   "static let preferredMargin = 0.6",
+  "static let belarusianHintBonus = 0.35",
   "if signal.hasAmount { score += 4 }",
   "if signal.categoryMatched { score += 3 }",
   "if signal.hasCurrency { score += 1 }",
   "score += 0.5 * min(max(candidate.confidence, 0), 1)",
   "score -= cyrillicShare(candidate.text)",
+  "score += belarusianHintBonus",
   'preferred = "ru-RU"',
   'for id in [preferred, "ru-RU", englishLocale(tag: nil)]',
   "request.requiresOnDeviceRecognition = true",
+  "request.contextualStrings = beHints",
+  "BelarusianVoiceSupport.contextualStrings",
+  "appleRecognizerLocaleSupported = false",
+  "BelarusianVoiceSupport.foldSpeech",
 ];
 
 // MARK: - Cases
@@ -151,39 +192,55 @@ const appleLocales = new Set(["ru-RU", "en-US", "en-GB", "en-AU", "en-CA", "en-I
 check("plan: English iPhone", plannedLocales(["en-US"], "US", appleLocales), {
   locales: ["en-US", "ru-RU"],
   preferred: "en-US",
+  belarusianContext: false,
 });
 check("plan: English UK iPhone", plannedLocales(["en-GB"], "GB", appleLocales), {
   locales: ["en-GB", "ru-RU"],
   preferred: "en-GB",
+  belarusianContext: false,
 });
 check("plan: English in Belarus (no en-BY model)", plannedLocales(["en-BY"], "BY", appleLocales), {
   locales: ["en-US", "ru-RU"],
   preferred: "en-US",
+  belarusianContext: false,
 });
 check("plan: Russian iPhone", plannedLocales(["ru-BY"], "BY", appleLocales), {
   locales: ["ru-RU", "en-US"],
   preferred: "ru-RU",
+  belarusianContext: false,
 });
 check("plan: Belarusian iPhone goes through ru-RU", plannedLocales(["be-BY"], "BY", appleLocales), {
   locales: ["ru-RU", "en-US"],
   preferred: "ru-RU",
+  belarusianContext: true,
+});
+check("plan: app UI Belarusian prefers ru + be context", plannedLocales(["en-US"], "US", appleLocales, "be"), {
+  locales: ["ru-RU", "en-US"],
+  preferred: "ru-RU",
+  belarusianContext: true,
 });
 check("plan: German first, English second", plannedLocales(["de-DE", "en-US"], "DE", appleLocales), {
   locales: ["en-US", "ru-RU"],
   preferred: "en-US",
+  belarusianContext: false,
 });
 check("plan: no ru/be/en on phone", plannedLocales(["de-DE"], "DE", appleLocales), {
   locales: ["ru-RU", "en-US"],
   preferred: null,
+  belarusianContext: false,
 });
 check("plan: ru recognizer missing", plannedLocales(["en-US"], "US", new Set(["en-US"])), {
   locales: ["en-US"],
   preferred: "en-US",
+  belarusianContext: false,
 });
 check("plan: underscore locale ids", plannedLocales(["en-GB"], "GB", new Set(["en_GB", "ru_RU"])), {
   locales: ["en-GB", "ru-RU"],
   preferred: "en-GB",
+  belarusianContext: false,
 });
+// Guard: Apple Dictation / SFSpeechRecognizer list has no be-BY — never invent one.
+check("plan: never invent be-BY recognizer", plannedLocales(["be-BY"], "BY", appleLocales).locales.includes("be-BY"), false);
 
 const en = (text, confidence = 0) => ({ localeId: "en-US", text, confidence, isPreferred: true });
 const ruPhone = (text, confidence = 0) => ({ localeId: "ru-RU", text, confidence, isPreferred: true });
@@ -210,6 +267,7 @@ const pickCases = [
   { name: "ru phone, English speech", lanes: [ruPhone("кофе файв долларс", 0.3), enOther("Coffee 5 dollars", 0.9)], want: "Coffee 5 dollars" },
   { name: "ru phone, «такси 10 byn»", lanes: [ruPhone("такси 10 byn"), enOther("Taxi 10 BYN")], want: "такси 10 byn" },
   { name: "be speech via ru-RU, «5 рублеў кофе»", lanes: [ruPhone("5 рублеў кофе"), enOther("Pyat rublev")], want: "5 рублеў кофе" },
+  { name: "be-hint boosts ru over empty en", lanes: [ruPhone("купіў хлеб за пяць рублёў", 0.4), enOther("kupiu bread", 0.9)], want: "купіў хлеб за пяць рублёў" },
   // Phone language outside ru/be/en: best parse wins, lane order breaks ties.
   { name: "de phone, ru speech", lanes: [ru("продукты 20"), enOther("Product 20")], want: "продукты 20" },
   { name: "de phone, tie keeps first lane", lanes: [ru("кофе 5"), enOther("Coffee 5")], want: "кофе 5" },
@@ -231,6 +289,9 @@ const parseCases = [
   { text: "coffee 5 руб", amount: 5, categoryId: "food", currency: "byn" },
   { text: "5 рублеў кофе", amount: 5, categoryId: "food", currency: "byn" },
   { text: "5 рублёў продукты", amount: 5, categoryId: "food", currency: "byn" },
+  { text: "купіў хлеб за пяць рублёў", amount: 5, categoryId: "food", currency: "byn" },
+  { text: "патраціў трыста рублёў на праезд", amount: 300, categoryId: "transport", currency: "byn" },
+  { text: "атрымаў зарплату дзве тысячы", amount: 2000, categoryId: "salary", currency: null },
 ];
 for (const c of parseCases) {
   const d = parser.parse(c.text);

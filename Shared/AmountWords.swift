@@ -83,7 +83,7 @@ enum AmountWords {
 
     private static func parseRublesAndKopeks(_ text: String) -> Double? {
         let patterns = [
-            #"(\d+)\s*(?:руб(?:л(?:ей|я|ь)?)?|rubles?|byn|br)?\s*(\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?)"#,
+            #"(\d+)\s*(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)?\s*(\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?)"#,
             #"итого\s+(\d+)[.,]?(\d{1,2})?"#,
         ]
         for pattern in patterns {
@@ -117,8 +117,8 @@ enum AmountWords {
         )
         cleaned = cleaned.replacingOccurrences(of: ",", with: ".")
         let patterns = [
-            #"(?:итого\s+)?(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?|копе(?:ек|йки)?)"#,
-            #"(?:₽|\$|€|£|руб(?:л(?:ей|я|ь)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)"#,
+            #"(?:итого\s+)?(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?|копе(?:ек|йки)?)"#,
+            #"(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)"#,
             #"(\d+\.\d{1,2})"#,
             #"(\d{1,7})"#,
         ]
