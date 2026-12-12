@@ -118,3 +118,4 @@ if (failed) {
   process.exit(1);
 }
 console.log("\ncloudkit-share-invite-selftest passed");
+
