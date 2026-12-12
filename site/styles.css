@@ -764,11 +764,6 @@ html[data-theme="dark"] .theme-toggle .icon-moon { opacity: 0; }
   color: var(--accent);
 }
 
-/* Grid already has gap; top up so ul → buttons = --space-cta-before */
-.privacy-band > .cta-row {
-  margin-top: calc(var(--space-cta-before) - var(--space-3));
-}
-
 .btn {
   display: inline-flex;
   align-items: center;
@@ -1756,28 +1751,6 @@ html[data-theme="dark"] .showcase-slides {
   .showcase-slide { transform: none !important; }
 }
 
-/* Privacy band */
-.privacy-band {
-  display: grid;
-  gap: var(--space-3);
-  padding: 1.25rem 1.2rem;
-  border-radius: var(--radius);
-  border: 1px solid var(--line);
-  background:
-    linear-gradient(145deg, color-mix(in srgb, var(--accent) 12%, transparent), transparent 48%),
-    var(--bg-elev);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-}
-
-.privacy-band ul {
-  margin: 0;
-  padding-left: 1.1rem;
-  color: var(--muted);
-}
-
-.privacy-band li + li { margin-top: 0.35rem; }
-
 /* FAQ */
 .faq { display: grid; gap: 0.55rem; }
 
@@ -1999,8 +1972,7 @@ a.footer-brand:hover { color: var(--accent-ink); }
 
   .cta-row .btn,
   .hero .btn,
-  .soon .btn,
-  .privacy-band .btn {
+  .soon .btn {
     width: 100%;
     height: auto;
     min-height: var(--btn-h);
@@ -2150,8 +2122,7 @@ a.footer-brand:hover { color: var(--accent-ink); }
   }
   .cta-row .btn,
   .hero .btn,
-  .soon .btn,
-  .privacy-band .btn {
+  .soon .btn {
     width: auto;
     flex: 1 1 12rem;
     max-width: 22rem;
