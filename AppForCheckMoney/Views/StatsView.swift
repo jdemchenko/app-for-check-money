@@ -204,11 +204,6 @@ struct StatsView: View {
                 monthSummaryCompact
                     .listRowBackground(MetalCardBackground())
                     .id(Self.monthSummaryRowID)
-            } footer: {
-                if monthCardExpanded {
-                    Text(L10n.string("stats.shareMonthPrivacy") + "\n" + L10n.string("stats.monthSwipeHint"))
-                        .font(.caption2)
-                }
             }
         }
 
@@ -305,45 +300,44 @@ struct StatsView: View {
         }
     }
 
-    /// Quiet disclosure: one row when collapsed; delta/top-3 when expanded (no Overview duplicate).
+    /// Quiet disclosure: title row + always-visible Share; delta/top-3 when expanded.
     private var monthSummaryCompact: some View {
         let increased = contrast == .increased
         return VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
-            HStack(spacing: 8) {
-                Button {
-                    toggleMonthCardExpanded()
-                } label: {
-                    HStack(spacing: 8) {
-                        Image(systemName: monthCardExpanded ? "chevron.down" : "chevron.right")
-                            .font(.caption.weight(.semibold))
+            Button {
+                toggleMonthCardExpanded()
+            } label: {
+                HStack(spacing: 8) {
+                    Image(systemName: monthCardExpanded ? "chevron.down" : "chevron.right")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                        .frame(width: 12)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L10n.string("stats.monthSummary"))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
+                        Text(monthReferenceDate.formatted(.dateTime.month(.wide).year().locale(L10n.uiLocale)))
+                            .font(.caption)
                             .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
-                            .frame(width: 12)
-                        VStack(alignment: .leading, spacing: 2) {
-                            Text(L10n.string("stats.monthSummary"))
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
-                            Text(monthReferenceDate.formatted(.dateTime.month(.wide).year().locale(L10n.uiLocale)))
-                                .font(.caption)
-                                .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
-                                .lineLimit(1)
-                                .minimumScaleFactor(0.8)
-                        }
-                        Spacer(minLength: 4)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
                     }
-                    .frame(minHeight: AppTheme.touchMin)
-                    .contentShape(Rectangle())
+                    Spacer(minLength: 4)
                 }
-                .buttonStyle(.plain)
-                .accessibilityLabel(L10n.string("stats.monthSummary"))
-                .accessibilityValue(
-                    monthCardExpanded
-                        ? L10n.string("stats.monthExpanded")
-                        : L10n.string("stats.monthCollapsed")
-                )
-                .accessibilityHint(L10n.string("stats.monthToggleHint"))
-
-                monthShareMenu
+                .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin, alignment: .leading)
+                .contentShape(Rectangle())
             }
+            .buttonStyle(.plain)
+            .accessibilityLabel(L10n.string("stats.monthSummary"))
+            .accessibilityValue(
+                monthCardExpanded
+                    ? L10n.string("stats.monthExpanded")
+                    : L10n.string("stats.monthCollapsed")
+            )
+            .accessibilityHint(L10n.string("stats.monthToggleHint"))
+
+            // Explicit Share/Export — always visible (collapsed + expanded), icon + label.
+            monthShareExportButton
 
             if monthCardExpanded {
                 HStack(spacing: 8) {
@@ -415,33 +409,11 @@ struct StatsView: View {
         .accessibilityAction(named: Text(L10n.string("stats.monthNext"))) {
             shiftMonth(by: 1)
         }
-        .contextMenu {
-            if let sharePayload, hasShareableMonthData {
-                ShareLink(
-                    item: sharePayload,
-                    preview: SharePreview(
-                        L10n.string("stats.monthSummary"),
-                        image: Image(uiImage: sharePayload.image)
-                    )
-                ) {
-                    Label(L10n.string("stats.shareMonth"), systemImage: "square.and.arrow.up")
-                }
-            }
-            Button {
-                toggleMonthCardExpanded()
-            } label: {
-                Label(
-                    monthCardExpanded
-                        ? L10n.string("stats.monthCollapse")
-                        : L10n.string("stats.monthExpand"),
-                    systemImage: monthCardExpanded ? "chevron.up" : "chevron.down"
-                )
-            }
-        }
     }
 
+    /// Labeled ShareLink on the card — hard to miss in both collapsed and expanded states.
     @ViewBuilder
-    private var monthShareMenu: some View {
+    private var monthShareExportButton: some View {
         if let sharePayload, hasShareableMonthData {
             ShareLink(
                 item: sharePayload,
@@ -450,13 +422,20 @@ struct StatsView: View {
                     image: Image(uiImage: sharePayload.image)
                 )
             ) {
-                Image(systemName: "square.and.arrow.up")
-                    .font(.body.weight(.medium))
-                    .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
+                Label(L10n.string("stats.exportMonth"), systemImage: "square.and.arrow.up")
+                    .font(.body.weight(.semibold))
+                    .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin, alignment: .leading)
                     .contentShape(Rectangle())
             }
             .accessibilityLabel(L10n.string("stats.shareMonth"))
             .accessibilityHint(L10n.string("stats.shareMonthHint"))
+        } else {
+            Label(L10n.string("stats.exportMonth"), systemImage: "square.and.arrow.up")
+                .font(.body.weight(.semibold))
+                .foregroundStyle(.tertiary)
+                .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin, alignment: .leading)
+                .accessibilityLabel(L10n.string("stats.shareMonth"))
+                .accessibilityHint(L10n.string("stats.shareMonthUnavailable"))
         }
     }
 

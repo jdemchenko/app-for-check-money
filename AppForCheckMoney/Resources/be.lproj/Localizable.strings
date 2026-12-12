@@ -67,7 +67,9 @@
 "stats.ops" = "ап.";
 "stats.monthSummary" = "Вынікі месяца";
 "stats.shareMonth" = "Падзяліцца карткай месяца";
+"stats.exportMonth" = "Падзяліцца";
 "stats.shareMonthHint" = "Экспартуе ціхую выяву з вынікамі і топ катэгорыямі. Назвы рахункаў у файл не трапляюць.";
+"stats.shareMonthUnavailable" = "Дадайце аперацыі за месяц, каб уключыць экспарт.";
 "stats.shareMonthPrivacy" = "На выяве толькі вынікі і катэгорыі - без назваў рахункаў.";
 "stats.shareMonthFooter" = "Толькі вынікі - без назваў рахункаў";
 "stats.monthPrevious" = "Папярэдні месяц";
