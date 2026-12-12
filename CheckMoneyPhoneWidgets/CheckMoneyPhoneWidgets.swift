@@ -650,5 +650,6 @@ struct CheckMoneyPhoneWidgetsBundle: WidgetBundle {
         CheckMoneyLockMicWidget()
         CheckMoneyLockSpendWidget()
         CheckMoneyVoiceControl()
+        BudgetLimitLiveActivity()
     }
 }

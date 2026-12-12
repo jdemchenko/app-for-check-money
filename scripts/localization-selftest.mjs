@@ -249,7 +249,7 @@ function scanSwift(filePath) {
     // Allow WatchL10n.tr and WidgetCopy call sites by requiring the literal not be inside tr(
     const lineStart = text.lastIndexOf("\n", m.index) + 1;
     const line = text.slice(lineStart, text.indexOf("\n", m.index));
-    if (/WatchL10n\.tr\(|WidgetCopy\.|LocalizedStringResource|defaultValue:/.test(line)) continue;
+    if (/WatchL10n\.tr\(|WidgetCopy\.|LiveActivityCopy\.|LocalizedStringResource|defaultValue:/.test(line)) continue;
     if (/L10n\.string\(/.test(line)) continue;
     hardcodedHits.push(`${rel}: ${lit}`);
   }

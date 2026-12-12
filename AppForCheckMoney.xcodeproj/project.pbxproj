@@ -151,6 +151,10 @@
 		A70000000000000000000002 /* CheckMoneyPhoneWidgets.swift in Sources */ = {isa = PBXBuildFile; fileRef = B70000000000000000000001 /* CheckMoneyPhoneWidgets.swift */; };
 		A80000000000000000000001 /* SharedWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B80000000000000000000001 /* SharedWidgetSnapshot.swift */; };
 		A80000000000000000000002 /* SharedWidgetSnapshot.swift in Sources */ = {isa = PBXBuildFile; fileRef = B80000000000000000000001 /* SharedWidgetSnapshot.swift */; };
+		LA0000000000000000000001 /* BudgetLimitAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = LA0000000000000000000010 /* BudgetLimitAttributes.swift */; };
+		LA0000000000000000000002 /* BudgetLimitAttributes.swift in Sources */ = {isa = PBXBuildFile; fileRef = LA0000000000000000000010 /* BudgetLimitAttributes.swift */; };
+		LA0000000000000000000003 /* LiveActivityController.swift in Sources */ = {isa = PBXBuildFile; fileRef = LA0000000000000000000011 /* LiveActivityController.swift */; };
+		LA0000000000000000000004 /* BudgetLimitLiveActivity.swift in Sources */ = {isa = PBXBuildFile; fileRef = LA0000000000000000000012 /* BudgetLimitLiveActivity.swift */; };
 		AA00000000000000000001 /* MoneySpace.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA00000000000000000001 /* MoneySpace.swift */; };
 		AA00000000000000000002 /* MoneyAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA00000000000000000002 /* MoneyAccount.swift */; };
 		AA00000000000000000003 /* MoneyGoal.swift in Sources */ = {isa = PBXBuildFile; fileRef = BA00000000000000000003 /* MoneyGoal.swift */; };
@@ -356,6 +360,9 @@
 		B71000000000000000000012 /* WidgetHomeIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetHomeIntents.swift; sourceTree = "<group>"; };
 		B70000000000000000000001 /* CheckMoneyPhoneWidgets.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CheckMoneyPhoneWidgets.swift; sourceTree = "<group>"; };
 		B80000000000000000000001 /* SharedWidgetSnapshot.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedWidgetSnapshot.swift; sourceTree = "<group>"; };
+		LA0000000000000000000010 /* BudgetLimitAttributes.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetLimitAttributes.swift; sourceTree = "<group>"; };
+		LA0000000000000000000011 /* LiveActivityController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LiveActivityController.swift; sourceTree = "<group>"; };
+		LA0000000000000000000012 /* BudgetLimitLiveActivity.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BudgetLimitLiveActivity.swift; sourceTree = "<group>"; };
 		B70000000000000000000002 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		B70000000000000000000003 /* CheckMoneyPhoneWidgets.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = CheckMoneyPhoneWidgets.entitlements; sourceTree = "<group>"; };
 		B71000000000000000000002 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
@@ -501,6 +508,7 @@
 				B90000000000000000000003 /* IncomingDraftStore.swift */,
 				B90000000000000000000004 /* AddExpenseIntent.swift */,
 				B60000000000000000000006 /* WidgetSnapshotStore.swift */,
+				LA0000000000000000000011 /* LiveActivityController.swift */,
 				BD5171000000000000000001 /* Haptics.swift */,
 				B60000000000000000000007 /* DataStore.swift */,
 				DR00000000000000000001 /* LedgerDataReset.swift */,
@@ -604,6 +612,7 @@
 				B40000000000000000000003 /* SharedVoiceParser.swift */,
 				B40000000000000000000006 /* SharedVoiceSettings.swift */,
 				B80000000000000000000001 /* SharedWidgetSnapshot.swift */,
+				LA0000000000000000000010 /* BudgetLimitAttributes.swift */,
 				B71000000000000000000011 /* SharedWidgetQuickAction.swift */,
 				B71000000000000000000012 /* WidgetHomeIntents.swift */,
 				B85000000000000000000002 /* BynCurrencySymbol.swift */,
@@ -650,6 +659,7 @@
 			children = (
 				B71000000000000000000010 /* Assets.xcassets */,
 				B70000000000000000000001 /* CheckMoneyPhoneWidgets.swift */,
+				LA0000000000000000000012 /* BudgetLimitLiveActivity.swift */,
 				B70000000000000000000002 /* Info.plist */,
 				B71000000000000000000002 /* PrivacyInfo.xcprivacy */,
 				B70000000000000000000003 /* CheckMoneyPhoneWidgets.entitlements */,
@@ -901,6 +911,8 @@
 				A90000000000000000000003 /* IncomingDraftStore.swift in Sources */,
 				A90000000000000000000004 /* AddExpenseIntent.swift in Sources */,
 				A60000000000000000000006 /* WidgetSnapshotStore.swift in Sources */,
+				LA0000000000000000000003 /* LiveActivityController.swift in Sources */,
+				LA0000000000000000000001 /* BudgetLimitAttributes.swift in Sources */,
 				AD5171000000000000000001 /* Haptics.swift in Sources */,
 				A60000000000000000000007 /* DataStore.swift in Sources */,
 				DR00000000000000000011 /* LedgerDataReset.swift in Sources */,
@@ -1028,6 +1040,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				A70000000000000000000002 /* CheckMoneyPhoneWidgets.swift in Sources */,
+				LA0000000000000000000004 /* BudgetLimitLiveActivity.swift in Sources */,
+				LA0000000000000000000002 /* BudgetLimitAttributes.swift in Sources */,
 				A80000000000000000000002 /* SharedWidgetSnapshot.swift in Sources */,
 				A71000000000000000000012 /* SharedWidgetQuickAction.swift in Sources */,
 				A71000000000000000000014 /* WidgetHomeIntents.swift in Sources */,
@@ -1131,7 +1145,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 136;
+				CURRENT_PROJECT_VERSION = 137;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1166,7 +1180,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 136;
+				CURRENT_PROJECT_VERSION = 137;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1199,7 +1213,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 136;
+				CURRENT_PROJECT_VERSION = 137;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1236,7 +1250,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 136;
+				CURRENT_PROJECT_VERSION = 137;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1273,7 +1287,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 136;
+				CURRENT_PROJECT_VERSION = 137;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1304,7 +1318,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 136;
+				CURRENT_PROJECT_VERSION = 137;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1336,7 +1350,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 136;
+				CURRENT_PROJECT_VERSION = 137;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1368,7 +1382,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 136;
+				CURRENT_PROJECT_VERSION = 137;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;

@@ -104,6 +104,9 @@
 	<array>
 		<string>remote-notification</string>
 	</array>
+	<!-- Lock Screen + Dynamic Island budget pace Live Activity. -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 	<key>UIAppFonts</key>
 	<array>
 		<string>CheckMoneyBYN.ttf</string>

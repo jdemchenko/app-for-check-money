@@ -859,3 +859,8 @@
 "share.error.missingZone" = "Could not find the shared budget zone. Accept the invite again.";
 
 /* Spaces shell - aligned with live share */
+
+/* Live Activity / Dynamic Island */
+"liveActivity.section" = "Live Activity";
+"liveActivity.enabled" = "Show daily pace on Lock Screen";
+"liveActivity.hint" = "Dynamic Island and Lock Screen show today's spend plus remaining daily and weekly pace from your monthly budget. Off by default. Updates when you add a spend.";

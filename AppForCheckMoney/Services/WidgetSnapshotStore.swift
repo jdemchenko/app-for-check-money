@@ -87,6 +87,14 @@ enum WidgetSnapshotStore {
                 languageCode: resolvedLanguageCode(settings.preferredLanguage)
             )
         )
+
+        LiveActivityController.sync(
+            transactions: transactions,
+            displayCurrency: displayCurrency,
+            settings: settings,
+            now: now,
+            calendar: cal
+        )
     }
 
     private static func resolvedLanguageCode(_ language: AppLanguage) -> String {

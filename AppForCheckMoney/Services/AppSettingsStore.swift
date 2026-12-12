@@ -21,6 +21,7 @@ enum AppSettingsKey {
     static let appearance = "settings.appearance"
     /// Soft limit / milestone tone (device-local, default on).
     static let calmModeEnabled = "settings.calmMode.enabled"
+    static let liveActivityEnabled = "settings.liveActivity.enabled"
 }
 
 /// Lightweight preferences (budget, lock, onboarding).
@@ -128,6 +129,16 @@ final class AppSettingsStore: ObservableObject {
         }
     }
 
+    /// Lock Screen + Dynamic Island budget pace. Device-local; default off.
+    @Published var liveActivityEnabled: Bool {
+        didSet {
+            defaults.set(liveActivityEnabled, forKey: Key.liveActivityEnabled)
+            if !liveActivityEnabled {
+                LiveActivityController.endAll(dismissal: .immediate)
+            }
+        }
+    }
+
     /// Local hour (0…23) for the optional daily log nudge.
     @Published var reminderHour: Int {
         didSet {
@@ -185,6 +196,7 @@ final class AppSettingsStore: ObservableObject {
         let snapshot = Self.readMirroredSnapshot(from: defaults)
         let lock = defaults.bool(forKey: Key.lockEnabled)
         let reminderOn = defaults.bool(forKey: Key.reminderEnabled)
+        let liveActivityOn = defaults.bool(forKey: Key.liveActivityEnabled)
         let hourStored = defaults.object(forKey: Key.reminderHour) as? Int
         let hour = hourStored ?? 21
         let language = AppLanguage.parse(defaults.string(forKey: Key.language))
@@ -220,6 +232,7 @@ final class AppSettingsStore: ObservableObject {
         lockEnabled = lock
         preferiCloudSync = snapshot.preferiCloudSync
         reminderEnabled = reminderOn
+        liveActivityEnabled = liveActivityOn
         reminderHour = max(0, min(23, hour))
         preferredLanguage = language
         appearance = appearanceValue
