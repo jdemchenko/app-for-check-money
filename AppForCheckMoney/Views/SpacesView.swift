@@ -57,12 +57,15 @@ struct SpacesView: View {
                 if let share = shareService.pendingShare {
                     CloudSharingView(
                         share: share,
-                        container: CKContainer(identifier: DataStore.cloudKitContainerID),
+                        container: shareService.cloudKitContainer,
                         onShareUpdated: { updated in
                             shareService.sharingControllerDidUpdate(updated)
                             if updated == nil {
                                 Task { await shareService.leaveOrStopSharing() }
                             }
+                        },
+                        onFailed: { error in
+                            shareService.sharingControllerDidFail(error)
                         },
                         onDismiss: { shareService.showSharingSheet = false }
                     )
@@ -369,39 +372,27 @@ struct SpacesView: View {
                 statusBanner(
                     title: L10n.string(state.status.titleKey),
                     detail: statusDetail(for: state),
-                    systemImage: statusSymbol(for: state.status)
+                    systemImage: statusSymbol(for: state.status),
+                    tint: state.status == .error ? AppTheme.expense : AppTheme.accent
                 )
-                .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 16))
+                .listRowInsets(EdgeInsets(
+                    top: AppTheme.spaceTight,
+                    leading: AppTheme.pageInset,
+                    bottom: AppTheme.spaceTight,
+                    trailing: AppTheme.pageInset
+                ))
                 .listRowBackground(Color.clear)
+                .listRowSeparator(.hidden)
 
-                LabeledContent(L10n.string("share.field.name")) {
-                    Text(state.name)
-                        .themeSecondary()
-                }
-                LabeledContent(L10n.string("share.field.role")) {
-                    L10n.verbatim(L10n.string(state.role == .owner ? "share.role.owner" : "share.role.participant"))
-                        .themeSecondary()
-                }
-                LabeledContent(L10n.string("share.field.balance")) {
-                    BynText(
-                        MoneyFormat.currency(state.balance, code: state.currency),
-                        style: .body,
-                        weight: .semibold,
-                        monospacedDigit: true
-                    )
-                    .foregroundStyle(
-                        AppTheme.moneyInk(
-                            isIncome: state.balance >= 0,
-                            differentiateWithoutColor: differentiateWithoutColor
-                        )
-                    )
-                    .accessibilityLabel(
-                        String(
-                            format: L10n.string("share.a11y.balance"),
-                            MoneyFormat.currency(state.balance, code: state.currency)
-                        )
-                    )
-                }
+                budgetFactsCard(state)
+                    .listRowInsets(EdgeInsets(
+                        top: 0,
+                        leading: AppTheme.pageInset,
+                        bottom: AppTheme.spaceTight,
+                        trailing: AppTheme.pageInset
+                    ))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
             } header: {
                 L10n.text("share.section.budget")
             } footer: {
@@ -410,18 +401,42 @@ struct SpacesView: View {
 
             if state.role == .owner {
                 Section {
-                    Button {
-                        Task { await shareService.prepareInviteSheet() }
-                    } label: {
-                        Label(
-                            L10n.string(state.status == .inviting ? "share.action.invite" : "share.action.manage"),
-                            systemImage: "square.and.arrow.up"
-                        )
-                    }
-                    .accessibilityIdentifier("share.invite")
-                    .disabled(shareService.isBusy)
+                    inviteAccessButton(for: state)
+                        .listRowInsets(EdgeInsets(
+                            top: AppTheme.spaceTight,
+                            leading: AppTheme.pageInset,
+                            bottom: AppTheme.spaceTight,
+                            trailing: AppTheme.pageInset
+                        ))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
                 } footer: {
                     L10n.text("share.invite.footer")
+                }
+            }
+
+            if state.status == .error {
+                Section {
+                    GlassActionButton(
+                        title: L10n.string("share.action.retry"),
+                        systemImage: "arrow.clockwise",
+                        prominent: true
+                    ) {
+                        shareService.syncFromCloud()
+                    }
+                    .disabled(shareService.isBusy)
+                    .accessibilityIdentifier("share.retry")
+                    .listRowInsets(EdgeInsets(
+                        top: AppTheme.spaceTight,
+                        leading: AppTheme.pageInset,
+                        bottom: AppTheme.spaceTight,
+                        trailing: AppTheme.pageInset
+                    ))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                } footer: {
+                    Text(state.lastError ?? L10n.string("share.error.generic"))
+                        .accessibilityIdentifier("share.error")
                 }
             }
 
@@ -491,20 +506,77 @@ struct SpacesView: View {
                     )
                 )
             }
-
-            if let error = state.lastError, state.status == .error {
-                Section {
-                    Text(error)
-                        .font(AppTheme.TypeScale.footnote)
-                        .foregroundStyle(AppTheme.expense)
-                        .accessibilityIdentifier("share.error")
-                } header: {
-                    L10n.text("share.status.error")
-                }
-            }
         }
         .listStyle(.insetGrouped)
         .metalListScreen()
+    }
+
+    private func budgetFactsCard(_ state: SharedBudgetState) -> some View {
+        GlassPanel(padding: AppTheme.spaceGroup, corner: AppTheme.radiusGroup) {
+            VStack(spacing: 0) {
+                budgetFactRow(title: L10n.string("share.field.name")) {
+                    Text(state.name)
+                        .font(AppTheme.TypeScale.body)
+                        .themeSecondary()
+                        .multilineTextAlignment(.trailing)
+                }
+                Divider().opacity(0.35)
+                budgetFactRow(title: L10n.string("share.field.role")) {
+                    L10n.verbatim(L10n.string(state.role == .owner ? "share.role.owner" : "share.role.participant"))
+                        .font(AppTheme.TypeScale.body)
+                        .themeSecondary()
+                }
+                Divider().opacity(0.35)
+                budgetFactRow(title: L10n.string("share.field.balance")) {
+                    BynText(
+                        MoneyFormat.currency(state.balance, code: state.currency),
+                        style: .body,
+                        weight: .semibold,
+                        monospacedDigit: true
+                    )
+                    .foregroundStyle(
+                        AppTheme.moneyInk(
+                            isIncome: state.balance >= 0,
+                            differentiateWithoutColor: differentiateWithoutColor
+                        )
+                    )
+                    .accessibilityLabel(
+                        String(
+                            format: L10n.string("share.a11y.balance"),
+                            MoneyFormat.currency(state.balance, code: state.currency)
+                        )
+                    )
+                }
+            }
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    private func budgetFactRow<Value: View>(
+        title: String,
+        @ViewBuilder value: () -> Value
+    ) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: AppTheme.spaceItem) {
+            Text(title)
+                .font(AppTheme.TypeScale.subheadline)
+                .foregroundStyle(.secondary)
+            Spacer(minLength: AppTheme.spaceTight)
+            value()
+        }
+        .padding(.vertical, AppTheme.spaceTight)
+        .frame(minHeight: AppTheme.touchMin - 8)
+    }
+
+    private func inviteAccessButton(for state: SharedBudgetState) -> some View {
+        let needsInvite = state.status == .inviting || state.status == .error || state.status == .idle
+        let title = L10n.string(needsInvite ? "share.action.invite" : "share.action.shareAccess")
+        let symbol = needsInvite ? "person.badge.plus" : "square.and.arrow.up"
+        return GlassActionButton(title: title, systemImage: symbol, prominent: true) {
+            Task { await shareService.prepareInviteSheet() }
+        }
+        .disabled(shareService.isBusy)
+        .accessibilityIdentifier("share.invite")
+        .accessibilityHint(L10n.string("share.invite.footer"))
     }
 
     private func transactionRow(_ tx: SharedBudgetTransaction, currency: AppCurrency) -> some View {
@@ -567,12 +639,18 @@ struct SpacesView: View {
         .accessibilityElement(children: .combine)
     }
 
-    private func statusBanner(title: String, detail: String, systemImage: String) -> some View {
-        GlassPanel {
+    private func statusBanner(
+        title: String,
+        detail: String,
+        systemImage: String,
+        tint: Color = AppTheme.accent
+    ) -> some View {
+        GlassPanel(padding: AppTheme.spaceGroup, corner: AppTheme.radiusGroup) {
             HStack(alignment: .top, spacing: AppTheme.spaceItem) {
                 Image(systemName: systemImage)
                     .font(.title2)
-                    .foregroundStyle(AppTheme.accent)
+                    .foregroundStyle(tint)
+                    .frame(width: 28, alignment: .center)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
@@ -597,7 +675,7 @@ struct SpacesView: View {
         case .unavailable:
             return L10n.string("share.status.unavailable")
         case .error:
-            return state.lastError ?? L10n.string("share.status.error")
+            return state.lastError ?? L10n.string("share.error.generic")
         case .disconnected:
             return L10n.string("share.disconnected.body")
         case .idle:

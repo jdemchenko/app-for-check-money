@@ -1,6 +1,11 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
+<!--
+  Intentional empty entitlements.
+  Watch uses WatchConnectivity only - no CloudKit, no App Groups, no iCloud container.
+  Family CKShare / private ledger sync live on the iPhone app target.
+-->
 <dict>
 	<!-- Watch app ↔ Watch widgets glance snapshot (Personal Team–safe; no App Groups). -->
 	<key>keychain-access-groups</key>

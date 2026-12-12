@@ -5,6 +5,7 @@
 	<!-- Automatic signing remaps development → production on App Store / TF archives. -->
 	<key>aps-environment</key>
 	<string>development</string>
+	<!-- Single CloudKit container for private SwiftData sync AND CKShare family budget/goals. -->
 	<key>com.apple.developer.icloud-container-identifiers</key>
 	<array>
 		<string>iCloud.com.jdemchenko.CheckMoney</string>
@@ -16,6 +17,7 @@
 	<!-- Settings / currency prefs mirror via NSUbiquitousKeyValueStore. -->
 	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
 	<string>$(TeamIdentifierPrefix)$(CFBundleIdentifier)</string>
+	<!-- Widget / Live Activity snapshot sharing (no App Groups). -->
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)com.jdemchenko.CheckMoney</string>

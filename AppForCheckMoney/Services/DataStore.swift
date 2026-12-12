@@ -2,7 +2,8 @@ import Foundation
 import SwiftData
 
 enum DataStore {
-    /// iCloud container — must match entitlements / developer portal.
+    /// Single iCloud container for private SwiftData sync and CKShare family budget/goals.
+    /// Must match app entitlements + Developer Portal (do not add a second container).
     static let cloudKitContainerID = "iCloud.com.jdemchenko.CheckMoney"
 
     /// Remembers a prior successful CloudKit open so Shortcuts cannot fall back to a

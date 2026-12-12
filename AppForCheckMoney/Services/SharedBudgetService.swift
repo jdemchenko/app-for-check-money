@@ -14,6 +14,9 @@ final class SharedBudgetService: ObservableObject {
     @Published private(set) var pendingShare: CKShare?
     @Published var showSharingSheet = false
 
+    /// Same container the custom `CMShare-*` zone and CKShare live in - pass this to UICloudSharingController.
+    var cloudKitContainer: CKContainer { container }
+
     private let container = CKContainer(identifier: DataStore.cloudKitContainerID)
     private let cacheURL: URL
     private var userDisplayName = "Me"
@@ -40,7 +43,7 @@ final class SharedBudgetService: ObservableObject {
                             // Keep nil until user creates; surface unavailable when they try.
                         } else {
                             snap?.status = .unavailable
-                            snap?.lastError = error?.localizedDescription
+                            snap?.lastError = error.map { SharedCloudKitError.userMessage(for: $0) }
                                 ?? L10n.string("share.status.unavailable")
                         }
                     }
@@ -84,49 +87,83 @@ final class SharedBudgetService: ObservableObject {
 
         let share = CKShare(rootRecord: root)
         share[CKShare.SystemFieldKey.title] = snap.name as CKRecordValue
+        // Private invite link (Copy Link still needs share.url after server save).
         share.publicPermission = .none
 
         do {
             try await save(zone: zone)
-            try await save(records: [root, share], database: container.privateCloudDatabase)
+            // Root + share must land in one CKModifyRecordsOperation; use server-returned
+            // CKShare so share.url is populated before UICloudSharingController.
+            let saved = try await save(records: [root, share], database: container.privateCloudDatabase)
+            let savedShare = saved.compactMap { $0 as? CKShare }.first ?? share
+            var readyShare = savedShare
+            if readyShare.url == nil {
+                readyShare = try await fetchShare(recordID: share.recordID)
+            }
             snap.zoneName = zoneID.zoneName
             snap.rootRecordName = rootID.recordName
-            snap.shareRecordName = share.recordID.recordName
-            snap.shareURLString = share.url?.absoluteString
+            snap.shareRecordName = readyShare.recordID.recordName
+            snap.shareURLString = readyShare.url?.absoluteString
             snap.status = .inviting
             snap.lastError = nil
             snap.updatedAt = .now
             state = snap
-            pendingShare = share
+            pendingShare = readyShare
             persist()
         } catch {
             snap.status = .error
-            snap.lastError = error.localizedDescription
+            snap.lastError = SharedCloudKitError.userMessage(for: error)
             state = snap
             persist()
         }
     }
 
+    /// Loads the saved CKShare (with URL), re-saves root+share if needed, then shows the system sheet.
     func prepareInviteSheet() async {
         guard let snap = state, snap.role == .owner else { return }
         guard let zoneName = snap.zoneName,
               let rootName = snap.rootRecordName,
               let shareName = snap.shareRecordName
-        else { return }
+        else {
+            applyCloudError(
+                NSError(
+                    domain: "SharedBudget",
+                    code: 404,
+                    userInfo: [NSLocalizedDescriptionKey: L10n.string("share.error.missingShare")]
+                )
+            )
+            return
+        }
         isBusy = true
         defer { isBusy = false }
         let zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
         let shareID = CKRecord.ID(recordName: shareName, zoneID: zoneID)
+        let rootID = CKRecord.ID(recordName: rootName, zoneID: zoneID)
         do {
-            let share = try await fetchShare(recordID: shareID)
+            let share = try await ensureOwnerShareReady(
+                shareID: shareID,
+                rootID: rootID,
+                title: snap.name
+            )
+            guard share.url != nil else {
+                throw NSError(
+                    domain: "SharedBudget",
+                    code: 409,
+                    userInfo: [NSLocalizedDescriptionKey: L10n.string("share.error.missingURL")]
+                )
+            }
             pendingShare = share
             showSharingSheet = true
-            mutateState { $0?.status = share.participants.count > 1 ? .active : .inviting }
-        } catch {
             mutateState {
-                $0?.status = .error
-                $0?.lastError = error.localizedDescription
+                $0?.shareURLString = share.url?.absoluteString
+                $0?.shareRecordName = share.recordID.recordName
+                $0?.lastError = nil
+                $0?.status = share.participants.contains(where: {
+                    $0.role != .owner && $0.acceptanceStatus == .accepted
+                }) ? .active : .inviting
             }
+        } catch {
+            applyCloudError(error)
         }
     }
 
@@ -179,7 +216,7 @@ final class SharedBudgetService: ObservableObject {
         } catch {
             mutateState {
                 $0?.status = .error
-                $0?.lastError = error.localizedDescription
+                $0?.lastError = SharedCloudKitError.userMessage(for: error)
             }
         }
     }
@@ -220,7 +257,7 @@ final class SharedBudgetService: ObservableObject {
         } catch {
             mutateState {
                 $0?.status = .error
-                $0?.lastError = error.localizedDescription
+                $0?.lastError = SharedCloudKitError.userMessage(for: error)
             }
         }
     }
@@ -264,7 +301,7 @@ final class SharedBudgetService: ObservableObject {
         } catch {
             mutateState {
                 $0?.status = .error
-                $0?.lastError = error.localizedDescription
+                $0?.lastError = SharedCloudKitError.userMessage(for: error)
             }
         }
     }
@@ -295,7 +332,7 @@ final class SharedBudgetService: ObservableObject {
         } catch {
             mutateState {
                 $0?.status = .error
-                $0?.lastError = error.localizedDescription
+                $0?.lastError = SharedCloudKitError.userMessage(for: error)
             }
         }
     }
@@ -336,12 +373,17 @@ final class SharedBudgetService: ObservableObject {
             let accepted = others.contains { $0.acceptanceStatus == .accepted }
             if accepted {
                 snap?.status = .active
+                snap?.lastError = nil
             } else if snap?.status != .error && snap?.status != .unavailable {
                 snap?.status = .inviting
             }
             snap?.updatedAt = .now
         }
         persist()
+    }
+
+    func sharingControllerDidFail(_ error: Error) {
+        applyCloudError(error)
     }
 
     // MARK: - Accept / leave
@@ -384,11 +426,11 @@ final class SharedBudgetService: ObservableObject {
                 if $0 == nil {
                     var snap = SharedBudgetState.empty(name: L10n.string("share.defaultName"), currency: .byn)
                     snap.status = .error
-                    snap.lastError = error.localizedDescription
+                    snap.lastError = SharedCloudKitError.userMessage(for: error)
                     $0 = snap
                 } else {
                     $0?.status = .error
-                    $0?.lastError = error.localizedDescription
+                    $0?.lastError = SharedCloudKitError.userMessage(for: error)
                 }
             }
             persist()
@@ -416,7 +458,7 @@ final class SharedBudgetService: ObservableObject {
             // Still disconnect locally so the user is not stuck.
             mutateState {
                 $0?.status = .disconnected
-                $0?.lastError = error.localizedDescription
+                $0?.lastError = SharedCloudKitError.userMessage(for: error)
             }
             persist()
         }
@@ -447,7 +489,7 @@ final class SharedBudgetService: ObservableObject {
         } catch {
             mutateState {
                 $0?.status = .disconnected
-                $0?.lastError = error.localizedDescription
+                $0?.lastError = SharedCloudKitError.userMessage(for: error)
             }
             persist()
         }
@@ -553,7 +595,7 @@ final class SharedBudgetService: ObservableObject {
             persist()
         } catch {
             mutateState {
-                $0?.lastError = error.localizedDescription
+                $0?.lastError = SharedCloudKitError.userMessage(for: error)
                 if $0?.status != .disconnected {
                     $0?.status = .error
                 }
@@ -674,17 +716,56 @@ final class SharedBudgetService: ObservableObject {
         }
     }
 
-    private func save(records: [CKRecord], database: CKDatabase) async throws {
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+    /// Saves records and returns the server copies (CKShare.url is only reliable on those).
+    @discardableResult
+    private func save(records: [CKRecord], database: CKDatabase) async throws -> [CKRecord] {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<[CKRecord], Error>) in
+            var saved: [CKRecord] = []
             let op = CKModifyRecordsOperation(recordsToSave: records, recordIDsToDelete: nil)
             op.savePolicy = .changedKeys
+            op.perRecordSaveBlock = { _, result in
+                if case .success(let record) = result {
+                    saved.append(record)
+                }
+            }
             op.modifyRecordsResultBlock = { result in
                 switch result {
-                case .success: cont.resume()
-                case .failure(let error): cont.resume(throwing: error)
+                case .success:
+                    cont.resume(returning: saved)
+                case .failure(let error):
+                    cont.resume(throwing: error)
                 }
             }
             database.add(op)
+        }
+    }
+
+    /// Refetch share; if `url` is still nil, re-save root+share together so Copy Link works.
+    private func ensureOwnerShareReady(
+        shareID: CKRecord.ID,
+        rootID: CKRecord.ID,
+        title: String
+    ) async throws -> CKShare {
+        var share = try await fetchShare(recordID: shareID)
+        share[CKShare.SystemFieldKey.title] = title as CKRecordValue
+        if share.url != nil {
+            return share
+        }
+        let root = try await container.privateCloudDatabase.record(for: rootID)
+        let saved = try await save(records: [root, share], database: container.privateCloudDatabase)
+        if let fromSave = saved.compactMap({ $0 as? CKShare }).first, fromSave.url != nil {
+            return fromSave
+        }
+        return try await fetchShare(recordID: shareID)
+    }
+
+    private func applyCloudError(_ error: Error) {
+        let message = SharedCloudKitError.userMessage(for: error)
+        mutateState {
+            if $0?.status != .disconnected {
+                $0?.status = .error
+            }
+            $0?.lastError = message
         }
     }
 

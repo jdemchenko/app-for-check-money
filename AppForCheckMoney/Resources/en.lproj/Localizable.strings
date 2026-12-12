@@ -860,13 +860,15 @@
 "share.field.note" = "Note";
 "share.role.owner" = "Owner";
 "share.role.participant" = "Participant";
-"share.action.invite" = "Invite partner";
+"share.action.invite" = "Invite";
+"share.action.shareAccess" = "Share access";
 "share.action.manage" = "Manage access";
 "share.action.addTx" = "Add to shared account";
 "share.action.stop" = "Stop sharing";
 "share.action.leave" = "Leave shared budget";
 "share.action.clear" = "Remove local copy";
-"share.invite.footer" = "Opens the system iCloud sheet: link or message. Your partner accepts with their Apple ID.";
+"share.action.retry" = "Try again";
+"share.invite.footer" = "Opens the iCloud sheet - send a link or message. Your partner accepts with their Apple ID.";
 "share.stop.footer" = "Participants lose access. Your private book is untouched.";
 "share.leave.footer" = "You stop seeing the shared account. The owner keeps their data.";
 "share.confirm.stopTitle" = "Stop sharing?";
@@ -882,7 +884,7 @@
 "share.status.active.detail" = "Both people see shared entries through iCloud.";
 "share.status.disconnected" = "Disconnected";
 "share.status.unavailable" = "No iCloud - sign in under Apple ID settings.";
-"share.status.error" = "Error";
+"share.status.error" = "Couldn't sync";
 "share.disconnected.body" = "Sharing is off. Create a new budget or remove the local copy.";
 "share.empty.transactions" = "No shared entries yet.";
 "share.uncategorized" = "Shared";
@@ -905,6 +907,13 @@
 "a11y.voice.sharedGoal" = "Family goal";
 "share.error.missingShare" = "Could not open the iCloud shared budget. Try again.";
 "share.error.missingZone" = "Shared budget not found. Accept the invite again.";
+"share.error.missingURL" = "Invite link is not ready yet. Check iCloud, then try Share access again.";
+"share.error.generic" = "Could not update the shared budget. Check the network and iCloud, then try again.";
+"share.error.network" = "No connection to iCloud. Check the network and try again.";
+"share.error.quota" = "iCloud storage is full. Free some space, then try again.";
+"share.error.schema" = "Shared budget is not ready in iCloud for this build. Deploy the CloudKit schema to Production, then try again.";
+"share.error.shareConflict" = "This shared budget is already linked another way. Stop sharing, then create a new one.";
+"share.error.invite" = "Could not send the invite. Open Share access and try again.";
 
 /* Spaces shell - aligned with live share */
 
