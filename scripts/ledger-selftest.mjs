@@ -311,7 +311,16 @@ check("limit remaining threshold hit", remaining <= 200 && remaining === 150, `g
 
 /** Mirrors AccountLimitService.pendingNoticeKinds (threshold / reached / exceeded). */
 function prefsSignature(prefs) {
-  return `${prefs.amount.toFixed(2)}|${prefs.alertThreshold.toFixed(2)}`;
+  return `${prefs.amount.toFixed(2)}|${prefs.alertThreshold.toFixed(2)}|${prefs.countTransfers === false ? 0 : 1}|${prefs.alertsEnabled === false ? 0 : 1}`;
+}
+
+/** Mirrors AccountLedger.makeAccountTransfer FX pair. */
+function makeAccountTransfer(amount, fromCur, toCur) {
+  const rounded = round2(amount);
+  return {
+    from: { signed: -rounded, currency: fromCur, linkKind: "transfer" },
+    to: { signed: round2(convert(rounded, fromCur, toCur)), currency: toCur, linkKind: "transfer" },
+  };
 }
 function pendingNoticeKinds(snap, prefs, fireState, monthKey) {
   const signature = prefsSignature(prefs);
@@ -548,6 +557,41 @@ check(
   "openingForDesired pure",
   openingBalanceForDesiredCurrent(200, -40) === 240
 );
+
+// Account↔account transfer: debit source, credit destination, skip from limit when countTransfers=false
+const transferPair = makeAccountTransfer(30, "byn", "byn");
+check("transfer pair same-currency amounts", transferPair.from.signed === -30 && transferPair.to.signed === 30);
+const afterTransferTxs = [
+  { accountId: "account-cash-byn", currency: "byn", signed: -30, linkKind: "transfer" },
+  { accountId: "account-usd", currency: "byn", signed: 30, linkKind: "transfer" },
+];
+const cashAfterTransfer = balance(cash, afterTransferTxs);
+const usdAfterTransferNative = balance(
+  { ...usdCard, opening: 0 },
+  [{ accountId: "account-usd", currency: "byn", signed: 30, linkKind: "transfer" }]
+);
+check("transfer debits source", cashAfterTransfer === 70, `got ${cashAfterTransfer}`);
+check(
+  "transfer credits destination via FX into USD books",
+  Math.abs(usdAfterTransferNative - round2(convert(30, "byn", "usd"))) < 0.001,
+  `got ${usdAfterTransferNative}`
+);
+const transferSpendCounted = monthSpend(cash, afterTransferTxs, true);
+const transferSpendSkipped = monthSpend(cash, afterTransferTxs, false);
+check("limit can count transfer spend", transferSpendCounted === 30, `got ${transferSpendCounted}`);
+check("limit can skip transfer spend", transferSpendSkipped === 0, `got ${transferSpendSkipped}`);
+
+// Threshold clamp: alertThreshold cannot exceed amount
+function clampThreshold(amount, threshold) {
+  return amount > 0 ? Math.min(Math.max(0, threshold), amount) : Math.max(0, threshold);
+}
+check("threshold clamp to limit", clampThreshold(100, 200) === 100);
+check("threshold keeps lower value", clampThreshold(300, 50) === 50);
+
+// Desired balance after currency change: convert shown total old→new
+const shownByn = 900;
+const desiredUsd = round2(convert(shownByn, "byn", "usd"));
+check("currency-change converts desired total", desiredUsd === round2(900 / 3.25), `got ${desiredUsd}`);
 
 console.log("---");
 console.log(`failed: ${failed}`);

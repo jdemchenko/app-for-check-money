@@ -79,7 +79,7 @@ check(
   pbx.includes("SF00000000000000000015 /* SharedCloudKitError.swift in Sources */"),
   "SharedCloudKitError build file id does not collide with AppDelegate"
 );
-check(/CURRENT_PROJECT_VERSION = 166;/.test(pbx), "build number is 166");
+check(/CURRENT_PROJECT_VERSION = 179;/.test(pbx), "build number is 179");
 
 const keys = [
   "share.action.invite",

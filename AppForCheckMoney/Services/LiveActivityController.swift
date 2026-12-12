@@ -14,6 +14,11 @@ extension Notification.Name {
 enum LiveActivityController {
     private static let log = Logger(subsystem: "com.jdemchenko.CheckMoney", category: "LiveActivity")
 
+    /// System Focus / Settings gate for Live Activities (ActivityKit).
+    static var areActivitiesEnabled: Bool {
+        ActivityAuthorizationInfo().areActivitiesEnabled
+    }
+
     /// Sync from the same publish path as Home Screen widgets (manual, voice, Siri, Apple Pay).
     static func sync(
         transactions: [MoneyTransaction],
@@ -28,16 +33,19 @@ enum LiveActivityController {
         }
 
         let dayStart = calendar.startOfDay(for: now)
-        let todaySpent = transactions
-            .filter { $0.type == .expense && $0.date >= dayStart }
-            .reduce(0.0) { $0 + $1.amountIn(displayCurrency) }
-
         let weekStart = calendar.date(
             from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)
         ) ?? dayStart
+
+        // When the monthly limit is on, spend + ceiling share budget currency (same as Home).
+        // When off, show today in the display currency.
+        let paceCurrency: AppCurrency = settings.budgetEnabled ? settings.budgetCurrency : displayCurrency
+        let todaySpent = transactions
+            .filter { $0.type == .expense && $0.date >= dayStart }
+            .reduce(0.0) { $0 + $1.amountIn(paceCurrency) }
         let weekSpent = transactions
             .filter { $0.type == .expense && $0.date >= weekStart }
-            .reduce(0.0) { $0 + $1.amountIn(displayCurrency) }
+            .reduce(0.0) { $0 + $1.amountIn(paceCurrency) }
 
         let languageCode: String = {
             if let code = settings.preferredLanguage.localizationCode { return code }
@@ -49,8 +57,8 @@ enum LiveActivityController {
             weekSpent: weekSpent,
             monthlyBudget: settings.budgetAmount,
             budgetEnabled: settings.budgetEnabled,
-            currencyCode: displayCurrency.code,
-            currencySymbol: displayCurrency.displaySymbol,
+            currencyCode: paceCurrency.code,
+            currencySymbol: paceCurrency.displaySymbol,
             languageCode: languageCode,
             now: now,
             calendar: calendar
@@ -71,9 +79,11 @@ enum LiveActivityController {
         let existing = Activity<BudgetLimitAttributes>.activities
         if let activity = existing.first {
             Task {
+                // End-of-day staleDate marks yesterday’s spend; always push a fresh content
+                // state so a foreground / publish after midnight resets “today”.
                 await activity.update(content)
             }
-            // Keep a single activity — end any extras from prior builds.
+            // Keep a single activity - end any extras from prior builds.
             for extra in existing.dropFirst() {
                 Task {
                     await extra.end(nil, dismissalPolicy: .immediate)

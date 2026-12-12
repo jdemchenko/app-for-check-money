@@ -186,12 +186,14 @@ final class CloudKitSyncMonitor: ObservableObject {
         switch snap.containerMode {
         case .cloudKit where snap.accountStatus == .available:
             return L10n.string("icloud.mode.active")
+        case .cloudKit where snap.accountStatus == .temporarilyUnavailable:
+            // Airplane / brief outage - not the same as permanent local-only.
+            return L10n.string("icloud.mode.temporary")
         case .localFallback:
             return L10n.string("icloud.mode.local")
         case .cloudKit
             where snap.accountStatus == .noAccount
-                || snap.accountStatus == .restricted
-                || snap.accountStatus == .temporarilyUnavailable:
+                || snap.accountStatus == .restricted:
             return L10n.string("icloud.mode.local")
         case .cloudKit, .unknown:
             return L10n.string("icloud.mode.checking")

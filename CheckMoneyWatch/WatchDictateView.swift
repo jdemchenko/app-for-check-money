@@ -92,11 +92,24 @@ struct WatchDictateView: View {
             }
             #endif
         }
+        .onAppear {
+            if WatchQuickAction.consume() == .dictate {
+                startDictation()
+            }
+        }
         .onReceive(NotificationCenter.default.publisher(for: .watchStartDictate)) { _ in
+            // Warm Action Button path: clear the cold-launch flag so next relaunch
+            // does not auto-start an orphan dictate.
+            _ = WatchQuickAction.consume()
             startDictation()
         }
         .sensoryFeedback(.success, trigger: confirmHapticTick)
-        .sheet(isPresented: $showFallbackSheet) {
+        .sheet(isPresented: $showFallbackSheet, onDismiss: {
+            // Swipe-down without Готово used to leave presentSystemDictation=true → stuck mic.
+            if speech.presentSystemDictation || speech.isListening {
+                speech.cancelPresentation()
+            }
+        }) {
             NavigationStack {
                 Form {
                     TextField(

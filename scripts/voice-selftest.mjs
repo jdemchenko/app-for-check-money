@@ -353,7 +353,7 @@ const CATEGORIES = [
     nameRu: "Прочий доход",
     nameEn: "Other income",
     kind: "income",
-    keywords: ["доход", "income", "перевод", "transfer", "возврат", "refund"],
+    keywords: ["доход", "income", "возврат", "refund"],
   },
 ];
 
@@ -592,20 +592,88 @@ function parseSpelled(text) {
 }
 
 function parseRublesAndKopeks(text) {
+  // Bare kopecks first — never split «50 копеек» into 5+0.
+  const bare = text.match(/(?<![0-9.,])(\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?|капеек)/i);
+  if (bare) {
+    const idx = bare.index ?? 0;
+    const prefix = text.slice(0, idx);
+    if (!/(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)/i.test(prefix)) {
+      const kop = Number.parseFloat(bare[1]) || 0;
+      if (kop > 0) return Math.round((kop / 100) * 100) / 100;
+    }
+  }
   const patterns = [
-    /(\d+)\s*(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)?\s*(\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?)/i,
-    /итого\s+(\d+)[.,]?(\d{1,2})?/i,
+    /(\d+)\s*(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)\s+(\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?|капеек)/i,
+    /итого\s+(\d+)[.,](\d{1,2})/i,
   ];
   for (const re of patterns) {
     const m = text.match(re);
     if (!m) continue;
     const whole = Number.parseFloat(m[1]) || 0;
-    let frac = 0;
-    if (m[2]) {
-      frac = m[2].length === 1 ? Number.parseFloat(m[2]) / 10 : Number.parseFloat(m[2]) / 100;
-    }
+    const frac = m[2] ? Number.parseFloat(m[2]) / 100 : 0;
     const value = whole + frac;
     if (value > 0) return Math.round(value * 100) / 100;
+  }
+  // Spelled «семь рублей сорок копеек» / «пятьдесят копеек»
+  const tokens = text.replace(/-/g, " ").split(/\s+/).filter(Boolean);
+  const kopIdx = tokens.findIndex((t) =>
+    ["копеек", "копейки", "копейка", "коп", "cents", "cent", "капеек"].includes(t)
+  );
+  if (kopIdx > 0) {
+    const rubleWords = new Set(["рубль", "рубля", "рублей", "руб", "ruble", "rubles", "byn", "br"]);
+    const onesMap = ONES;
+    const tensMap = TENS;
+    const hundredsMap = HUNDREDS;
+    function spelledSlice(slice) {
+      let value = 0;
+      let chunk = 0;
+      let saw = false;
+      for (const t of slice) {
+        if (THOUSAND_WORDS.has(t)) {
+          value += (chunk === 0 ? 1 : chunk) * 1000;
+          chunk = 0;
+          saw = true;
+          continue;
+        }
+        if (hundredsMap[t] != null) {
+          chunk += hundredsMap[t];
+          saw = true;
+          continue;
+        }
+        if (tensMap[t] != null) {
+          chunk += tensMap[t];
+          saw = true;
+          continue;
+        }
+        if (onesMap[t] != null) {
+          chunk += onesMap[t];
+          saw = true;
+          continue;
+        }
+        if ((t === "и" || t === "and") && saw) continue;
+        return null;
+      }
+      if (!saw) return null;
+      return value + chunk;
+    }
+    let rubIdx = -1;
+    for (let i = kopIdx - 1; i >= 0; i--) {
+      if (rubleWords.has(tokens[i])) {
+        rubIdx = i;
+        break;
+      }
+    }
+    if (rubIdx > 0) {
+      const whole = spelledSlice(tokens.slice(0, rubIdx));
+      const frac = spelledSlice(tokens.slice(rubIdx + 1, kopIdx));
+      if (whole != null && frac != null && (whole > 0 || frac > 0)) {
+        return Math.round((whole + frac / 100) * 100) / 100;
+      }
+    }
+    const fracOnly = spelledSlice(tokens.slice(0, kopIdx));
+    if (fracOnly != null && fracOnly > 0 && fracOnly < 100) {
+      return Math.round((fracOnly / 100) * 100) / 100;
+    }
   }
   return null;
 }
@@ -1122,21 +1190,24 @@ function splitNarrative(text) {
 }
 
 function countAmountMentions(text) {
-  const digitCount = (text.match(/\d+(?:[.,]\d{1,2})?/g) || []).length;
-  const spelledOnes = [
-    "один", "одна", "два", "две", "три", "четыре", "пять", "шесть", "семь",
-    "восемь", "девять", "десять", "одиннадцать", "двенадцать", "тринадцать",
-    "четырнадцать", "пятнадцать", "шестнадцать", "семнадцать", "восемнадцать",
-    "девятнадцать", "двадцать", "тридцать", "сорок", "пятьдесят",
-    "one", "two", "three", "four", "five", "six", "seven", "eight", "nine",
-    "ten", "eleven", "twelve", "thirteen", "fourteen", "fifteen", "twenty", "thirty",
+  let working = text;
+  const collapse = [
+    [/\d+\s*(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)\s+\d{1,2}\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?)/gi, " AMT "],
+    [/\d{1,2}\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?|капеек)/gi, " AMT "],
+    [/\d+[.,]\d{1,2}/g, " AMT "],
+    [/итого\s+\d+(?:[.,]\d{1,2})?/gi, " AMT "],
   ];
-  let spelledHits = 0;
-  for (const word of spelledOnes) {
-    if (new RegExp(`${WB}${word}${WA}`, "i").test(text)) spelledHits += 1;
-  }
-  if (digitCount > 0) return digitCount + spelledHits;
-  return spelledHits;
+  for (const [re, repl] of collapse) working = working.replace(re, repl);
+  const spelledWord =
+    "(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот|тысяча|тысячи|тысяч|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|hundred|thousand)";
+  const spelledPhrase = new RegExp(
+    `${WB}${spelledWord}(?:\\s+(?:и|and)\\s+${spelledWord}|\\s+${spelledWord})*(?:\\s+(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br|копе(?:ек|йки|йка)|dollars?|доллар(?:ов|а|ы)?))?${WA}`,
+    "gi"
+  );
+  working = working.replace(spelledPhrase, " AMT ");
+  const amtCount = working.split("AMT").length - 1;
+  const digitCount = (working.match(/\d+(?:[.,]\d{1,2})?/g) || []).length;
+  return Math.max(amtCount + digitCount, 0);
 }
 
 function isFoodDelivery(text) {
@@ -1240,10 +1311,21 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
     resolvedCategoryId = CATEGORIES.find((c) => c.id === "other-expense")?.id ?? categoryId;
     resolvedMatched = false;
   }
-  const blocksAutosave = Boolean(negated || refundConfirm || debtSpeech || approxAmount);
+  const transferSpeech = /(?<![0-9A-Za-zА-Яа-яЁёІіЎў])(?:перевод\w*|transfer(?:s|red)?)(?![0-9A-Za-zА-Яа-яЁёІіЎў])/i.test(
+    rawText
+  ) || /(?<![0-9A-Za-zА-Яа-яЁёІіЎў])(?:перевод\w*|transfer(?:s|red)?)(?![0-9A-Za-zА-Яа-яЁёІіЎў])/i.test(working);
+  let resolvedType = type;
+  if (transferSpeech) {
+    resolvedType = "expense";
+    resolvedCategoryId = CATEGORIES.find((c) => c.id === "other-expense")?.id ?? categoryId;
+    resolvedMatched = false;
+  }
+  const blocksAutosave = Boolean(
+    negated || refundConfirm || debtSpeech || approxAmount || transferSpeech
+  );
   return {
     amount,
-    type,
+    type: resolvedType,
     categoryId: resolvedCategoryId,
     note,
     categoryMatchedByKeyword: resolvedMatched,
@@ -1688,11 +1770,41 @@ const cases = [
     },
   },
   {
-    name: "be пяцьдзесят капеек folds to spelled 50",
+    name: "be пяцьдзесят капеек → 0.50",
     input: "пяцьдзесят капеек",
+    expect: {
+      amount: 0.5,
+      type: "expense",
+    },
+  },
+  {
+    name: "P0 bare 50 копеек хлеб → 0.50 food",
+    input: "50 копеек хлеб",
+    expect: { amount: 0.5, categoryId: "food", autosave: true },
+  },
+  {
+    name: "P0 1 рубль 5 копеек → 1.05",
+    input: "1 рубль 5 копеек хлеб",
+    expect: { amount: 1.05, categoryId: "food" },
+  },
+  {
+    name: "P0 семь рублей сорок копеек → 7.40",
+    input: "семь рублей сорок копеек такси",
+    expect: { amount: 7.4, categoryId: "transport", autosave: true },
+  },
+  {
+    name: "P0 двадцать пять рублей такси one mention autosave",
+    input: "двадцать пять рублей такси",
+    expect: { amount: 25, categoryId: "transport", autosave: true },
+  },
+  {
+    name: "P0 перевод 50 blocks income autosave",
+    input: "перевод 50",
     expect: {
       amount: 50,
       type: "expense",
+      categoryId: "other-expense",
+      autosave: false,
     },
   },
   {

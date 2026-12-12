@@ -10,6 +10,8 @@ struct AccountsView: View {
     @Environment(\.dismiss) private var dismiss
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
     @Query private var transactions: [MoneyTransaction]
+    @Query private var goals: [MoneyGoal]
+    @Query private var debts: [MoneyDebt]
     @ObservedObject private var currencySettings = CurrencySettings.shared
 
     @State private var name = ""
@@ -29,7 +31,8 @@ struct AccountsView: View {
     @State private var editingId: String?
     @State private var saveError: String?
     @State private var limitPermissionDenied = false
-    @State private var pendingDelete: MoneyAccount?
+    @State private var pendingDeleteId: String?
+    @State private var showTransfer = false
     @EnvironmentObject private var settings: AppSettingsStore
     @FocusState private var createFocus: CreateFocus?
 
@@ -39,8 +42,33 @@ struct AccountsView: View {
         AccountCatalog.active(accounts)
     }
 
+    /// One pass over transactions for list balances (avoids O(accounts × txs)).
+    private var balanceByAccountId: [String: Double] {
+        var signed: [String: Double] = [:]
+        let accountCurrency = Dictionary(uniqueKeysWithValues: accounts.map { ($0.id, $0.currency) })
+        for tx in transactions {
+            let aid = tx.accountId.isEmpty ? AccountIDs.cashBYN : tx.accountId
+            guard let currency = accountCurrency[aid] else { continue }
+            signed[aid, default: 0] += CurrencyConverter.convert(
+                tx.signedAmount,
+                from: tx.currency,
+                to: currency
+            )
+        }
+        var out: [String: Double] = [:]
+        for account in activeAccounts {
+            out[account.id] = ((account.openingBalance + (signed[account.id] ?? 0)) * 100).rounded() / 100
+        }
+        return out
+    }
+
     var body: some View {
-        NavigationStack {
+        accountsNavigation
+    }
+
+    private var accountsNavigation: some View {
+        let balances = balanceByAccountId
+        return NavigationStack {
             Form {
                 Section {
                     if activeAccounts.isEmpty {
@@ -54,7 +82,7 @@ struct AccountsView: View {
                     } else {
                         // Track store identity, not the mutable business `id` string.
                         ForEach(activeAccounts, id: \.persistentModelID) { account in
-                            accountRow(account)
+                            accountRow(account, native: balances[account.id] ?? 0)
                         }
                     }
                 } header: {
@@ -120,6 +148,11 @@ struct AccountsView: View {
             .navigationTitle(L10n.string("accounts.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    if activeAccounts.count >= 2 {
+                        Button(L10n.string("accounts.transfer")) { showTransfer = true }
+                    }
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.close")) { dismiss() }
                 }
@@ -137,8 +170,12 @@ struct AccountsView: View {
                     )
                 }
             }
+            .sheet(isPresented: $showTransfer) {
+                AccountTransferSheet(accounts: activeAccounts, transactions: transactions)
+            }
             .overlay {
-                if let account = pendingDelete {
+                if let pendingDeleteId,
+                   let account = accounts.first(where: { $0.id == pendingDeleteId }) {
                     QuietConfirmOverlay(
                         title: String(
                             format: L10n.string("accounts.deleteConfirm"),
@@ -148,14 +185,14 @@ struct AccountsView: View {
                         confirmTitle: L10n.string("common.delete"),
                         confirmDestructive: true,
                         onConfirm: {
-                            pendingDelete = nil
+                            self.pendingDeleteId = nil
                             delete(account)
                         },
-                        onCancel: { pendingDelete = nil }
+                        onCancel: { self.pendingDeleteId = nil }
                     )
                 }
             }
-            .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
+            .animation(.easeOut(duration: 0.2), value: pendingDeleteId)
             .onAppear {
                 AccountCatalog.ensurePrimary(in: accounts)
                 try? modelContext.save()
@@ -163,8 +200,7 @@ struct AccountsView: View {
         }
     }
 
-    private func accountRow(_ account: MoneyAccount) -> some View {
-        let native = AccountLedger.balance(account: account, transactions: transactions)
+    private func accountRow(_ account: MoneyAccount, native: Double) -> some View {
         let display = CurrencyConverter.convert(
             native,
             from: account.currency,
@@ -215,7 +251,7 @@ struct AccountsView: View {
                 }
                 Button(L10n.string("accounts.archive")) { archive(account) }
                     .foregroundStyle(.secondary)
-                Button(L10n.string("common.delete"), role: .destructive) { pendingDelete = account }
+                Button(L10n.string("common.delete"), role: .destructive) { pendingDeleteId = account.id }
             }
             .font(.subheadline.weight(.semibold))
         }
@@ -239,7 +275,7 @@ struct AccountsView: View {
             archive(account)
         }
         .accessibilityAction(named: L10n.string("common.delete")) {
-            pendingDelete = account
+            pendingDeleteId = account.id
         }
     }
 
@@ -282,7 +318,7 @@ struct AccountsView: View {
     private func createAccount() {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return }
-        let opening = Double(openingText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        let opening = ((Double(openingText.replacingOccurrences(of: ",", with: ".")) ?? 0) * 100).rounded() / 100
         let shouldBePrimary = makePrimary || activeAccounts.isEmpty
         let account = MoneyAccount(
             name: trimmed,
@@ -359,13 +395,20 @@ struct AccountsView: View {
     }
 
     private func delete(_ account: MoneyAccount) {
-        guard activeAccounts.count > 1 || accounts.count > 1 else {
+        // Same rule as archive: never leave zero live wallets.
+        guard activeAccounts.count > 1 else {
             saveError = L10n.string("accounts.needOne")
             return
         }
         let fallback = AccountCatalog.primaryId(in: accounts.filter { $0.id != account.id })
         for tx in transactions where tx.accountId == account.id || (tx.accountId.isEmpty && account.id == AccountIDs.cashBYN) {
             tx.accountId = fallback
+        }
+        for goal in goals where goal.accountId == account.id {
+            goal.accountId = fallback
+        }
+        for debt in debts where debt.accountId == account.id {
+            debt.accountId = fallback
         }
         settings.setAccountLimit(nil, for: account.id)
         modelContext.delete(account)
@@ -446,9 +489,7 @@ private struct AccountEditSheet: View {
                     } label: {
                         L10n.text("field.currency")
                     }
-                    // Same copy as create («Начальный баланс») — value is the
-                    // current wallet total the user sees in the list.
-                    TextField(L10n.string("accounts.opening"), text: $balanceText)
+                    TextField(L10n.string("accounts.currentBalance"), text: $balanceText)
                         .keyboardType(.decimalPad)
                         .focused($focus, equals: .balance)
                     Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
@@ -531,11 +572,19 @@ private struct AccountEditSheet: View {
             return
         }
 
-        let desired = Double(
+        let parsedDesired = Double(
             balanceText
                 .trimmingCharacters(in: .whitespacesAndNewlines)
                 .replacingOccurrences(of: ",", with: ".")
         ) ?? 0
+        // Currency change: convert the shown (old-currency) total into the new unit
+        // so the number the user sees does not silently become a new wealth amount.
+        let desired: Double
+        if currency != account.currency {
+            desired = CurrencyConverter.convert(parsedDesired, from: account.currency, to: currency)
+        } else {
+            desired = parsedDesired
+        }
 
         account.name = trimmed
         account.currency = currency
@@ -609,5 +658,143 @@ private struct AccountEditSheet: View {
         } else {
             dismiss()
         }
+    }
+}
+
+// MARK: - Transfer sheet
+
+private struct AccountTransferSheet: View {
+    private enum FocusField: Hashable { case amount, note }
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.modelContext) private var modelContext
+    @EnvironmentObject private var settings: AppSettingsStore
+
+    let accounts: [MoneyAccount]
+    let transactions: [MoneyTransaction]
+
+    @State private var fromId: String = ""
+    @State private var toId: String = ""
+    @State private var amountText = ""
+    @State private var note = ""
+    @State private var saveError: String?
+    @FocusState private var focus: FocusField?
+
+    private var fromAccount: MoneyAccount? { accounts.first { $0.id == fromId } }
+    private var toAccount: MoneyAccount? { accounts.first { $0.id == toId } }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker(selection: $fromId) {
+                        ForEach(accounts, id: \.id) { account in
+                            Text(account.name).tag(account.id)
+                        }
+                    } label: {
+                        L10n.text("accounts.transferFrom")
+                    }
+                    Picker(selection: $toId) {
+                        ForEach(accounts.filter { $0.id != fromId }, id: \.id) { account in
+                            Text(account.name).tag(account.id)
+                        }
+                    } label: {
+                        L10n.text("accounts.transferTo")
+                    }
+                    TextField(L10n.string("field.amount"), text: $amountText)
+                        .keyboardType(.decimalPad)
+                        .focused($focus, equals: .amount)
+                    if let fromAccount {
+                        Text(
+                            String(
+                                format: L10n.string("accounts.transferCurrencyHint"),
+                                fromAccount.currency.code
+                            )
+                        )
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                    }
+                    TextField(L10n.string("field.notePlaceholder"), text: $note)
+                        .focused($focus, equals: .note)
+                } footer: {
+                    Text(L10n.string("accounts.transferHint"))
+                }
+                if let saveError {
+                    Section {
+                        Text(saveError).foregroundStyle(AppTheme.expense)
+                    }
+                }
+            }
+            .navigationTitle(L10n.string("accounts.transfer"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) { save() }
+                        .fontWeight(.semibold)
+                        .disabled(!canSave)
+                }
+            }
+            .onAppear {
+                if fromId.isEmpty {
+                    fromId = AccountCatalog.primaryId(in: accounts)
+                }
+                if toId.isEmpty || toId == fromId {
+                    toId = accounts.first { $0.id != fromId }?.id ?? ""
+                }
+                focus = .amount
+            }
+            .onChange(of: fromId) { _, newFrom in
+                if toId == newFrom {
+                    toId = accounts.first { $0.id != newFrom }?.id ?? ""
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var canSave: Bool {
+        guard fromId != toId, !fromId.isEmpty, !toId.isEmpty else { return false }
+        let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        return amount > 0
+    }
+
+    private func save() {
+        guard let fromAccount, let toAccount, fromAccount.id != toAccount.id else { return }
+        let amount = Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        guard amount > 0 else { return }
+        let pair = AccountLedger.makeAccountTransfer(
+            amount: amount,
+            fromAccountId: fromAccount.id,
+            toAccountId: toAccount.id,
+            fromCurrency: fromAccount.currency,
+            toCurrency: toAccount.currency,
+            note: note
+        )
+        modelContext.insert(pair.from)
+        modelContext.insert(pair.to)
+        do {
+            try modelContext.save()
+            saveError = nil
+        } catch {
+            modelContext.delete(pair.from)
+            modelContext.delete(pair.to)
+            saveError = L10n.string("store.saveFailed")
+            Haptics.error()
+            return
+        }
+        Haptics.saved()
+        PhoneWatchSync.shared.pushSnapshot()
+        Task {
+            await AccountLimitService.evaluateAndNotify(
+                account: fromAccount,
+                transactions: (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions + [pair.from, pair.to],
+                settings: settings
+            )
+        }
+        dismiss()
     }
 }

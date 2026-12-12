@@ -73,6 +73,13 @@ struct HoldToTalkMicControl<Glyph: View>: View {
         .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.springSnappy, value: session.phase)
         .animation(reduceMotion ? .easeOut(duration: 0.12) : AppTheme.springSnappy, value: session.lockProgress)
         .animation(reduceMotion ? .easeOut(duration: 0.12) : AppTheme.springSnappy, value: session.cancelProgress)
+        // If mic becomes unavailable / permission mid-hold, still finish the session on finger-up.
+        .onChange(of: disabled) { _, isDisabled in
+            guard isDisabled, session.isHolding else { return }
+            if let event = session.touchEnded() {
+                onEvent(event)
+            }
+        }
     }
 
     private var sideOffset: CGFloat { compact ? 78 : 96 }
@@ -149,6 +156,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
             }
         }
         .opacity(locked ? 1 : Double(min(1, max(0.78, 0.78 + 0.22 * session.lockProgress))))
+        .allowsHitTesting(false)
         .accessibilityHidden(true)
     }
 
@@ -180,6 +188,7 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                 Circle()
                     .fill(.ultraThinMaterial.opacity(0.85))
             }
+            .allowsHitTesting(false)
             .accessibilityHidden(true)
     }
 
@@ -201,8 +210,8 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                 }
             }
             .onEnded { _ in
-                guard !disabled else { return }
-                // If we went to background mid-drag, phase may already be idle — no-op.
+                // Always allow finger-up to complete / cancel even if `disabled` flipped mid-hold
+                // (unavailable / requestingPermission used to freeze .holding forever).
                 guard session.isHolding else { return }
                 if let event = session.touchEnded() {
                     onEvent(event)
@@ -249,14 +258,15 @@ struct HoldToTalkMicControl<Glyph: View>: View {
     }
 
     private func emitStop() {
-        guard !disabled else { return }
+        // Allow stop/cancel while active even if the mic became disabled mid-session.
+        guard !disabled || session.isActive else { return }
         if let event = session.requestStop() {
             onEvent(event)
         }
     }
 
     private func emitCancel() {
-        guard !disabled else { return }
+        guard !disabled || session.isActive else { return }
         if let event = session.requestCancel() {
             onEvent(event)
         }

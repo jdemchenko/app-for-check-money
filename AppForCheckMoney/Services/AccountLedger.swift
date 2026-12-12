@@ -282,6 +282,50 @@ enum AccountLedger {
         )
     }
 
+    /// Account↔account transfer: expense on source + income on destination, same `linkId`.
+    /// Amount is entered in `fromCurrency`; destination leg is FX-converted into `toCurrency`.
+    static func makeAccountTransfer(
+        amount: Double,
+        fromAccountId: String,
+        toAccountId: String,
+        fromCurrency: AppCurrency,
+        toCurrency: AppCurrency,
+        note: String? = nil,
+        source: EntrySource = .manual,
+        date: Date = .now,
+        linkId: String = UUID().uuidString
+    ) -> (from: MoneyTransaction, to: MoneyTransaction) {
+        let rounded = (amount * 100).rounded() / 100
+        let toAmount = ((CurrencyConverter.convert(rounded, from: fromCurrency, to: toCurrency) * 100).rounded()) / 100
+        let trimmedNote = note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let label = trimmedNote.isEmpty ? L10n.string("accounts.transferNote") : trimmedNote
+        let fromTx = MoneyTransaction(
+            amount: rounded,
+            type: .expense,
+            categoryId: "other-expense",
+            note: label,
+            date: date,
+            source: source,
+            currency: fromCurrency,
+            accountId: fromAccountId,
+            linkKind: .transfer,
+            linkId: linkId
+        )
+        let toTx = MoneyTransaction(
+            amount: toAmount,
+            type: .income,
+            categoryId: "other-income",
+            note: label,
+            date: date,
+            source: source,
+            currency: toCurrency,
+            accountId: toAccountId,
+            linkKind: .transfer,
+            linkId: linkId
+        )
+        return (fromTx, toTx)
+    }
+
     #if DEBUG
     /// Pure-math gate for balance edit (opening adjust, identity preserved).
     static func debugSelfCheck() -> [String] {

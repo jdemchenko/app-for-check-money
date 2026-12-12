@@ -171,7 +171,7 @@ const CATEGORIES = [
     kind: "income",
     symbolName: "creditcard.fill",
     keywords: [
-      "доход", "income", "перевод", "transfer", "возврат", "refund",
+      "доход", "income", "возврат", "refund",
     ],
   },
 ];

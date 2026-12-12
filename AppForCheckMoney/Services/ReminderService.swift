@@ -39,8 +39,12 @@ enum ReminderService {
             content: content,
             trigger: trigger
         )
-        try? await center.add(request)
-        return true
+        do {
+            try await center.add(request)
+            return true
+        } catch {
+            return false
+        }
     }
 
     /// Schedule "day before" local alerts for active recurring rules.

@@ -2,6 +2,9 @@ import Foundation
 
 /// Per-app Documents JSON cache for Watch glance data + pending Watch→phone adds.
 /// No App Groups / no `group.*` lookups (those log `client is not entitled` when absent).
+///
+/// On watchOS, `writeSnapshot` also mirrors a compact glance into Keychain Sharing so
+/// `CheckMoneyWatchWidgets` can read totals (Documents are not shared across sandboxes).
 enum LocalSyncStore {
     private static let snapshotFileName = "watch-snapshot.json"
     private static let pendingWatchAddsFileName = "pending-watch-adds.json"
@@ -41,6 +44,10 @@ enum LocalSyncStore {
     static func writeSnapshot(_ snapshot: WatchSnapshot) throws {
         let data = try encoder.encode(snapshot)
         try data.write(to: snapshotURL, options: [.atomic])
+        #if os(watchOS)
+        // Compact Keychain mirror for complications / Smart Stack (separate sandbox).
+        SharedWatchGlanceStore.save(SharedWatchGlanceSnapshot(from: snapshot, seeded: true))
+        #endif
     }
 
     static func readSnapshot() -> WatchSnapshot? {

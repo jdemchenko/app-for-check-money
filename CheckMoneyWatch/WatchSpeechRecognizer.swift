@@ -60,9 +60,9 @@ final class WatchSpeechRecognizer: ObservableObject {
     func cancelPresentation() {
         presentSystemDictation = false
         didPresentWatchKit = false
-        if transcript.isEmpty {
-            status = .idle
-        }
+        // Dismiss without Готово must leave the mic idle so start() can run again.
+        status = .idle
+        transcript = ""
     }
 
     var needsSwiftUIFallback: Bool {

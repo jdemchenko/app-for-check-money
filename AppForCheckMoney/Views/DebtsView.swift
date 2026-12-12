@@ -77,7 +77,7 @@ struct DebtsView: View {
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
                     } else {
-                        ForEach(visible, id: \.id) { debt in
+                        ForEach(visible, id: \.persistentModelID) { debt in
                             debtCard(debt)
                         }
                     }
@@ -339,17 +339,19 @@ struct DebtsView: View {
         let resolved = accounts.contains(where: { $0.id == accountId && !$0.isArchived })
             ? accountId
             : AccountCatalog.primaryId(in: accounts)
-        modelContext.insert(MoneyDebt(
+        let debt = MoneyDebt(
             personName: who,
-            amount: amount,
+            amount: ((amount * 100).rounded()) / 100,
             currency: currency,
             direction: direction,
             note: note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
                 ? nil
                 : note.trimmingCharacters(in: .whitespacesAndNewlines),
             accountId: resolved
-        ))
+        )
+        modelContext.insert(debt)
         guard persist() else {
+            modelContext.delete(debt)
             Haptics.error()
             return
         }
@@ -375,6 +377,8 @@ struct DebtsView: View {
             accountId: resolved
         )
         modelContext.insert(tx)
+        let previousAccountId = debt.accountId
+        let previousSettledAt = debt.settledAt
         debt.accountId = resolved
         let next = AccountLedger.debtProgress(
             debt: debt,
@@ -385,6 +389,8 @@ struct DebtsView: View {
         }
         guard persist() else {
             modelContext.delete(tx)
+            debt.accountId = previousAccountId
+            debt.settledAt = previousSettledAt
             Haptics.error()
             return
         }
@@ -580,8 +586,13 @@ private struct DebtEditSheet: View {
               amount > 0, !who.isEmpty
         else { return }
         debt.personName = who
-        debt.amount = amount
-        debt.direction = direction
+        debt.amount = ((amount * 100).rounded()) / 100
+        // Lock direction after the first linked payment (expense/income sense would invert).
+        let hasLinkedPayments = ((try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? [])
+            .contains { $0.linkKind == .debt && $0.linkId == debt.id }
+        if !hasLinkedPayments {
+            debt.direction = direction
+        }
         debt.currency = currency
         debt.accountId = accounts.contains(where: { $0.id == accountId && !$0.isArchived })
             ? accountId
@@ -589,6 +600,13 @@ private struct DebtEditSheet: View {
         debt.note = note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
             ? nil
             : note.trimmingCharacters(in: .whitespacesAndNewlines)
+        let prog = AccountLedger.debtProgress(
+            debt: debt,
+            transactions: (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? []
+        )
+        if prog.remaining <= 0.009, debt.settledAt == nil {
+            debt.settle()
+        }
         try? modelContext.save()
         PhoneWatchSync.shared.pushSnapshot()
         dismiss()

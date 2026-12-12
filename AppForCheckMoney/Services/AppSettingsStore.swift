@@ -124,6 +124,8 @@ final class AppSettingsStore: ObservableObject {
                     reminderEnabled = false
                     suppressReminderSideEffects = false
                     reminderDeniedBanner = true
+                } else if ok {
+                    reminderDeniedBanner = false
                 }
             }
         }
@@ -151,6 +153,8 @@ final class AppSettingsStore: ObservableObject {
                     reminderEnabled = false
                     suppressReminderSideEffects = false
                     reminderDeniedBanner = true
+                } else if ok {
+                    reminderDeniedBanner = false
                 }
             }
         }
@@ -297,8 +301,10 @@ final class AppSettingsStore: ObservableObject {
 
     private static func readMirroredSnapshot(from defaults: UserDefaults) -> MirroredSnapshot {
         let enabled = defaults.bool(forKey: Key.budgetEnabled)
-        let storedAmount = defaults.double(forKey: Key.budgetAmount)
-        let amount = storedAmount > 0 ? storedAmount : 1000
+        // No silent 1000: missing key means unset (0) until the user enters a budget.
+        let amount = defaults.object(forKey: Key.budgetAmount) == nil
+            ? 0
+            : max(0, defaults.double(forKey: Key.budgetAmount))
         let currency = AppCurrency.parse(defaults.string(forKey: Key.budgetCurrency))
         let preferCloud = defaults.bool(forKey: Key.iCloudPrefer)
 
@@ -468,9 +474,10 @@ struct AccountLimitPrefs: Codable, Equatable {
         countTransfers: Bool = true,
         alertsEnabled: Bool = true
     ) -> AccountLimitPrefs {
-        AccountLimitPrefs(
+        let capped = amount > 0 ? min(max(0, alertThreshold), amount) : max(0, alertThreshold)
+        return AccountLimitPrefs(
             amount: amount,
-            alertThreshold: max(0, alertThreshold),
+            alertThreshold: capped,
             countTransfers: countTransfers,
             alertsEnabled: alertsEnabled
         )

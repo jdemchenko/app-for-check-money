@@ -66,8 +66,11 @@ final class MoneyTransaction {
     }
 
     var isGoalOrDebtTransfer: Bool {
-        linkKind == .goal || linkKind == .debt
+        linkKind == .goal || linkKind == .debt || linkKind == .transfer
     }
+
+    /// Goal / debt / account-to-account moves (not ordinary spend/income).
+    var isLedgerTransfer: Bool { isGoalOrDebtTransfer }
 
     var type: TransactionType {
         get { TransactionType(rawValue: typeRaw) ?? .expense }
@@ -114,4 +117,6 @@ enum TransactionLinkKind: String, Codable {
     case none = ""
     case goal
     case debt
+    /// Paired expense+income legs for account↔account moves (same `linkId`).
+    case transfer
 }

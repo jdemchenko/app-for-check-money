@@ -47,12 +47,15 @@ enum MonthSummaryShare {
         referenceDate: Date = .now
     ) -> MonthSummaryShareImage? {
         let increased = UITraitCollection.current.accessibilityContrast == .high
+        // DwC is not a WritableKeyPath for ImageRenderer - pass explicitly.
+        let differentiate = UIAccessibility.shouldDifferentiateWithoutColor
         let content = MonthSummaryCardView(
             snapshot: snapshot,
             referenceDate: referenceDate,
             shareLayout: true,
             colorScheme: colorScheme,
             forceIncreasedContrast: increased,
+            forceDifferentiateWithoutColor: differentiate,
             animateEntrance: false,
             quietInApp: false
         )

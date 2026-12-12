@@ -207,7 +207,9 @@
 "date.yesterday" = "Учора";
 "date.dayBeforeYesterday" = "Пазаўчара";
 "date.morning" = "раніцай";
+"date.afternoon" = "днём";
 "date.evening" = "вечарам";
+"date.night" = "ноччу";
 
 "common.save" = "Захаваць";
 "common.skip" = "Прапусціць";
@@ -269,7 +271,7 @@
 "export.share" = "Экспорт даных";
 "export.failed" = "Не ўдалося стварыць файл. Паспрабуйце яшчэ раз.";
 "export.empty" = "Няма чаго экспартаваць па бягучых фільтрах.";
-"export.json" = "Увесь архіў (JSON)";
+"export.json" = "Увесь архіў";
 "export.csv" = "Аперацыі (CSV)";
 "export.pickerHint" = "Поўны архіў захоўвае рахункі, катэгорыі, аперацыі, даўгі, мэты і паўторы. CSV - толькі аперацыі.";
 
@@ -282,9 +284,11 @@
 "import.invalidBackup" = "Файл архіва пашкоджаны або мае невядомы фармат.";
 "import.unsupportedBackup" = "Гэта версія архіва не падтрымліваецца. Абнавіце прыкладанне.";
 "import.modeTitle" = "Як імпартаваць?";
-"import.modeHint" = "Аб'яднаць дадасць новыя запісы і прапусціць супадзенні. Замяніць выдаліць бягучыя даныя і загрузіць файл.";
+"import.modeHint" = "Аб'яднаць дадасць адсутныя запісы па id. Замяніць ачысціць рахункі, катэгорыі, даўгі, мэты, рэгулярныя плацяжы і аперацыі, потым загрузіць архіў.";
 "import.modeMerge" = "Аб'яднаць з бягучымі";
 "import.modeReplace" = "Замяніць усе даныя";
+"import.modeReplaceTransactions" = "Замяніць толькі аперацыі";
+"import.modeHintCSV" = "Аб'яднаць дадасць новыя запісы і прапусціць супадзенні. Замяніць выдаліць толькі бягучыя аперацыі, потым загрузіць CSV.";
 "import.backupSuccessFormat" = "Імпарт: рахункаў %d, катэгорый %d, аперацый %d, даўгоў %d, мэт %d, паўтораў %d (прапушчана %d).";
 
 "stats.daily" = "Па днях";
@@ -337,6 +341,7 @@
 "icloud.mode.active" = "iCloud актыўны";
 "icloud.mode.local" = "Толькі на прыладзе";
 "icloud.mode.checking" = "Праверка…";
+"icloud.mode.temporary" = "iCloud часова недаступны";
 "icloud.retry" = "Праверыць зноў";
 "icloud.openSystemSettings" = "Адкрыць Налады (уваход у iCloud)";
 "icloud.hint.short" = "Даныя кнігі сінхранізуюцца праз ваш прыватны iCloud, калі ен даступны.";
@@ -353,6 +358,18 @@
 "accounts.add" = "Новы рахунак";
 "accounts.name" = "Назва";
 "accounts.opening" = "Пачатковы баланс";
+"recurring.paused" = "Прыпынены";
+"recurring.active" = "Уключаны";
+"history.linkedTransferHint" = "Гэта перавод або плацеж па мэце/даугу - тып мяняць нельга, каб не збіць астаткі.";
+"stats.emptyIncomeOnlyHint" = "Дадайце расходы, каб убачыць разбіуку па катэгорыях.";
+"stats.emptyIncomeOnly" = "Пакуль толькі даходы";
+"accounts.transferCurrencyHint" = "Сума у валюце рахунку: %@";
+"accounts.transferNote" = "Перавод";
+"accounts.transferHint" = "Сума спішацца з аднаго рахунку і залічыцца на другі. У статыстыцы расходау перавод не улічваецца.";
+"accounts.transferTo" = "Куды";
+"accounts.transferFrom" = "Адкуль";
+"accounts.transfer" = "Перавод";
+"accounts.currentBalance" = "Бягучы астатак";
 "accounts.create" = "Стварыць рахунак";
 "accounts.countFormat" = "%d актыўных";
 "accounts.empty" = "Пакуль няма рахункаў";
@@ -365,13 +382,12 @@
 "accounts.primaryBadge" = "асноўны";
 "accounts.archive" = "У архіў";
 "accounts.deleteConfirm" = "Выдаліць рахунак «%@»?";
-"accounts.deleteHint" = "Аперацыі гэтага рахунку пяройдуць на асноўны. Адмяніць будзе нельга.";
+"accounts.deleteHint" = "Аперацыі, мэты і даугі гэтага рахунку пяройдуць на асноуны. Адмяніць будзе нельга.";
 "accounts.needOne" = "Патрэбны хаця б адзін рахунак";
 "account.cashBYN" = "Наяўныя BYN";
 "account.generalDefault" = "Агульны счет";
 "field.account" = "Рахунак";
-"ledger.homeTotalHint" = "Сума рахункаў са сцягам «на Галоўнай», у валюце адлюстравання.";
-
+"ledger.homeTotalHint" = "Сума рахункау, якія улічваюцца на Галоунай, у валюце адлюстравання.";
 "budget.accounts" = "Бюджэты па рахунках";
 "budget.accountsHint" = "Месячны ліміт выдаткаў з рахунку (у валюце агульнага бюджэту).";
 
@@ -400,7 +416,7 @@
 "limit.permissionDenied" = "Апавяшчэнні выключаны для CheckMoney. Уключыце іх у Наладах сістэмы.";
 "limit.openSystemSettings" = "Адкрыць Налады";
 "budget.overHint" = "План на месяц вычарпаны.";
-"budget.calm.overHint" = "План на месяц ужо выбраны - гэта арыенцір, не трывога.";
+"budget.calm.overHint" = "План на месяц ужо выкарыстаны - гэта арыенцір, не трывога.";
 "settings.calmMode" = "Спакойны рэжым";
 "settings.calmMode.section" = "Тон апавяшчэнняў";
 "settings.calmMode.hint" = "Перавышэнне ліміту і вяхі - мяккімі словамі, без чырвоных трывог. Без рэкламы і трэкераў.";
@@ -475,8 +491,8 @@
 "privacy.categoryLearning" = "Падказкі катэгорый па прадаўцах і словах застаюцца на гэтай прыладзе (і ў вашай прыватнай копіі кнігі ў iCloud). Без воблачнага ІІ, без геалакацыі і без доступу да Wallet. Скід - у Apple Pay або ў Дадаткова.";
 
 "store.failedTitle" = "Не ўдалося адкрыць кнігу";
-"store.failedBody" = "Не атрымалася адкрыць пастаяннае сховішча. Праверце свабоднае месца і перазапусціце праграму - даныя не павінны знікнуць моўчкі.";
-"store.failed" = "Пастаяннае сховішча недаступнае.";
+"store.failedBody" = "Не атрымалася адкрыць даныя кнігі. Праверце свабоднае месца і перазапусціце праграму - даныя не павінны знікнуць моўчкі.";
+"store.failed" = "Не ўдалося адкрыць кнігу.";
 "store.saveFailed" = "Не ўдалося захаваць. Праверце свабоднае месца і паўтарыце.";
 
 "lock.unlockToSave" = "Разблакіруйце CheckMoney, каб захаваць змяненне.";
@@ -533,7 +549,7 @@
 "intent.openAdd.description" = "Адкрыць CheckMoney на форме новага расходу.";
 
 "applePay.title" = "Аўтазапіс Apple Pay";
-"applePay.body" = "У Камандах стварыце аўтаматызацыю «Транзакцыя» з дзеяннем CheckMoney «Record expense» (iOS 17 і навей).";
+"applePay.body" = "У Камандах стварыце аўтаматызацыю «Транзакцыя» з дзеяннем CheckMoney «Запіс выдатку» (iOS 17 і навей).";
 "applePay.walletNote" = "Працуе толькі для карт, дададзеных у Apple Wallet.";
 "applePay.terminalOnlyNote" = "Працуе пры аплаце на тэрмінале (тэлефонам або гадзіннікам). Анлайн-плацяжы і аплата ў прыкладаннях могуць не запісвацца - дадайце іх голасам або ўручную.";
 "applePay.openShortcuts" = "Адкрыць Каманды";
@@ -541,19 +557,19 @@
 "applePay.guideIntro" = "Адзін раз сабярыце аўтаматызацыю ў Камандах (iOS 17 і навейшыя). Файл каманды ставіць не трэба.";
 "applePay.step1" = "Каманды → Аўтаматызацыя → «+» → Транзакцыя.";
 "applePay.step2" = "Выберыце «Любая карта» (або свае карты), адзначце «Запускать немедленно», выключыце «Уведомлять при запуске» → Далей.";
-"applePay.step3" = "«Новая пустая автоматизация» → «Добавить действие» → знайдзіце CheckMoney → Record expense.";
+"applePay.step3" = "«Новая пустая аўтаматызацыя» → «Дадаць дзеянне» → знайдзіце CheckMoney → «Запіс выдатку».";
 "applePay.step4" = "Падстаўце зменныя Транзакцыі: пасля Record - Amount, пасля at - Merchant, пасля with - Card or Pass.";
 "applePay.step5" = "У кожным полі роўна адна зменная. Калі поле не пустое, спачатку ачысціце яго, потым выберыце. Пустыя шэрыя палосы - гэта перанос радка, не поле. Currency і Date можна не запаўняць.";
 "applePay.step6" = "Націсніце «Готово». Праверце адной аплатай на тэрмінале - запіс з'явіцца ў Гісторыі з назвай крамы.";
 "applePay.example.caption" = "Так павінна выглядаць гатовая аўтаматызацыя";
-"applePay.example.alt" = "Гатовая аўтаматызацыя ў Камандах: When Any Card is tapped, потым CheckMoney Record Amount at Merchant with Card or Pass";
+"applePay.example.alt" = "Гатовая аўтаматызацыя ў Камандах: калі датыкаецца любая карта, потым CheckMoney запісвае суму ў прадаўца з картай або пропускам";
 "applePay.merchantRules.reset" = "Скінуць запомненыя крамы";
 "applePay.merchantRules.confirmTitle" = "Скінуць запомненыя крамы?";
 "applePay.merchantRules.confirmBody" = "Запісы Apple Pay зноў будуць разбірацца па ўбудаваных правілах. Мінулыя запісы не зменяцца.";
 "applePay.merchantRules.footer" = "Змяніце катэгорыю ў запісе крамы адзін раз - наступныя аплаты там трапяць у яе самі.";
 
 "applePay.offer.title" = "Аўтазапіс аплат";
-"applePay.offer.body" = "Саберыце аўтаматызацыю «Транзакцыя» з CheckMoney «Record expense». Адкрыйце кароткую інструкцыю, калі будзеце гатовы.";
+"applePay.offer.body" = "Саберыце аўтаматызацыю «Транзакцыя» з CheckMoney «Запіс выдатку». Адкрыйце кароткую інструкцыю, калі будзеце гатовы.";
 "applePay.offer.setup" = "Наладзіць";
 "applePay.offer.later" = "Пазней";
 
@@ -727,7 +743,7 @@
 "settings.appearance.system" = "Сістэмная";
 "settings.appearance.light" = "Светлая";
 "settings.appearance.dark" = "Цёмная";
-"settings.showOnboarding" = "Паказаць анбордынг";
+"settings.showOnboarding" = "Паказаць знаёмства";
 
 "onboarding.skip" = "Прапусціць";
 "onboarding.next" = "Далей";
@@ -737,7 +753,7 @@
 "onboarding.v2.capture.title" = "Як дадаць выдатак";
 "onboarding.v2.capture.body" = "Утрымлівайце мікрафон, дадайце віджэт або папрасіце Siri.";
 "onboarding.v2.applePay.title" = "Аўтазапіс Apple Pay";
-"onboarding.v2.applePay.body" = "Адзін раз стварыце аўтаматызацыю «Транзакцыя» з «Record expense». Адкрыйце кароткую інструкцыю, калі будзеце гатовы.";
+"onboarding.v2.applePay.body" = "Адзін раз стварыце аўтаматызацыю «Транзакцыя» з «Запіс выдатку». Адкрыйце кароткую інструкцыю, калі будзеце гатовы.";
 "onboarding.v2.privacy.title" = "Прыватнасць";
 "onboarding.v2.privacy.body" = "Кніга захоўваецца на гэтым iPhone і сінхранізуецца паміж вашымі прыладамі праз ваш прыватны iCloud, калі вы ўвайшлі ў iCloud. Распазнаванне маўлення - на прыладзе. Няма рэкламы і трэкінгу.";
 "onboarding.v2.start.title" = "Гатова да старту";
@@ -898,6 +914,7 @@
 /* Spaces shell - aligned with live share */
 
 /* Live Activity */
-"liveActivity.section" = "Live Activity";
+"liveActivity.section" = "На экране блакіроўкі";
 "liveActivity.enabled" = "Паказваць тэмп дня на экране блакіроўкі";
 "liveActivity.hint" = "На Dynamic Island і экране блакіроўкі - траты за сёння і рэшта дзеннага і тыднёвага тэмпу ад месячнага ліміту. Па змаўчанні выкл. Абнаўляецца пры новай траце.";
+"liveActivity.systemOff" = "Жывыя актыўнасці выключаны для CheckMoney у сістэмных Наладах.";

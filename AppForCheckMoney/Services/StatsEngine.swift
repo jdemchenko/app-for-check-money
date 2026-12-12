@@ -82,18 +82,30 @@ enum StatsEngine {
                 now: now
             )
         }
-        let endExclusive = monthOffset == 0
-            ? min(range.end, now.addingTimeInterval(86400))
-            : range.end
+        let endExclusive: Date = {
+            if monthOffset == 0 {
+                let tomorrow = calendar.date(byAdding: .day, value: 1, to: calendar.startOfDay(for: now)) ?? now
+                return min(range.end, tomorrow)
+            }
+            return range.end
+        }()
         let filtered = transactions.filter { $0.date >= range.start && $0.date < endExclusive }
-        let priorStart = calendar.date(byAdding: .month, value: -1, to: range.start) ?? range.start
+        // Equal-length prior window for the current (partial) month; full vs full for past months.
+        let priorRange: (start: Date, end: Date) = {
+            let priorStart = calendar.date(byAdding: .month, value: -1, to: range.start) ?? range.start
+            if monthOffset == 0 {
+                let elapsed = max(0, now.timeIntervalSince(range.start))
+                return (priorStart, priorStart.addingTimeInterval(elapsed))
+            }
+            return (priorStart, range.start)
+        }()
         return buildSnapshot(
             filtered: filtered,
             allTransactions: transactions,
             categories: categories,
             period: .month,
             displayCurrency: displayCurrency,
-            priorRange: (priorStart, range.start)
+            priorRange: priorRange
         )
     }
 
@@ -119,12 +131,14 @@ enum StatsEngine {
         displayCurrency: AppCurrency,
         priorRange: (start: Date, end: Date)?
     ) -> StatsSnapshot {
+        // Goal / debt / account transfers are money moves, not cashflow.
+        let cashflow = filtered.filter { !$0.isLedgerTransfer }
         var income = 0.0
         var expense = 0.0
         var expenseCount = 0
         var byCategory: [String: Double] = [:]
 
-        for tx in filtered {
+        for tx in cashflow {
             let converted = tx.amountIn(displayCurrency)
             switch tx.type {
             case .income:
@@ -154,7 +168,12 @@ enum StatsEngine {
         let priorExpenseValue: Double? = {
             guard let range = priorRange else { return nil }
             return allTransactions
-                .filter { $0.type == .expense && $0.date >= range.start && $0.date < range.end }
+                .filter {
+                    $0.type == .expense
+                        && !$0.isLedgerTransfer
+                        && $0.date >= range.start
+                        && $0.date < range.end
+                }
                 .reduce(0.0) { $0 + $1.amountIn(displayCurrency) }
         }()
         let expenseDelta: Double? = {
@@ -164,7 +183,7 @@ enum StatsEngine {
 
         let cal = Calendar.current
         var byDay: [Date: Double] = [:]
-        for tx in filtered where tx.type == .expense {
+        for tx in cashflow where tx.type == .expense {
             let day = cal.startOfDay(for: tx.date)
             byDay[day, default: 0] += tx.amountIn(displayCurrency)
         }
@@ -184,7 +203,7 @@ enum StatsEngine {
         var largestIncomeName: String?
         var largestIncomeAmount: Double?
         var incomeByCat: [String: Double] = [:]
-        for tx in filtered where tx.type == .income {
+        for tx in cashflow where tx.type == .income {
             incomeByCat[tx.categoryId, default: 0] += tx.amountIn(displayCurrency)
         }
         if let top = incomeByCat.max(by: { $0.value < $1.value }) {
@@ -199,7 +218,7 @@ enum StatsEngine {
             expense: expense,
             categoryBreakdown: breakdown,
             dailySpend: daily,
-            transactionCount: filtered.count,
+            transactionCount: cashflow.count,
             expenseCount: expenseCount,
             expenseDelta: expenseDelta,
             dailyAverage: dailyAverage,
@@ -221,7 +240,9 @@ enum StatsEngine {
         let cal = Calendar.current
         let dayStart = cal.startOfDay(for: now)
         let dayEnd = cal.date(byAdding: .day, value: 1, to: dayStart) ?? now
-        let dayTx = all.filter { $0.type == .expense && $0.date >= dayStart && $0.date < dayEnd }
+        let dayTx = all.filter {
+            $0.type == .expense && !$0.isLedgerTransfer && $0.date >= dayStart && $0.date < dayEnd
+        }
         let dayTotal = dayTx.reduce(0.0) { $0 + $1.amountIn(displayCurrency) }
         let catTotal = dayTx
             .filter { $0.categoryId == tx.categoryId }

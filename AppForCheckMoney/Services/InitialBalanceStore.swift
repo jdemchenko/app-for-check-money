@@ -78,7 +78,8 @@ enum InitialBalanceStore {
 
     /// Settings «Delete all data» — show the opening-balance prompt again after reseeding.
     static func clearShownFlag() {
-        UserDefaults.standard.removeObject(forKey: shownKey)
+        // Write explicit false so iCloud KVS does not re-pull a stale `true`.
+        UserDefaults.standard.set(false, forKey: shownKey)
         UbiquitousSettingsMirror.pushUserDefaultsKey(shownKey)
     }
 

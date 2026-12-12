@@ -217,12 +217,22 @@ struct StatsView: View {
             }
         }
 
-        if snapshot.categoryBreakdown.isEmpty && snapshot.dailySpend.isEmpty {
+        if snapshot.transactionCount == 0 {
             Section {
                 QuietEmptyPanel(
                     title: L10n.string("stats.empty"),
                     systemImage: "chart.bar",
                     description: L10n.string("stats.emptyHint")
+                )
+                .listRowBackground(Color.clear)
+                .listRowInsets(EdgeInsets())
+            }
+        } else if snapshot.categoryBreakdown.isEmpty && snapshot.dailySpend.isEmpty {
+            Section {
+                QuietEmptyPanel(
+                    title: L10n.string("stats.emptyIncomeOnly"),
+                    systemImage: "chart.bar",
+                    description: L10n.string("stats.emptyIncomeOnlyHint")
                 )
                 .listRowBackground(Color.clear)
                 .listRowInsets(EdgeInsets())

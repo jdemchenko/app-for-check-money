@@ -52,8 +52,7 @@ struct ApplePayOfferSheet: View {
         .presentationDetents([.medium])
         .presentationDragIndicator(.visible)
         .interactiveDismissDisabled(false)
-        .onDisappear {
-            ApplePayOfferStore.markOffered()
-        }
+        // Mark offered only from Setup / Later buttons - accidental swipe should not
+        // permanently suppress the first-run tip.
     }
 }

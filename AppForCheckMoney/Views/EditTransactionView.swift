@@ -52,17 +52,23 @@ struct EditTransactionView: View {
                         }
                     }
 
-                    Picker(selection: $type) {
-                        L10n.text("type.expense").tag(TransactionType.expense)
-                        L10n.text("type.income").tag(TransactionType.income)
-                    } label: {
-                        L10n.text("field.type")
-                    }
-                    .pickerStyle(.segmented)
-                    .onChange(of: type) { _, _ in
-                        if !availableCategories.contains(where: { $0.id == categoryId }) {
-                            categoryId = availableCategories.first?.id ?? categoryId
+                    if transaction.linkKind == .none {
+                        Picker(selection: $type) {
+                            L10n.text("type.expense").tag(TransactionType.expense)
+                            L10n.text("type.income").tag(TransactionType.income)
+                        } label: {
+                            L10n.text("field.type")
                         }
+                        .pickerStyle(.segmented)
+                        .onChange(of: type) { _, _ in
+                            if !availableCategories.contains(where: { $0.id == categoryId }) {
+                                categoryId = availableCategories.first?.id ?? categoryId
+                            }
+                        }
+                    } else {
+                        L10n.text("history.linkedTransferHint")
+                            .font(.footnote)
+                            .foregroundStyle(.secondary)
                     }
 
                     QuietSectionLabel(text: L10n.string("field.category"))
@@ -169,7 +175,10 @@ struct EditTransactionView: View {
             MerchantCategoryRules.remember(merchant: trimmedNote, categoryId: categoryId)
         }
         transaction.amount = (amount * 100).rounded() / 100
-        transaction.type = type
+        // Linked goal/debt/transfer rows keep their type so progress math stays consistent.
+        if transaction.linkKind == .none {
+            transaction.type = type
+        }
         transaction.categoryId = categoryId
         transaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
         transaction.date = date

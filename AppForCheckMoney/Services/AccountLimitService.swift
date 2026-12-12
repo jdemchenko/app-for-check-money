@@ -126,7 +126,13 @@ enum AccountLimitService {
     }
 
     static func prefsSignature(_ prefs: AccountLimitPrefs) -> String {
-        String(format: "%.2f|%.2f", prefs.amount, prefs.alertThreshold)
+        String(
+            format: "%.2f|%.2f|%d|%d",
+            prefs.amount,
+            prefs.alertThreshold,
+            prefs.countTransfers ? 1 : 0,
+            prefs.alertsEnabled ? 1 : 0
+        )
     }
 
     private static func blankFireState(monthKey: String, signature: String) -> FireState {
@@ -239,7 +245,7 @@ enum AccountLimitService {
         let key = monthKey(for: now)
         var all = loadFireStates(defaults: defaults)
         let prior = all[account.id]
-        let (kinds, next) = pendingNoticeKinds(
+        let (kinds, _) = pendingNoticeKinds(
             snapshot: snap,
             prefs: prefs,
             fireState: prior,
@@ -263,8 +269,10 @@ enum AccountLimitService {
 
         let foreground = UIApplication.shared.applicationState == .active
         let calm = settings.calmModeEnabled
+        var delivered: Set<NoticeKind> = []
         if !auth {
-            // Still show in-app toast so the user sees something while fixing permission.
+            // In-app toast only while fixing permission. Do not advance fire state in
+            // background without auth - otherwise later grant misses the rest of the month.
             if foreground {
                 for kind in kinds {
                     let toneKind = CalmTone.LimitKind(rawValue: kind.rawValue) ?? .threshold
@@ -273,6 +281,7 @@ enum AccountLimitService {
                         title: CalmTone.limitTitle(kind: toneKind, calm: calm),
                         body: bodyText(kind: kind, account: account, snap: snap, calm: calm)
                     )
+                    delivered.insert(kind)
                 }
             }
         } else {
@@ -288,6 +297,7 @@ enum AccountLimitService {
                     title: title,
                     fullText: fullText
                 )
+                delivered.insert(kind)
                 if foreground {
                     LimitNoticePresenter.shared.present(kind: toneKind, title: title, body: fullText)
                 }
@@ -297,7 +307,19 @@ enum AccountLimitService {
             }
         }
 
-        all[account.id] = next
+        // Only arm fire flags for notices that were actually shown or scheduled.
+        // Background + denied auth must not mute the rest of the month.
+        guard !delivered.isEmpty else { return }
+        let signature = prefsSignature(prefs)
+        var armed = prior
+        if armed?.monthKey != key || armed?.prefsSignature != signature {
+            armed = blankFireState(monthKey: key, signature: signature)
+        }
+        armed = armed ?? blankFireState(monthKey: key, signature: signature)
+        if delivered.contains(.threshold) { armed!.thresholdFired = true }
+        if delivered.contains(.reached) { armed!.reachedFired = true }
+        if delivered.contains(.exceeded) { armed!.exceededFired = true }
+        all[account.id] = armed!
         saveFireStates(all, defaults: defaults)
     }
 

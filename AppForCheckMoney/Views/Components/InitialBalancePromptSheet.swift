@@ -125,10 +125,11 @@ struct InitialBalancePromptSheet: View {
         saveError = nil
         let account = resolveAccount(for: accountChoice)
         account.openingBalance = amount
-        if account.currency == .byn, currencySettings.entryCurrency != .byn {
-            account.currency = currencySettings.entryCurrency
-        }
-        AccountCatalog.ensurePrimary(in: (try? modelContext.fetch(FetchDescriptor<MoneyAccount>())) ?? accounts)
+        // First-run write: stamp the entry currency the user typed in.
+        account.currency = currencySettings.entryCurrency
+        let liveAccounts = (try? modelContext.fetch(FetchDescriptor<MoneyAccount>())) ?? accounts
+        AccountCatalog.setPrimary(id: account.id, in: liveAccounts)
+        AccountCatalog.ensurePrimary(in: liveAccounts)
         do {
             try modelContext.save()
             InitialBalanceStore.markShown()

@@ -101,6 +101,8 @@ struct HomeView: View {
                 summary.income += tx.amountIn(display)
             case .expense:
                 summary.expense += tx.amountIn(display)
+                // Goal / debt / account transfers are not ordinary plan spend.
+                guard !tx.isLedgerTransfer else { continue }
                 let inBudget = tx.amountIn(budgetCurrency)
                 summary.budgetSpent += inBudget
                 let categoryId = tx.categoryId
@@ -229,16 +231,24 @@ struct HomeView: View {
                 // Recheck Music / Spotify and pick light vs full prewarm.
                 speech.prewarmAudioPath()
             }
+            .onReceive(NotificationCenter.default.publisher(for: .checkMoneyDidUnlock)) { _ in
+                // Face ID unlock: pending Control Center / Action Button action survived lock.
+                consumeIncomingDraft()
+                consumeWidgetQuickAction()
+            }
             .onChange(of: scenePhase) { _, phase in
                 switch phase {
-                case .background, .inactive:
+                case .background:
+                    // Control Center / app switcher only go `.inactive` — keep the hold alive.
                     abandonMicForBackground()
                 case .active:
                     speech.recoverStaleFailedStatus()
                     speech.prewarmAudioPath()
-                    if micSession.isActive, !speech.isListening {
+                    if micSession.isActive, !speech.isListening, !speech.isFinishingReleaseTail {
                         micSession.reset()
                     }
+                case .inactive:
+                    break
                 @unknown default:
                     break
                 }
@@ -759,10 +769,20 @@ struct HomeView: View {
             }
 
             if case .unavailable(let message) = speech.status {
-                Text(message)
-                    .font(.caption)
-                    .themeTertiary()
-                    .multilineTextAlignment(.center)
+                VStack(spacing: 8) {
+                    Text(message)
+                        .font(.caption)
+                        .themeTertiary()
+                        .multilineTextAlignment(.center)
+                    if message == L10n.string("voice.permissionDenied") {
+                        Button(L10n.string("limit.openSystemSettings")) {
+                            ReminderService.openSystemSettings()
+                        }
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(AppTheme.accent)
+                        .accessibilityIdentifier("home.voice.openSettings")
+                    }
+                }
             } else if case .failed(let message) = speech.status {
                 Text(message)
                     .font(.caption)
@@ -856,14 +876,11 @@ struct HomeView: View {
             // Haptic already fired in HoldToTalkMicControl on finger-down.
             Haptics.prepare()
             applySilencePolicyForCurrentSession()
-            // Defer heavy AVAudioSession / engine work so SwiftUI can paint .holding first.
-            if !speech.isListening {
-                DispatchQueue.main.async {
-                    guard self.micSession.isActive else { return }
-                    if !self.speech.isListening {
-                        self.speech.start()
-                    }
-                }
+            // Always (re)start: cancels a prior 450ms release-tail so a quick re-press
+            // does not skip start() and then get reset by the previous utterance.
+            DispatchQueue.main.async {
+                guard self.micSession.isActive else { return }
+                self.speech.start()
             }
         case .locked:
             Haptics.micLock()
@@ -900,6 +917,8 @@ struct HomeView: View {
         if micSession.isLocked {
             speech.allowsSilenceFinish = true
             speech.silenceFinishNanoseconds = MicHoldSession.lockedSilenceNanoseconds
+            // Partials alone never armed silence while hold had allowsSilenceFinish=false.
+            speech.armSilenceFinishIfNeeded()
         } else {
             speech.allowsSilenceFinish = false
             speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
@@ -1062,17 +1081,20 @@ struct HomeView: View {
         switch action {
         case .voice:
             showManualAdd = false
-            if !micGestureDisabled {
-                // Widget has no hold-to-release - free dictation with the short silence window.
+            guard !micGestureDisabled else { return }
+            // Replace any in-flight hold; route through the same locked event path (60s silence).
+            if micSession.isActive || speech.isListening || speech.isFinishingReleaseTail {
+                speech.cancel()
                 micSession.reset()
-                _ = micSession.beginLocked()
-                speech.allowsSilenceFinish = true
-                speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
-                if !speech.isListening {
-                    speech.start()
-                }
+            }
+            if let event = micSession.beginLocked() {
+                handleMicSessionEvent(event)
             }
         case .text:
+            if micSession.isActive || speech.isListening {
+                speech.cancel()
+                micSession.reset()
+            }
             showManualAdd = true
         }
     }
@@ -1416,12 +1438,15 @@ struct HomeView: View {
         speech.allowsSilenceFinish = false
         speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
         speech.onUtteranceFinished = { text in
+            // Ignore a stale release-tail finish if the user already started a new hold.
+            if micSession.isHolding { return }
             micSession.reset()
             speech.allowsSilenceFinish = false
             speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
             handleUtterance(text)
         }
         speech.onEngineAbandoned = {
+            if micSession.isHolding { return }
             micSession.reset()
             speech.allowsSilenceFinish = false
             speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds

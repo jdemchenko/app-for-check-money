@@ -11,6 +11,7 @@ enum SeedData {
     /// Built-in seed categories are rejected (returns `nil`).
     /// Transactions that used the category are reassigned to «Другое» / Other
     /// (`other-expense`) or «Прочий доход» / Other income (`other-income`) by type.
+    /// Matching recurring rules are reassigned the same way; category budgets are cleared.
     /// - Returns: number of transactions reassigned, or `nil` if delete was refused.
     @discardableResult
     static func deleteUserCategory(_ category: MoneyCategory, in context: ModelContext) -> Int? {
@@ -24,6 +25,13 @@ enum SeedData {
         let txs = (try? context.fetch(descriptor)) ?? []
         for tx in txs {
             tx.categoryId = tx.type == .income ? otherIncomeId : otherExpenseId
+        }
+        let ruleDescriptor = FetchDescriptor<RecurringRule>(
+            predicate: #Predicate<RecurringRule> { $0.categoryId == catId }
+        )
+        let rules = (try? context.fetch(ruleDescriptor)) ?? []
+        for rule in rules {
+            rule.categoryId = rule.type == .income ? otherIncomeId : otherExpenseId
         }
         context.delete(category)
         SharedCategoryLearning.clearCategory(catId)
@@ -203,10 +211,13 @@ enum SeedData {
                     cat.nameRu = item.nameRu
                     cat.nameEn = item.nameEn
                 }
-                cat.kind = item.kind
-                cat.keywords = item.keywords
-                cat.colorHex = item.colorHex
-                cat.symbolName = item.symbolName
+                // Preserve user edits to kind / keywords / color / symbol.
+                if !cat.presentationCustomized {
+                    cat.kind = item.kind
+                    cat.keywords = item.keywords
+                    cat.colorHex = item.colorHex
+                    cat.symbolName = item.symbolName
+                }
                 cat.isDefault = true
                 cat.seedKey = item.id
                 cat.sortOrder = index
@@ -235,6 +246,12 @@ enum SeedData {
         // Collapse CloudKit / multi-device duplicates after delete+reinsert.
         _ = LedgerDeduper.mergeDuplicates(in: context)
         try? context.save()
+    }
+
+    /// Seed presentation snapshot for edit-save detection (kind / keywords / color / symbol).
+    static func seedPresentation(for id: String) -> (kind: CategoryKind, keywords: [String], colorHex: String, symbolName: String)? {
+        guard let item = defaults.first(where: { $0.id == id }) else { return nil }
+        return (item.kind, item.keywords, item.colorHex, item.symbolName)
     }
 
     private static func makeCategory(from item: DefaultCategory, sortOrder: Int) -> MoneyCategory {
@@ -507,7 +524,8 @@ enum SeedData {
             nameEn: "Other income",
             kind: .income,
             keywords: [
-                "доход", "income", "перевод", "transfer", "возврат", "refund",
+                // Keep «перевод»/transfer out — bank transfers must not silent-autosave as income.
+                "доход", "income", "возврат", "refund",
             ],
             colorHex: "8E8E93",
             symbolName: "creditcard.fill"

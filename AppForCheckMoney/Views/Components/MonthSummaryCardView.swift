@@ -15,6 +15,8 @@ struct MonthSummaryCardView: View {
     var colorScheme: ColorScheme = .dark
     /// Optional override for ImageRenderer share PNGs (`\.colorSchemeContrast` is not writable).
     var forceIncreasedContrast: Bool? = nil
+    /// Share PNG cannot set DwC via environment (KeyPath is not writable) - pass explicitly.
+    var forceDifferentiateWithoutColor: Bool? = nil
     /// When true (in-app), play a quiet entrance; ignored for share bitmaps.
     var animateEntrance: Bool = true
     /// In-app only: skip Overview-duplicating totals; keep delta + top categories.
@@ -32,6 +34,9 @@ struct MonthSummaryCardView: View {
     @State private var entranceGeneration: Int = 0
 
     private var increased: Bool { forceIncreasedContrast ?? (contrast == .increased) }
+    private var differentiate: Bool {
+        forceDifferentiateWithoutColor ?? differentiateWithoutColor
+    }
     private var shouldAnimate: Bool { animateEntrance && !shareLayout && !reduceMotion }
     private var showsTotals: Bool { shareLayout || !quietInApp }
 
@@ -189,7 +194,7 @@ struct MonthSummaryCardView: View {
         let ink = AppTheme.metalMoneyInk(
             isIncome: isIncome,
             scheme: colorScheme,
-            differentiateWithoutColor: differentiateWithoutColor,
+            differentiateWithoutColor: differentiate,
             increased: increased
         )
         return VStack(alignment: .leading, spacing: 2) {
@@ -221,7 +226,7 @@ struct MonthSummaryCardView: View {
         let ink = AppTheme.metalMoneyInk(
             isIncome: !up,
             scheme: colorScheme,
-            differentiateWithoutColor: differentiateWithoutColor,
+            differentiateWithoutColor: differentiate,
             increased: increased
         )
         return Label {
@@ -283,7 +288,7 @@ struct MonthSummaryCardView: View {
                                         geo.size.width * CGFloat(min(max(row.share, 0), 1)) * barProgress
                                     )
                                 )
-                            if differentiateWithoutColor {
+                            if differentiate {
                                 Capsule(style: .continuous)
                                     .strokeBorder(
                                         Color.primary.opacity(increased ? 0.45 : 0.28),
