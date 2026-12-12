@@ -262,13 +262,16 @@ enum AccountLimitService {
         guard !kinds.isEmpty else { return }
 
         let foreground = UIApplication.shared.applicationState == .active
+        let calm = settings.calmModeEnabled
         if !auth {
             // Still show in-app toast so the user sees something while fixing permission.
             if foreground {
                 for kind in kinds {
+                    let toneKind = CalmTone.LimitKind(rawValue: kind.rawValue) ?? .threshold
                     LimitNoticePresenter.shared.present(
-                        title: L10n.string("limit.noticeTitle"),
-                        body: bodyText(kind: kind, account: account, snap: snap)
+                        kind: toneKind,
+                        title: CalmTone.limitTitle(kind: toneKind, calm: calm),
+                        body: bodyText(kind: kind, account: account, snap: snap, calm: calm)
                     )
                 }
             }
@@ -276,8 +279,9 @@ enum AccountLimitService {
             // Always schedule iOS local notifications (lock screen / NC).
             // When the app is active, also show the quiet toast; willPresent suppresses the system banner.
             for kind in kinds {
-                let title = L10n.string("limit.noticeTitle")
-                let fullText = bodyText(kind: kind, account: account, snap: snap)
+                let toneKind = CalmTone.LimitKind(rawValue: kind.rawValue) ?? .threshold
+                let title = CalmTone.limitTitle(kind: toneKind, calm: calm)
+                let fullText = bodyText(kind: kind, account: account, snap: snap, calm: calm)
                 await ReminderService.scheduleLimitNotice(
                     accountId: account.id,
                     kind: kind.rawValue,
@@ -285,7 +289,7 @@ enum AccountLimitService {
                     fullText: fullText
                 )
                 if foreground {
-                    LimitNoticePresenter.shared.present(title: title, body: fullText)
+                    LimitNoticePresenter.shared.present(kind: toneKind, title: title, body: fullText)
                 }
                 log.info(
                     "delivered kind=\(kind.rawValue, privacy: .public) account=\(account.id, privacy: .public) foreground=\(foreground)"
@@ -297,28 +301,21 @@ enum AccountLimitService {
         saveFireStates(all, defaults: defaults)
     }
 
-    private static func bodyText(kind: NoticeKind, account: MoneyAccount, snap: Snapshot) -> String {
-        switch kind {
-        case .threshold:
-            return String(
-                format: L10n.string("limit.noticeBody"),
-                account.name,
-                MoneyFormat.plainCurrency(snap.remaining, code: snap.currency),
-                MoneyFormat.plainCurrency(snap.limit, code: snap.currency)
-            )
-        case .reached:
-            return String(
-                format: L10n.string("limit.reachedBody"),
-                account.name,
-                MoneyFormat.plainCurrency(snap.limit, code: snap.currency)
-            )
-        case .exceeded:
-            return String(
-                format: L10n.string("limit.exceededBody"),
-                account.name,
-                MoneyFormat.plainCurrency(snap.limit, code: snap.currency)
-            )
-        }
+    private static func bodyText(
+        kind: NoticeKind,
+        account: MoneyAccount,
+        snap: Snapshot,
+        calm: Bool
+    ) -> String {
+        let toneKind = CalmTone.LimitKind(rawValue: kind.rawValue) ?? .threshold
+        return CalmTone.limitBody(
+            kind: toneKind,
+            accountName: account.name,
+            remaining: snap.remaining,
+            limit: snap.limit,
+            currency: snap.currency,
+            calm: calm
+        )
     }
 
     /// Launch / foreground: re-check every account that has a limit.
