@@ -139,6 +139,30 @@ check(
   monthSummary.includes("increased: increased"),
   "Month summary metalMoneyInk respects Increase Contrast"
 );
+check(
+  monthSummary.includes("metalSecondary(colorScheme, increased: increased)"),
+  "Month summary top-N index uses metalSecondary (not raw tertiary)"
+);
+
+const spaces = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/SpacesView.swift"),
+  "utf8"
+);
+check(
+  spaces.includes("accessibilityDifferentiateWithoutColor"),
+  "Spaces shared budget reads Differentiate Without Color"
+);
+check(spaces.includes("themeSecondary()"), "Spaces secondary labels densify with Increase Contrast");
+check(spaces.includes("moneyInk("), "Spaces balance / tx use moneyInk for DwC");
+
+const workflow = fs.readFileSync(
+  path.join(root, ".github/workflows/ios-build.yml"),
+  "utf8"
+);
+check(
+  workflow.includes("home-dark-dwc") && workflow.includes("DifferentiateWithoutColor"),
+  "CI captures Differentiate Without Color home/stats screenshots"
+);
 
 const share = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Services/MonthSummaryShare.swift"),
