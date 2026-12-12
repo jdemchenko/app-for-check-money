@@ -54,16 +54,70 @@ App Groups (`com.apple.security.application-groups` / `group.*`) are **not** use
 5. **`com.jdemchenko.CheckMoney.watchkitapp.widgets`**: CloudKit / iCloud container **OFF**.
 6. Confirm paid team (`3G9UZZBWW9`) owns the container - not a leftover Personal Team container.
 
-### CloudKit Console schema
+### CloudKit Console schema (Development → Production)
 
-1. Open [CloudKit Console](https://icloud.developer.apple.com/) → container `iCloud.com.jdemchenko.CheckMoney`.
-2. After first Debug create of a shared budget / family goal on device, confirm Development schema has record types:
-   - `CMSharedBudget` (root)
-   - `CMSharedTxn` (shared transactions)
-   - **`CMSharedGoal`** (family savings goal - additive; fields: `goalId`, `budgetId`, `name`, `targetAmount`, `currentAmount`, `note`, `createdByDisplay`, `isCompleted`, `createdAt`, `updatedAt`)
-3. Also ensure private SwiftData / Core Data zone types exist in Development (created lazily on first save).
-4. **Deploy Schema Changes** to Production before TestFlight / App Store - same process for private zone **and** shared types. **Must include `CMSharedGoal`.**
-5. Two Apple IDs required to QA invite accept (owner + partner). Keep MacBook Air of Ulyana unused; Ivan Mac only with explicit permission.
+Container: `iCloud.com.jdemchenko.CheckMoney` (one container; private DB + shared DB).
+
+#### A. Private ledger (SwiftData → `CD_*` in zone `com.apple.coredata.cloudkit.zone`)
+
+| Record type | Source `@Model` | How it appears in Development |
+| --- | --- | --- |
+| `CD_MoneyTransaction` | `MoneyTransaction` | Add any expense/income (or wait for seed/recurring) |
+| `CD_MoneyCategory` | `MoneyCategory` | First launch seed / edit categories |
+| `CD_RecurringRule` | `RecurringRule` | Create one recurring rule in Settings |
+| `CD_MoneyAccount` | `MoneyAccount` | Seed cash account after first import settles |
+| `CD_MoneyGoal` | `MoneyGoal` | Create a personal savings goal |
+| `CD_MoneyDebt` | `MoneyDebt` | Create a debt |
+| `CD_MoneySpace` | `MoneySpace` | Seed private space (`space-private`) |
+
+SwiftData field names in CloudKit are `CD_<property>` (for example `CD_id`, `CD_amount`). Core Data also creates system types (`CD_PG*` / mirroring metadata) - leave those alone.
+
+Force-create private schema (Debug build, signed into iCloud, Development CloudKit):
+
+1. Install Debug from Xcode on a device with iCloud.
+2. Keep the app open until Settings → iCloud shows sync active / waiting finished (first import).
+3. Confirm Home has categories + cash account (seed after import).
+4. Add one manual transaction.
+5. Create one recurring rule, one personal goal, one debt (Accounts / Goals / Debts).
+6. CloudKit Console → Development → Data → Private Database → zone `com.apple.coredata.cloudkit.zone` - confirm each `CD_*` type exists under Schema.
+
+#### B. Family share (custom zone `CMShare-<budgetId>`, not SwiftData)
+
+| Record type | Fields written by code | How it appears in Development |
+| --- | --- | --- |
+| `CMSharedBudget` | `budgetId`, `name`, `currencyRaw`, `createdAt` | Settings → Data → Shared budget → Create |
+| `cloudkit.share` | system CKShare | Created automatically with the budget root |
+| `CMSharedTxn` | `transactionId`, `budgetId`, `amount`, `typeRaw`, `note`, `date`, `categoryName`, `createdByDisplay` | Add one shared transaction in Spaces / Shared budget UI |
+| `CMSharedGoal` | `goalId`, `budgetId`, `name`, `targetAmount`, `currentAmount`, `note`, `createdByDisplay`, `isCompleted`, `createdAt`, `updatedAt` | Create one family goal and optionally contribute |
+
+Force-create shared schema (same Debug session):
+
+1. Settings → Data → Shared budget → create budget (writes `CMSharedBudget` + `cloudkit.share`).
+2. Add one shared expense/income (writes `CMSharedTxn`).
+3. Create one family shared goal (writes `CMSharedGoal`).
+4. Console → Development → Schema: all three `CM*` types present.
+
+#### C. Indexes (Dashboard → Schema → each record type → Indexes)
+
+App runtime uses zone fetch / record ID for share data (no custom `CKQuery`), but Console queries and some CloudKit tooling need indexes. Enable at least:
+
+| Record type | Index | Queryable | Sortable |
+| --- | --- | --- | --- |
+| Every `CD_*` and every `CM*` type | `recordName` | **Yes** | no |
+| `CMSharedTxn` | `date` | Yes | **Yes** (optional, helps Console) |
+| `CMSharedTxn` | `budgetId` | Yes | no (optional) |
+| `CMSharedGoal` | `budgetId` | Yes | no (optional) |
+| `CMSharedGoal` | `updatedAt` | Yes | **Yes** (optional) |
+| `CD_MoneyTransaction` | `CD_date` | Yes | **Yes** (optional) |
+
+If Console says `recordName is not marked queryable` on an empty query - add the `recordName` Queryable index, then retry. That message alone is not a sync bug.
+
+#### D. Deploy Schema Changes → Production
+
+1. Confirm Development Schema lists **all** of: `CD_MoneyTransaction`, `CD_MoneyCategory`, `CD_RecurringRule`, `CD_MoneyAccount`, `CD_MoneyGoal`, `CD_MoneyDebt`, `CD_MoneySpace`, `CMSharedBudget`, `CMSharedTxn`, **`CMSharedGoal`**, plus `cloudkit.share`.
+2. CloudKit Console → Schema → **Deploy Schema Changes…** → Production.
+3. Do this **before** any TestFlight / App Store build that should sync or share. Production TestFlight does not see Development-only types.
+4. QA with two Apple IDs (owner + partner) on Production builds. Keep Ulyana Mac unused; Ivan Mac only with explicit permission.
 
 ## Privacy
 
