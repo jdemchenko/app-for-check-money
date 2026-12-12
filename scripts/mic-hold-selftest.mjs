@@ -7,7 +7,7 @@
 
 const LOCK = 72;
 const CANCEL = 72;
-const LOCK_RELEASE = 0.85;
+const LOCK_RELEASE = 1.0;
 const HINT_START = 0.22;
 
 function session() {
@@ -137,10 +137,17 @@ function check(cond, msg) {
 {
   const s = session();
   touchBegan(s);
-  touchMoved(s, LOCK * LOCK_RELEASE, 0);
-  check(s.phase === "holding", "at release factor still holding mid-drag");
-  check(touchEnded(s) === "locked", "release on lock target commits lock");
-  check(s.phase === "locked", "locked after release on target");
+  touchMoved(s, LOCK * 0.85, 0);
+  check(s.phase === "holding", "0.85× threshold no longer locks on release");
+  check(touchEnded(s) === "finished", "partial trailing release finishes (not lock)");
+}
+
+{
+  // lockReleaseFactor == 1.0 → mid-drag and release-commit share the same threshold.
+  const s = session();
+  touchBegan(s);
+  check(touchMoved(s, LOCK, 0) === "locked", "full threshold mid-drag still locks");
+  check(s.phase === "locked", "locked at full trailing threshold");
 }
 
 {
@@ -192,7 +199,7 @@ const swift = fs.readFileSync(
 );
 check(swift.includes("lockThreshold: CGFloat = 72"), "Swift lockThreshold = 72");
 check(swift.includes("cancelThreshold: CGFloat = 72"), "Swift cancelThreshold = 72");
-check(swift.includes("lockReleaseFactor: CGFloat = 0.85"), "Swift lockReleaseFactor = 0.85");
+check(swift.includes("lockReleaseFactor: CGFloat = 1.0"), "Swift lockReleaseFactor = 1.0 (full threshold)");
 check(
   /translation\.width \/ Self\.lockThreshold/.test(swift),
   "Swift lockProgress uses trailing width"
@@ -231,7 +238,13 @@ const speech = fs.readFileSync(
 check(speech.includes("func abandonForBackground()"), "SpeechRecognizer.abandonForBackground exists");
 check(speech.includes("func recoverStaleFailedStatus()"), "SpeechRecognizer.recoverStaleFailedStatus exists");
 check(speech.includes("onEngineAbandoned"), "SpeechRecognizer.onEngineAbandoned exists");
+check(speech.includes("func armSilenceFinishIfNeeded()"), "SpeechRecognizer.armSilenceFinishIfNeeded exists");
+check(speech.includes("isFinishingReleaseTail"), "SpeechRecognizer exposes release-tail flag");
 check(speech.includes("forceEndFromSystemEvent"), "SpeechRecognizer force-ends on interruption/route");
+check(
+  /lanes\.allSatisfy\(\\\.failed\)[\s\S]*?onEngineAbandoned\?\(\)/.test(speech),
+  "ASR total-fail abandons MicHoldSession via onEngineAbandoned"
+);
 check(
   speech.includes("lightPrewarmWhenOtherAudioPlaying = true") &&
     speech.includes("fullPrewarmWhenSilent = true") &&
@@ -249,7 +262,7 @@ check(
   !fs
     .readFileSync(path.join(root, "CheckMoneyWatch/WatchDictateView.swift"), "utf8")
     .includes("MicHoldSession"),
-  "Watch dictate left untouched"
+  "Watch dictate still does not use MicHoldSession"
 );
 
 const tipStore = fs.readFileSync(
@@ -263,6 +276,11 @@ check(tipStore.includes("func clearForDataReset()"), "VoiceLockTipStore.clearFor
 const home = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/HomeView.swift"), "utf8");
 check(home.includes("abandonMicForBackground"), "HomeView abandons mic on background");
 check(home.includes("scenePhase"), "HomeView watches scenePhase");
+check(home.includes("case .background:"), "HomeView abandons only on .background");
+check(!/case \.background, \.inactive:/.test(home), "HomeView does not abandon on .inactive");
+check(home.includes("checkMoneyDidUnlock"), "HomeView re-consumes quick-action after Face ID unlock");
+check(home.includes("armSilenceFinishIfNeeded"), "HomeView re-arms silence on lock");
+check(home.includes("if micSession.isHolding { return }"), "HomeView ignores stale finish during new hold");
 check(
   /micGestureDisabled[\s\S]*?case \.unavailable, \.requestingPermission/.test(home),
   "HomeView micGestureDisabled does not freeze on .failed"
@@ -271,6 +289,10 @@ check(home.includes("VoiceLockTipStore.shouldShow"), "HomeView shows one-shot lo
 check(
   home.includes("width: MicHoldSession.lockThreshold * 0.55"),
   "screenshot hint mode uses trailing lock progress"
+);
+check(
+  /consumeWidgetQuickAction[\s\S]*?beginLocked\(\)[\s\S]*?handleMicSessionEvent/.test(home),
+  "widget voice routes through locked event path (60s silence)"
 );
 
 const holdUI = fs.readFileSync(
@@ -292,9 +314,47 @@ check(
 check(holdUI.includes("highPriorityGesture"), "HoldToTalk uses highPriorityGesture vs ScrollView");
 check(holdUI.includes("Haptics.micDown()"), "HoldToTalk fires haptic on finger-down");
 check(/minWidth: compact \? 72 : 88/.test(holdUI), "HoldToTalk enlarged hit target");
+check(holdUI.includes("allowsHitTesting(false)"), "lock/cancel chrome is not hit-testable");
+check(
+  /\.onEnded \{ _ in\s*\/\/[^\n]*\s*\/\/[^\n]*\s*guard session\.isHolding else/.test(holdUI) ||
+    /\.onEnded \{ _ in\s*guard session\.isHolding else/.test(holdUI),
+  "finger-up completes hold even when disabled mid-gesture"
+);
+check(
+  !/\.onEnded \{ _ in\s*guard !disabled else/.test(holdUI),
+  "onEnded does not bail on disabled"
+);
 
 const add = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/AddTransactionView.swift"), "utf8");
 check(add.includes("abandonMicForBackground"), "AddTransaction abandons mic on background");
+check(add.includes("case .background:"), "Add abandons only on .background");
+check(add.includes("clearVoiceFilledFields"), "Add cancel clears voice-filled fields");
+check(add.includes("armSilenceFinishIfNeeded"), "Add re-arms silence on lock");
+check(
+  /case \.unavailable\(let message\) = speech\.status/.test(add) &&
+    /case \.failed\(let message\) = speech\.status/.test(add),
+  "Add keeps mic on .failed (only hides on unavailable)"
+);
+
+const watchDictate = fs.readFileSync(
+  path.join(root, "CheckMoneyWatch/WatchDictateView.swift"),
+  "utf8"
+);
+check(watchDictate.includes("onDismiss:"), "Watch fallback sheet has onDismiss");
+check(watchDictate.includes("cancelPresentation()"), "Watch dismiss cancels stuck dictation");
+check(watchDictate.includes("WatchQuickAction.consume()"), "Watch warm dictate consumes orphan flag");
+
+const appLock = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Services/AppLockService.swift"),
+  "utf8"
+);
+check(appLock.includes("checkMoneyDidUnlock"), "AppLock posts checkMoneyDidUnlock name");
+
+const appRoot = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/AppForCheckMoneyApp.swift"),
+  "utf8"
+);
+check(appRoot.includes("checkMoneyDidUnlock"), "AppRoot posts unlock notification");
 
 const reset = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Services/LedgerDataReset.swift"),
@@ -304,7 +364,7 @@ check(reset.includes("VoiceLockTipStore.clearForDataReset()"), "data reset clear
 
 const pbx = fs.readFileSync(path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"), "utf8");
 check(pbx.includes("VoiceLockTipStore.swift in Sources"), "VoiceLockTipStore in pbxproj Sources");
-check(/CURRENT_PROJECT_VERSION = 175;/.test(pbx), "build number is 175");
+check(/CURRENT_PROJECT_VERSION = 176;/.test(pbx), "build number is 176");
 
 const ru = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/ru.lproj/Localizable.strings"), "utf8");
 const en = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/en.lproj/Localizable.strings"), "utf8");

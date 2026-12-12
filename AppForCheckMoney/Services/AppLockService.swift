@@ -61,3 +61,8 @@ enum AppLockService {
         return await authenticate(reason: L10n.string("lock.unlockToSave"))
     }
 }
+
+extension Notification.Name {
+    /// Posted after Face ID / passcode unlock so Home can consume deferred widget quick-actions.
+    static let checkMoneyDidUnlock = Notification.Name("checkMoneyDidUnlock")
+}

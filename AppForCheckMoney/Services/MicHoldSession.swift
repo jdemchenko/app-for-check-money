@@ -22,8 +22,8 @@ struct MicHoldSession: Equatable {
     static let lockThreshold: CGFloat = 72
     /// Finger travel (pt) toward leading edge that cancels on release while holding.
     static let cancelThreshold: CGFloat = 72
-    /// On finger-up, lock if travel reached this fraction of `lockThreshold` (release on the lock target).
-    static let lockReleaseFactor: CGFloat = 0.85
+    /// On finger-up, lock only if travel reached the full lock threshold (avoids accidental lock).
+    static let lockReleaseFactor: CGFloat = 1.0
     /// Chevron / pull animation ramps after this fraction (lock chrome itself shows immediately).
     static let lockHintStart: CGFloat = 0.22
 

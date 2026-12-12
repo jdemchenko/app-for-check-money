@@ -88,6 +88,9 @@ final class SpeechRecognizer: ObservableObject {
 
     var isListening: Bool { status == .listening }
 
+    /// True while the 450ms release-tail flush is still running (status stays `.listening`).
+    var isFinishingReleaseTail: Bool { releaseTailTask != nil }
+
     init() {
         applyLocalePlan()
         if recognizers.isEmpty {
@@ -359,12 +362,18 @@ final class SpeechRecognizer: ObservableObject {
                 lane.failed = true
             }
             if lanes.allSatisfy(\.failed) {
-                if status == .listening {
-                    status = .failed(error.localizedDescription)
-                }
+                wantsListening = false
                 cancelSilenceWatch()
                 cancelReleaseTail()
+                cancelLanes()
                 teardownEngine(deactivateSession: true)
+                didEmitFinished = true
+                if case .failed = status {
+                    // keep existing failed message
+                } else {
+                    status = .failed(L10n.string("voice.sessionFailed"))
+                }
+                onEngineAbandoned?()
                 return
             }
             if lanes.allSatisfy(\.done), status == .listening || releaseTailTask != nil {
@@ -541,6 +550,13 @@ final class SpeechRecognizer: ObservableObject {
     }
 
     // MARK: - Lifecycle helpers
+
+    /// Re-arm silence auto-finish after entering locked free-dictation (partials alone
+    /// never schedule while `allowsSilenceFinish` was false during hold).
+    func armSilenceFinishIfNeeded() {
+        guard allowsSilenceFinish, status == .listening, releaseTailTask == nil else { return }
+        scheduleSilenceFinish()
+    }
 
     private func scheduleSilenceFinish() {
         guard allowsSilenceFinish else { return }

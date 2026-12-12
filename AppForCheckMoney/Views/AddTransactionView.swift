@@ -98,11 +98,13 @@ struct AddTransactionView: View {
             speech.allowsSilenceFinish = false
             speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
             speech.onUtteranceFinished = { _ in
+                if micSession.isHolding { return }
                 micSession.reset()
                 speech.allowsSilenceFinish = false
                 speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
             }
             speech.onEngineAbandoned = {
+                if micSession.isHolding { return }
                 micSession.reset()
                 speech.allowsSilenceFinish = false
                 speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
@@ -123,15 +125,17 @@ struct AddTransactionView: View {
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
-            case .background, .inactive:
+            case .background:
                 abandonMicForBackground()
             case .active:
                 speech.recoverStaleFailedStatus()
                 // Recheck foreign audio and pick light vs full prewarm.
                 speech.prewarmAudioPath()
-                if micSession.isActive, !speech.isListening {
+                if micSession.isActive, !speech.isListening, !speech.isFinishingReleaseTail {
                     micSession.reset()
                 }
+            case .inactive:
+                break
             @unknown default:
                 break
             }
@@ -198,13 +202,10 @@ struct AddTransactionView: View {
             speech.recoverStaleFailedStatus()
             Haptics.prepare()
             applySilencePolicyForCurrentSession()
-            if !speech.isListening {
-                DispatchQueue.main.async {
-                    guard self.micSession.isActive else { return }
-                    if !self.speech.isListening {
-                        self.speech.start()
-                    }
-                }
+            // Always restart so a quick re-press cancels a prior release-tail.
+            DispatchQueue.main.async {
+                guard self.micSession.isActive else { return }
+                self.speech.start()
             }
         case .locked:
             Haptics.micLock()
@@ -219,9 +220,17 @@ struct AddTransactionView: View {
         case .cancelled:
             VoiceLockTipStore.markShown()
             speech.cancel()
-            draft = nil
+            clearVoiceFilledFields()
             Haptics.warning()
         }
+    }
+
+    private func clearVoiceFilledFields() {
+        draft = nil
+        amountText = ""
+        note = ""
+        autoAssigned = false
+        speech.clearTranscript()
     }
 
     private func abandonMicForBackground() {
@@ -240,23 +249,29 @@ struct AddTransactionView: View {
         if micSession.isLocked {
             speech.allowsSilenceFinish = true
             speech.silenceFinishNanoseconds = MicHoldSession.lockedSilenceNanoseconds
+            speech.armSilenceFinishIfNeeded()
         } else {
             speech.allowsSilenceFinish = false
             speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
         }
     }
 
+    private var addMicGestureDisabled: Bool {
+        if case .unavailable = speech.status { return true }
+        if case .requestingPermission = speech.status { return true }
+        return false
+    }
+
     private var voiceBlock: some View {
         Group {
             VStack(spacing: 16) {
-                switch speech.status {
-                case .unavailable(let message), .failed(let message):
+                if case .unavailable(let message) = speech.status {
                     Label(message, systemImage: "mic.slash.fill")
                         .font(.subheadline)
                         .foregroundStyle(.secondary)
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
-                default:
+                } else {
                     L10n.text("voice.hint")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
@@ -269,6 +284,7 @@ struct AddTransactionView: View {
 
                     HoldToTalkMicControl(
                         session: $micSession,
+                        disabled: addMicGestureDisabled,
                         listening: speech.isListening,
                         compact: true,
                         onEvent: handleMicSessionEvent
@@ -293,7 +309,12 @@ struct AddTransactionView: View {
                             : (speech.isListening ? L10n.string("voice.listening") : "")
                     )
 
-                    if !speech.transcript.isEmpty {
+                    if case .failed(let message) = speech.status {
+                        Text(message)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .multilineTextAlignment(.center)
+                    } else if !speech.transcript.isEmpty {
                         Text("“\(speech.transcript)”")
                             .font(.footnote)
                             .foregroundStyle(.secondary)
@@ -301,11 +322,7 @@ struct AddTransactionView: View {
 
                     if draft != nil {
                         Button(L10n.string("voice.clear")) {
-                            draft = nil
-                            amountText = ""
-                            note = ""
-                            autoAssigned = false
-                            speech.clearTranscript()
+                            clearVoiceFilledFields()
                         }
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(.secondary)
