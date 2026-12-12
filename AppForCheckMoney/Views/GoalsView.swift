@@ -187,6 +187,10 @@ struct GoalsView: View {
                         Button(L10n.string("goals.markDone")) {
                             goal.isCompleted = true
                             try? modelContext.save()
+                            QuietMilestoneService.noteGoalAchieved(
+                                goalId: goal.id,
+                                goalName: goal.name
+                            )
                         }
                         .font(.caption.weight(.semibold))
                     }
@@ -269,8 +273,8 @@ struct GoalsView: View {
         }
         Haptics.saved()
         PhoneWatchSync.shared.pushSnapshot()
+        let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions
         if let account = accounts.first(where: { $0.id == goal.accountId }) {
-            let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions
             Task {
                 await AccountLimitService.evaluateAndNotify(
                     account: account,
@@ -278,6 +282,14 @@ struct GoalsView: View {
                     settings: settings
                 )
             }
+        }
+        let progress = AccountLedger.goalProgress(
+            goal: goal,
+            accounts: accounts,
+            transactions: all
+        )
+        if progress.ratio >= 1 {
+            QuietMilestoneService.noteGoalAchieved(goalId: goal.id, goalName: goal.name)
         }
         topUpGoal = nil
         topUpText = ""

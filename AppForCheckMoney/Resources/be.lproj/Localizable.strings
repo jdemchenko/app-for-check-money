@@ -65,6 +65,22 @@
 "stats.empty" = "Пакуль няма даных";
 "stats.emptyHint" = "Дадайце некалькі выдаткаў, каб убачыць разбіўку.";
 "stats.ops" = "ап.";
+"stats.monthSummary" = "Вынікі месяца";
+"stats.shareMonth" = "Падзяліцца карткай месяца";
+"stats.shareMonthHint" = "Экспартуе ціхую выяву з вынікамі і топ катэгорыямі. Назвы рахункаў у файл не трапляюць.";
+"stats.shareMonthPrivacy" = "На выяве толькі вынікі і катэгорыі - без назваў рахункаў.";
+"stats.shareMonthFooter" = "Толькі вынікі - без назваў рахункаў";
+
+"milestone.limitHeld.title" = "Ліміт вытрыманы";
+"milestone.limitHeld.body" = "Мінулы месяц уклаўся ў план. Ціхая перамога.";
+"milestone.goalAchieved.title" = "Мэта дасягнута";
+"milestone.goalAchieved.body" = "Патрэбная сума ўжо ёсць. Адзначце, калі зручна.";
+"milestone.goalAchieved.bodyNamed" = "«%@» ўжо сабрана. Адзначце, калі зручна.";
+"milestone.firstWeek.title" = "Першы тыдзень запісаў";
+"milestone.firstWeek.body" = "Сем дзён з нататкамі. Ужо дастаткова, каб убачыць малюнак.";
+"a11y.milestone.limitHeld" = "Ціхая вяха: месячны ліміт вытрыманы";
+"a11y.milestone.goalAchieved" = "Ціхая вяха: мэта дасягнута";
+"a11y.milestone.firstWeek" = "Ціхая вяха: першы тыдзень запісаў";
 
 "field.amount" = "Сума";
 "field.type" = "Тып";

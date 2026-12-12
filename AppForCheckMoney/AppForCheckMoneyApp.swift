@@ -106,6 +106,7 @@ private struct AppRootHost: View {
     @Query private var transactions: [MoneyTransaction]
     @Query private var recurringRules: [RecurringRule]
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
+    @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
     @ObservedObject private var currencySettings = CurrencySettings.shared
     @ObservedObject private var launchWow = LaunchWowStore.shared
     @ObservedObject private var syncMonitor = CloudKitSyncMonitor.shared
@@ -173,6 +174,9 @@ private struct AppRootHost: View {
 
             LimitNoticeBannerOverlay()
                 .zIndex(7)
+
+            QuietMilestoneOverlay()
+                .zIndex(7.5)
         }
         .sheet(isPresented: $showBareRublePrompt, onDismiss: {
             considerInitialBalancePrompt()
@@ -252,6 +256,12 @@ private struct AppRootHost: View {
                     transactions: transactions,
                     settings: settings
                 )
+                QuietMilestoneService.evaluateAmbient(
+                    accounts: accounts,
+                    transactions: transactions,
+                    goals: goals,
+                    settings: settings
+                )
             }
             publishWidget()
             // Refresh Siri / Spotlight phrase bindings after install or locale changes.
@@ -291,6 +301,12 @@ private struct AppRootHost: View {
                     await AccountLimitService.evaluateAllAndNotify(
                         accounts: accounts,
                         transactions: transactions,
+                        settings: settings
+                    )
+                    QuietMilestoneService.evaluateAmbient(
+                        accounts: accounts,
+                        transactions: transactions,
+                        goals: goals,
                         settings: settings
                     )
                 }
@@ -336,6 +352,12 @@ private struct AppRootHost: View {
         syncObservedRoot
         .onChange(of: transactions.count) { _, _ in
             publishWidget()
+            QuietMilestoneService.evaluateAmbient(
+                accounts: accounts,
+                transactions: transactions,
+                goals: goals,
+                settings: settings
+            )
         }
         .onChange(of: transactionsSignature) { _, _ in
             publishWidget()

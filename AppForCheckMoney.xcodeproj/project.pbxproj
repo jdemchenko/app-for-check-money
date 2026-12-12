@@ -54,6 +54,10 @@
 		A87000000000000000000001 /* CurrencyChipPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = B87000000000000000000001 /* CurrencyChipPicker.swift */; };
 		A10000000000000000000030 /* AccountLimitService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002A /* AccountLimitService.swift */; };
 		A10000000000000000000032 /* LimitNoticeBanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000002C /* LimitNoticeBanner.swift */; };
+		MS00000000000000000011 /* MonthSummaryCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = MS00000000000000000001 /* MonthSummaryCardView.swift */; };
+		MS00000000000000000012 /* MonthSummaryShare.swift in Sources */ = {isa = PBXBuildFile; fileRef = MS00000000000000000002 /* MonthSummaryShare.swift */; };
+		QM00000000000000000011 /* QuietMilestoneService.swift in Sources */ = {isa = PBXBuildFile; fileRef = QM00000000000000000001 /* QuietMilestoneService.swift */; };
+		QM00000000000000000012 /* QuietMilestoneOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = QM00000000000000000002 /* QuietMilestoneOverlay.swift */; };
 		A10000000000000000000010 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000010 /* Assets.xcassets */; };
 		A10000000000000000000011 /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000011 /* Localizable.strings */; };
 		A10000000000000000000040 /* AppShortcuts.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000043 /* AppShortcuts.xcstrings */; };
@@ -473,6 +477,8 @@
 				AP00000000000000000003 /* ApplePayOfferStore.swift */,
 				B90000000000000000000002 /* ReminderService.swift */,
 				B1000000000000000000002A /* AccountLimitService.swift */,
+				MS00000000000000000002 /* MonthSummaryShare.swift */,
+				QM00000000000000000001 /* QuietMilestoneService.swift */,
 				B90000000000000000000003 /* IncomingDraftStore.swift */,
 				B90000000000000000000004 /* AddExpenseIntent.swift */,
 				B60000000000000000000006 /* WidgetSnapshotStore.swift */,
@@ -542,6 +548,8 @@
 				B10000000000000000000029 /* AccountLimitFields.swift */,
 				B87000000000000000000001 /* CurrencyChipPicker.swift */,
 				B1000000000000000000002C /* LimitNoticeBanner.swift */,
+				MS00000000000000000001 /* MonthSummaryCardView.swift */,
+				QM00000000000000000002 /* QuietMilestoneOverlay.swift */,
 				B40000000000000000000007 /* BareRublePromptSheet.swift */,
 				IB00000000000000000002 /* InitialBalancePromptSheet.swift */,
 				AP00000000000000000002 /* ApplePayOfferSheet.swift */,
@@ -907,6 +915,10 @@
 				A87000000000000000000001 /* CurrencyChipPicker.swift in Sources */,
 				A10000000000000000000030 /* AccountLimitService.swift in Sources */,
 				A10000000000000000000032 /* LimitNoticeBanner.swift in Sources */,
+				MS00000000000000000011 /* MonthSummaryCardView.swift in Sources */,
+				MS00000000000000000012 /* MonthSummaryShare.swift in Sources */,
+				QM00000000000000000011 /* QuietMilestoneService.swift in Sources */,
+				QM00000000000000000012 /* QuietMilestoneOverlay.swift in Sources */,
 				A10000000000000000000020 /* TextNormalizer.swift in Sources */,
 				A10000000000000000000021 /* SharedCategoryMatcher.swift in Sources */,
 				ACL000000000000000000011 /* SharedCategoryLocalization.swift in Sources */,
@@ -1089,7 +1101,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 125;
+				CURRENT_PROJECT_VERSION = 126;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1124,7 +1136,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 125;
+				CURRENT_PROJECT_VERSION = 126;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1157,7 +1169,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 125;
+				CURRENT_PROJECT_VERSION = 126;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1194,7 +1206,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 125;
+				CURRENT_PROJECT_VERSION = 126;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatch/Info.plist;
@@ -1231,7 +1243,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 125;
+				CURRENT_PROJECT_VERSION = 126;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1262,7 +1274,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 125;
+				CURRENT_PROJECT_VERSION = 126;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1294,7 +1306,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 125;
+				CURRENT_PROJECT_VERSION = 126;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1326,7 +1338,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 125;
+				CURRENT_PROJECT_VERSION = 126;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
