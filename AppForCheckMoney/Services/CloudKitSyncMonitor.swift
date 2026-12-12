@@ -405,12 +405,7 @@ final class CloudKitSyncMonitor: ObservableObject {
 
     private static func makeUnavailableReason(from snap: Snapshot) -> String? {
         if snap.containerMode == .localFallback {
-            if let openErrorDescription = snap.openErrorDescription, !openErrorDescription.isEmpty {
-                return String(
-                    format: L10n.string("icloud.status.fallbackReason"),
-                    openErrorDescription
-                )
-            }
+            // Never surface raw CloudKit / SwiftData open errors in Settings UI.
             return L10n.string("icloud.status.fallbackGeneric")
         }
         switch snap.accountStatus {
