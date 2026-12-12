@@ -56,13 +56,17 @@ assert(additiveFields.length === 5, "expected five additive MoneySpace share mir
 // Architecture invariant: shared budget is outside SwiftData CloudKit private DB.
 const architecture = {
   privateLedger: "SwiftData + cloudKitDatabase.private",
-  sharedBudget: "CKShare custom zone CMSharedBudget / CMSharedTxn",
+  sharedBudget: "CKShare custom zone CMSharedBudget / CMSharedTxn / CMSharedGoal",
   swiftDataShared: false,
 };
 assert(architecture.swiftDataShared === false, "SwiftData has no shared CloudKit DB option");
 assert(
   architecture.sharedBudget.includes("CKShare"),
   "shared budget uses CKShare, not SwiftData shared"
+);
+assert(
+  architecture.sharedBudget.includes("CMSharedGoal"),
+  "shared zone includes family goal record type"
 );
 
 if (process.exitCode) {

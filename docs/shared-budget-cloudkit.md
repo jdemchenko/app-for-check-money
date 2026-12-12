@@ -7,7 +7,7 @@ SwiftData `ModelConfiguration.CloudKitDatabase` supports only `.automatic`, `.pr
 | Layer | Storage |
 | --- | --- |
 | Private ledger | SwiftData + CloudKit **private** DB (unchanged) |
-| Shared budget MVP | Custom zone + `CKShare` + `UICloudSharingController` (`CMSharedBudget`, `CMSharedTxn`) |
+| Shared budget MVP | Custom zone + `CKShare` + `UICloudSharingController` (`CMSharedBudget`, `CMSharedTxn`, `CMSharedGoal`) |
 | Local cache | Application Support JSON (`SharedBudgetService`) |
 
 SwiftData schema changes are **additive only** on `MoneySpace` (optional/default share mirrors). Existing private records are not rewritten.
@@ -24,8 +24,11 @@ Already present (no new entitlement key beyond CloudKit):
 ## Developer Portal actions (Ivan)
 
 1. Open [CloudKit Console](https://icloud.developer.apple.com/) → container `iCloud.com.jdemchenko.CheckMoney`.
-2. After first Debug create of a shared budget on device, confirm Development schema has record types `CMSharedBudget` and `CMSharedTxn` (and the custom zone created by the app).
-3. **Deploy Schema Changes** to Production before TestFlight / App Store - same process as the private SwiftData zone.
+2. After first Debug create of a shared budget / family goal on device, confirm Development schema has record types:
+   - `CMSharedBudget` (root)
+   - `CMSharedTxn` (shared transactions)
+   - **`CMSharedGoal`** (family savings goal - additive; fields: `goalId`, `budgetId`, `name`, `targetAmount`, `currentAmount`, `note`, `createdByDisplay`, `isCompleted`, `createdAt`, `updatedAt`)
+3. **Deploy Schema Changes** to Production before TestFlight / App Store - same process as the private SwiftData zone. **Must include `CMSharedGoal`.**
 4. No extra App ID capability beyond existing iCloud / CloudKit / Push. Confirm the paid team (`3G9UZZBWW9` or the paid team ID once switched) owns the container.
 5. Two Apple IDs required to QA invite accept (owner + partner).
 
