@@ -97,6 +97,14 @@ Force-create shared schema (same Debug session):
 3. Create one family shared goal (writes `CMSharedGoal`).
 4. Console → Development → Schema: all three `CM*` types present.
 
+#### Invite sheet (`UICloudSharingController`)
+
+- Create path saves **root + CKShare in one** `CKModifyRecordsOperation` and keeps the **server-returned** `CKShare` so `share.url` is set (Copy Link needs it).
+- Before Manage access / Invite, `ensureOwnerShareReady` refetches (and re-saves root+share if `url` is still nil).
+- Sheet uses `UICloudSharingController(share:container:)` with the **same** container `iCloud.com.jdemchenko.CheckMoney`, `availablePermissions` including `.allowPrivate` / `.allowPublic`, title from `CKShare.SystemFieldKey.title`.
+- `preparationHandler` is for first create-without-prior-save; this app saves the share first, then presents the saved-share initializer.
+- Sheet save failures and CloudKit pull errors map to human copy (`SharedCloudKitError`) plus DEBUG `CKError.code` logs - same root causes as the status card.
+
 #### C. Indexes (Dashboard → Schema → each record type → Indexes)
 
 App runtime uses zone fetch / record ID for share data (no custom `CKQuery`), but Console queries and some CloudKit tooling need indexes. Enable at least:

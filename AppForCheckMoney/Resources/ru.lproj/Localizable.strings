@@ -828,13 +828,15 @@
 "share.field.note" = "Заметка";
 "share.role.owner" = "Владелец";
 "share.role.participant" = "Участник";
-"share.action.invite" = "Пригласить партнера";
+"share.action.invite" = "Пригласить";
+"share.action.shareAccess" = "Поделиться доступом";
 "share.action.manage" = "Управление доступом";
 "share.action.addTx" = "Добавить в общий счет";
 "share.action.stop" = "Отключить общий доступ";
 "share.action.leave" = "Выйти из общего бюджета";
 "share.action.clear" = "Убрать локальную копию";
-"share.invite.footer" = "Откроется системное окно iCloud: ссылка или сообщение. Партнер принимает приглашение своим Apple ID.";
+"share.action.retry" = "Повторить";
+"share.invite.footer" = "Откроется окно iCloud - ссылка или сообщение. Партнер принимает своим Apple ID.";
 "share.stop.footer" = "Участники потеряют доступ. Ваша личная книга не затронута.";
 "share.leave.footer" = "Вы перестанете видеть общий счет. Данные владельца остаются у него.";
 "share.confirm.stopTitle" = "Отключить общий доступ?";
@@ -850,7 +852,7 @@
 "share.status.active.detail" = "Оба участника видят общие операции через iCloud.";
 "share.status.disconnected" = "Отключен";
 "share.status.unavailable" = "Нет iCloud - войдите в Настройках Apple ID.";
-"share.status.error" = "Ошибка";
+"share.status.error" = "Сбой синхронизации";
 "share.disconnected.body" = "Общий доступ отключен. Можно создать новый бюджет или убрать локальную копию.";
 "share.empty.transactions" = "Пока нет общих операций.";
 "share.uncategorized" = "Общее";
@@ -873,6 +875,13 @@
 "a11y.voice.sharedGoal" = "Семейная цель";
 "share.error.missingShare" = "Не удалось открыть общий доступ iCloud. Попробуйте еще раз.";
 "share.error.missingZone" = "Общий бюджет не найден. Примите приглашение еще раз.";
+"share.error.missingURL" = "Ссылка-приглашение еще не готова. Проверьте iCloud и снова нажмите Поделиться доступом.";
+"share.error.generic" = "Не удалось обновить общий бюджет. Проверьте сеть и iCloud, затем повторите.";
+"share.error.network" = "Нет связи с iCloud. Проверьте сеть и попробуйте снова.";
+"share.error.quota" = "Место в iCloud закончилось. Освободите место и повторите.";
+"share.error.schema" = "Общий бюджет в iCloud для этой сборки еще не готов. Нужен Deploy Schema to Production в CloudKit Console.";
+"share.error.shareConflict" = "Этот общий бюджет уже связан иначе. Отключите доступ и создайте новый.";
+"share.error.invite" = "Не удалось отправить приглашение. Откройте Поделиться доступом и попробуйте снова.";
 
 /* Spaces shell - aligned with live share */
 

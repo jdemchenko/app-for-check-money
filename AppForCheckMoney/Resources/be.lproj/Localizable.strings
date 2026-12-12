@@ -828,13 +828,15 @@
 "share.field.note" = "Нататка";
 "share.role.owner" = "Уладальнік";
 "share.role.participant" = "Удзельнік";
-"share.action.invite" = "Запрасіць партнёра";
+"share.action.invite" = "Запрасіць";
+"share.action.shareAccess" = "Падзяліцца доступам";
 "share.action.manage" = "Кіраванне доступам";
 "share.action.addTx" = "Дадаць у агульны рахунак";
 "share.action.stop" = "Адключыць агульны доступ";
 "share.action.leave" = "Выйсці з агульнага бюджэту";
 "share.action.clear" = "Прыбраць лакальную копію";
-"share.invite.footer" = "Адкрыецца сістэмнае акно iCloud: спасылка ці паведамленне. Партнёр прымае запрашэнне сваім Apple ID.";
+"share.action.retry" = "Паўтарыць";
+"share.invite.footer" = "Адкрыецца акно iCloud - спасылка ці паведамленне. Партнёр прымае сваім Apple ID.";
 "share.stop.footer" = "Удзельнікі страцяць доступ. Ваша асабістая кніга не кранаецца.";
 "share.leave.footer" = "Вы перастанеце бачыць агульны рахунак. Дадзеныя ўладальніка застаюцца ў яго.";
 "share.confirm.stopTitle" = "Адключыць агульны доступ?";
@@ -850,7 +852,7 @@
 "share.status.active.detail" = "Абодва ўдзельнікі бачаць агульныя аперацыі праз iCloud.";
 "share.status.disconnected" = "Адключаны";
 "share.status.unavailable" = "Няма iCloud - увайдзіце ў Наладах Apple ID.";
-"share.status.error" = "Памылка";
+"share.status.error" = "Збой сінхранізацыі";
 "share.disconnected.body" = "Агульны доступ адключаны. Можна стварыць новы бюджэт або прыбраць лакальную копію.";
 "share.empty.transactions" = "Пакуль няма агульных аперацый.";
 "share.uncategorized" = "Агульнае";
@@ -873,6 +875,13 @@
 "a11y.voice.sharedGoal" = "Сямейная мэта";
 "share.error.missingShare" = "Не атрымалася адкрыць агульны доступ iCloud. Паспрабуйце яшчэ раз.";
 "share.error.missingZone" = "Агульны бюджэт не знойдзены. Прыміце запрашэнне яшчэ раз.";
+"share.error.missingURL" = "Спасылка-запрашэнне яшчэ не гатовая. Праверце iCloud і зноў націсніце Падзяліцца доступам.";
+"share.error.generic" = "Не атрымалася абнавіць агульны бюджэт. Праверце сетку і iCloud, затым паўтарыце.";
+"share.error.network" = "Няма сувязі з iCloud. Праверце сетку і паспрабуйце зноў.";
+"share.error.quota" = "Месца ў iCloud скончылася. Вызваліце месца і паўтарыце.";
+"share.error.schema" = "Агульны бюджэт у iCloud для гэтай зборкі яшчэ не гатовы. Патрэбны Deploy Schema to Production у CloudKit Console.";
+"share.error.shareConflict" = "Гэты агульны бюджэт ужо звязаны інакш. Адключыце доступ і стварыце новы.";
+"share.error.invite" = "Не атрымалася адправіць запрашэнне. Адкрыйце Падзяліцца доступам і паспрабуйце зноў.";
 
 /* Spaces shell - aligned with live share */
 
