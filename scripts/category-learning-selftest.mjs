@@ -73,7 +73,17 @@ function stemToken(raw) {
   if ([...token].every((ch) => ch.codePointAt(0) < 128)) {
     if (token.length > 5 && token.endsWith("ing")) return token.slice(0, -3);
     if (token.length > 4 && token.endsWith("ies")) return token.slice(0, -3) + "y";
-    if (token.length > 4 && token.endsWith("es")) return token.slice(0, -2);
+    // Sibilant/affricate plurals only — never coffees→coffe.
+    if (
+      token.length > 4 &&
+      (token.endsWith("xes") ||
+        token.endsWith("zes") ||
+        token.endsWith("ches") ||
+        token.endsWith("shes") ||
+        token.endsWith("sses"))
+    ) {
+      return token.slice(0, -2);
+    }
     if (token.length > 3 && token.endsWith("ed")) return token.slice(0, -2);
     if (token.length > 3 && token.endsWith("s") && !token.endsWith("ss")) return token.slice(0, -1);
     return token;
@@ -184,6 +194,10 @@ const cats = [
 eq("tokens merchant", learnableTokens("45р пятерочка"), ["пятерочк"]);
 eq("tokens skip stopwords/currency", learnableTokens("потратил 10 рублей кофе"), ["кофе"]);
 eq("tokens stem ru", learnableTokens("кофейню"), ["кофейн"]);
+eq("tokens stem en coffees→coffee", learnableTokens("coffees"), ["coffee"]);
+eq("stemToken coffees→coffee", stemToken("coffees"), "coffee");
+eq("stemToken boxes→box", stemToken("boxes"), "box");
+eq("stemToken watches→watch", stemToken("watches"), "watch");
 
 // Confidence: one observation is weak
 let book = emptyBook();

@@ -947,9 +947,10 @@ const MONTHLY_RE =
 const WEEKLY_RE =
   new RegExp(`${WB}(every\\s+week|each\\s+week|weekly|per\\s+week|раз\\s+в\\s+недел[юи]|каждую\\s+неделю|каждый\\s+недел[юи]|еженедельно)${WA}`, "i");
 const SPELLED_AMOUNT_LOOKAHEAD = "(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand)";
-// Clause comma must NOT sit between digits (`3,5` is a decimal, not two txs).
+// Clause comma needs whitespace after `,` so `3,5` stays one decimal;
+// `кофе 5, такси 12` / `30 продукты, 15 такси` still split.
 const MULTI_SPLIT = new RegExp(
-  `(?:(?<!\\d),\\s*|\\s+и\\s+|\\s+плюс\\s+|\\s+plus\\s+|\\s+and\\s+|\\s+также\\s+|\\s+а\\s+ещ[её]\\s+|\\s+ещ[её]\\s+)(?=(?:[^0-9]{0,40})?(?:\\d|${SPELLED_AMOUNT_LOOKAHEAD}|чаевы|tip|tips))`,
+  `(?:,\\s+|\\s+и\\s+|\\s+плюс\\s+|\\s+plus\\s+|\\s+and\\s+|\\s+также\\s+|\\s+а\\s+ещ[её]\\s+|\\s+ещ[её]\\s+)(?=(?:[^0-9]{0,40})?(?:\\d|${SPELLED_AMOUNT_LOOKAHEAD}|чаевы|tip|tips))`,
   "gi"
 );
 const AMOUNT_SPAN = new RegExp(
@@ -972,8 +973,9 @@ const SESSION_BYN = new RegExp(
   `${WB}(?:моя\\s+валюта\\s+(?:бел${WL}|byn|br|руб${WL})|валюта\\s+(?:бел${WL}|byn|br)|в\\s+рб|белорусск${WL}|бел\\.?\\s*руб|\\bbyn\\b|\\bbr\\b)${WA}`,
   "i"
 );
+// Never strip payment cues («с карты») — only real companions («с Ульяной»).
 const COMPANION_STRIP = new RegExp(
-  `${WB}(?:вместе\\s+)?с\\s+[А-ЯЁа-яё][а-яёА-Яа-яЁё]{1,40}${WA}`,
+  `${WB}(?:вместе\\s+)?с\\s+(?!(?:карты|картой|карта|кредитки|кредитка|наличных|наличные|наличкой|дебетовой|дебетовая|основного|card|cash)${WA})[А-ЯЁа-яё][а-яёА-Яа-яЁёA-Za-z]{1,40}${WA}`,
   "giu"
 );
 const SUBSCRIPTION_CUE = new RegExp(
@@ -1893,6 +1895,14 @@ const multiCases = [
     ],
   },
   {
+    name: "multi coffee+taxi comma (not decimal)",
+    input: "кофе 5, такси 12",
+    expect: [
+      { amount: 5, categoryId: "food" },
+      { amount: 12, categoryId: "transport" },
+    ],
+  },
+  {
     name: "ivan narrative BYN/USD/dates/subscription",
     input:
       "Слушай я в рб моя валюта белорусский рубль и вчера я купил на 15 белорусских рублей кофе зашёл в кофейню попил оплатил подписку Яндекс Music три доллара потом я сходил за продуктами с Ульяной и купили мы продукты на 40 руб. сегодня утром я ездил на Каршеринг потратил 18 руб.",
@@ -2444,8 +2454,74 @@ for (const c of multiCases) {
 
 // Isolated account-mention post-pass (mirrors SharedVoiceParser.applyAccountMention).
 // Does not touch currency / category matching used by the other voice branch.
+function paymentMethodId(text) {
+  const normalized = normalize(text);
+  const pairs = [
+    ["с основного счета", "card"],
+    ["с дебетовой", "card"],
+    ["дебетовая", "card"],
+    ["с кредитки", "card"],
+    ["кредитка", "card"],
+    ["с карты", "card"],
+    ["картой", "card"],
+    ["карта", "card"],
+    ["by card", "card"],
+    ["credit card", "card"],
+    ["debit card", "card"],
+    ["с наличных", "cash"],
+    ["наличными", "cash"],
+    ["наличные", "cash"],
+    ["наличкой", "cash"],
+    ["наличка", "cash"],
+    ["in cash", "cash"],
+    ["cash", "cash"],
+    ["card", "card"],
+  ].sort((a, b) => b[0].length - a[0].length);
+  for (const [alias, id] of pairs) {
+    if (
+      normalized === alias ||
+      normalized.includes(` ${alias} `) ||
+      normalized.startsWith(alias + " ") ||
+      normalized.endsWith(" " + alias) ||
+      (normalized.includes(alias) && alias.length >= 5)
+    ) {
+      return id;
+    }
+  }
+  return null;
+}
+
+function resolvePaymentMethodAccountId(method, accounts) {
+  const ranked = accounts.map((account) => {
+    const name = normalize(account.name);
+    if (method === "cash") {
+      if (name.includes("налич") || name.includes("cash")) return [account, 100];
+      if (account.id.includes("cash")) return [account, 90];
+      return [account, 10];
+    }
+    if (method === "card") {
+      if (name.includes("карт") || name.includes("card") || name.includes("кредит")) {
+        return [account, 100];
+      }
+      if (!(name.includes("налич") || name.includes("cash") || account.id.includes("cash"))) {
+        return [account, 40];
+      }
+      return [account, 5];
+    }
+    return [account, 0];
+  }).sort((a, b) => b[1] - a[1]);
+  return (ranked.find((r) => r[1] >= 40) || ranked[0])?.[0]?.id ?? null;
+}
+
 function applyAccountMention(draft, accounts) {
   const haystack = draft.rawText || draft.note || "";
+  let next = { ...draft };
+  if (!next.accountId) {
+    const method = paymentMethodId(haystack);
+    if (method) {
+      next.accountId = resolvePaymentMethodAccountId(method, accounts);
+    }
+  }
   const cue = new RegExp(
     "(?<![0-9A-Za-zА-Яа-яЁё])(?:со?\\s+сч[её]та|со?\\s+сч[её]ту|from\\s+(?:the\\s+)?account|account)\\s+" +
       "([0-9A-Za-zА-Яа-яЁё][0-9A-Za-zА-Яа-яЁё\\-\\s]{0,40}?)" +
@@ -2453,9 +2529,9 @@ function applyAccountMention(draft, accounts) {
     "iu"
   );
   const m = haystack.match(cue);
-  if (!m) return draft;
+  if (!m) return next;
   const spoken = normalize(m[1] || "");
-  if (!spoken) return draft;
+  if (!spoken) return next;
   let best = null;
   let bestScore = 0;
   for (const account of accounts) {
@@ -2469,8 +2545,8 @@ function applyAccountMention(draft, accounts) {
       best = account;
     }
   }
-  if (!best || bestScore < 60) return draft;
-  return { ...draft, accountId: best.id };
+  if (!best || bestScore < 60) return next;
+  return { ...next, accountId: best.id };
 }
 
 {
@@ -2494,6 +2570,38 @@ function applyAccountMention(draft, accounts) {
   console.log(`${ok ? "PASS" : "FAIL"}  account mention со счета`);
   if (!ok) {
     console.log(`      hit=${JSON.stringify(hit)} miss=${JSON.stringify(miss)}`);
+  }
+}
+
+{
+  // Watch parity: «с карты» must survive companionStrip and map onto a card account.
+  const wallets = [
+    { id: "account-cash-byn", name: "Наличные BYN" },
+    { id: "account-card", name: "Карта" },
+  ];
+  const cleaned = stripCompanions("кофе 5 с карты");
+  const keptCue = /с\s+карты/i.test(cleaned);
+  const drafts = parseMany("кофе 5 с карты");
+  const withAccount = applyAccountMention(
+    { ...drafts[0], rawText: cleaned },
+    wallets
+  );
+  const ok =
+    keptCue &&
+    drafts.length === 1 &&
+    drafts[0].amount === 5 &&
+    drafts[0].categoryId === "food" &&
+    withAccount.accountId === "account-card";
+  if (!ok) failed += 1;
+  results.push({
+    name: "watch parity card account",
+    ok,
+    draft: withAccount,
+    bugs: ok ? [] : [`cleaned=${cleaned} accountId=${withAccount.accountId}`],
+  });
+  console.log(`${ok ? "PASS" : "FAIL"}  watch parity card account`);
+  if (!ok) {
+    console.log(`      cleaned=${JSON.stringify(cleaned)} draft=${JSON.stringify(withAccount)}`);
   }
 }
 

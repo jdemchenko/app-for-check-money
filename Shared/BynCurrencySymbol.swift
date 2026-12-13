@@ -31,6 +31,8 @@ enum BynCurrencySymbol {
     private static var didRegisterFont = false
 
     /// Belt-and-suspenders with UIAppFonts — safe to call from app / widget / watch entry.
+    /// Skips `CTFontManagerRegisterFontsForURL` when the face is already loaded via
+    /// Info.plist `UIAppFonts` (avoids `GSFont … already registered` console noise).
     @discardableResult
     static func registerFontIfNeeded() -> Bool {
         if didRegisterFont {
@@ -41,6 +43,13 @@ enum BynCurrencySymbol {
             #endif
         }
         didRegisterFont = true
+
+        #if canImport(UIKit)
+        // Main app target lists CheckMoneyBYN.ttf in UIAppFonts — already registered.
+        if UIFont(name: fontName, size: 12) != nil {
+            return true
+        }
+        #endif
 
         var registered = false
         let candidates: [URL?] = [
