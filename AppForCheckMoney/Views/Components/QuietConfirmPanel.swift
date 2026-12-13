@@ -87,9 +87,6 @@ struct QuietConfirmPanel: View {
     }
 }
 
-/// Canonical confirm dialog name used across Settings / History / Spaces.
-typealias AppConfirmationDialog = QuietConfirmOverlay
-
 /// Dimmed backdrop + QuietConfirmPanel. Use for every destructive / reset confirm.
 struct QuietConfirmOverlay: View {
     let title: String
