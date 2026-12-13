@@ -126,7 +126,10 @@
 "category.hint.learned" = "Suggested from a word or store you used before - stored only on this device.";
 "category.learning.reset" = "Reset learned categories";
 "category.learning.confirmTitle" = "Reset learned categories?";
-"category.learning.confirmBody" = "Word and store hints go back to built-in rules. Past records stay as they are. Nothing is sent to a server.";
+"category.learning.confirmBody" = "Word hints go back to built-in rules. Past records stay as they are.";
+"category.learning.pickerTitle" = "Remembered categories";
+"category.learning.pickerEmpty" = "Nothing remembered yet";
+"category.learning.weight" = "weight %d";
 "category.unknown" = "Uncategorized";
 "category.seed.housing" = "Housing";
 "category.seed.food" = "Food";
@@ -235,6 +238,16 @@
 "common.cancel" = "Cancel";
 "common.confirm" = "Confirm";
 "common.delete" = "Delete";
+"common.reset" = "Reset";
+"common.resetAll" = "Reset all";
+"common.resetCount" = "Reset (%d)";
+"common.select" = "Select...";
+"common.selectAll" = "Select all";
+"common.deselectAll" = "Deselect all";
+"common.clear" = "Clear";
+"common.disconnect" = "Disconnect";
+"common.leave" = "Leave";
+"common.restore" = "Restore";
 "common.edit" = "Edit";
 "common.ok" = "OK";
 "common.close" = "Close";
@@ -589,8 +602,10 @@
 "applePay.example.alt" = "Finished Shortcuts automation: When Any Card is tapped, then CheckMoney Record Amount at Merchant with Card or Pass";
 "applePay.merchantRules.reset" = "Reset learned stores";
 "applePay.merchantRules.confirmTitle" = "Reset learned stores?";
-"applePay.merchantRules.confirmBody" = "Apple Pay records will use built-in rules again. Your past records stay as they are.";
+"applePay.merchantRules.confirmBody" = "Apple Pay will use built-in rules again. Past records stay as they are.";
 "applePay.merchantRules.footer" = "Change the category of a store record once - next payments there go to it automatically.";
+"applePay.merchantRules.pickerTitle" = "Remembered stores";
+"applePay.merchantRules.pickerEmpty" = "Nothing remembered yet";
 
 "applePay.offer.title" = "Auto-log payments";
 "applePay.offer.body" = "Build a Transaction automation with CheckMoney Record expense. Open the short guide when you are ready.";
@@ -784,8 +799,8 @@
 "settings.dataSection" = "Data";
 "settings.deleteAllData" = "Delete all data";
 "settings.deleteAllData.confirmTitle" = "Delete all data?";
-"settings.deleteAllData.confirm" = "Delete all";
-"settings.deleteAllData.confirmBody" = "This deletes transactions, accounts, goals, debts, categories, recurring rules, and budgets on this device and in iCloud on all your devices. This cannot be undone.";
+"settings.deleteAllData.confirm" = "Delete";
+"settings.deleteAllData.confirmBody" = "Transactions, accounts, goals and settings on this device and in iCloud. This cannot be undone.";
 "settings.deleteAllData.footer" = "Full reset of local book data and the synced iCloud copy.";
 "settings.deleteAllData.done" = "All data deleted. Defaults were restored.";
 "onboarding.pageFormat" = "Page %d of %d";

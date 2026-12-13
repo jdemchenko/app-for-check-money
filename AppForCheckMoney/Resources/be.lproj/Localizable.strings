@@ -122,7 +122,10 @@
 "category.hint.learned" = "Падказана па слове ці краме, якую вы ўжо ўжывалі - толькі на гэтай прыладзе.";
 "category.learning.reset" = "Скінуць запомненыя катэгорыі";
 "category.learning.confirmTitle" = "Скінуць запомненыя катэгорыі?";
-"category.learning.confirmBody" = "Падказкі па словах і крамах зноў пойдуць па ўбудаваных правілах. Мінулыя запісы не зменяцца. На сервер нічога не сыходзіць.";
+"category.learning.confirmBody" = "Падказкі па словах зноў па ўбудаваных правілах. Мінулыя запісы не змяняюцца.";
+"category.learning.pickerTitle" = "Запомненыя катэгорыі";
+"category.learning.pickerEmpty" = "Пакуль нічога не запомнена";
+"category.learning.weight" = "вага %d";
 "category.unknown" = "Без катэгорыі";
 "category.seed.housing" = "Жылле";
 "category.seed.food" = "Ежа";
@@ -231,6 +234,16 @@
 "common.cancel" = "Адмена";
 "common.confirm" = "Пацвердзіць";
 "common.delete" = "Выдаліць";
+"common.reset" = "Скінуць";
+"common.resetAll" = "Скінуць усе";
+"common.resetCount" = "Скінуць (%d)";
+"common.select" = "Выбраць...";
+"common.selectAll" = "Выбраць усе";
+"common.deselectAll" = "Зняць усе";
+"common.clear" = "Ачысціць";
+"common.disconnect" = "Адключыць";
+"common.leave" = "Выйсці";
+"common.restore" = "Аднавіць";
 "common.edit" = "Змяніць";
 "common.ok" = "OK";
 "common.close" = "Закрыць";
@@ -583,8 +596,10 @@
 "applePay.example.alt" = "Гатовая аўтаматызацыя ў Камандах: калі датыкаецца любая карта, потым CheckMoney запісвае суму ў прадаўца з картай або пропускам";
 "applePay.merchantRules.reset" = "Скінуць запомненыя крамы";
 "applePay.merchantRules.confirmTitle" = "Скінуць запомненыя крамы?";
-"applePay.merchantRules.confirmBody" = "Запісы Apple Pay зноў будуць разбірацца па ўбудаваных правілах. Мінулыя запісы не зменяцца.";
+"applePay.merchantRules.confirmBody" = "Apple Pay зноў па ўбудаваных правілах. Мінулыя запісы не змяняюцца.";
 "applePay.merchantRules.footer" = "Змяніце катэгорыю ў запісе крамы адзін раз - наступныя аплаты там трапяць у яе самі.";
+"applePay.merchantRules.pickerTitle" = "Запомненыя крамы";
+"applePay.merchantRules.pickerEmpty" = "Пакуль нічога не запомнена";
 
 "applePay.offer.title" = "Аўтазапіс аплат";
 "applePay.offer.body" = "Саберыце аўтаматызацыю «Транзакцыя» з CheckMoney «Запіс выдатку». Адкрыйце кароткую інструкцыю, калі будзеце гатовы.";
@@ -782,8 +797,8 @@
 "settings.dataSection" = "Даныя";
 "settings.deleteAllData" = "Выдаліць усе даныя";
 "settings.deleteAllData.confirmTitle" = "Выдаліць усе даныя?";
-"settings.deleteAllData.confirm" = "Выдаліць усе";
-"settings.deleteAllData.confirmBody" = "Будуць выдалены аперацыі, рахункі, мэты, даўгі, катэгорыі, паўторы і бюджэты на гэтай прыладзе і ў iCloud на ўсіх вашых прыладах. Адмяніць нельга.";
+"settings.deleteAllData.confirm" = "Выдаліць";
+"settings.deleteAllData.confirmBody" = "Аперацыі, рахункі, мэты і налады на гэтай прыладзе і ў iCloud. Адмяніць будзе нельга.";
 "settings.deleteAllData.footer" = "Поўны скід лакальных даных і копіі ў iCloud.";
 "settings.deleteAllData.done" = "Усе даныя выдалены. Налады па змаўчанні адноўлены.";
 "onboarding.pageFormat" = "Старонка %d з %d";

@@ -37,12 +37,20 @@ const mustUseQuiet = [
   "SettingsView.swift",
 ];
 
+function usesAppConfirm(src) {
+  return (
+    src.includes("QuietConfirmOverlay") ||
+    src.includes("AppConfirmationDialog") ||
+    src.includes("AppConfirmChoiceOverlay")
+  );
+}
+
 for (const name of mustUseQuiet) {
   const file = files.find((f) => f.endsWith(name));
   check(!!file, `found ${name}`);
   if (!file) continue;
   const src = fs.readFileSync(file, "utf8");
-  check(src.includes("QuietConfirmOverlay"), `${name} uses QuietConfirmOverlay`);
+  check(usesAppConfirm(src), `${name} uses AppConfirmationDialog / QuietConfirm`);
   if (name === "SettingsView.swift" || name === "HistoryView.swift") {
     const withoutImport = src.replace(
       /\.confirmationDialog\(\s*L10n\.string\("import\.modeTitle"\)[\s\S]*?\}\s*message:[\s\S]*?\n\s*\}/g,
@@ -55,13 +63,32 @@ for (const name of mustUseQuiet) {
   }
 }
 
+const settings = fs.readFileSync(path.join(views, "SettingsView.swift"), "utf8");
+check(settings.includes("AppConfirmChoiceOverlay"), "Settings uses choice overlay for learning/merchant reset");
+check(settings.includes("LearnedMemoryResetSheet"), "Settings opens selective reset sheet");
+check(settings.includes("common.resetAll") && settings.includes("common.select"), "Settings choice uses short reset/select verbs");
+check(!settings.includes('confirmTitle: L10n.string("category.learning.reset")'), "Settings confirm does not reuse long category reset label");
+check(!settings.includes('confirmTitle: L10n.string("applePay.merchantRules.reset")'), "Settings confirm does not reuse long merchant reset label");
+
 const panel = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Views/Components/QuietConfirmPanel.swift"),
   "utf8"
 );
 check(panel.includes("struct QuietConfirmOverlay"), "QuietConfirmOverlay defined");
+check(panel.includes("typealias AppConfirmationDialog"), "AppConfirmationDialog alias defined");
+check(panel.includes("struct AppConfirmChoiceOverlay"), "AppConfirmChoiceOverlay defined");
+check(panel.includes("func appConfirm("), "View.appConfirm modifier defined");
+check(panel.includes("lineLimit(1)"), "confirm buttons keep short single-line titles");
 check(panel.includes("cardOpaque"), "QuietConfirm opaque path for Reduce Transparency");
 check(panel.includes("filled"), "QuietConfirmButtonChrome supports filled Save");
+
+const picker = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/Components/LearnedMemoryResetSheet.swift"),
+  "utf8"
+);
+check(picker.includes("common.resetCount"), "picker Reset (N) uses short count title");
+check(picker.includes("swipeActions"), "picker supports swipe-to-reset one row");
+check(picker.includes("ContentUnavailableView"), "picker has empty state");
 
 const batch = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Views/Components/VoiceBatchConfirmView.swift"),

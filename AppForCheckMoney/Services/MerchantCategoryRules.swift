@@ -87,6 +87,40 @@ enum MerchantCategoryRules {
         }
     }
 
+    /// One remembered merchant → category (Settings picker).
+    struct Entry: Identifiable, Hashable {
+        var id: String { key }
+        let key: String
+        let categoryId: String
+        let updatedAt: Date
+    }
+
+    /// Active rules for selective reset UI (tombstones and pre-reset rows hidden).
+    static func allEntries() -> [Entry] {
+        let book = load()
+        return book.rules.compactMap { key, rule -> Entry? in
+            guard !rule.categoryId.isEmpty, rule.updatedAt > book.resetAt else { return nil }
+            return Entry(
+                key: key,
+                categoryId: rule.categoryId,
+                updatedAt: Date(timeIntervalSince1970: rule.updatedAt)
+            )
+        }
+        .sorted { $0.key.localizedCaseInsensitiveCompare($1.key) == .orderedAscending }
+    }
+
+    /// Drop selected merchants; writes tombstones so the removal syncs via KVS.
+    static func removeKeys(_ keys: Set<String>, now: Date = Date()) {
+        guard !keys.isEmpty else { return }
+        let ts = now.timeIntervalSince1970
+        update { book in
+            for key in keys {
+                guard let existing = book.rules[key], !existing.categoryId.isEmpty else { continue }
+                book.rules[key] = Rule(categoryId: "", updatedAt: ts)
+            }
+        }
+    }
+
     /// Category deleted: drop rules pointing at it.
     static func clearCategory(_ categoryId: String, now: Date = Date()) {
         update { book in
@@ -97,7 +131,8 @@ enum MerchantCategoryRules {
     }
 
     static var count: Int {
-        load().rules.values.filter { !$0.categoryId.isEmpty }.count
+        let book = load()
+        return book.rules.values.filter { !$0.categoryId.isEmpty && $0.updatedAt > book.resetAt }.count
     }
 
     static func startSync() {

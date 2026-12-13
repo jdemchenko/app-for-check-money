@@ -148,6 +148,7 @@ struct SettingsView: View {
     @State private var merchantRuleCount = MerchantCategoryRules.count
     @State private var confirmResetCategoryLearning = false
     @State private var categoryLearningCount = SharedCategoryLearning.learnedTokenCount
+    @State private var learnedMemoryPicker: LearnedMemoryKind?
     @FocusState private var budgetFocused: Bool
 
     @State private var exportURL: URL?
@@ -198,10 +199,10 @@ struct SettingsView: View {
         }
         .overlay {
             if confirmDeleteAllData {
-                QuietConfirmOverlay(
+                AppConfirmationDialog(
                     title: L10n.string("settings.deleteAllData.confirmTitle"),
                     message: L10n.string("settings.deleteAllData.confirmBody"),
-                    confirmTitle: L10n.string("settings.deleteAllData.confirm"),
+                    confirmTitle: L10n.string("common.delete"),
                     confirmDestructive: true,
                     dismissOnBackdropTap: false,
                     onConfirm: {
@@ -211,33 +212,61 @@ struct SettingsView: View {
                     onCancel: { confirmDeleteAllData = false }
                 )
             } else if confirmResetMerchantRules {
-                QuietConfirmOverlay(
+                AppConfirmChoiceOverlay(
                     title: L10n.string("applePay.merchantRules.confirmTitle"),
                     message: L10n.string("applePay.merchantRules.confirmBody"),
-                    confirmTitle: L10n.string("applePay.merchantRules.reset"),
-                    confirmDestructive: true,
-                    onConfirm: {
+                    primaryTitle: L10n.string("common.resetAll"),
+                    primaryDestructive: true,
+                    secondaryTitle: L10n.string("common.select"),
+                    onPrimary: {
                         confirmResetMerchantRules = false
                         MerchantCategoryRules.resetAll()
                         merchantRuleCount = MerchantCategoryRules.count
                     },
+                    onSecondary: {
+                        confirmResetMerchantRules = false
+                        learnedMemoryPicker = .merchantRules
+                    },
                     onCancel: { confirmResetMerchantRules = false }
                 )
             } else if confirmResetCategoryLearning {
-                QuietConfirmOverlay(
+                AppConfirmChoiceOverlay(
                     title: L10n.string("category.learning.confirmTitle"),
                     message: L10n.string("category.learning.confirmBody"),
-                    confirmTitle: L10n.string("category.learning.reset"),
-                    confirmDestructive: true,
-                    onConfirm: {
+                    primaryTitle: L10n.string("common.resetAll"),
+                    primaryDestructive: true,
+                    secondaryTitle: L10n.string("common.select"),
+                    onPrimary: {
                         confirmResetCategoryLearning = false
                         SharedCategoryLearning.clearAll()
                         categoryLearningCount = SharedCategoryLearning.learnedTokenCount
                         PhoneWatchSync.shared.pushSnapshot()
                     },
+                    onSecondary: {
+                        confirmResetCategoryLearning = false
+                        learnedMemoryPicker = .categoryTokens
+                    },
                     onCancel: { confirmResetCategoryLearning = false }
                 )
             }
+        }
+        .sheet(item: $learnedMemoryPicker) { kind in
+            LearnedMemoryResetSheet(
+                kind: kind,
+                categoryName: { id in
+                    if let cat = categories.first(where: { $0.id == id }) {
+                        return cat.displayName()
+                    }
+                    let seed = L10n.string("category.seed.\(id)")
+                    return seed == "category.seed.\(id)"
+                        ? L10n.string("category.unknown")
+                        : seed
+                },
+                onFinished: {
+                    merchantRuleCount = MerchantCategoryRules.count
+                    categoryLearningCount = SharedCategoryLearning.learnedTokenCount
+                }
+            )
         }
         .animation(.easeOut(duration: 0.2), value: confirmDeleteAllData)
         .animation(.easeOut(duration: 0.2), value: confirmResetMerchantRules)

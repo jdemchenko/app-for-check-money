@@ -140,6 +140,25 @@ function rememberCorrection(book, text, categoryId) {
   return apply(book, text, categoryId, correctionWeight);
 }
 
+function allEntries(book) {
+  return Object.entries(book.weights)
+    .map(([token, byCategory]) => {
+      const best = Object.entries(byCategory).sort((a, b) => b[1] - a[1])[0];
+      if (!best) return null;
+      return { token, categoryId: best[0], weight: best[1] };
+    })
+    .filter(Boolean)
+    .sort((a, b) => a.token.localeCompare(b.token));
+}
+
+function removeTokens(book, tokens) {
+  const drop = new Set(tokens);
+  const weights = Object.fromEntries(
+    Object.entries(book.weights).filter(([token]) => !drop.has(token))
+  );
+  return { weights };
+}
+
 function suggestCategoryId(book, text, categories, preferredTypeRaw = null) {
   const table = book.weights;
   if (!Object.keys(table).length) return null;
@@ -213,6 +232,22 @@ book = rememberObservation(book, "кофе", "food");
 book = rememberCorrection(book, "кофе", "entertainment");
 eq("correction beats food keywords path", suggestCategoryId(book, "кофе", cats), "entertainment");
 
+// Selective remove keeps other stems
+book = emptyBook();
+book = rememberObservation(book, "пятерочка", "food");
+book = rememberObservation(book, "пятерочка", "food");
+book = rememberObservation(book, "кофе", "entertainment");
+book = rememberObservation(book, "кофе", "entertainment");
+eq(
+  "entries list both stems",
+  allEntries(book).map((e) => e.token).sort(),
+  ["кофе", "пятерочк"].sort()
+);
+book = removeTokens(book, new Set(["пятерочк"]));
+eq("selective remove drops one stem", Object.keys(book.weights).sort(), ["кофе"]);
+eq("selective remove keeps other suggest", suggestCategoryId(book, "кофе", cats), "entertainment");
+eq("selective remove clears removed suggest", suggestCategoryId(book, "пятерочка", cats), null);
+
 // Preferred type filter
 book = emptyBook();
 book = rememberObservation(book, "такси", "transport");
@@ -239,6 +274,8 @@ const matcher = fs.readFileSync(path.join(root, "Shared/SharedCategoryMatcher.sw
 ok("SharedCategoryLearning.suggestCategoryId exists", matcher.includes("static func suggestCategoryId"));
 ok("learnedTokenCount for Settings", matcher.includes("learnedTokenCount"));
 ok("clearAll wipes learning", matcher.includes("static func clearAll"));
+ok("SharedCategoryLearning.removeTokens API", matcher.includes("static func removeTokens"));
+ok("SharedCategoryLearning.allEntries API", matcher.includes("static func allEntries"));
 
 const add = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/AddTransactionView.swift"), "utf8");
 ok("Add form remembers smart category", add.includes("rememberSmartCategory"));
@@ -285,6 +322,13 @@ for (const lang of ["en", "ru", "be"]) {
   for (const key of [
     "category.hint.learned",
     "category.learning.reset",
+    "category.learning.pickerTitle",
+    "category.learning.pickerEmpty",
+    "category.learning.weight",
+    "common.reset",
+    "common.resetAll",
+    "common.resetCount",
+    "common.select",
     "privacy.categoryLearning",
     "stats.monthSwipeHint",
     "stats.monthPrevious",

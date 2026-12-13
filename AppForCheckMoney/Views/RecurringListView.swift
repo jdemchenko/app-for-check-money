@@ -57,7 +57,7 @@ struct RecurringListView: View {
             }
             .overlay {
                 if pendingDelete != nil {
-                    QuietConfirmOverlay(
+                    AppConfirmationDialog(
                         title: L10n.string("recurring.deleteConfirm"),
                         message: L10n.string("common.deleteHint"),
                         confirmTitle: L10n.string("common.delete"),

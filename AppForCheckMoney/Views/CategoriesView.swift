@@ -101,10 +101,10 @@ struct CategoriesView: View {
             }
             .overlay {
                 if showRestoreConfirm {
-                    QuietConfirmOverlay(
+                    AppConfirmationDialog(
                         title: L10n.string("categories.restoreConfirm"),
                         message: L10n.string("categories.restoreHint"),
-                        confirmTitle: L10n.string("categories.restore"),
+                        confirmTitle: L10n.string("common.restore"),
                         confirmDestructive: true,
                         onConfirm: {
                             showRestoreConfirm = false
@@ -114,12 +114,12 @@ struct CategoriesView: View {
                         onCancel: { showRestoreConfirm = false }
                     )
                 } else if pendingDelete != nil {
-                    QuietConfirmOverlay(
+                    AppConfirmationDialog(
                         title: pendingDelete.map {
                             String(format: L10n.string("categories.deleteConfirm"), $0.displayName())
                         } ?? L10n.string("categories.delete"),
                         message: deleteMessage,
-                        confirmTitle: L10n.string("categories.delete"),
+                        confirmTitle: L10n.string("common.delete"),
                         confirmDestructive: true,
                         onConfirm: { confirmPendingDelete() },
                         onCancel: { pendingDelete = nil }

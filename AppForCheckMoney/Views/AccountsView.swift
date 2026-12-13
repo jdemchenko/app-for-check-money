@@ -176,7 +176,7 @@ struct AccountsView: View {
             .overlay {
                 if let pendingDeleteId,
                    let account = accounts.first(where: { $0.id == pendingDeleteId }) {
-                    QuietConfirmOverlay(
+                    AppConfirmationDialog(
                         title: String(
                             format: L10n.string("accounts.deleteConfirm"),
                             account.name

@@ -189,6 +189,13 @@ const sharing = fs.readFileSync(
 assert(sharing.includes("CloudSharingPresenter"), "presenter exists");
 assert(!sharing.includes("struct CloudSharingView"), "blank SwiftUI sheet host removed");
 
+const pbx = fs.readFileSync(
+  path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"),
+  "utf8"
+);
+assert(/CURRENT_PROJECT_VERSION = 188;/.test(pbx), "build number is 188 (> main 187)");
+assert(!/CURRENT_PROJECT_VERSION = 187;/.test(pbx), "no leftover build 187");
+
 if (process.exitCode) {
   console.error("shared-budget-selftest failed");
   process.exit(1);

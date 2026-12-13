@@ -101,7 +101,18 @@ check(quiet.includes("typealias AppConfirmationDialog"), "AppConfirmationDialog 
 
 check(pbx.includes("SharedCloudKitError.swift in Sources"), "SharedCloudKitError in pbx Sources");
 check(pbx.includes("SharedBudgetCloudKit.swift in Sources"), "SharedBudgetCloudKit in pbx Sources");
-check(/CURRENT_PROJECT_VERSION = 187;/.test(pbx), "build number is 187");
+check(
+  pbx.includes("SF00000000000000000005 /* SharedCloudKitError.swift */"),
+  "SharedCloudKitError fileRef id does not collide with AppDelegate"
+);
+check(
+  pbx.includes("SF00000000000000000015 /* SharedCloudKitError.swift in Sources */"),
+  "SharedCloudKitError build file id does not collide with AppDelegate"
+);
+check(/CURRENT_PROJECT_VERSION = 188;/.test(pbx), "build number is 188");
+check(service.includes("handleStaleShareZone"), "stale CMShare zone recovery");
+check(errorMap.includes("isMissingZone"), "isMissingZone helper");
+check(spaces.includes("share.action.recreate") || spaces.includes("share.disconnected.zoneGone"), "UI recreate path");
 
 const keys = [
   "share.action.invite",
