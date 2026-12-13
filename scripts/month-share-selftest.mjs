@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Static guards for month ShareLink PNG export + Month-only quiet card.
- * Cannot run ImageRenderer here; asserts the Transferable / file pipeline
- * and Stats period gating stay wired.
+ * Static guards for Stats Export / Share PNG pipeline.
+ * Cannot run ImageRenderer here; asserts Transferable / ShareSheet wiring,
+ * no GeometryReader in shareLayout, and toolbar preview sheet stay wired.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -26,6 +26,10 @@ const card = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Views/Components/MonthSummaryCardView.swift"),
   "utf8"
 );
+const preview = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/Components/StatsExportPreviewSheet.swift"),
+  "utf8"
+);
 const workflow = fs.readFileSync(
   path.join(root, ".github/workflows/ios-build.yml"),
   "utf8"
@@ -45,26 +49,25 @@ ok("Share writePNGForTesting exists", share.includes("writePNGForTesting"));
 ok("Share rejects empty PNG", share.includes("size.intValue > 64") || share.includes("!data.isEmpty"));
 ok("Share SharePreview-friendly UIImage kept", share.includes("let image: UIImage"));
 ok("Share animateEntrance false for renderer", share.includes("animateEntrance: false"));
+ok("Share sets proposedSize for ImageRenderer", share.includes("proposedSize"));
+ok("Share rejects visually empty bitmaps", share.includes("isVisuallyEmpty"));
 
-ok("Stats month card gated on period == .month", stats.includes("period == .month"));
-ok("Stats monthCardExpanded collapsed default", stats.includes("monthCardExpanded = false"));
-ok("Stats quietInApp avoids Overview duplicate", stats.includes("quietInApp: true"));
-ok("Stats share in toolbar or row ShareLink", stats.includes("ShareLink("));
-ok(
-  "Stats labeled export button on card",
-  stats.includes("monthShareExportButton")
-    && stats.includes('systemImage: "square.and.arrow.up"')
-    && stats.includes("stats.exportMonth")
-);
-ok(
-  "Stats month section has no privacy/swipe footer",
-  !stats.includes("stats.shareMonthPrivacy") && !stats.includes("stats.monthSwipeHint")
-);
+ok("Stats has no in-list month summary card", !stats.includes("monthSummaryCompact") && !stats.includes("showsMonthSummary"));
+ok("Stats has no monthCardExpanded", !stats.includes("monthCardExpanded"));
+ok("Stats toolbar export button", stats.includes('systemImage: "square.and.arrow.up"') || stats.includes('Image(systemName: "square.and.arrow.up")'));
+ok("Stats opens export preview sheet", stats.includes("StatsExportPreviewSheet") && stats.includes("showExportSheet"));
+ok("Stats accessibility export label", stats.includes("stats.exportShare"));
 ok("Stats screenshotStatsPeriod wiring", stats.includes("screenshotStatsPeriod"));
-ok("Stats screenshotMonthExpanded wiring", stats.includes("screenshotMonthExpanded"));
 
 ok("Month card quietInApp flag", card.includes("quietInApp"));
 ok("Month card hides totals when quiet", card.includes("showsTotals"));
+ok("Share layout avoids GeometryReader for bars", card.includes("shareBarTrackWidth") && card.includes("if shareLayout"));
+ok("Card accepts periodTitle", card.includes("periodTitle"));
+
+ok("Preview sheet uses ShareSheet UIImage path", preview.includes("ShareSheet(items:") && preview.includes("payload.image"));
+ok("Preview sheet offers CSV export", preview.includes("CSVExport.makeCSV") && preview.includes("export.csv"));
+ok("Preview sheet empty state", preview.includes("stats.exportEmptyTitle"));
+ok("Preview sheet renders after present", preview.includes("renderShareImage"));
 
 ok(
   "CI shoots stats period week/month/all",
@@ -83,11 +86,14 @@ for (const lang of ["en", "ru", "be"]) {
     "utf8"
   );
   for (const key of [
-    "stats.monthExpand",
-    "stats.monthCollapse",
-    "stats.monthExpanded",
-    "stats.monthCollapsed",
-    "stats.monthToggleHint",
+    "stats.exportTitle",
+    "stats.exportShare",
+    "stats.exportShareHint",
+    "stats.exportShareImage",
+    "stats.exportEmptyTitle",
+    "stats.exportEmptyHint",
+    "stats.weekSummary",
+    "stats.allSummary",
     "stats.shareMonth",
     "stats.exportMonth",
     "stats.shareMonthUnavailable",

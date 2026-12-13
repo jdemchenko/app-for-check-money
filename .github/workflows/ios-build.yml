@@ -197,12 +197,12 @@ jobs:
           shoot history-dark -screenshotTab history
           shoot stats-dark -screenshotTab stats
           shoot stats-daily-dark -screenshotTab stats -screenshotScroll daily
-          # Month card: Week/All hide it; Month shows collapsed + expanded variants.
+          # Stats periods + toolbar Export/Share (opens preview sheet).
           shoot stats-week-dark -screenshotTab stats -screenshotStatsPeriod week
           shoot stats-month-dark -screenshotTab stats -screenshotStatsPeriod month
-          # Collapsed month card must show labeled Share/Export (square.and.arrow.up + caption).
+          # Toolbar share icon on Stats; export preview sheet via screenshotStatsExport.
           shoot stats-month-share-dark -screenshotTab stats -screenshotStatsPeriod month
-          shoot stats-month-expanded-dark -screenshotTab stats -screenshotStatsPeriod month -screenshotMonthExpanded 1
+          shoot stats-month-expanded-dark -screenshotTab stats -screenshotStatsPeriod month -screenshotStatsExport 1
           shoot stats-all-dark -screenshotTab stats -screenshotStatsPeriod all
           xcrun simctl ui "$UDID" appearance light
           shoot settings-light -screenshotSheet settings

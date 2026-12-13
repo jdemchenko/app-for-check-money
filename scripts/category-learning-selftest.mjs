@@ -261,8 +261,8 @@ ok("Month card DwC progress", month.includes("accessibilityDifferentiateWithoutC
 ok("Month card animateEntrance off for share", month.includes("animateEntrance"));
 
 const stats = fs.readFileSync(path.join(root, "AppForCheckMoney/Views/StatsView.swift"), "utf8");
-ok("Stats monthOffset gesture", stats.includes("monthOffset") && stats.includes("DragGesture"));
-ok("Stats month a11y actions", stats.includes("stats.monthPrevious") && stats.includes("accessibilityAction"));
+ok("Stats export toolbar button", stats.includes("stats.exportShare") && stats.includes("showExportSheet"));
+ok("Stats export preview sheet", stats.includes("StatsExportPreviewSheet"));
 
 const share = fs.readFileSync(path.join(root, "AppForCheckMoney/Services/MonthSummaryShare.swift"), "utf8");
 ok("Share PNG disables entrance", share.includes("animateEntrance: false"));
@@ -274,8 +274,8 @@ ok(
 ok("Share allows original file access", share.includes("allowAccessingOriginalFile: true"));
 ok("Share exports DataRepresentation", share.includes("DataRepresentation(exportedContentType: .png)"));
 
-ok("Stats month card only for Month period", stats.includes("period == .month") && stats.includes("showsMonthSummary"));
-ok("Stats month card collapsed by default", stats.includes("monthCardExpanded = false"));
+ok("Stats has no embedded month summary card", !stats.includes("showsMonthSummary") && !stats.includes("monthCardExpanded"));
+ok("Stats share uses ShareSheet path via preview", fs.readFileSync(path.join(root, "AppForCheckMoney/Views/Components/StatsExportPreviewSheet.swift"), "utf8").includes("ShareSheet"));
 
 for (const lang of ["en", "ru", "be"]) {
   const strings = fs.readFileSync(

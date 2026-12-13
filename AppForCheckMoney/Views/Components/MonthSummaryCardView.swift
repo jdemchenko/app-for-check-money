@@ -1,15 +1,17 @@
 import SwiftUI
 
-/// Quiet metal month-summary card for Statistics and share bitmaps.
+/// Quiet metal period-summary card for Statistics export bitmaps (and legacy in-app use).
 /// Never includes personal account names - categories and totals only.
 ///
-/// In-app (`shareLayout == false`): soft assemble of totals / top categories + share bars,
-/// Reduce Motion → final state immediately. Share PNG path stays static for ImageRenderer.
-/// `quietInApp` hides the big balance block so Stats Overview is not duplicated.
+/// Share PNG path (`shareLayout == true`) stays static for ImageRenderer and
+/// **must not** use `GeometryReader` — ImageRenderer gives it a zero size and
+/// historically produced blank share sheets.
 struct MonthSummaryCardView: View {
     let snapshot: StatsSnapshot
-    /// Calendar month this card represents (title + VoiceOver).
+    /// Calendar reference for month titles / filenames.
     var referenceDate: Date = .now
+    /// Visible period headline (week / month name / all-time).
+    var periodTitle: String? = nil
     /// Fixed layout for ImageRenderer share bitmaps; flexible for in-app list.
     var shareLayout: Bool = false
     var colorScheme: ColorScheme = .dark
@@ -40,6 +42,9 @@ struct MonthSummaryCardView: View {
     private var shouldAnimate: Bool { animateEntrance && !shareLayout && !reduceMotion }
     private var showsTotals: Bool { shareLayout || !quietInApp }
 
+    /// Fixed bar track width inside the 720pt share canvas (padding 28*2).
+    private var shareBarTrackWidth: CGFloat { MonthSummaryShare.canvasSize.width - 56 }
+
     var body: some View {
         let _ = locale
         VStack(alignment: .leading, spacing: shareLayout ? 20 : AppTheme.spaceItem) {
@@ -64,6 +69,9 @@ struct MonthSummaryCardView: View {
                 topCategories
                     .opacity(opacity(for: 3))
                     .offset(y: offset(for: 3))
+            } else if shareLayout, snapshot.transactionCount == 0 {
+                emptyShareHint
+                    .opacity(opacity(for: 3))
             }
             if shareLayout {
                 Spacer(minLength: 0)
@@ -91,7 +99,7 @@ struct MonthSummaryCardView: View {
 
     private var snapshotToken: String {
         [
-            monthTitle,
+            resolvedPeriodTitle,
             String(snapshot.transactionCount),
             String(Int(snapshot.expense * 100)),
             String(Int(snapshot.income * 100)),
@@ -139,10 +147,10 @@ struct MonthSummaryCardView: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             BrandMark(size: shareLayout ? 28 : 22)
             VStack(alignment: .leading, spacing: 2) {
-                L10n.text("stats.monthSummary")
+                Text(summaryHeadline)
                     .font(shareLayout ? .title3.weight(.semibold) : .headline)
                     .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
-                Text(monthTitle)
+                Text(resolvedPeriodTitle)
                     .font(.caption.weight(.medium))
                     .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
                     .lineLimit(dynamicTypeSize.isAccessibilitySize ? 2 : 1)
@@ -231,7 +239,7 @@ struct MonthSummaryCardView: View {
         )
         return Label {
             BynText(
-                "\(L10n.string("stats.vsLastMonth")) \(sign)\(MoneyFormat.currency(delta, code: snapshot.displayCurrency))",
+                "\(deltaLabel) \(sign)\(MoneyFormat.currency(delta, code: snapshot.displayCurrency))",
                 style: .caption,
                 monospacedDigit: true
             )
@@ -275,39 +283,69 @@ struct MonthSummaryCardView: View {
                         .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
                         .contentTransition(shouldAnimate ? .numericText() : .opacity)
                     }
-                    // Quiet share progress — pattern + fill so DwC / Increase Contrast stay honest.
-                    GeometryReader { geo in
-                        ZStack(alignment: .leading) {
-                            Capsule(style: .continuous)
-                                .fill(Color.primary.opacity(increased ? 0.14 : 0.08))
-                            Capsule(style: .continuous)
-                                .fill(AppTheme.metalExpense(colorScheme, increased: increased))
-                                .frame(
-                                    width: max(
-                                        0,
-                                        geo.size.width * CGFloat(min(max(row.share, 0), 1)) * barProgress
-                                    )
-                                )
-                            if differentiate {
-                                Capsule(style: .continuous)
-                                    .strokeBorder(
-                                        Color.primary.opacity(increased ? 0.45 : 0.28),
-                                        style: StrokeStyle(lineWidth: increased ? 1.5 : 1, dash: [3, 2])
-                                    )
-                                    .frame(
-                                        width: max(
-                                            0,
-                                            geo.size.width * CGFloat(min(max(row.share, 0), 1)) * barProgress
-                                        )
-                                    )
-                            }
-                        }
-                    }
-                    .frame(height: increased ? 6 : 4)
-                    .accessibilityHidden(true)
+                    categoryBar(share: row.share)
                 }
             }
         }
+    }
+
+    @ViewBuilder
+    private func categoryBar(share: Double) -> some View {
+        let fillFraction = CGFloat(min(max(share, 0), 1)) * barProgress
+        if shareLayout {
+            // Fixed width — ImageRenderer cannot size GeometryReader.
+            ZStack(alignment: .leading) {
+                Capsule(style: .continuous)
+                    .fill(Color.primary.opacity(increased ? 0.14 : 0.08))
+                    .frame(width: shareBarTrackWidth, height: increased ? 6 : 4)
+                Capsule(style: .continuous)
+                    .fill(AppTheme.metalExpense(colorScheme, increased: increased))
+                    .frame(width: max(0, shareBarTrackWidth * fillFraction), height: increased ? 6 : 4)
+                if differentiate {
+                    Capsule(style: .continuous)
+                        .strokeBorder(
+                            Color.primary.opacity(increased ? 0.45 : 0.28),
+                            style: StrokeStyle(lineWidth: increased ? 1.5 : 1, dash: [3, 2])
+                        )
+                        .frame(width: max(0, shareBarTrackWidth * fillFraction), height: increased ? 6 : 4)
+                }
+            }
+            .frame(width: shareBarTrackWidth, height: increased ? 6 : 4, alignment: .leading)
+            .accessibilityHidden(true)
+        } else {
+            GeometryReader { geo in
+                ZStack(alignment: .leading) {
+                    Capsule(style: .continuous)
+                        .fill(Color.primary.opacity(increased ? 0.14 : 0.08))
+                    Capsule(style: .continuous)
+                        .fill(AppTheme.metalExpense(colorScheme, increased: increased))
+                        .frame(width: max(0, geo.size.width * fillFraction))
+                    if differentiate {
+                        Capsule(style: .continuous)
+                            .strokeBorder(
+                                Color.primary.opacity(increased ? 0.45 : 0.28),
+                                style: StrokeStyle(lineWidth: increased ? 1.5 : 1, dash: [3, 2])
+                            )
+                            .frame(width: max(0, geo.size.width * fillFraction))
+                    }
+                }
+            }
+            .frame(height: increased ? 6 : 4)
+            .accessibilityHidden(true)
+        }
+    }
+
+    private var emptyShareHint: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            L10n.text("stats.exportEmptyTitle")
+                .font(.callout.weight(.semibold))
+                .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
+            L10n.text("stats.exportEmptyHint")
+                .font(.caption)
+                .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(.top, 8)
     }
 
     private var brandFooter: some View {
@@ -342,14 +380,31 @@ struct MonthSummaryCardView: View {
             }
     }
 
-    private var monthTitle: String {
-        referenceDate.formatted(.dateTime.month(.wide).year().locale(L10n.uiLocale))
+    private var summaryHeadline: String {
+        switch snapshot.period {
+        case .week: return L10n.string("stats.weekSummary")
+        case .month: return L10n.string("stats.monthSummary")
+        case .all: return L10n.string("stats.allSummary")
+        }
+    }
+
+    private var resolvedPeriodTitle: String {
+        if let periodTitle, !periodTitle.isEmpty { return periodTitle }
+        return MonthSummaryShare.defaultPeriodTitle(for: snapshot.period, referenceDate: referenceDate)
+    }
+
+    private var deltaLabel: String {
+        switch snapshot.period {
+        case .week: return L10n.string("stats.vsLastWeek")
+        case .month: return L10n.string("stats.vsLastMonth")
+        case .all: return L10n.string("stats.vsLastMonth")
+        }
     }
 
     private var spokenSummary: String {
         var parts: [String] = [
-            L10n.string("stats.monthSummary"),
-            monthTitle,
+            summaryHeadline,
+            resolvedPeriodTitle,
             L10n.string("a11y.balance") + " " + MoneyFormat.spoken(snapshot.balance, code: snapshot.displayCurrency),
             L10n.string("home.income") + " " + MoneyFormat.spoken(snapshot.income, code: snapshot.displayCurrency),
             L10n.string("home.expense") + " " + MoneyFormat.spoken(snapshot.expense, code: snapshot.displayCurrency),
@@ -357,7 +412,7 @@ struct MonthSummaryCardView: View {
         if let delta = snapshot.expenseDelta {
             let sign = delta > 0 ? "+" : ""
             parts.append(
-                L10n.string("stats.vsLastMonth") + " "
+                deltaLabel + " "
                     + sign + MoneyFormat.spoken(delta, code: snapshot.displayCurrency)
             )
         }
