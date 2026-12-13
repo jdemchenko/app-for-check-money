@@ -56,6 +56,8 @@ struct HomeView: View {
     /// Soft under-budget cue — once per process, not confetti spam.
     @State private var budgetCelebrateShown = false
     @State private var budgetUnderGlow = false
+    /// Bound so the Home speech-language tip dismisses on the same tap that writes UserDefaults.
+    @AppStorage(SpeechRecognitionLanguage.confirmedKey) private var speechLanguageConfirmed = false
 
     private var displayCurrency: AppCurrency { currencySettings.displayCurrency }
 
@@ -756,8 +758,9 @@ struct HomeView: View {
             .multilineTextAlignment(.center)
             .frame(maxWidth: 280)
 
-            if SpeechRecognitionLanguage.shouldPromptOnHome, micSession.isIdle, !speech.isListening {
+            if !speechLanguageConfirmed, micSession.isIdle, !speech.isListening {
                 speechLanguageHomePrompt
+                    .transition(.opacity.combined(with: .move(edge: .top)))
             } else if VoiceLockTipStore.shouldShow, micSession.isIdle, !speech.isListening {
                 L10n.text("voice.lockTip")
                     .font(AppTheme.TypeScale.caption.weight(.medium))
@@ -822,19 +825,31 @@ struct HomeView: View {
             Text(L10n.string("onboarding.speechLang.title"))
                 .font(AppTheme.TypeScale.subheadline.weight(.semibold))
                 .multilineTextAlignment(.center)
+                .fixedSize(horizontal: false, vertical: true)
             Text(L10n.string("onboarding.speechLang.body"))
                 .font(AppTheme.TypeScale.caption)
                 .themeTertiary()
                 .multilineTextAlignment(.center)
+                .lineLimit(nil)
+                .fixedSize(horizontal: false, vertical: true)
             VStack(spacing: 6) {
                 ForEach(SpeechRecognitionLanguage.allCases) { option in
                     Button {
-                        SpeechRecognitionLanguage.select(option)
+                        withAnimation(reduceMotion ? nil : AppTheme.springSnappy) {
+                            SpeechRecognitionLanguage.select(option)
+                            // Write through @AppStorage so SwiftUI invalidates immediately
+                            // (plain UserDefaults.set in `select` alone does not).
+                            speechLanguageConfirmed = true
+                        }
+                        speech.prewarmAudioPath()
                         Haptics.selection()
                     } label: {
                         Text(L10n.string(option.titleKey))
                             .font(AppTheme.TypeScale.caption.weight(.semibold))
+                            .multilineTextAlignment(.center)
+                            .minimumScaleFactor(0.9)
                             .frame(maxWidth: .infinity)
+                            .padding(.horizontal, 10)
                             .padding(.vertical, 10)
                             .background {
                                 AppTheme.continuousRect(AppTheme.radiusControl)
@@ -849,11 +864,20 @@ struct HomeView: View {
                     .accessibilityLabel(L10n.string(option.titleKey))
                 }
             }
-            .frame(maxWidth: 280)
         }
-        .padding(.horizontal, 8)
-        .transition(.opacity)
+        .frame(maxWidth: 280)
+        .padding(.horizontal, 12)
+        .padding(.vertical, 12)
+        .background {
+            AppTheme.continuousRect(AppTheme.radiusGroup)
+                .fill(.ultraThinMaterial.opacity(0.85))
+                .overlay {
+                    AppTheme.continuousRect(AppTheme.radiusGroup)
+                        .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
+                }
+        }
         .accessibilityElement(children: .contain)
+        .accessibilityIdentifier("home.speechLanguage.prompt")
     }
 
     private var micGlyphName: String {

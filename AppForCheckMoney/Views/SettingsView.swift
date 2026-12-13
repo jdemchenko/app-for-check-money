@@ -136,6 +136,8 @@ struct SettingsView: View {
     @State private var showApplePayGuide = false
     @State private var showOnboardingReplay = false
     @AppStorage(Haptics.enabledKey) private var hapticsEnabled = true
+    @AppStorage(SpeechRecognitionLanguage.defaultsKey) private var speechLanguageRaw = SpeechRecognitionLanguage.automatic.rawValue
+    @AppStorage(SpeechRecognitionLanguage.confirmedKey) private var speechLanguageConfirmed = false
     @State private var openDocument: AppDocument?
     @State private var budgetText: String = ""
     @State private var categoryBudgetTexts: [String: String] = [:]
@@ -736,8 +738,12 @@ struct SettingsView: View {
     private var siriSection: some View {
         Section {
             Picker(selection: Binding(
-                get: { SpeechRecognitionLanguage.current },
-                set: { SpeechRecognitionLanguage.select($0) }
+                get: { SpeechRecognitionLanguage(rawValue: speechLanguageRaw) ?? .automatic },
+                set: { option in
+                    SpeechRecognitionLanguage.select(option)
+                    speechLanguageRaw = option.rawValue
+                    speechLanguageConfirmed = true
+                }
             )) {
                 ForEach(SpeechRecognitionLanguage.allCases) { option in
                     L10n.text(option.titleKey).tag(option)
@@ -746,7 +752,7 @@ struct SettingsView: View {
                 L10n.text("voice.speechLang.title")
             }
             .accessibilityIdentifier("settings.voice.speechLanguage")
-            L10n.text(SpeechRecognitionLanguage.current.subtitleKey)
+            L10n.text((SpeechRecognitionLanguage(rawValue: speechLanguageRaw) ?? .automatic).subtitleKey)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         } header: {
