@@ -291,6 +291,7 @@ struct OnboardingView: View {
                 .frame(maxWidth: .infinity)
                 .frame(minHeight: minHeight, alignment: .center)
         }
+        .tabRootScrollFit()
         .scrollBounceBehavior(.basedOnSize)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }

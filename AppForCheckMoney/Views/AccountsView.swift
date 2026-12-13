@@ -521,6 +521,7 @@ private struct AccountEditSheet: View {
                 }
                 // Single Save in the nav bar (HIG). Do not add a bottom row duplicate.
             }
+            .metalListScreen()
             .checkMoneyFormKeyboard(focus: $focus, orderedFields: focusFields)
             .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
@@ -730,6 +731,7 @@ private struct AccountTransferSheet: View {
                     }
                 }
             }
+            .metalListScreen()
             .navigationTitle(L10n.string("accounts.transfer"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

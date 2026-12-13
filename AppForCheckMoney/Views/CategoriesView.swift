@@ -57,7 +57,6 @@ struct CategoriesView: View {
             }
             .listStyle(.insetGrouped)
             .metalListScreen()
-            .tabRootScrollFit()
             .accessibilityRotor(L10n.string("a11y.rotor.categories")) {
                 ForEach(categories, id: \.id) { cat in
                     AccessibilityRotorEntry(cat.displayName(), id: cat.id)

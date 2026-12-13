@@ -25,6 +25,7 @@ struct RecurringListView: View {
                         .padding(.horizontal, AppTheme.pageInset)
                         .padding(.vertical, AppTheme.spaceGroup)
                     }
+                    .liquidScreen()
                 } else {
                     List {
                         ForEach(rules, id: \.id) { rule in
@@ -39,9 +40,9 @@ struct RecurringListView: View {
                         }
                     }
                     .listStyle(.insetGrouped)
+                    .metalListScreen()
                 }
             }
-            .background(Color(.systemGroupedBackground).ignoresSafeArea())
             .navigationTitle(L10n.string("recurring.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -251,6 +252,7 @@ struct RecurringEditorSheet: View {
                         }
                 }
             }
+            .metalListScreen()
             .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
             .navigationTitle(L10n.string("recurring.add"))
             .navigationBarTitleDisplayMode(.inline)

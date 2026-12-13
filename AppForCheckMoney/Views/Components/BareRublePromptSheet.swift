@@ -29,6 +29,7 @@ struct BareRublePromptSheet: View {
                     bareRow(.rub, title: L10n.string("settings.bareRubleRub"))
                 }
             }
+            .metalListScreen()
             .navigationTitle(L10n.string("settings.bareRubleTitle"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -83,6 +84,7 @@ struct BareRubleSettingsForm: View {
                 L10n.text("settings.bareRubleHint")
             }
         }
+        .metalListScreen()
         .navigationTitle(L10n.string("settings.bareRubleTitle"))
         .navigationBarTitleDisplayMode(.inline)
     }

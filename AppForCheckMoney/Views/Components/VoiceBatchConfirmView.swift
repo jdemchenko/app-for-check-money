@@ -114,6 +114,7 @@ struct VoiceBatchConfirmView: View {
                     .padding(.bottom, 8)
                     .animation(AppTheme.springFluid, value: revealed)
                 }
+                .tabRootScrollFit()
                 .frame(maxHeight: 520)
 
                 Divider().opacity(0.35)

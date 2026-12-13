@@ -854,6 +854,7 @@ struct HistoryView: View {
                 }
                 .padding(AppTheme.pageInset)
             }
+            .liquidScreen()
             .navigationTitle(L10n.string("history.filters"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -925,7 +926,8 @@ struct HistoryView: View {
                 }
                 .padding(AppTheme.pageInset)
             }
-                        .navigationTitle(L10n.string("history.detail"))
+            .liquidScreen()
+            .navigationTitle(L10n.string("history.detail"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

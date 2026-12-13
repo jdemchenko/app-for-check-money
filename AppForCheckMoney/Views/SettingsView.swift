@@ -1572,6 +1572,7 @@ private struct CurrencyPickerForm: View {
                 .buttonStyle(.plain)
             }
         }
+        .metalListScreen()
         .navigationTitle(title)
         .navigationBarTitleDisplayMode(.inline)
     }

@@ -385,6 +385,7 @@ private struct GoalTopUpSheet: View {
                         .themeTertiary()
                 }
             }
+            .metalListScreen()
             .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("goals.topUp"))
             .navigationBarTitleDisplayMode(.inline)
@@ -446,6 +447,7 @@ private struct GoalEditSheet: View {
                     )
                 }
             }
+            .metalListScreen()
             .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
             .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)

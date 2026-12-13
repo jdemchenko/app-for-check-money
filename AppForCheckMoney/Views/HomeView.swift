@@ -191,7 +191,6 @@ struct HomeView: View {
                     .padding(.trailing, AppTheme.pageInset - 4)
             }
             .liquidScreen()
-            .tabRootScrollFit()
             // Own navbar row inside the metal header (scroll content starts below the
             // status bar / Dynamic Island safe area), so the system bar is hidden here.
             .navigationTitle("")
