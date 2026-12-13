@@ -151,7 +151,7 @@ check(
   monthSummary.includes("barProgress") || monthSummary.includes("row.share"),
   "Month summary shows quiet category progress"
 );
-check(stats.includes("monthOffset"), "Stats month card browses monthOffset");
+check(stats.includes("StatsExportPreviewSheet"), "Stats opens export preview sheet");
 
 const spaces = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Views/SpacesView.swift"),
@@ -190,8 +190,12 @@ check(
   "Month summary ShareLink exports PNG DataRepresentation"
 );
 check(
-  stats.includes("period == .month") && stats.includes("monthCardExpanded"),
-  "Month summary card is Month-only and collapsible"
+  stats.includes("showExportSheet") && stats.includes('square.and.arrow.up'),
+  "Stats export lives in toolbar Share button"
+);
+check(
+  !stats.includes("monthCardExpanded") && !stats.includes("monthSummaryCompact"),
+  "Stats no longer embeds month summary card"
 );
 
 const milestone = fs.readFileSync(
