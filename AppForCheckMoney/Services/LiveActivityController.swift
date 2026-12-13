@@ -20,32 +20,41 @@ enum LiveActivityController {
     }
 
     /// Sync from the same publish path as Home Screen widgets (manual, voice, Siri, Apple Pay).
+    /// Pass precomputed `todaySpent` / `weekSpent` from a shared ledger walk when available.
     static func sync(
         transactions: [MoneyTransaction],
         displayCurrency: AppCurrency,
         settings: AppSettingsStore,
         now: Date = .now,
-        calendar: Calendar = .current
+        calendar: Calendar = .current,
+        todaySpent: Double? = nil,
+        weekSpent: Double? = nil
     ) {
         guard settings.liveActivityEnabled else {
             endAll(dismissal: .immediate)
             return
         }
 
-        let dayStart = calendar.startOfDay(for: now)
-        let weekStart = calendar.date(
-            from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)
-        ) ?? dayStart
-
         // When the monthly limit is on, spend + ceiling share budget currency (same as Home).
         // When off, show today in the display currency.
         let paceCurrency: AppCurrency = settings.budgetEnabled ? settings.budgetCurrency : displayCurrency
-        let todaySpent = transactions
-            .filter { $0.type == .expense && $0.date >= dayStart }
-            .reduce(0.0) { $0 + $1.amountIn(paceCurrency) }
-        let weekSpent = transactions
-            .filter { $0.type == .expense && $0.date >= weekStart }
-            .reduce(0.0) { $0 + $1.amountIn(paceCurrency) }
+        let resolvedToday: Double
+        let resolvedWeek: Double
+        if let todaySpent, let weekSpent {
+            resolvedToday = todaySpent
+            resolvedWeek = weekSpent
+        } else {
+            let dayStart = calendar.startOfDay(for: now)
+            let weekStart = calendar.date(
+                from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)
+            ) ?? dayStart
+            resolvedToday = transactions
+                .filter { $0.type == .expense && $0.date >= dayStart }
+                .reduce(0.0) { $0 + $1.amountIn(paceCurrency) }
+            resolvedWeek = transactions
+                .filter { $0.type == .expense && $0.date >= weekStart }
+                .reduce(0.0) { $0 + $1.amountIn(paceCurrency) }
+        }
 
         let languageCode: String = {
             if let code = settings.preferredLanguage.localizationCode { return code }
@@ -53,8 +62,8 @@ enum LiveActivityController {
         }()
 
         let state = BudgetLimitLiveMath.makeState(
-            todaySpent: todaySpent,
-            weekSpent: weekSpent,
+            todaySpent: resolvedToday,
+            weekSpent: resolvedWeek,
             monthlyBudget: settings.budgetAmount,
             budgetEnabled: settings.budgetEnabled,
             currencyCode: paceCurrency.code,

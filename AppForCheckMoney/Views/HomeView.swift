@@ -37,7 +37,6 @@ struct HomeView: View {
     @State private var showLedger = false
     @State private var micSession = MicHoldSession()
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
-    @Query(sort: \MoneyGoal.createdAt, order: .reverse) private var goals: [MoneyGoal]
     /// Soft day-total / category % after save (DeepSeek-style, no toast).
     @State private var quietFeedback: String?
     @State private var quietFeedbackTask: Task<Void, Never>?
@@ -92,8 +91,21 @@ struct HomeView: View {
         let display = displayCurrency
         let budgetCurrency = settings.budgetCurrency
         let budgetedIds = Set(settings.categoryBudgets.keys)
+        // Same account filter as include-in-Home ledger totals.
+        let homeAccounts = accounts.filter { !$0.isArchived && $0.includeInHome }
+        let homeById = Dictionary(uniqueKeysWithValues: homeAccounts.map { ($0.id, $0) })
+        var signedByAccount: [String: Double] = [:]
         var summary = HomeSummary()
         for tx in transactions {
+            // All-time signed sum per Home account (avoids a second A·T AccountLedger walk).
+            let accountKey = tx.accountId.isEmpty ? AccountIDs.cashBYN : tx.accountId
+            if let account = homeById[accountKey] {
+                signedByAccount[accountKey, default: 0] += CurrencyConverter.convert(
+                    tx.signedAmount,
+                    from: tx.currency,
+                    to: account.currency
+                )
+            }
             let date = tx.date
             let type = tx.type
             if type == .expense, date >= todayStart {
@@ -115,17 +127,15 @@ struct HomeView: View {
                 }
             }
         }
-        summary.balance = AccountLedger.totals(
-            accounts: accounts,
-            transactions: transactions,
-            displayCurrency: display,
-            includeInHomeOnly: true
-        ).totalDisplay
+        var balance = 0.0
+        for account in homeAccounts {
+            let native = ((account.openingBalance + (signedByAccount[account.id] ?? 0)) * 100).rounded() / 100
+            let converted = CurrencyConverter.convert(native, from: account.currency, to: display)
+            balance += (converted * 100).rounded() / 100
+        }
+        summary.balance = balance
         return summary
     }
-
-    /// For actions; views read `HomeSummary.balance` from the render's single pass.
-    private var balance: Double { makeSummary().balance }
 
     private var recent: [MoneyTransaction] {
         Array(transactions.prefix(6))
@@ -244,8 +254,7 @@ struct HomeView: View {
             .onReceive(NotificationCenter.default.publisher(for: UIApplication.didBecomeActiveNotification)) { _ in
                 consumeWidgetQuickAction()
                 speech.recoverStaleFailedStatus()
-                // Recheck Music / Spotify and pick light vs full prewarm.
-                speech.prewarmAudioPath()
+                // Audio prewarm is coalesced on scenePhase `.active` (same foreground window).
             }
             .onReceive(NotificationCenter.default.publisher(for: .checkMoneyDidUnlock)) { _ in
                 // Face ID unlock: pending Control Center / Action Button action survived lock.
@@ -259,6 +268,7 @@ struct HomeView: View {
                     abandonMicForBackground()
                 case .active:
                     speech.recoverStaleFailedStatus()
+                    // Recheck Music / Spotify and pick light vs full prewarm (once per foreground).
                     speech.prewarmAudioPath()
                     if micSession.isActive, !speech.isListening, !speech.isFinishingReleaseTail {
                         micSession.reset()
@@ -271,7 +281,7 @@ struct HomeView: View {
             }
             .onChange(of: launchHomePulseToken) { _, token in
                 guard token > 0 else { return }
-                runHeroReveal()
+                runHeroReveal(to: summary.balance)
             }
             .onChange(of: summary.balance) { _, newValue in
                 guard !reduceMotion else {
@@ -294,10 +304,10 @@ struct HomeView: View {
     }
 
     /// Count-up + blur→sharp + one mic glass pulse (cold handoff or return open).
-    private func runHeroReveal() {
+    private func runHeroReveal(to targetBalance: Double) {
         heroAppeared = true
         if reduceMotion {
-            displayedBalance = balance
+            displayedBalance = targetBalance
             balanceBlur = 0
             balanceReveal = 1
             micLaunchPulse = false
@@ -312,7 +322,7 @@ struct HomeView: View {
             heroCounting = false
         }
         withAnimation(AppTheme.springFluid) {
-            displayedBalance = balance
+            displayedBalance = targetBalance
             balanceBlur = 0
             balanceReveal = 1
         }
@@ -1074,6 +1084,10 @@ struct HomeView: View {
             flashQuiet(L10n.string("home.quickEntryEmpty"))
             return
         }
+        // Goals are only needed for voice parse — fetch on demand, not via Home @Query.
+        let goals = (try? modelContext.fetch(
+            FetchDescriptor<MoneyGoal>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+        )) ?? []
         let drafts = VoiceParser.parseMany(
             rawText: trimmed,
             categories: categories,
@@ -1221,18 +1235,21 @@ struct HomeView: View {
         } else {
             undoTxId = nil
             quietFeedback = nil
-            maybeCelebrateBudgetUnderLimit()
+            maybeCelebrateBudgetUnderLimit(budgetSpent: makeSummary().budgetSpent)
         }
     }
 
     private func evaluateAccountLimit(for accountId: String) {
         guard let account = accounts.first(where: { $0.id == accountId }) else { return }
-        let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions
-        Task {
+        let context = modelContext
+        let fallback = transactions
+        let appSettings = settings
+        Task(priority: .utility) {
+            let all = (try? context.fetch(FetchDescriptor<MoneyTransaction>())) ?? fallback
             await AccountLimitService.evaluateAndNotify(
                 account: account,
                 transactions: all,
-                settings: settings
+                settings: appSettings
             )
         }
     }
@@ -1353,7 +1370,7 @@ struct HomeView: View {
         if let lastExpense {
             presentQuietFeedback(for: lastExpense)
         } else {
-            maybeCelebrateBudgetUnderLimit()
+            maybeCelebrateBudgetUnderLimit(budgetSpent: makeSummary().budgetSpent)
         }
     }
 
@@ -1428,7 +1445,7 @@ struct HomeView: View {
             )
             undoTxId = offerUndo ? tx.id : nil
         }
-        maybeCelebrateBudgetUnderLimit()
+        maybeCelebrateBudgetUnderLimit(budgetSpent: makeSummary().budgetSpent)
         scheduleQuietFeedbackClear(seconds: 4.5)
     }
 
@@ -1487,10 +1504,9 @@ struct HomeView: View {
     }
 
     /// Subtle under-budget celebration — once per process, no confetti.
-    private func maybeCelebrateBudgetUnderLimit() {
+    private func maybeCelebrateBudgetUnderLimit(budgetSpent spent: Double) {
         guard settings.budgetEnabled, settings.budgetAmount > 0 else { return }
         guard !budgetCelebrateShown else { return }
-        let spent = makeSummary().budgetSpent
         guard spent > 0, spent < settings.budgetAmount else { return }
         budgetCelebrateShown = true
         budgetUnderGlow = true
@@ -1567,7 +1583,8 @@ struct HomeView: View {
             speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
         }
         speech.recoverStaleFailedStatus()
-        Task {
+        // Defer mic prepare / prewarm until after the first Home frame.
+        Task(priority: .utility) {
             await speech.prepare()
             speech.prewarmAudioPath()
         }
