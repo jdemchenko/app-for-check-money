@@ -55,6 +55,18 @@ check(
   /scrollDismissesKeyboard\(\.interactively\)/.test(theme),
   "form keyboard keeps interactive scroll-dismiss"
 );
+check(
+  /struct CheckMoneyKeyboardOverlapTracker/.test(theme),
+  "keyboard overlap tracker exists"
+);
+check(
+  /trackCheckMoneyKeyboardOverlap/.test(theme),
+  "views can track live keyboard overlap"
+);
+check(
+  /if keyboardOverlap > 0/.test(theme),
+  "keyboard toolbar only when software keyboard visible"
+);
 
 check(addTx.includes("ScrollViewReader"), "Add uses ScrollViewReader");
 check(
@@ -107,8 +119,8 @@ const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map(
 );
 check(versions.length >= 8, "pbx has CURRENT_PROJECT_VERSION on all configs");
 check(
-  versions.every((v) => v === "198"),
-  `all targets share build 198 (got ${[...new Set(versions)].join(",")})`
+  versions.every((v) => v === "201"),
+  `all targets share build 201 (got ${[...new Set(versions)].join(",")})`
 );
 
 if (failed) {

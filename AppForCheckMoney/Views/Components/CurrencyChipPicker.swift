@@ -16,18 +16,14 @@ struct CurrencyChipPicker: View {
                         selection = code
                     } label: {
                         HStack(spacing: 6) {
-                            BynText(
-                                code.displaySymbol,
-                                style: .subheadline,
-                                weight: .semibold,
-                                design: .default
-                            )
+                            currencyChipSymbol(for: code)
                             // Monospaced ISO code + fixedSize so GBP never clips to "GBI".
                             Text(verbatim: code.code)
                                 .font(.subheadline.weight(.semibold).monospaced())
                                 .lineLimit(1)
                                 .fixedSize(horizontal: true, vertical: true)
                         }
+                        .dynamicTypeSize(...DynamicTypeSize.large)
                         .padding(.horizontal, 12)
                         .padding(.vertical, 10)
                         .contentShape(Rectangle())
@@ -38,6 +34,26 @@ struct CurrencyChipPicker: View {
                     .accessibilityAddTraits(selection == code ? .isSelected : [])
                 }
             }
+        }
+    }
+
+    @ViewBuilder
+    private func currencyChipSymbol(for code: AppCurrency) -> some View {
+        // Fixed cap: BYN PUA glyph ignores Dynamic Type sensibly and can blow up the chip row.
+        if code == .byn {
+            BynText(
+                code.displaySymbol,
+                size: 15,
+                weight: .semibold,
+                design: .default
+            )
+        } else {
+            BynText(
+                code.displaySymbol,
+                style: .subheadline,
+                weight: .semibold,
+                design: .default
+            )
         }
     }
 }
