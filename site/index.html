@@ -394,56 +394,55 @@
       </div>
     </section>
 
-    <section class="wrap section" id="faq">
+    <section class="wrap section" id="faq" aria-labelledby="faq-heading">
       <div class="section-head" data-reveal>
-        <h2>Частые вопросы</h2>
-        <p>Перед выходом в App Store.</p>
+        <h2 id="faq-heading">Частые вопросы</h2>
       </div>
-      <div class="faq" data-reveal>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Нужен ли аккаунт?</button>
-          <div class="faq-panel" hidden>Аккаунт CheckMoney не нужен. Книга на устройстве, синк - через ваш Apple iCloud.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Как работает синхронизация?</button>
-          <div class="faq-panel" hidden>Через ваш частный Apple iCloud. Нужен вход в iCloud и iCloud для приложения. У разработчика нет копии вашей книги. Watch обменивается данными напрямую с iPhone.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Куда уходит голос?</button>
-          <div class="faq-panel" hidden>На iPhone речь распознает Apple на устройстве. Облачного ИИ и серверов разработчика для голоса нет. Если модель недоступна - ручной ввод.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Работает ли белорусская речь?</button>
-          <div class="faq-panel" hidden>Да, насколько позволяет Apple: своей белорусской диктовки у них нет, поэтому берем русский распознаватель на устройстве плюс наш лексикон. Живой текст может чуть русифицироваться, сумма и категория все равно разбираются.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Как писать через Siri?</button>
-          <div class="faq-panel" hidden>Скажите короткую фразу - «Добавь в CheckMoney» / «Запиши расход в CheckMoney». Siri спросит «Что записать?» - отвечаете суммой и категорией. Всю сумму одной фразой Apple в App Shortcuts не пропускает.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Есть ли VoiceOver и крупный шрифт?</button>
-          <div class="faq-panel" hidden>Да. Голос помогает вести бюджет без рук и без зрения. Есть VoiceOver, Differentiate Without Color, Increase Contrast, Reduce Motion и крупный шрифт.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Как быстро записать трату?</button>
-          <div class="faq-panel" hidden>Добавьте «Записать расход» в Пункт управления, повесьте на Action Button или виджет. Тап - CheckMoney открывается уже в записи. Микрофон система не дает слушать прямо из виджета без приложения.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Где итоги месяца?</button>
-          <div class="faq-panel" hidden>В Статистике - тихая карточка за месяц. Можно поделиться картинкой. Есть спокойные вехи: лимит выдержан, цель достигнута, первая неделя.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Как общий семейный бюджет?</button>
-          <div class="faq-panel" hidden>Настройки - Данные - Общий бюджет. Приглашение через iCloud (CKShare). Данные в iCloud участников, не на наших серверах. Личная книга остается отдельной.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Какие валюты и языки?</button>
-          <div class="faq-panel" hidden>BYN в приоритете, также RUB, USD, EUR, GBP. Интерфейс: русский, беларуская, English.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Есть ли подписки?</button>
-          <div class="faq-panel" hidden>В первой версии приложение бесплатное, без рекламы и без покупок внутри.</div>
-        </div>
+      <div class="faq-list" data-reveal>
+        <details class="faq-item">
+          <summary>Нужен ли аккаунт?</summary>
+          <p>Аккаунт CheckMoney не нужен. Книга на устройстве, синк — через ваш Apple iCloud.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Как работает синхронизация?</summary>
+          <p>Через ваш частный Apple iCloud. Нужен вход в iCloud и iCloud для приложения. У разработчика нет копии вашей книги. Watch обменивается данными напрямую с iPhone.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Куда уходит голос?</summary>
+          <p>На iPhone речь распознает Apple на устройстве. Облачного ИИ и серверов разработчика для голоса нет. Если модель недоступна — ручной ввод.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Работает ли белорусская речь?</summary>
+          <p>Да, насколько позволяет Apple: своей белорусской диктовки у них нет, поэтому берём русский распознаватель на устройстве плюс наш лексикон. Живой текст может чуть русифицироваться, сумма и категория всё равно разбираются.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Как писать через Siri?</summary>
+          <p>Скажите короткую фразу — «Добавь в CheckMoney» / «Запиши расход в CheckMoney». Siri спросит «Что записать?» — отвечаете суммой и категорией. Всю сумму одной фразой Apple в App Shortcuts не пропускает.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Есть ли VoiceOver и крупный шрифт?</summary>
+          <p>Да. Голос помогает вести бюджет без рук и без зрения. Есть VoiceOver, Differentiate Without Color, Increase Contrast, Reduce Motion и крупный шрифт.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Как быстро записать трату?</summary>
+          <p>Добавьте «Записать расход» в Пункт управления, повесьте на Action Button или виджет. Тап — CheckMoney открывается уже в записи. Микрофон система не даёт слушать прямо из виджета без приложения.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Где итоги месяца?</summary>
+          <p>В Статистике — тихая карточка за месяц. Можно поделиться картинкой. Есть спокойные вехи: лимит выдержан, цель достигнута, первая неделя.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Как устроен общий семейный бюджет?</summary>
+          <p>Настройки → Данные → Общий бюджет. Приглашение через iCloud (CKShare). Данные в iCloud участников, не на наших серверах. Личная книга остаётся отдельной.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Какие валюты и языки?</summary>
+          <p>BYN в приоритете, также RUB, USD, EUR, GBP. Интерфейс: русский, беларуская, English.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Есть ли подписки?</summary>
+          <p>В первой версии приложение бесплатное, без рекламы и без покупок внутри.</p>
+        </details>
       </div>
     </section>
 
