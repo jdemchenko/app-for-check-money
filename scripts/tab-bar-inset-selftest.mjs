@@ -97,6 +97,21 @@ check(
   "Stats does not double-apply tabRootScrollFit"
 );
 check(
+  stats.includes(".opaqueNavScrollEdge()"),
+  "Stats uses opaqueNavScrollEdge (no chart ghost under large title)"
+);
+check(
+  /func opaqueNavScrollEdge\(/.test(theme) &&
+    /struct OpaqueNavScrollEdge/.test(theme) &&
+    /scrollEdgeEffectHidden\(true, for: \.top\)/.test(theme) &&
+    /toolbarBackground\(\.visible, for: \.navigationBar\)/.test(theme),
+  "opaqueNavScrollEdge hides soft top edge and keeps toolbar visible"
+);
+check(
+  /\.clipped\(\)/.test(stats.slice(stats.indexOf("dailyChartContent"))),
+  "Stats daily chart clips bar fills inside the row"
+);
+check(
   (history.match(/\.tabRootScrollFit\(\)/g) || []).length >= 2,
   "History applies tabRootScrollFit on empty + list paths"
 );
@@ -163,8 +178,8 @@ const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map(
 );
 check(versions.length >= 8, "pbx has CURRENT_PROJECT_VERSION on all configs");
 check(
-  versions.every((v) => v === "195"),
-  `all targets share build 195 (got ${[...new Set(versions)].join(",")})`
+  versions.every((v) => v === "197"),
+  `all targets share build 197 (got ${[...new Set(versions)].join(",")})`
 );
 
 if (failed) {

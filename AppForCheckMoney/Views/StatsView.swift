@@ -57,6 +57,9 @@ struct StatsView: View {
                 #endif
             }
             .metalListScreen()
+            // Soft top edge + translucent large title lets saturated chart bars
+            // ghost through the nav blur when scrolled; keep chrome opaque.
+            .opaqueNavScrollEdge()
             .navigationTitle(L10n.string("tab.stats"))
             .navigationBarTitleDisplayMode(.large)
             .toolbar { exportToolbar }
@@ -447,6 +450,8 @@ struct StatsView: View {
                     }
                 }
                 .frame(height: 110, alignment: .bottom)
+                // Keep bar fills inside the row so they cannot rasterize under nav blur.
+                .clipped()
                 .padding(.vertical, 4)
             }
         }

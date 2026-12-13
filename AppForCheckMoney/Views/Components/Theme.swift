@@ -1049,6 +1049,12 @@ extension View {
     func homeTopScrollEdge() -> some View {
         modifier(HomeTopScrollEdge())
     }
+
+    /// Opaque nav chrome for tab roots with saturated scroll content (Stats chart bars).
+    /// Hides the iOS 26 soft top edge so red bars do not ghost under the large-title blur.
+    func opaqueNavScrollEdge() -> some View {
+        modifier(OpaqueNavScrollEdge())
+    }
 }
 
 /// Floating tab bar / soft bottom scroll edge on iOS 26 clips last Form section cards
@@ -1086,6 +1092,20 @@ struct HomeTopScrollEdge: ViewModifier {
             content.scrollEdgeEffectHidden(true, for: .top)
         } else {
             content
+        }
+    }
+}
+
+/// Visible toolbar + no soft top edge: saturated marks (Stats bars) stay clipped
+/// below the large title instead of bleeding through Liquid Glass blur.
+struct OpaqueNavScrollEdge: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .scrollEdgeEffectHidden(true, for: .top)
+                .toolbarBackground(.visible, for: .navigationBar)
+        } else {
+            content.toolbarBackground(.visible, for: .navigationBar)
         }
     }
 }

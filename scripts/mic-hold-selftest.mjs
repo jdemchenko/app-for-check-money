@@ -285,7 +285,14 @@ check(
   /micGestureDisabled[\s\S]*?case \.unavailable, \.requestingPermission/.test(home),
   "HomeView micGestureDisabled does not freeze on .failed"
 );
-check(home.includes("VoiceLockTipStore.shouldShow"), "HomeView shows one-shot lock tip");
+check(
+  !home.includes("VoiceLockTipStore.shouldShow") && !home.includes('L10n.text("voice.lockTip")'),
+  "Home has no permanent/one-shot lock tip caption"
+);
+check(
+  !home.includes("home.quickEntryHint"),
+  "Home idle chrome does not show home.quickEntryHint"
+);
 check(
   home.includes("width: MicHoldSession.lockThreshold * 0.55"),
   "screenshot hint mode uses trailing lock progress"
@@ -364,7 +371,43 @@ check(reset.includes("VoiceLockTipStore.clearForDataReset()"), "data reset clear
 
 const pbx = fs.readFileSync(path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"), "utf8");
 check(pbx.includes("VoiceLockTipStore.swift in Sources"), "VoiceLockTipStore in pbxproj Sources");
-check(/CURRENT_PROJECT_VERSION = 195;/.test(pbx), "build number is 195");
+check(/CURRENT_PROJECT_VERSION = 197;/.test(pbx), "build number is 197");
+
+const micBlock = home.slice(home.indexOf("private var quickMic"), home.indexOf("private var micGlyphName"));
+check(
+  /private var micSubtitle: String\?/.test(home),
+  "Home micSubtitle is optional (session-only)"
+);
+check(
+  /if let micSubtitle/.test(micBlock),
+  "Home renders micSubtitle only when present"
+);
+check(
+  !/home\.quickEntryHint/.test(micBlock) && !/voice\.lockTip/.test(micBlock),
+  "Home quickMic has no idle coach captions"
+);
+
+const addVoice = add.slice(add.indexOf("private var voiceBlock"), add.indexOf("private var formBlock"));
+check(
+  !addVoice.includes('L10n.text("voice.hint")') &&
+    !addVoice.includes('L10n.text("home.quickEntryHint")'),
+  "Add sheet voice block has no permanent coach captions"
+);
+
+const settings = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/SettingsView.swift"),
+  "utf8"
+);
+check(
+  settings.includes('accessibilityIdentifier("settings.showOnboarding")') &&
+    !settings.includes("settings.debug.onboarding"),
+  "Settings About exposes Show intro outside DEBUG"
+);
+check(
+  !settings.includes("settings.languageAndThemeHint") &&
+    !settings.includes("settings.budgetsSectionHint"),
+  "Settings drops redundant language/budgets coach footers"
+);
 
 const ru = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/ru.lproj/Localizable.strings"), "utf8");
 const en = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/en.lproj/Localizable.strings"), "utf8");
@@ -377,6 +420,18 @@ for (const key of ["voice.lockHint", "voice.lockTip", "voice.lockRecording", "vo
 check(ru.includes("Вправо, чтобы закрепить"), "ru lockHint copy");
 check(en.includes("Right to lock"), "en lockHint copy");
 check(be.includes("Управа, каб замацаваць"), "be lockHint copy");
+check(
+  /onboarding\.v2\.capture\.step1" = "[^"]*замочку/.test(ru),
+  "ru onboarding capture step1 covers lock gesture"
+);
+check(
+  /onboarding\.v2\.capture\.step1" = "[^"]*lock/.test(en),
+  "en onboarding capture step1 covers lock gesture"
+);
+check(
+  /onboarding\.v2\.capture\.step1" = "[^"]*замка/.test(be),
+  "be onboarding capture step1 covers lock gesture"
+);
 check(ru.includes('"voice.stop" = "Остановить запись"'), "ru VO stop label");
 check(en.includes('"voice.stop" = "Stop recording"'), "en VO stop label");
 check(be.includes('"voice.stop" = "Спыніць запіс"'), "be VO stop label");
@@ -386,6 +441,7 @@ check(!/"voice\.lockHint" = "[^"]*ё/.test(ru), "ru lockHint has no yo");
 check(!/"voice\.lockTip" = "[^"]*ё/.test(ru), "ru lockTip has no yo");
 check(!/"home\.quickEntryLocked" = "[^"]*ё/.test(ru), "ru quickEntryLocked has no yo");
 check(!/"voice\.stop" = "[^"]*ё/.test(ru), "ru voice.stop has no yo");
+check(!/"onboarding\.v2\.capture\.step1" = "[^"]*ё/.test(ru), "ru onboarding step1 has no yo");
 
 if (failed) {
   console.error(`\nmic-hold-selftest: ${failed} failure(s)`);
