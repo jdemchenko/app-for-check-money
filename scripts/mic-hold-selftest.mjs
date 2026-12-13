@@ -364,7 +364,7 @@ check(reset.includes("VoiceLockTipStore.clearForDataReset()"), "data reset clear
 
 const pbx = fs.readFileSync(path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"), "utf8");
 check(pbx.includes("VoiceLockTipStore.swift in Sources"), "VoiceLockTipStore in pbxproj Sources");
-check(/CURRENT_PROJECT_VERSION = 190;/.test(pbx), "build number is 190");
+check(/CURRENT_PROJECT_VERSION = 193;/.test(pbx), "build number is 193");
 
 const ru = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/ru.lproj/Localizable.strings"), "utf8");
 const en = fs.readFileSync(path.join(root, "AppForCheckMoney/Resources/en.lproj/Localizable.strings"), "utf8");

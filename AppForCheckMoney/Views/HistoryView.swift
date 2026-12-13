@@ -156,11 +156,13 @@ struct HistoryView: View {
                         .padding(.vertical, AppTheme.spaceGroup)
                         .frame(maxWidth: .infinity)
                     }
+                    .tabRootScrollFit()
                 } else {
                     historyList
+                        .tabRootScrollFit()
                 }
             }
-            .background { MetalCanvasBackground() }
+            .background { MetalCanvasBackground(extendUnderTabBar: true) }
             .navigationTitle(L10n.string("tab.history"))
             // Same pinned glass row as Home; list slides under an opaque metal strip.
             .toolbar(.hidden, for: .navigationBar)

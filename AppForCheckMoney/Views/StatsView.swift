@@ -52,6 +52,7 @@ struct StatsView: View {
                     MetalTiltMotion.shared.setScrolling(phase.isScrolling)
                 }
                 .onDisappear { MetalTiltMotion.shared.setScrolling(false) }
+                .tabRootScrollFit()
                 #if DEBUG
                 .task { await scrollForScreenshot(proxy) }
                 #endif
