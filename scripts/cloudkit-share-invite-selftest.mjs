@@ -79,17 +79,24 @@ check(
   pbx.includes("SF00000000000000000015 /* SharedCloudKitError.swift in Sources */"),
   "SharedCloudKitError build file id does not collide with AppDelegate"
 );
-check(/CURRENT_PROJECT_VERSION = 182;/.test(pbx), "build number is 182");
+check(/CURRENT_PROJECT_VERSION = 183;/.test(pbx), "build number is 183");
+check(service.includes("handleStaleShareZone"), "stale CMShare zone recovery");
+check(errorMap.includes("isMissingZone"), "isMissingZone helper");
+check(spaces.includes("share.action.recreate") || spaces.includes("share.disconnected.zoneGone"), "UI recreate path");
 
 const keys = [
   "share.action.invite",
   "share.action.shareAccess",
   "share.action.retry",
+  "share.action.recreate",
   "share.status.error",
+  "share.status.unavailableBudget",
+  "share.disconnected.zoneGone",
   "share.error.generic",
   "share.error.network",
   "share.error.schema",
   "share.error.missingURL",
+  "share.error.missingZone",
   "share.error.quota",
   "share.error.invite",
   "share.error.shareConflict",

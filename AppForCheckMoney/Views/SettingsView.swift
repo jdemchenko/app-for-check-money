@@ -925,6 +925,10 @@ struct SettingsView: View {
         guard let state = sharedBudget.state else {
             return L10n.string("share.status.idle")
         }
+        if state.status == .disconnected,
+           state.lastError == L10n.string("share.error.missingZone") {
+            return L10n.string("share.status.unavailableBudget")
+        }
         return L10n.string(state.status.titleKey)
     }
 

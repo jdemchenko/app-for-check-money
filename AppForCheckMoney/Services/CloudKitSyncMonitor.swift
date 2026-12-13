@@ -124,6 +124,10 @@ final class CloudKitSyncMonitor: ObservableObject {
             queue: .main
         ) { [weak self] _ in
             self?.refreshAccountStatus()
+            // Stale CMShare caches must re-validate after iCloud account flips.
+            Task { @MainActor in
+                SharedBudgetService.shared.refreshAccountAndBootstrap()
+            }
         }
 
         refreshAccountStatus()
@@ -321,12 +325,32 @@ final class CloudKitSyncMonitor: ObservableObject {
                 break
             }
             if let error = event.error {
-                snap.lastEventError = error.localizedDescription
+                // ZoneDeleted / Zone Not Found after CloudKit Dev reset: Core Data clears
+                // mirroring tokens and re-exports the local private ledger. That is expected
+                // recovery — do not surface a fatal Settings error or keep alarming the user.
+                if Self.isZoneResetError(error) {
+                    snap.lastEventError = nil
+                    Task { @MainActor in
+                        SharedBudgetService.shared.refreshAccountAndBootstrap()
+                    }
+                } else {
+                    snap.lastEventError = error.localizedDescription
+                }
             }
         }
         if settledImport {
             postSettled()
         }
+    }
+
+    /// NSPersistentCloudKitContainer ZoneDeleted / zoneNotFound (often after Dev Environment Reset).
+    private static func isZoneResetError(_ error: Error) -> Bool {
+        if SharedCloudKitError.isMissingZone(error) { return true }
+        let ns = error as NSError
+        let blob = "\(ns.domain) \(ns.code) \(ns.localizedDescription)".lowercased()
+        return blob.contains("zonedeleted")
+            || blob.contains("zone not found")
+            || blob.contains("zone does not exist")
     }
 
     private func startSeedWaitIfNeeded() {

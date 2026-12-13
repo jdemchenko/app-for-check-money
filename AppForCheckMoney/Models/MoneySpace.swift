@@ -50,6 +50,19 @@ final class MoneySpace {
     }
 
     var isSharedPlaceholder: Bool { kind == .shared }
+
+    /// Clears additive share mirrors after a missing `CMShare-*` zone (Dev reset / stop sharing).
+    /// Does not delete the space row or any private ledger data.
+    func clearShareMirrors() {
+        shareStatusRaw = ""
+        shareRecordName = ""
+        shareZoneName = ""
+        shareRoleRaw = ""
+        shareURLString = nil
+        if kind == .shared {
+            kind = .privateSpace
+        }
+    }
 }
 
 enum SpaceKind: String, Codable, CaseIterable, Identifiable {

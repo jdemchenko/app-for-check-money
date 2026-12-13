@@ -50,10 +50,35 @@ final class SharedBudgetService: ObservableObject {
                     return
                 }
                 self.fetchUserDisplayName()
-                if self.state != nil {
-                    self.syncFromCloud()
-                }
+                // Do not re-pull a share we already marked disconnected (stale CMShare zone).
+                guard let snap = self.state,
+                      snap.status == .active
+                        || snap.status == .inviting
+                        || snap.status == .error
+                        || snap.status == .unavailable
+                else { return }
+                await self.validateCachedZoneOrSync()
             }
+        }
+    }
+
+    /// Owner/participant: if the cached `CMShare-*` zone vanished (Dev reset / stop sharing),
+    /// clear stale metadata once — never keep retrying export/import against a dead zone.
+    private func validateCachedZoneOrSync() async {
+        guard let snap = state, let zoneName = snap.zoneName, !zoneName.isEmpty else {
+            syncFromCloud()
+            return
+        }
+        let exists: Bool
+        if snap.role == .owner {
+            exists = await privateZoneExists(zoneName)
+        } else {
+            exists = await resolveParticipantZoneID(zoneName: zoneName) != nil
+        }
+        if exists {
+            syncFromCloud()
+        } else {
+            handleStaleShareZone()
         }
     }
 
@@ -361,6 +386,30 @@ final class SharedBudgetService: ObservableObject {
         state = nil
         pendingShare = nil
         try? FileManager.default.removeItem(at: cacheURL)
+        NotificationCenter.default.post(name: .checkMoneySharedBudgetDidReset, object: nil)
+    }
+
+    /// Drop stale CMShare zone metadata after Zone Not Found / userDeletedZone.
+    /// Does not touch the private SwiftData ledger.
+    func handleStaleShareZone() {
+        SharedCloudKitError.logCloudKit(
+            CKError(.zoneNotFound)
+        )
+        mutateState { snap in
+            guard snap != nil else { return }
+            snap?.status = .disconnected
+            snap?.zoneName = nil
+            snap?.rootRecordName = nil
+            snap?.shareRecordName = nil
+            snap?.shareURLString = nil
+            snap?.transactions = []
+            snap?.goals = []
+            snap?.lastError = L10n.string("share.error.missingZone")
+            snap?.updatedAt = .now
+        }
+        pendingShare = nil
+        persist()
+        NotificationCenter.default.post(name: .checkMoneySharedBudgetDidReset, object: nil)
     }
 
     func sharingControllerDidUpdate(_ share: CKShare?) {
@@ -522,10 +571,7 @@ final class SharedBudgetService: ObservableObject {
                 db = container.privateCloudDatabase
             } else {
                 guard let resolved = await resolveParticipantZoneID(zoneName: zoneName) else {
-                    mutateState {
-                        $0?.status = .error
-                        $0?.lastError = L10n.string("share.error.missingZone")
-                    }
+                    handleStaleShareZone()
                     return
                 }
                 zoneID = resolved
@@ -594,6 +640,10 @@ final class SharedBudgetService: ObservableObject {
             state = snap
             persist()
         } catch {
+            if SharedCloudKitError.isMissingZone(error) {
+                handleStaleShareZone()
+                return
+            }
             mutateState {
                 $0?.lastError = SharedCloudKitError.userMessage(for: error)
                 if $0?.status != .disconnected {
@@ -606,16 +656,30 @@ final class SharedBudgetService: ObservableObject {
 
     private func resolveZoneID(for snap: SharedBudgetState, zoneName: String) async -> CKRecordZone.ID? {
         if snap.role == .owner {
-            return CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
+            let zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
+            // Cheap existence check so writes do not keep hammering a deleted Dev zone.
+            if await privateZoneExists(zoneName) {
+                return zoneID
+            }
+            handleStaleShareZone()
+            return nil
         }
         if let resolved = await resolveParticipantZoneID(zoneName: zoneName) {
             return resolved
         }
-        mutateState {
-            $0?.status = .error
-            $0?.lastError = L10n.string("share.error.missingZone")
-        }
+        handleStaleShareZone()
         return nil
+    }
+
+    private func privateZoneExists(_ zoneName: String) async -> Bool {
+        do {
+            let zones = try await container.privateCloudDatabase.allRecordZones()
+            return zones.contains { $0.zoneID.zoneName == zoneName }
+        } catch {
+            // Network blip: do not treat as deleted; let the next sync decide.
+            if SharedCloudKitError.isMissingZone(error) { return false }
+            return true
+        }
     }
 
     private func applyGoalFields(_ goal: SharedBudgetGoal, budgetId: String, to record: CKRecord) {
@@ -760,6 +824,10 @@ final class SharedBudgetService: ObservableObject {
     }
 
     private func applyCloudError(_ error: Error) {
+        if SharedCloudKitError.isMissingZone(error) {
+            handleStaleShareZone()
+            return
+        }
         let message = SharedCloudKitError.userMessage(for: error)
         mutateState {
             if $0?.status != .disconnected {
@@ -851,4 +919,10 @@ final class SharedBudgetService: ObservableObject {
         guard let data = try? Data(contentsOf: url) else { return nil }
         return try? JSONDecoder().decode(SharedBudgetState.self, from: data)
     }
+}
+
+extension Notification.Name {
+    /// Posted when shared-budget cache / zone metadata is cleared (Dev reset, stop sharing).
+    /// Listeners may wipe additive `MoneySpace` share mirrors; private ledger is untouched.
+    static let checkMoneySharedBudgetDidReset = Notification.Name("checkMoneySharedBudgetDidReset")
 }

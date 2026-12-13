@@ -349,6 +349,9 @@ private struct AppRootHost: View {
         .onReceive(NotificationCenter.default.publisher(for: CloudKitSyncMonitor.cloudStoreSettledNotification)) { _ in
             settleCloudKitLedger()
         }
+        .onReceive(NotificationCenter.default.publisher(for: .checkMoneySharedBudgetDidReset)) { _ in
+            clearMoneySpaceShareMirrors()
+        }
         .onChange(of: syncMonitor.hasCompletedImportOnce) { _, done in
             if done { settleCloudKitLedger() }
         }
@@ -470,6 +473,23 @@ private struct AppRootHost: View {
         considerInitialBalancePrompt()
         considerApplePayOffer()
         publishWidget()
+    }
+
+    /// Wipe stale MoneySpace share mirrors after CMShare zone loss. Private txs/accounts/goals stay.
+    private func clearMoneySpaceShareMirrors() {
+        let spaces = (try? modelContext.fetch(FetchDescriptor<MoneySpace>())) ?? []
+        var changed = false
+        for space in spaces where !space.shareZoneName.isEmpty
+            || !space.shareRecordName.isEmpty
+            || !space.shareStatusRaw.isEmpty
+            || space.shareURLString != nil
+        {
+            space.clearShareMirrors()
+            changed = true
+        }
+        if changed {
+            try? modelContext.save()
+        }
     }
 
     /// Soft one-shot after other first-run sheets — never blocks Home.

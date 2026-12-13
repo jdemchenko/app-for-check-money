@@ -868,6 +868,7 @@
 "share.action.leave" = "Leave shared budget";
 "share.action.clear" = "Remove local copy";
 "share.action.retry" = "Try again";
+"share.action.recreate" = "Create again";
 "share.invite.footer" = "Opens the iCloud sheet - send a link or message. Your partner accepts with their Apple ID.";
 "share.stop.footer" = "Participants lose access. Your private book is untouched.";
 "share.leave.footer" = "You stop seeing the shared account. The owner keeps their data.";
@@ -884,8 +885,10 @@
 "share.status.active.detail" = "Both people see shared entries through iCloud.";
 "share.status.disconnected" = "Disconnected";
 "share.status.unavailable" = "No iCloud - sign in under Apple ID settings.";
+"share.status.unavailableBudget" = "Shared budget unavailable";
 "share.status.error" = "Couldn't sync";
 "share.disconnected.body" = "Sharing is off. Create a new budget or remove the local copy.";
+"share.disconnected.zoneGone" = "The shared-budget zone is gone from iCloud (Development reset or stop sharing). Your private book is untouched. Create a shared budget again.";
 "share.empty.transactions" = "No shared entries yet.";
 "share.uncategorized" = "Shared";
 "share.privacy.title" = "Privacy";
@@ -906,7 +909,7 @@
 "share.goal.createdBy" = "Created by %@";
 "a11y.voice.sharedGoal" = "Family goal";
 "share.error.missingShare" = "Could not open the iCloud shared budget. Try again.";
-"share.error.missingZone" = "Shared budget not found. Accept the invite again.";
+"share.error.missingZone" = "Shared budget is unavailable in iCloud. Create it again or accept the invite again.";
 "share.error.missingURL" = "Invite link is not ready yet. Check iCloud, then try Share access again.";
 "share.error.generic" = "Could not update the shared budget. Check the network and iCloud, then try again.";
 "share.error.network" = "No connection to iCloud. Check the network and try again.";
