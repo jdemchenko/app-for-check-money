@@ -22,7 +22,7 @@ function check(cond, msg) {
 }
 
 const pbx = read("AppForCheckMoney.xcodeproj/project.pbxproj");
-check(/CURRENT_PROJECT_VERSION = 185;/.test(pbx), "build number is 185");
+check(/CURRENT_PROJECT_VERSION = 186;/.test(pbx), "build number is 186");
 
 const info = read("AppForCheckMoney/Resources/Info.plist");
 check(info.includes("LaunchBackground"), "UILaunchScreen uses LaunchBackground");
@@ -70,7 +70,7 @@ check(rates.includes("dateStyle = .medium"), "rates footnote medium date (not US
 
 const stats = read("AppForCheckMoney/Views/StatsView.swift");
 check(stats.includes("CurrencyAmountFormat.percent"), "stats percent uses locale helper");
-check(stats.includes(".transition("), "month card expand uses transition");
+check(stats.includes("StatsExportPreviewSheet") && stats.includes("showExportSheet"), "stats export preview sheet");
 
 const theme = read("AppForCheckMoney/Views/Components/Theme.swift");
 check(theme.includes("extendUnderTabBar"), "canvas can stay clear of tab bar");

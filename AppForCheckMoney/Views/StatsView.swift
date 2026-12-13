@@ -484,11 +484,7 @@ struct StatsView: View {
     }
 
     private func percentLabel(_ share: Double) -> String {
-        let pct = (share * 1000).rounded() / 10
-        if pct.truncatingRemainder(dividingBy: 1) == 0 {
-            return "\(Int(pct))%"
-        }
-        return String(format: "%.1f%%", pct)
+        CurrencyAmountFormat.percent(share)
     }
 
     private func statsRowSpokenLabel(
