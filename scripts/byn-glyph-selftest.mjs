@@ -221,6 +221,12 @@ if (!/#if os\(watchOS\)[\s\S]*plainifying/.test(bynSym)) {
   console.error("FAIL  BynCurrencySymbol.attributed must plainify U+E000 on watchOS");
   process.exit(1);
 }
+// Skip CTFontManager when UIAppFonts already loaded the face (GSFont duplicate warning).
+if (!/UIFont\(name: fontName[\s\S]*CTFontManagerRegisterFontsForURL/.test(bynSym)) {
+  console.error("FAIL  registerFontIfNeeded must check UIFont before CTFontManagerRegister");
+  process.exit(1);
+}
 console.log("PASS  watchOS BYN uses Br (format + BynText plainify)");
+console.log("PASS  registerFontIfNeeded skips duplicate CTFontManager when UIAppFonts loaded");
 console.log("PASS  byn-glyph-selftest (amounts use BynText / attributed U+E000 runs)");
 console.log("PASS  no PUA inside native Picker / currency.byn titles");

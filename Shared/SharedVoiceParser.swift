@@ -185,9 +185,10 @@ enum SharedVoiceParser {
         #"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand)"#
 
     /// Split multi-expense utterances: digit or spelled amounts; также / ещё / and.
-    /// Clause comma must NOT sit between digits (`3,5` is a decimal, not two txs).
+    /// Clause comma requires whitespace after `,` so `3,5` stays one decimal amount
+    /// while `кофе 5, такси 12` / `30 продукты, 15 такси` still split into two txs.
     private static let multiSplit = try! NSRegularExpression(
-        pattern: #"(?i)(?:(?<!\d),\s*|\s+и\s+|\s+плюс\s+|\s+plus\s+|\s+and\s+|\s+также\s+|\s+а\s+ещ[её]\s+|\s+ещ[её]\s+)(?=(?:[^0-9]{0,40})?(?:\d|"# + spelledAmountLookahead + #"|чаевы|tip|tips))"#,
+        pattern: #"(?i)(?:,\s+|\s+и\s+|\s+плюс\s+|\s+plus\s+|\s+and\s+|\s+также\s+|\s+а\s+ещ[её]\s+|\s+ещ[её]\s+)(?=(?:[^0-9]{0,40})?(?:\d|"# + spelledAmountLookahead + #"|чаевы|tip|tips))"#,
         options: []
     )
 
@@ -265,9 +266,10 @@ enum SharedVoiceParser {
         options: []
     )
 
+    /// Strip «с Ульяной» companions — never payment cues («с карты», «с наличных», …).
     private static let companionStrip = try! NSRegularExpression(
         pattern: #"(?i)"# + wb
-            + #"(?:вместе\s+)?с\s+[А-ЯЁа-яё][а-яёА-Яа-яЁё]{1,40}"#
+            + #"(?:вместе\s+)?с\s+(?!(?:карты|картой|карта|кредитки|кредитка|наличных|наличные|наличкой|дебетовой|дебетовая|основного|card|cash)"# + wa + #")[А-ЯЁа-яё][а-яёА-Яа-яЁёA-Za-z]{1,40}"#
             + wa,
         options: []
     )

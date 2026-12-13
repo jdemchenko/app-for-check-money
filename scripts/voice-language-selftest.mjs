@@ -309,7 +309,7 @@ check("Home prompts for speech language", home.includes("SpeechRecognitionLangua
 check("Settings has speech language picker", settings.includes("voice.speechLang.title"), true);
 check("Onboarding has speech language page", onboarding.includes("speechLanguagePage"), true);
 check("pbx includes SpeechRecognitionLanguage", pbx.includes("SpeechRecognitionLanguage.swift in Sources"), true);
-check("build number is 181", /CURRENT_PROJECT_VERSION = 181;/.test(pbx), true);
+check("build number is 182", /CURRENT_PROJECT_VERSION = 182;/.test(pbx), true);
 for (const key of [
   "voice.speechLang.title",
   "voice.speechLang.auto",

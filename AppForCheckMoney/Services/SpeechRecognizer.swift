@@ -77,6 +77,9 @@ final class SpeechRecognizer: ObservableObject {
     private var lastPlanSignature: String?
     private var interruptionObserver: NSObjectProtocol?
     private var routeObserver: NSObjectProtocol?
+    private var engineConfigObserver: NSObjectProtocol?
+    /// Serial queue for AVAudioSession setCategory / setActive — never on the main thread.
+    private static let sessionQueue = DispatchQueue(label: "app.checkmoney.audio-session", qos: .userInitiated)
     /// After finger-up: keep the recognition task alive briefly so trailing words / `isFinal` can land.
     private let releaseTailNanoseconds: UInt64 = 450_000_000
 
@@ -169,6 +172,7 @@ final class SpeechRecognizer: ObservableObject {
     /// Light prewarm: recognizers already warmed; create engine shell without
     /// activating AVAudioSession. If a previous full prewarm still owns the
     /// session, release it so background music continues.
+    /// Never calls `prepare()` / `start()` — those need a live input/output node.
     private func prewarmLightPath() {
         if sessionOwned {
             deactivateSessionNotifyingOthers()
@@ -181,16 +185,32 @@ final class SpeechRecognizer: ObservableObject {
 
     /// Full prewarm: nothing else is playing, so activate the session early
     /// and prepare the engine for the fastest possible finger-down start.
+    /// Activation runs off the main thread; missing I/O → quiet light fallback (no crash).
     private func prewarmFullPath() {
-        do {
-            try activateSessionForSpeech()
+        Task { @MainActor in
+            do {
+                try await activateSessionForSpeech()
+            } catch {
+                prewarmLightPath()
+                return
+            }
+            guard !isListening, !wantsListening, releaseTailTask == nil else { return }
+            guard Self.sessionInputAvailable() else {
+                // Activated but no mic route yet — keep session for a fast start, skip prepare.
+                if audioEngine == nil {
+                    audioEngine = AVAudioEngine()
+                }
+                return
+            }
             if audioEngine == nil {
                 audioEngine = AVAudioEngine()
             }
-            audioEngine?.prepare()
-        } catch {
-            // Session refused — degrade to light so we never leave a half-active session.
-            prewarmLightPath()
+            guard let engine = audioEngine else { return }
+            guard Self.engineHasUsableIO(engine) else {
+                // No input/output node — skip prepare rather than crash AVAEInternal.
+                return
+            }
+            engine.prepare()
         }
     }
 
@@ -248,21 +268,27 @@ final class SpeechRecognizer: ObservableObject {
             return
         }
 
-        do {
-            try activateSessionForSpeech()
-        } catch {
-            wantsListening = false
-            status = .failed(Self.friendlySessionError(error))
-            return
+        // Session activation is off the main thread so setActive cannot freeze UI.
+        Task { @MainActor in
+            do {
+                try await activateSessionForSpeech()
+            } catch {
+                wantsListening = false
+                status = .failed(Self.friendlySessionError(error))
+                return
+            }
+            guard wantsListening else {
+                // Finger already up while we were activating — don't leave a zombie session.
+                teardownEngine(deactivateSession: true)
+                status = .idle
+                return
+            }
+            beginListening(onDevice: onDevice)
         }
+    }
 
-        guard wantsListening else {
-            // Finger already up while we were activating — don't leave a zombie session.
-            teardownEngine(deactivateSession: true)
-            status = .idle
-            return
-        }
-
+    /// Engine + lanes after the session is active. Shows a normal error when I/O is missing.
+    private func beginListening(onDevice: [SFSpeechRecognizer]) {
         let beHints = BelarusianVoiceSupport.contextualStrings
         let preferredId = preferredLocaleId
         let newLanes: [Lane] = onDevice.map { recognizer in
@@ -281,7 +307,22 @@ final class SpeechRecognizer: ObservableObject {
         }
         let requests = newLanes.map(\.request)
 
+        guard Self.sessionInputAvailable() else {
+            wantsListening = false
+            teardownEngine(deactivateSession: true)
+            status = .failed(L10n.string("voice.sessionFailed"))
+            return
+        }
+
         let audioEngine = self.audioEngine ?? AVAudioEngine()
+        guard Self.engineHasUsableIO(audioEngine) else {
+            wantsListening = false
+            self.audioEngine = nil
+            teardownEngine(deactivateSession: true)
+            status = .failed(L10n.string("voice.sessionFailed"))
+            return
+        }
+
         let input = audioEngine.inputNode
         let format = Self.inputFormat(for: input)
         guard format.sampleRate > 0, format.channelCount > 0 else {
@@ -292,7 +333,7 @@ final class SpeechRecognizer: ObservableObject {
         }
 
         if tapInstalled {
-            input.removeTap(onBus: 0)
+            Self.safeRemoveTap(from: audioEngine)
             tapInstalled = false
         }
         input.installTap(onBus: 0, bufferSize: 1024, format: format) { buffer, _ in
@@ -313,6 +354,7 @@ final class SpeechRecognizer: ObservableObject {
         }
 
         self.audioEngine = audioEngine
+        observeEngineConfiguration(audioEngine)
         lanes = newLanes
         status = .listening
 
@@ -464,6 +506,7 @@ final class SpeechRecognizer: ObservableObject {
     /// Light prewarm when foreign audio plays; full prewarm (early activate)
     /// only when silent. Recording always activates with mix preferred / duck
     /// fallback and releases with `.notifyOthersOnDeactivation`.
+    /// Session setCategory/setActive always run off the main thread.
     enum AudioSessionPolicy {
         static let category = "playAndRecord"
         static let preferMixWithOthersOnStart = true
@@ -476,12 +519,30 @@ final class SpeechRecognizer: ObservableObject {
         static let fullPrewarmMayActivateSession = true
         static let recheckPrewarmOnForeground = true
         static let releaseIdlePrewarmOnBackground = true
+        static let sessionActivationOffMainThread = true
+        static let guardEngineIOBeforePrepare = true
     }
 
     /// Configure + activate AVAudioSession for SFSpeechRecognizer input.
     /// Used from `start()` and from full (silent) prewarm only — never from
     /// light prewarm while Music / Spotify is playing.
-    private func activateSessionForSpeech() throws {
+    /// All `setCategory` / `setActive` work runs on `sessionQueue` (not MainActor).
+    private func activateSessionForSpeech() async throws {
+        try await withCheckedThrowingContinuation { (continuation: CheckedContinuation<Void, Error>) in
+            Self.sessionQueue.async {
+                do {
+                    try Self.configureAndActivateSessionSync()
+                    continuation.resume()
+                } catch {
+                    continuation.resume(throwing: error)
+                }
+            }
+        }
+        sessionOwned = true
+    }
+
+    /// Synchronous session work — call only from `sessionQueue`.
+    nonisolated private static func configureAndActivateSessionSync() throws {
         let session = AVAudioSession.sharedInstance()
 
         // Prefer mixWithOthers so background music keeps playing at full level when possible.
@@ -514,14 +575,43 @@ final class SpeechRecognizer: ObservableObject {
             )
             try session.setActive(true)
         }
-        sessionOwned = true
     }
 
     private func deactivateSessionNotifyingOthers() {
         guard sessionOwned else { return }
-        try? AVAudioSession.sharedInstance()
-            .setActive(false, options: [.notifyOthersOnDeactivation])
         sessionOwned = false
+        Self.sessionQueue.async {
+            try? AVAudioSession.sharedInstance()
+                .setActive(false, options: [.notifyOthersOnDeactivation])
+        }
+    }
+
+    /// Mic hardware / permission route present (safe before touching `inputNode`).
+    nonisolated private static func sessionInputAvailable(
+        session: AVAudioSession = .sharedInstance()
+    ) -> Bool {
+        session.isInputAvailable
+    }
+
+    /// True when the engine exposes a usable input (or output) format.
+    /// Call only after the session is active for recording — accessing `inputNode`
+    /// before that can throw `com.apple.coreaudio.avfaudio`.
+    nonisolated private static func engineHasUsableIO(_ engine: AVAudioEngine) -> Bool {
+        guard sessionInputAvailable() else { return false }
+        let inputFormat = engine.inputNode.outputFormat(forBus: 0)
+        if inputFormat.sampleRate > 0, inputFormat.channelCount > 0 {
+            return true
+        }
+        let outputFormat = engine.outputNode.inputFormat(forBus: 0)
+        return outputFormat.sampleRate > 0 && outputFormat.channelCount > 0
+    }
+
+    /// Idempotent tap removal — no-op when I/O is already gone (Stop / background).
+    nonisolated private static func safeRemoveTap(from engine: AVAudioEngine) {
+        guard sessionInputAvailable() else { return }
+        let format = engine.inputNode.outputFormat(forBus: 0)
+        guard format.sampleRate > 0, format.channelCount > 0 else { return }
+        engine.inputNode.removeTap(onBus: 0)
     }
 
     private static func inputFormat(for input: AVAudioInputNode) -> AVAudioFormat {
@@ -588,7 +678,7 @@ final class SpeechRecognizer: ObservableObject {
 
         if let engine = audioEngine {
             if tapInstalled {
-                engine.inputNode.removeTap(onBus: 0)
+                Self.safeRemoveTap(from: engine)
                 tapInstalled = false
             }
             if engine.isRunning {
@@ -630,13 +720,14 @@ final class SpeechRecognizer: ObservableObject {
     private func teardownEngine(deactivateSession: Bool, keepEngineShell: Bool = false) {
         if let engine = audioEngine {
             if tapInstalled {
-                engine.inputNode.removeTap(onBus: 0)
+                Self.safeRemoveTap(from: engine)
                 tapInstalled = false
             }
             if engine.isRunning {
                 engine.stop()
             }
             if !keepEngineShell {
+                clearEngineConfigurationObserver()
                 audioEngine = nil
             }
         }
@@ -670,6 +761,28 @@ final class SpeechRecognizer: ObservableObject {
                     self.forceEndFromSystemEvent()
                 }
             }
+        }
+    }
+
+    private func observeEngineConfiguration(_ engine: AVAudioEngine) {
+        clearEngineConfigurationObserver()
+        engineConfigObserver = NotificationCenter.default.addObserver(
+            forName: .AVAudioEngineConfigurationChange,
+            object: engine,
+            queue: .main
+        ) { [weak self] _ in
+            Task { @MainActor in
+                guard let self, self.isListening || self.releaseTailTask != nil else { return }
+                // Hardware route swapped under us — end cleanly; never leave a half-dead tap.
+                self.forceEndFromSystemEvent()
+            }
+        }
+    }
+
+    private func clearEngineConfigurationObserver() {
+        if let engineConfigObserver {
+            NotificationCenter.default.removeObserver(engineConfigObserver)
+            self.engineConfigObserver = nil
         }
     }
 

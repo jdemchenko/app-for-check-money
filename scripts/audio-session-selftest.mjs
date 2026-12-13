@@ -48,6 +48,8 @@ if (!policyBlock) {
     "fullPrewarmMayActivateSession = true",
     "recheckPrewarmOnForeground = true",
     "releaseIdlePrewarmOnBackground = true",
+    "sessionActivationOffMainThread = true",
+    "guardEngineIOBeforePrepare = true",
   ]) {
     if (!block.includes(needle)) fail(`AudioSessionPolicy missing ${needle}`);
     else ok(`policy: ${needle}`);
@@ -135,6 +137,42 @@ if (!fullFn) {
   } else {
     ok("prewarmFullPath falls back to light on failure");
   }
+  if (!body.includes("engineHasUsableIO") && !speech.includes("engineHasUsableIO")) {
+    fail("prewarm must guard engine I/O before prepare");
+  } else {
+    ok("prewarm guards engine I/O before prepare");
+  }
+}
+
+if (!speech.includes("sessionQueue")) {
+  fail("AVAudioSession work must use a background sessionQueue");
+} else {
+  ok("sessionQueue present for off-main activation");
+}
+if (!speech.includes("configureAndActivateSessionSync")) {
+  fail("configureAndActivateSessionSync missing (off-main setActive)");
+} else {
+  ok("configureAndActivateSessionSync present");
+}
+if (!speech.includes("safeRemoveTap")) {
+  fail("safeRemoveTap missing (idempotent teardown)");
+} else {
+  ok("safeRemoveTap present");
+}
+if (!speech.includes("AVAudioEngineConfigurationChange")) {
+  fail("must observe AVAudioEngineConfigurationChange");
+} else {
+  ok("observes AVAudioEngineConfigurationChange");
+}
+if (!speech.includes("engineHasUsableIO")) {
+  fail("engineHasUsableIO guard missing");
+} else {
+  ok("engineHasUsableIO guard present");
+}
+if (!speech.includes("sessionInputAvailable")) {
+  fail("sessionInputAvailable guard missing");
+} else {
+  ok("sessionInputAvailable guard present");
 }
 
 const routeFn = speech.match(/func prewarmAudioPath\(\) \{[\s\S]*?\n    \}/);
@@ -183,32 +221,48 @@ if (setActiveTrues.length === 0) {
   ok(`setActive(true) sites: ${setActiveTrues.length}`);
 }
 
-const activateFn = speech.match(/private func activateSessionForSpeech\(\) throws \{[\s\S]*?\n    \}/);
+const activateFn = speech.match(
+  /private func activateSessionForSpeech\(\) async throws \{[\s\S]*?\n    \}/
+);
 if (!activateFn) {
-  fail("activateSessionForSpeech() missing");
+  fail("activateSessionForSpeech() async missing");
 } else {
-  ok("activateSessionForSpeech() exists");
-  if (!activateFn[0].includes(".mixWithOthers")) {
-    fail("activateSessionForSpeech should prefer mixWithOthers");
+  ok("activateSessionForSpeech() async exists");
+  if (!activateFn[0].includes("sessionQueue")) {
+    fail("activateSessionForSpeech must dispatch onto sessionQueue");
   } else {
-    ok("activateSessionForSpeech prefers mixWithOthers");
-  }
-  if (!activateFn[0].includes(".duckOthers")) {
-    fail("activateSessionForSpeech should keep duckOthers fallback");
-  } else {
-    ok("activateSessionForSpeech has duckOthers fallback");
+    ok("activateSessionForSpeech uses sessionQueue");
   }
 }
 
-// Ensure no setActive(true) outside activateSessionForSpeech
+const syncActivate = speech.match(
+  /nonisolated private static func configureAndActivateSessionSync\(\) throws \{[\s\S]*?\n    \}/
+);
+if (!syncActivate) {
+  fail("configureAndActivateSessionSync() missing");
+} else {
+  ok("configureAndActivateSessionSync() exists");
+  if (!syncActivate[0].includes(".mixWithOthers")) {
+    fail("configureAndActivateSessionSync should prefer mixWithOthers");
+  } else {
+    ok("configureAndActivateSessionSync prefers mixWithOthers");
+  }
+  if (!syncActivate[0].includes(".duckOthers")) {
+    fail("configureAndActivateSessionSync should keep duckOthers fallback");
+  } else {
+    ok("configureAndActivateSessionSync has duckOthers fallback");
+  }
+}
+
+// Ensure no setActive(true) outside the off-main sync activator
 const withoutActivate = speech.replace(
-  /private func activateSessionForSpeech\(\) throws \{[\s\S]*?\n    \}/,
-  "private func activateSessionForSpeech() throws { /* stripped */ }"
+  /nonisolated private static func configureAndActivateSessionSync\(\) throws \{[\s\S]*?\n    \}/,
+  "nonisolated private static func configureAndActivateSessionSync() throws { /* stripped */ }"
 );
 if (/setActive\(\s*true/.test(withoutActivate)) {
-  fail("setActive(true) found outside activateSessionForSpeech");
+  fail("setActive(true) found outside configureAndActivateSessionSync");
 } else {
-  ok("setActive(true) only inside activateSessionForSpeech");
+  ok("setActive(true) only inside configureAndActivateSessionSync");
 }
 
 if (!speech.includes(".playAndRecord")) {

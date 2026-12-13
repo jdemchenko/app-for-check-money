@@ -40,10 +40,17 @@ enum TextNormalizer {
         guard token.count >= 3 else { return token }
 
         // English plural / progressive (apply before Cyrillic so Latin tokens stay Latin).
+        // Strip «es» only for sibilant/affricate plurals (boxes/watches/classes) —
+        // never «coffees»→«coffe» (that broke category learning self-check).
         if token.unicodeScalars.allSatisfy({ $0.isASCII }) {
             if token.count > 5, token.hasSuffix("ing") { return String(token.dropLast(3)) }
             if token.count > 4, token.hasSuffix("ies") { return String(token.dropLast(3)) + "y" }
-            if token.count > 4, token.hasSuffix("es") { return String(token.dropLast(2)) }
+            if token.count > 4,
+               token.hasSuffix("xes") || token.hasSuffix("zes")
+                || token.hasSuffix("ches") || token.hasSuffix("shes")
+                || token.hasSuffix("sses") {
+                return String(token.dropLast(2))
+            }
             if token.count > 3, token.hasSuffix("ed") { return String(token.dropLast(2)) }
             if token.count > 3, token.hasSuffix("s"), !token.hasSuffix("ss") {
                 return String(token.dropLast())
