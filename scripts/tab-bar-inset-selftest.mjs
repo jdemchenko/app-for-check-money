@@ -178,8 +178,8 @@ const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map(
 );
 check(versions.length >= 8, "pbx has CURRENT_PROJECT_VERSION on all configs");
 check(
-  versions.every((v) => v === "202"),
-  `all targets share build 202 (got ${[...new Set(versions)].join(",")})`
+  versions.every((v) => v === "203"),
+  `all targets share build 203 (got ${[...new Set(versions)].join(",")})`
 );
 
 if (failed) {
