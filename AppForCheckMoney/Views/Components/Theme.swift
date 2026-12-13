@@ -1440,6 +1440,14 @@ extension View {
     ) -> some View {
         modifier(CheckMoneyFormKeyboardModifier(focus: focus, orderedFields: orderedFields))
     }
+
+    /// Extra bottom padding while the software keyboard (and its accessory bar) is
+    /// visible. Use on ScrollView *content* when the form is not a system Form/List
+    /// (those already avoid the keyboard). Keeps mid-form controls like category
+    /// grids reachable without changing Account/Goal/Limit/Debt Form editors.
+    func checkMoneyKeyboardScrollPadding() -> some View {
+        modifier(CheckMoneyKeyboardScrollPadding())
+    }
 }
 
 /// Shared dismiss for `.decimalPad` forms (Accounts, Add expense, Goals, Debts, …).
@@ -1541,6 +1549,27 @@ enum CheckMoneyKeyboard {
         )
     }
 
+    /// How much of the key window the keyboard (+ accessory) covers from the bottom.
+    /// Used when ScrollView keyboard avoidance under-shoots (sheet + contentMargins).
+    @MainActor
+    static func bottomOverlap(from notification: Notification) -> CGFloat {
+        guard
+            let endFrame = notification.userInfo?[UIResponder.keyboardFrameEndUserInfoKey] as? CGRect
+        else {
+            return 0
+        }
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        let window = scenes.flatMap(\.windows).first(where: \.isKeyWindow)
+            ?? scenes.first?.windows.first
+        guard let window else {
+            return max(0, endFrame.height)
+        }
+        let keyboardInWindow = window.convert(endFrame, from: nil)
+        // Fully off-screen end frames mean the keyboard is hidden.
+        guard keyboardInWindow.maxY > window.bounds.minY + 1 else { return 0 }
+        return max(0, window.bounds.maxY - keyboardInWindow.minY)
+    }
+
     /// Pure focus-chain step — avoids passing `FocusState.Binding` into helpers
     /// (that pattern blows up SwiftUI type checking on large views / Release).
     static func advancedFocus<Field: Hashable>(
@@ -1571,6 +1600,47 @@ enum CheckMoneyKeyboard {
         if next == nil {
             dismiss()
         }
+    }
+}
+
+/// Pads ScrollView content by the live keyboard overlap so mid-form rows
+/// (category chips, …) can scroll above the accessory bar.
+private struct CheckMoneyKeyboardScrollPadding: ViewModifier {
+    @State private var overlap: CGFloat = 0
+
+    func body(content: Content) -> some View {
+        content
+            .padding(.bottom, overlap)
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: UIResponder.keyboardWillChangeFrameNotification
+                )
+            ) { note in
+                let next = CheckMoneyKeyboard.bottomOverlap(from: note)
+                var transaction = Transaction(animation: .easeOut(duration: 0.25))
+                // Match the keyboard curve when UIKit provides one.
+                if let duration = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double,
+                   duration > 0 {
+                    transaction = Transaction(animation: .easeOut(duration: duration))
+                }
+                withTransaction(transaction) {
+                    overlap = next
+                }
+            }
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: UIResponder.keyboardWillHideNotification
+                )
+            ) { note in
+                var transaction = Transaction(animation: .easeOut(duration: 0.25))
+                if let duration = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double,
+                   duration > 0 {
+                    transaction = Transaction(animation: .easeOut(duration: duration))
+                }
+                withTransaction(transaction) {
+                    overlap = 0
+                }
+            }
     }
 }
 

@@ -38,104 +38,119 @@ struct EditTransactionView: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    Group {
-                        VStack(alignment: .leading, spacing: 10) {
-                            L10n.text("field.amount")
+            ScrollViewReader { proxy in
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 18) {
+                        Group {
+                            VStack(alignment: .leading, spacing: 10) {
+                                L10n.text("field.amount")
+                                    .font(.footnote)
+                                    .foregroundStyle(.secondary)
+                                TextField("0", text: $amountText)
+                                    .keyboardType(.decimalPad)
+                                    .font(BynCurrencySymbol.font(.title2, weight: .semibold).monospacedDigit())
+                                    .focused($focus, equals: .amount)
+                            }
+                        }
+                        .id(FocusField.amount)
+
+                        if transaction.linkKind == .none {
+                            Picker(selection: $type) {
+                                L10n.text("type.expense").tag(TransactionType.expense)
+                                L10n.text("type.income").tag(TransactionType.income)
+                            } label: {
+                                L10n.text("field.type")
+                            }
+                            .pickerStyle(.segmented)
+                            .onChange(of: type) { _, _ in
+                                if !availableCategories.contains(where: { $0.id == categoryId }) {
+                                    categoryId = availableCategories.first?.id ?? categoryId
+                                }
+                            }
+                        } else {
+                            L10n.text("history.linkedTransferHint")
                                 .font(.footnote)
                                 .foregroundStyle(.secondary)
-                            TextField("0", text: $amountText)
-                                .keyboardType(.decimalPad)
-                                .font(BynCurrencySymbol.font(.title2, weight: .semibold).monospacedDigit())
-                                .focused($focus, equals: .amount)
                         }
-                    }
 
-                    if transaction.linkKind == .none {
-                        Picker(selection: $type) {
-                            L10n.text("type.expense").tag(TransactionType.expense)
-                            L10n.text("type.income").tag(TransactionType.income)
-                        } label: {
-                            L10n.text("field.type")
-                        }
-                        .pickerStyle(.segmented)
-                        .onChange(of: type) { _, _ in
-                            if !availableCategories.contains(where: { $0.id == categoryId }) {
-                                categoryId = availableCategories.first?.id ?? categoryId
-                            }
-                        }
-                    } else {
-                        L10n.text("history.linkedTransferHint")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                    }
-
-                    QuietSectionLabel(text: L10n.string("field.category"))
-                    LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
-                        ForEach(availableCategories, id: \.id) { cat in
-                            Button {
-                                categoryId = cat.id
-                            } label: {
-                                HStack(spacing: 8) {
-                                    CategoryGlyph(symbolName: cat.symbolName, colorHex: cat.colorHex, size: 26)
-                                    Text(cat.displayName())
-                                        .font(.subheadline.weight(.medium))
-                                        .lineLimit(1)
-                                    Spacer(minLength: 0)
+                        QuietSectionLabel(text: L10n.string("field.category"))
+                        LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 8) {
+                            ForEach(availableCategories, id: \.id) { cat in
+                                Button {
+                                    categoryId = cat.id
+                                } label: {
+                                    HStack(spacing: 8) {
+                                        CategoryGlyph(symbolName: cat.symbolName, colorHex: cat.colorHex, size: 26)
+                                        Text(cat.displayName())
+                                            .font(.subheadline.weight(.medium))
+                                            .lineLimit(1)
+                                        Spacer(minLength: 0)
+                                    }
+                                    .padding(8)
+                                    .glassChip(selected: categoryId == cat.id)
                                 }
-                                .padding(8)
-                                .glassChip(selected: categoryId == cat.id)
+                                .buttonStyle(.plain)
                             }
-                            .buttonStyle(.plain)
                         }
-                    }
+                        .id("edit.categories")
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        L10n.text("field.currency")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        CurrencyChipPicker(selection: $currency)
-                    }
+                        VStack(alignment: .leading, spacing: 6) {
+                            L10n.text("field.currency")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                            CurrencyChipPicker(selection: $currency)
+                        }
 
-                    VStack(alignment: .leading, spacing: 6) {
-                        L10n.text("field.payment")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        Picker(selection: $paymentMethod) {
-                            ForEach(PaymentMethod.allCases) { method in
-                                Text(verbatim: method.title).tag(method)
-                            }
-                        } label: {
+                        VStack(alignment: .leading, spacing: 6) {
                             L10n.text("field.payment")
-                        }
-                        .pickerStyle(.segmented)
-                    }
-
-                    AccountPickerField(accounts: accounts, selectedId: $accountId)
-
-                    VStack(alignment: .leading, spacing: 6) {
-                        L10n.text("field.note")
-                            .font(.footnote)
-                            .foregroundStyle(.secondary)
-                        TextField(L10n.string("field.notePlaceholder"), text: $note, axis: .vertical)
-                            .lineLimit(2...4)
-                            .submitLabel(.done)
-                            .focused($focus, equals: .note)
-                            .onSubmit {
-                                focus = nil
-                                CheckMoneyKeyboard.dismiss()
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                            Picker(selection: $paymentMethod) {
+                                ForEach(PaymentMethod.allCases) { method in
+                                    Text(verbatim: method.title).tag(method)
+                                }
+                            } label: {
+                                L10n.text("field.payment")
                             }
-                    }
+                            .pickerStyle(.segmented)
+                        }
 
-                    DatePicker(selection: $date, displayedComponents: .date) {
-                        L10n.text("field.date")
+                        AccountPickerField(accounts: accounts, selectedId: $accountId)
+
+                        VStack(alignment: .leading, spacing: 6) {
+                            L10n.text("field.note")
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                            TextField(L10n.string("field.notePlaceholder"), text: $note, axis: .vertical)
+                                .lineLimit(2...4)
+                                .submitLabel(.done)
+                                .focused($focus, equals: .note)
+                                .onSubmit {
+                                    focus = nil
+                                    CheckMoneyKeyboard.dismiss()
+                                }
+                        }
+                        .id(FocusField.note)
+
+                        DatePicker(selection: $date, displayedComponents: .date) {
+                            L10n.text("field.date")
+                        }
+                    }
+                    .padding(20)
+                    .checkMoneyKeyboardScrollPadding()
+                }
+                .liquidScreen()
+                .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
+                .onChange(of: focus) { _, newFocus in
+                    guard let newFocus else { return }
+                    Task { @MainActor in
+                        try? await Task.sleep(nanoseconds: 50_000_000)
+                        withAnimation(AppTheme.springSnappy) {
+                            proxy.scrollTo(newFocus, anchor: .top)
+                        }
                     }
                 }
-                .padding(20)
             }
-            .liquidScreen()
-            .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
             .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

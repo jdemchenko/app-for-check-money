@@ -336,7 +336,7 @@ check(
 );
 check("Onboarding has speech language page", onboarding.includes("speechLanguagePage"), true);
 check("pbx includes SpeechRecognitionLanguage", pbx.includes("SpeechRecognitionLanguage.swift in Sources"), true);
-check("build number is 191", /CURRENT_PROJECT_VERSION = 191;/.test(pbx), true);
+check("build number is 195", /CURRENT_PROJECT_VERSION = 195;/.test(pbx), true);
 check("select still sets confirmedKey", swift.includes("UserDefaults.standard.set(true, forKey: confirmedKey)"), true);
 check("shouldPromptOnHome remains !hasConfirmedChoice", swift.includes("!hasConfirmedChoice"), true);
 for (const key of [
