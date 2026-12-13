@@ -55,8 +55,17 @@ const BE_TOKEN_FOLDS = {
   тысяча: "тысяча",
   тысячы: "тысячи",
   тысяч: "тысяч",
+  тысячу: "тысячу",
   тышча: "тыща",
   тышчы: "тыщи",
+  долар: "доллар",
+  долара: "доллара",
+  долары: "доллары",
+  долараў: "долларов",
+  долароу: "долларов",
+  доларов: "долларов",
+  баксаў: "баксов",
+  байноў: "байнов",
   рубель: "рубль",
   рублі: "рублей",
   рубля: "рубля",
@@ -116,6 +125,8 @@ function foldBelarusianSpeech(text) {
 function normalize(text) {
   let s = foldBelarusianSpeech(text).replace(/ё/g, "е");
   s = s.replace(/і/g, "и").replace(/ў/g, "у").replace(/ґ/g, "г");
+  // Ukrainian / typographic apostrophes («пʼять» → «пять»).
+  s = s.replace(/[''`´ʼʹʻʼ’]/g, "");
   // Protect decimal commas/dots (`3,5` / `7.40`) before punctuation → space.
   s = s.replace(/(\d)[.,](\d{1,2})(?!\d)/g, "$1XDECX$2");
   s = [...s].map((ch) => (/[\p{L}\p{N}\s]/u.test(ch) ? ch : " ")).join("");
@@ -139,12 +150,16 @@ const ONES = {
   six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
   eleven: 11, twelve: 12, thirteen: 13, fourteen: 14, fifteen: 15,
   sixteen: 16, seventeen: 17, eighteen: 18, nineteen: 19,
+  pięć: 5, piec: 5,
+  fünf: 5, funf: 5,
 };
 const TENS = {
   двадцать: 20, тридцать: 30, сорок: 40, пятьдесят: 50,
   шестьдесят: 60, семьдесят: 70, восемьдесят: 80, девяносто: 90,
   twenty: 20, thirty: 30, forty: 40, fifty: 50,
   sixty: 60, seventy: 70, eighty: 80, ninety: 90,
+  dziesięć: 10, dziesiec: 10,
+  zehn: 10,
 };
 const HUNDREDS = {
   сто: 100, двести: 200, триста: 300, четыреста: 400,
@@ -152,24 +167,30 @@ const HUNDREDS = {
   девятьсот: 900, hundred: 100,
 };
 const THOUSAND_WORDS = new Set([
-  "тысяча", "тысячи", "тысяч", "тыща", "тыщи", "тыс",
+  "тысяча", "тысячи", "тысяч", "тысячу", "тыща", "тыщи", "тыс",
   "thousand", "thousands",
 ]);
+const HALF_WORDS = new Set([
+  "половиной", "половина", "половины", "половину", "половин", "half",
+]);
+const FRACTIONAL_FIFTY = new Set(["пятьдесят", "fifty"]);
 
 const SPELLED_TOKENS = new Set([
   ...Object.keys(ONES),
   ...Object.keys(TENS),
   ...Object.keys(HUNDREDS),
   ...THOUSAND_WORDS,
+  ...HALF_WORDS,
   "миллион", "миллиона", "миллионов", "million",
   "итого", "total",
+  "с", "со", "and", "a",
 ]);
 
 /** Mirrors SharedBareRubleCurrency — bare «руб»/«р» map to this (byn|rub). */
 let bareRubleSetting = "byn";
 
-const CURRENCY_TOKEN = "(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь|и)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|₽|р\\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|pounds?|\\$|€|£)";
-const AMOUNT_CURRENCY_UNIT = "(?:₽|\\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь|и)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|р\\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)";
+const CURRENCY_TOKEN = "(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь|и)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|₽|р\\.?|byn|br|байн(?:ов|ы)?|dollars?|bucks?|бакс(?:ов|ы|а)?|usd|eur|gbp|доллар(?:ов|а|ы)?|долар(?:аў|ау|ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|pounds?|\\$|€|£)";
+const AMOUNT_CURRENCY_UNIT = "(?:₽|\\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?)?|бел\\.?(?:\\s*руб(?:л(?:ей|я|ь|и)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|росс\\.?|руб\\.?\\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|р\\.?|byn|br|байн(?:ов|ы)?|dollars?|bucks?|бакс(?:ов|ы|а)?|usd|eur|gbp|доллар(?:ов|а|ы)?|долар(?:аў|ау|ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)";
 const AMOUNT_NUMBER = "(\\d+(?:\\s+\\d{3})*(?:[.,]\\d{1,2})?)";
 const COMMODITY_CURRENCY = new RegExp(
   `${WB}(?:покупк[ауие]|купил[аи]?|bought|buying|purchase[sd]?|buy)\\s+${CURRENCY_TOKEN}${WA}`,
@@ -196,7 +217,8 @@ const CATEGORIES = [
     kind: "expense",
     keywords: [
       "еда", "еды", "еду", "едой", "food",
-      "кофе", "coffee", "кофейн", "кофейня", "кофейню",
+      "кофе", "coffee", "кофейн", "кофейня", "кофейню", "каффе",
+      "кава", "каву", "kawa", "kawę", "kawe", "kaffee",
       "обед", "lunch", "ужин", "dinner",
       "завтрак", "breakfast", "ресторан", "restaurant", "кафе", "cafe",
       "продукт", "продукты", "продуктов", "grocery", "groceries", "пицца", "pizza",
@@ -389,7 +411,11 @@ const NOTE_SUPPRESS = new Set(
     "закинул", "закинула", "пополнил", "купил", "купила", "заказал", "заказала",
     "добавь", "кажется", "оплата",
     "сегодня", "вчера", "позавчера", "утром", "вечером",
+    "yesterday", "today",
     "вчерашнего", "вчерашний", "дня", "день",
+    "баксов", "баксы", "бакс", "байнов", "байны", "байн",
+    "половиной", "половина", "half",
+    "каффе", "kawa", "kaffee", "kawę", "kawe",
     "это", "будет", "свой", "свою",
     "got", "received", "spent", "paid", "bought", "ordered",
     "зашёл", "зашла", "зашел", "зашли", "мы", "попил", "попила",
@@ -531,16 +557,52 @@ function parseSpelled(text) {
   while (i < tokens.length) {
     let value = 0;
     let chunk = 0;
+    let frac = 0;
     let consumed = 0;
     let j = i;
     let sawNumber = false;
+    let sawThousand = false;
+    let lastWasSmallOnes = false;
     while (j < tokens.length) {
       const t = tokens[j];
+      if (HALF_WORDS.has(t) && sawNumber) {
+        frac = 0.5;
+        lastWasSmallOnes = false;
+        consumed += 1;
+        j += 1;
+        continue;
+      }
+      if ((t === "с" || t === "со") && j + 1 < tokens.length && HALF_WORDS.has(tokens[j + 1]) && sawNumber) {
+        frac = 0.5;
+        lastWasSmallOnes = false;
+        consumed += 2;
+        j += 2;
+        continue;
+      }
+      if (t === "and" && j + 1 < tokens.length && sawNumber) {
+        const n1 = tokens[j + 1];
+        if (HALF_WORDS.has(n1)) {
+          frac = 0.5;
+          lastWasSmallOnes = false;
+          consumed += 2;
+          j += 2;
+          continue;
+        }
+        if (n1 === "a" && j + 2 < tokens.length && HALF_WORDS.has(tokens[j + 2])) {
+          frac = 0.5;
+          lastWasSmallOnes = false;
+          consumed += 3;
+          j += 3;
+          continue;
+        }
+      }
       if (THOUSAND_WORDS.has(t)) {
         const base = chunk === 0 ? 1 : chunk;
         value += base * 1000;
         chunk = 0;
         sawNumber = true;
+        sawThousand = true;
+        lastWasSmallOnes = false;
         consumed += 1;
         j += 1;
         continue;
@@ -548,6 +610,16 @@ function parseSpelled(text) {
       // Hybrid: «тыща 200» / «две тысячи 50»
       if (/^\d+$/.test(t) && sawNumber) {
         chunk += Number.parseInt(t, 10);
+        lastWasSmallOnes = false;
+        consumed += 1;
+        j += 1;
+        continue;
+      }
+      if (t === "hundred") {
+        if (chunk > 0 && chunk < 100) chunk *= 100;
+        else if (HUNDREDS[t] != null) chunk += HUNDREDS[t];
+        sawNumber = true;
+        lastWasSmallOnes = false;
         consumed += 1;
         j += 1;
         continue;
@@ -555,13 +627,22 @@ function parseSpelled(text) {
       if (HUNDREDS[t] != null) {
         chunk += HUNDREDS[t];
         sawNumber = true;
+        lastWasSmallOnes = false;
         consumed += 1;
         j += 1;
         continue;
       }
       if (TENS[t] != null) {
+        if (FRACTIONAL_FIFTY.has(t) && lastWasSmallOnes && chunk > 0 && chunk < 10) {
+          frac = 0.5;
+          lastWasSmallOnes = false;
+          consumed += 1;
+          j += 1;
+          continue;
+        }
         chunk += TENS[t];
         sawNumber = true;
+        lastWasSmallOnes = false;
         consumed += 1;
         j += 1;
         continue;
@@ -569,6 +650,7 @@ function parseSpelled(text) {
       if (ONES[t] != null) {
         chunk += ONES[t];
         sawNumber = true;
+        lastWasSmallOnes = ONES[t] > 0 && ONES[t] < 10;
         consumed += 1;
         j += 1;
         continue;
@@ -581,8 +663,13 @@ function parseSpelled(text) {
       break;
     }
     if (sawNumber) {
-      value += chunk;
-      if (value > 0) best = Math.max(best ?? 0, value);
+      value += chunk + frac;
+      if (value > 0) {
+        const rounded = Math.round(value * 100) / 100;
+        if (sawThousand || best == null || rounded > best) {
+          best = Math.max(best ?? 0, rounded);
+        }
+      }
       i += Math.max(consumed, 1);
     } else {
       i += 1;
@@ -688,8 +775,8 @@ function parseAmount(text) {
 
   let cleaned = text.replace(/(\d)\s+(\d{3})\b/g, "$1$2").replace(/,/g, ".");
   const patterns = [
-    /(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|фунт(?:ов|а|ы)?|pounds?)/i,
-    /(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)/i,
+    /(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|байн(?:ов|ы)?|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|фунт(?:ов|а|ы)?|pounds?)/i,
+    /(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|байн(?:ов|ы)?|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)/i,
     /(\d+(?:\.\d{1,2})?)/,
   ];
   for (const re of patterns) {
@@ -860,7 +947,7 @@ function resolveCurrencyToken(raw, bare = bareRubleSetting) {
     .replace(/£/g, " gbp ");
   t = normalize(t);
   const parts = new Set(t.split(/\s+/).filter(Boolean));
-  if (t.includes("dollar") || t.startsWith("buck") || t === "usd" || t.startsWith("доллар") || parts.has("usd")) return "usd";
+  if (t.includes("dollar") || t.startsWith("buck") || t.startsWith("бакс") || t === "usd" || t.startsWith("доллар") || t.startsWith("долар") || parts.has("usd")) return "usd";
   if (t.includes("euro") || t === "eur" || t.startsWith("евро") || parts.has("eur")) return "eur";
   if (
     t.includes("pound") ||
@@ -872,7 +959,7 @@ function resolveCurrencyToken(raw, bare = bareRubleSetting) {
     return "gbp";
   }
   // Explicit BYN before bare «руб» / «русск» (белорусск contains «русск»).
-  if (t === "byn" || t === "br" || t.includes("бел") || t.includes("белорус")) return "byn";
+  if (t === "byn" || t === "br" || t.startsWith("байн") || t.includes("бел") || t.includes("белорус")) return "byn";
   // Explicit RUB: ISO code, российск… / русск… / росс. / руб рф.
   if (
     t === "rub" ||
@@ -923,7 +1010,7 @@ function inferCurrencyDetailed(text, bare = bareRubleSetting) {
   }
 
   let working = text.replace(COMMODITY_CURRENCY, " ");
-  if (new RegExp(`${WB}(dollars?|bucks?|usd|доллар(?:ов|а|ы)?|\\$)${WA}`, "i").test(working)) {
+  if (new RegExp(`${WB}(dollars?|bucks?|бакс(?:ов|ы|а)?|usd|доллар(?:ов|а|ы)?|долар(?:аў|ау|ов|а|ы)?|\\$)${WA}`, "i").test(working)) {
     return { currency: "usd", unitFound: true };
   }
   if (new RegExp(`${WB}(euros?|eur|евро|€)${WA}`, "i").test(working)) {
@@ -932,7 +1019,7 @@ function inferCurrencyDetailed(text, bare = bareRubleSetting) {
   if (new RegExp(`${WB}(pounds?|gbp|фунт(?:ов|а|ы|ами|е|ом)?(?:\\s+стерлинг\\w*)?|£)${WA}`, "i").test(working)) {
     return { currency: "gbp", unitFound: true };
   }
-  if (new RegExp(`${WB}(byn|br|белорусск\\w*|бел(?:\\.?\\s*)?руб(?:л(?:ей|я|ь)?)?)${WA}`, "i").test(working)) {
+  if (new RegExp(`${WB}(byn|br|байн(?:ов|ы)?|белорусск\\w*|бел(?:\\.?\\s*)?руб(?:л(?:ей|я|ь)?)?)${WA}`, "i").test(working)) {
     return { currency: "byn", unitFound: true };
   }
   return { currency: null, unitFound: false };
@@ -946,7 +1033,7 @@ const MONTHLY_RE =
   new RegExp(`${WB}(every\\s+month|each\\s+month|monthly|per\\s+month|раз\\s+в\\s+месяц|каждый\\s+месяц|каждую\\s+месяц|ежемесячно|раз\\s+в\\s+мес)${WA}`, "i");
 const WEEKLY_RE =
   new RegExp(`${WB}(every\\s+week|each\\s+week|weekly|per\\s+week|раз\\s+в\\s+недел[юи]|каждую\\s+неделю|каждый\\s+недел[юи]|еженедельно)${WA}`, "i");
-const SPELLED_AMOUNT_LOOKAHEAD = "(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand)";
+const SPELLED_AMOUNT_LOOKAHEAD = "(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тысячи|тысяч|тысячу|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand|pięć|piec|fünf|funf|dziesięć|dziesiec|zehn)";
 // Clause comma needs whitespace after `,` so `3,5` stays one decimal;
 // `кофе 5, такси 12` / `30 продукты, 15 такси` still split.
 const MULTI_SPLIT = new RegExp(
@@ -973,9 +1060,9 @@ const SESSION_BYN = new RegExp(
   `${WB}(?:моя\\s+валюта\\s+(?:бел${WL}|byn|br|руб${WL})|валюта\\s+(?:бел${WL}|byn|br)|в\\s+рб|белорусск${WL}|бел\\.?\\s*руб|\\bbyn\\b|\\bbr\\b)${WA}`,
   "i"
 );
-// Never strip payment cues («с карты») — only real companions («с Ульяной»).
+// Never strip payment cues («с карты») or fractions («с половиной») — only companions («с Ульяной»).
 const COMPANION_STRIP = new RegExp(
-  `${WB}(?:вместе\\s+)?с\\s+(?!(?:карты|картой|карта|кредитки|кредитка|наличных|наличные|наличкой|дебетовой|дебетовая|основного|card|cash)${WA})[А-ЯЁа-яё][а-яёА-Яа-яЁёA-Za-z]{1,40}${WA}`,
+  `${WB}(?:вместе\\s+)?с\\s+(?!(?:карты|картой|карта|кредитки|кредитка|наличных|наличные|наличкой|дебетовой|дебетовая|основного|card|cash|половиной|половины|половина|половину|половин|half)${WA})[А-ЯЁа-яё][а-яёА-Яа-яЁёA-Za-z]{1,40}${WA}`,
   "giu"
 );
 const SUBSCRIPTION_CUE = new RegExp(
@@ -1070,13 +1157,13 @@ function detectDateAnchor(text) {
     }
     return { offset: -1, part, dayExplicit: true };
   }
-  if (new RegExp(`${WB}позавчера${WA}`, "i").test(text)) {
+  if (new RegExp(`${WB}(?:позавчера|day\\s+before\\s+yesterday)${WA}`, "i").test(text)) {
     return { offset: -2, part, dayExplicit: true };
   }
-  if (new RegExp(`${WB}вчера${WA}`, "i").test(text)) {
+  if (new RegExp(`${WB}(?:вчера|yesterday)${WA}`, "i").test(text)) {
     return { offset: -1, part, dayExplicit: true };
   }
-  if (new RegExp(`${WB}сегодня${WA}`, "i").test(text)) {
+  if (new RegExp(`${WB}(?:сегодня|today)${WA}`, "i").test(text)) {
     return { offset: 0, part, dayExplicit: true };
   }
   // Weekdays пн–вс / full names — most recent occurrence (incl. today).
@@ -1160,7 +1247,50 @@ function splitMultiExpense(text) {
 
   const spanned = splitByAmountSpans(text);
   if (spanned) return spanned;
+  const juxta = splitJuxtaposedCategoryAmounts(text);
+  if (juxta) return juxta;
   return [text];
+}
+
+const JUXTA_CATEGORY_ANCHORS = [
+  "кофе", "coffee", "каффе", "kawa", "kaffee", "kawę", "кава", "каву",
+  "обед", "lunch", "ужин", "dinner", "завтрак", "breakfast", "хлеб", "bread",
+  "такси", "taxi", "метро", "metro", "автобус", "bus", "продукты", "products",
+  "аренда", "rent", "салон", "salon", "аптека", "pharmacy",
+];
+
+function splitJuxtaposedCategoryAmounts(text) {
+  const lowered = normalize(text);
+  if (!lowered) return null;
+  const hits = [];
+  const anchors = [...JUXTA_CATEGORY_ANCHORS].sort((a, b) => b.length - a.length);
+  for (const anchor of anchors) {
+    const esc = normalize(anchor).replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    if (!esc) continue;
+    const re = new RegExp(`${WB}${esc}${WA}`, "gi");
+    let m;
+    while ((m = re.exec(lowered)) !== null) {
+      const after = lowered.slice(m.index + m[0].length);
+      if (!new RegExp(`^\\s+(?:\\d+|${SPELLED_AMOUNT_LOOKAHEAD})`, "i").test(after)) continue;
+      hits.push(m.index);
+    }
+  }
+  hits.sort((a, b) => a - b);
+  const unique = [];
+  for (const start of hits) {
+    if (unique.length && start - unique[unique.length - 1] < 2) continue;
+    unique.push(start);
+  }
+  if (unique.length < 2) return null;
+  const parts = [];
+  for (let i = 0; i < unique.length; i++) {
+    const start = unique[i];
+    const end = i + 1 < unique.length ? unique[i + 1] : lowered.length;
+    const piece = lowered.slice(start, end).trim();
+    if (piece) parts.push(piece);
+  }
+  const withAmount = parts.filter((p) => parseAmount(p) != null);
+  return withAmount.length >= 2 ? withAmount : null;
 }
 
 function splitNarrative(text) {
@@ -1201,7 +1331,7 @@ function countAmountMentions(text) {
   ];
   for (const [re, repl] of collapse) working = working.replace(re, repl);
   const spelledWord =
-    "(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот|тысяча|тысячи|тысяч|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|hundred|thousand)";
+    "(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот|тысяча|тысячи|тысяч|тысячу|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|hundred|thousand|pięć|piec|fünf|funf|dziesięć|dziesiec|zehn)";
   const spelledPhrase = new RegExp(
     `${WB}${spelledWord}(?:\\s+(?:и|and)\\s+${spelledWord}|\\s+${spelledWord})*(?:\\s+(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br|копе(?:ек|йки|йка)|dollars?|доллар(?:ов|а|ы)?))?${WA}`,
     "gi"
@@ -1319,8 +1449,10 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   let resolvedType = type;
   if (transferSpeech) {
     resolvedType = "expense";
-    resolvedCategoryId = CATEGORIES.find((c) => c.id === "other-expense")?.id ?? categoryId;
-    resolvedMatched = false;
+    if (resolvedCategoryId !== "savings") {
+      resolvedCategoryId = CATEGORIES.find((c) => c.id === "other-expense")?.id ?? categoryId;
+      resolvedMatched = false;
+    }
   }
   const blocksAutosave = Boolean(
     negated || refundConfirm || debtSpeech || approxAmount || transferSpeech
@@ -1819,6 +1951,241 @@ const cases = [
       autosave: false,
     },
   },
+  // --- QA voice-parse-matrix (sim build 189) — bare «рублей» stays BYN ---
+  {
+    name: "qa потратил пять рублей на кофе → BYN",
+    input: "потратил пять рублей на кофе",
+    expect: { amount: 5, currency: "byn", type: "expense", categoryId: "food" },
+  },
+  {
+    name: "qa купил хлеб за два пятьдесят → 2.50",
+    input: "купил хлеб за два пятьдесят",
+    useParseMany: true,
+    expect: { amount: 2.5, type: "expense", categoryId: "food" },
+  },
+  {
+    name: "qa получил зарплату тысячу долларов",
+    input: "получил зарплату тысячу долларов",
+    expect: { amount: 1000, currency: "usd", type: "income", categoryId: "salary" },
+  },
+  {
+    name: "qa вчера заплатил двадцать евро за такси",
+    input: "вчера заплатил двадцать евро за такси",
+    expect: { amount: 20, currency: "eur", type: "expense", categoryId: "transport", dayOffset: -1 },
+  },
+  {
+    name: "qa обед сорок байнов",
+    input: "обед сорок байнов",
+    expect: { amount: 40, currency: "byn", categoryId: "food" },
+  },
+  {
+    name: "qa перевел сто рублей на накопления → BYN",
+    input: "перевел сто рублей на накопления",
+    expect: { amount: 100, currency: "byn", categoryId: "savings" },
+  },
+  {
+    name: "qa 5 кофе",
+    input: "5 кофе",
+    expect: { amount: 5, categoryId: "food" },
+  },
+  {
+    name: "qa кофе пять",
+    input: "кофе пять",
+    expect: { amount: 5, categoryId: "food" },
+  },
+  {
+    name: "qa 5,50 кофе",
+    input: "5,50 кофе",
+    expect: { amount: 5.5, categoryId: "food" },
+  },
+  {
+    name: "qa 5.5 р",
+    input: "5.5 р",
+    expect: { amount: 5.5, currency: "byn" },
+  },
+  {
+    name: "qa 1 000 такси",
+    input: "1 000 такси",
+    expect: { amount: 1000, categoryId: "transport" },
+  },
+  {
+    name: "qa +500 зарплата",
+    input: "+500 зарплата",
+    expect: { amount: 500, type: "income", categoryId: "salary" },
+  },
+  {
+    name: "qa -20 обед",
+    input: "-20 обед",
+    expect: { amount: 20, type: "expense", categoryId: "food" },
+  },
+  {
+    name: "qa два с половиной кофе",
+    input: "два с половиной кофе",
+    useParseMany: true,
+    expect: { amount: 2.5, categoryId: "food" },
+  },
+  {
+    name: "qa пять пятьдесят такси",
+    input: "пять пятьдесят такси",
+    expect: { amount: 5.5, categoryId: "transport" },
+  },
+  {
+    name: "qa сегодня кофе 5",
+    input: "сегодня кофе 5",
+    expect: { amount: 5, categoryId: "food", dayOffset: 0 },
+  },
+  {
+    name: "qa вчера кофе 5",
+    input: "вчера кофе 5",
+    expect: { amount: 5, categoryId: "food", dayOffset: -1 },
+  },
+  {
+    name: "qa позавчера такси 10",
+    input: "позавчера такси 10",
+    expect: { amount: 10, categoryId: "transport", dayOffset: -2 },
+  },
+  {
+    name: "qa в понедельник кофе 8",
+    input: "в понедельник кофе 8",
+    expect: { amount: 8, categoryId: "food", hasDay: true },
+  },
+  {
+    name: "qa кофе 5 бел руб",
+    input: "кофе 5 бел руб",
+    expect: { amount: 5, currency: "byn", categoryId: "food" },
+  },
+  {
+    name: "qa кофе 5 byn",
+    input: "кофе 5 byn",
+    expect: { amount: 5, currency: "byn", categoryId: "food" },
+  },
+  {
+    name: "qa кофе 5 белорусских рублей",
+    input: "кофе 5 белорусских рублей",
+    expect: { amount: 5, currency: "byn", categoryId: "food" },
+  },
+  {
+    name: "qa потратил пять баксов на обед",
+    input: "потратил пять баксов на обед",
+    expect: { amount: 5, currency: "usd", categoryId: "food" },
+  },
+  {
+    name: "qa кофе emoji 5",
+    input: "кофе ☕ 5",
+    expect: { amount: 5, categoryId: "food" },
+  },
+  {
+    name: "qa 0 кофе amount fail",
+    input: "0 кофе",
+    expect: { amount: null, categoryId: "food" },
+  },
+  {
+    name: "qa empty utterance",
+    input: "   ",
+    useParseMany: true,
+    expect: { empty: true },
+  },
+  {
+    name: "qa кофе 5 рубл",
+    input: "кофе 5 рубл",
+    expect: { amount: 5, currency: "byn", categoryId: "food" },
+  },
+  {
+    name: "qa каффе 5 ASR typo → food",
+    input: "каффе 5",
+    expect: { amount: 5, categoryId: "food" },
+  },
+  {
+    name: "qa spent five dollars on coffee",
+    input: "spent five dollars on coffee",
+    expect: { amount: 5, currency: "usd", categoryId: "food" },
+  },
+  {
+    name: "qa bought bread for two fifty",
+    input: "bought bread for two fifty",
+    useParseMany: true,
+    expect: { amount: 2.5, categoryId: "food" },
+  },
+  {
+    name: "qa got salary one thousand dollars",
+    input: "got salary one thousand dollars",
+    expect: { amount: 1000, currency: "usd", type: "income", categoryId: "salary" },
+  },
+  {
+    name: "qa yesterday paid twenty euros for taxi",
+    input: "yesterday paid twenty euros for taxi",
+    expect: { amount: 20, currency: "eur", categoryId: "transport", dayOffset: -1 },
+  },
+  {
+    name: "qa lunch forty byn",
+    input: "lunch forty byn",
+    expect: { amount: 40, currency: "byn", categoryId: "food" },
+  },
+  {
+    name: "qa transferred one hundred rubles to savings",
+    input: "transferred one hundred rubles to savings",
+    expect: { amount: 100, currency: "byn", categoryId: "savings", autosave: false },
+  },
+  {
+    name: "qa be патраціў пяць рублёў на каву",
+    input: "патраціў пяць рублёў на каву",
+    expect: { amount: 5, currency: "byn", categoryId: "food" },
+  },
+  {
+    name: "qa be кава пяць",
+    input: "кава пяць",
+    expect: { amount: 5, categoryId: "food" },
+  },
+  {
+    name: "qa be таксі дзесяць",
+    input: "таксі дзесяць",
+    expect: { amount: 10, categoryId: "transport" },
+  },
+  {
+    name: "qa be атрымаў зарплату тысячу долараў",
+    input: "атрымаў зарплату тысячу долараў",
+    expect: { amount: 1000, currency: "usd", type: "income", categoryId: "salary" },
+  },
+  {
+    name: "qa uk витратиь пʼять гривень на каву",
+    input: "витратив пʼять гривень на каву",
+    expect: { amount: 5, categoryId: "food" },
+  },
+  {
+    name: "qa uk кава пʼять",
+    input: "кава пʼять",
+    expect: { amount: 5, categoryId: "food" },
+  },
+  {
+    name: "qa uk таксі десять",
+    input: "таксі десять",
+    expect: { amount: 10, categoryId: "transport" },
+  },
+  {
+    name: "qa pl wydałem pięć złotych na kawę",
+    input: "wydałem pięć złotych na kawę",
+    expect: { amount: 5, categoryId: "food" },
+  },
+  {
+    name: "qa pl kawa pięć",
+    input: "kawa pięć",
+    expect: { amount: 5, categoryId: "food" },
+  },
+  {
+    name: "qa pl taxi dziesięć",
+    input: "taxi dziesięć",
+    expect: { amount: 10, categoryId: "transport" },
+  },
+  {
+    name: "qa de fünf euro für kaffee",
+    input: "fünf euro für kaffee",
+    expect: { amount: 5, currency: "eur", categoryId: "food" },
+  },
+  {
+    name: "qa de taxi zehn",
+    input: "taxi zehn",
+    expect: { amount: 10, categoryId: "transport" },
+  },
 ];
 
 let failed = 0;
@@ -1827,7 +2194,21 @@ const results = [];
 for (const c of cases) {
   const prevBare = bareRubleSetting;
   if (c.bareRuble) bareRubleSetting = c.bareRuble;
-  let draft = parse(c.input);
+  let draft;
+  if (c.useParseMany || c.expect?.empty) {
+    const drafts = parseMany(c.input);
+    if (c.expect?.empty) {
+      bareRubleSetting = prevBare;
+      const ok = drafts.length === 0;
+      if (!ok) failed += 1;
+      results.push({ name: c.name, ok, draft: drafts, bugs: ok ? [] : [`expected empty, got ${drafts.length}`] });
+      console.log(`${ok ? "PASS" : "FAIL"}  ${c.name}`);
+      continue;
+    }
+    draft = drafts[0] ?? parse(c.input);
+  } else {
+    draft = parse(c.input);
+  }
   bareRubleSetting = prevBare;
   const bugs = [];
 
@@ -1866,6 +2247,12 @@ for (const c of cases) {
   if (Object.prototype.hasOwnProperty.call(c.expect, "frequency") && draft.frequency !== c.expect.frequency) {
     bugs.push(`frequency: got ${draft.frequency} expected ${c.expect.frequency}`);
   }
+  if (Object.prototype.hasOwnProperty.call(c.expect, "dayOffset") && draft.dayOffset !== c.expect.dayOffset) {
+    bugs.push(`dayOffset: got ${draft.dayOffset} expected ${c.expect.dayOffset}`);
+  }
+  if (c.expect.hasDay && (draft.dayOffset == null || Number.isNaN(draft.dayOffset))) {
+    bugs.push(`hasDay: dayOffset missing (got ${draft.dayOffset})`);
+  }
 
   if (c.overrideTo) {
     draft = applyManualOverride(draft, c.overrideTo);
@@ -1900,6 +2287,38 @@ const multiCases = [
     expect: [
       { amount: 5, categoryId: "food" },
       { amount: 12, categoryId: "transport" },
+    ],
+  },
+  {
+    name: "qa multi кофе пять и такси десять",
+    input: "кофе пять и такси десять",
+    expect: [
+      { amount: 5, categoryId: "food" },
+      { amount: 10, categoryId: "transport" },
+    ],
+  },
+  {
+    name: "qa multi кофе 5 и такси 10",
+    input: "кофе 5 и такси 10",
+    expect: [
+      { amount: 5, categoryId: "food" },
+      { amount: 10, categoryId: "transport" },
+    ],
+  },
+  {
+    name: "qa multi coffee five and taxi ten",
+    input: "coffee five and taxi ten",
+    expect: [
+      { amount: 5, categoryId: "food" },
+      { amount: 10, categoryId: "transport" },
+    ],
+  },
+  {
+    name: "qa multi juxta кофе пять рублей такси десять рублей",
+    input: "кофе пять рублей такси десять рублей без знаков",
+    expect: [
+      { amount: 5, categoryId: "food", currency: "byn" },
+      { amount: 10, categoryId: "transport", currency: "byn" },
     ],
   },
   {

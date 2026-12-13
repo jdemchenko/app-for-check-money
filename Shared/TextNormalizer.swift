@@ -11,6 +11,12 @@ enum TextNormalizer {
         s = s.replacingOccurrences(of: "і", with: "и")
         s = s.replacingOccurrences(of: "ў", with: "у")
         s = s.replacingOccurrences(of: "ґ", with: "г")
+        // Ukrainian / typographic apostrophes inside words («пʼять» → «пять»), not word breaks.
+        s = s.replacingOccurrences(
+            of: #"[''`´ʼʹʻʼ’]"#,
+            with: "",
+            options: .regularExpression
+        )
         // Protect decimal commas/dots (`3,5` / `7.40`) before punctuation → space.
         s = s.replacingOccurrences(
             of: #"(\d)[.,](\d{1,2})(?!\d)"#,

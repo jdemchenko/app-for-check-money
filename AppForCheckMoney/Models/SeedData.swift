@@ -309,7 +309,8 @@ enum SeedData {
             kind: .expense,
             keywords: [
                 "еда", "еды", "еду", "едой", "food",
-                "кофе", "coffee", "кофейн", "кофейня", "кофейню",
+                "кофе", "coffee", "кофейн", "кофейня", "кофейню", "каффе",
+                "кава", "каву", "kawa", "kawę", "kawe", "kaffee",
                 "обед", "lunch", "ужин", "dinner",
                 "завтрак", "breakfast", "ресторан", "restaurant", "кафе", "cafe",
                 "продукт", "продукты", "продуктов", "grocery", "groceries", "пицца", "pizza",

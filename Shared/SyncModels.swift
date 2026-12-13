@@ -372,7 +372,8 @@ enum SharedSeed {
     static let defaultExpenseCategories: [SharedCategoryDTO] = [
         .init(id: "food", nameRu: "Еда", nameEn: "Food", kindRaw: "expense", symbolName: "fork.knife", colorHex: "8E8E93", sortOrder: 0,
               keywords: [
-                "еда", "еды", "еду", "food", "кофе", "coffee", "кофейн", "кофейню",
+                "еда", "еды", "еду", "food", "кофе", "coffee", "кофейн", "кофейню", "каффе",
+                "кава", "каву", "kawa", "kawę", "kawe", "kaffee",
                 "обед", "lunch", "ужин", "dinner", "завтрак", "breakfast",
                 "ресторан", "restaurant", "кафе", "cafe", "продукт", "продукты", "продуктов", "grocery",
                 "пицца", "pizza", "бургер", "burger", "картошк", "огурц", "гарнир",
