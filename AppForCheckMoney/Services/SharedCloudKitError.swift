@@ -29,26 +29,77 @@ enum SharedCloudKitError {
         return raw
     }
 
+    /// True when the shared `CMShare-*` zone is gone (Dev reset, stop sharing, purge).
+    static func isMissingZone(_ error: Error) -> Bool {
+        if let code = primaryCode(from: error) {
+            return code == .zoneNotFound || code == .userDeletedZone
+        }
+        return false
+    }
+
     static func logCloudKit(_ error: Error) {
+        let missing = isMissingZone(error)
         if let ck = error as? CKError {
-            log.error(
-                "CloudKit share error code=\(ck.code.rawValue, privacy: .public) desc=\(ck.localizedDescription, privacy: .public)"
-            )
+            if missing {
+                log.notice(
+                    "CloudKit share zone gone code=\(ck.code.rawValue, privacy: .public) desc=\(ck.localizedDescription, privacy: .public)"
+                )
+            } else {
+                log.error(
+                    "CloudKit share error code=\(ck.code.rawValue, privacy: .public) desc=\(ck.localizedDescription, privacy: .public)"
+                )
+            }
             if let partial = ck.partialErrorsByItemID {
                 for (key, nested) in partial {
                     let nestedCK = nested as? CKError
                     let nestedCode = nestedCK?.code.rawValue ?? (nested as NSError).code
-                    log.error(
-                        "CloudKit partial item=\(String(describing: key), privacy: .public) code=\(nestedCode, privacy: .public) desc=\(nested.localizedDescription, privacy: .public)"
-                    )
+                    if missing {
+                        log.notice(
+                            "CloudKit partial item=\(String(describing: key), privacy: .public) code=\(nestedCode, privacy: .public)"
+                        )
+                    } else {
+                        log.error(
+                            "CloudKit partial item=\(String(describing: key), privacy: .public) code=\(nestedCode, privacy: .public) desc=\(nested.localizedDescription, privacy: .public)"
+                        )
+                    }
                 }
             }
             return
         }
         let ns = error as NSError
-        log.error(
-            "Shared budget error domain=\(ns.domain, privacy: .public) code=\(ns.code, privacy: .public) desc=\(ns.localizedDescription, privacy: .public)"
-        )
+        if missing {
+            log.notice(
+                "Shared budget zone gone domain=\(ns.domain, privacy: .public) code=\(ns.code, privacy: .public)"
+            )
+        } else {
+            log.error(
+                "Shared budget error domain=\(ns.domain, privacy: .public) code=\(ns.code, privacy: .public) desc=\(ns.localizedDescription, privacy: .public)"
+            )
+        }
+    }
+
+    private static func primaryCode(from error: Error) -> CKError.Code? {
+        if let ck = error as? CKError {
+            if ck.code == .partialFailure,
+               let nested = ck.partialErrorsByItemID?.values {
+                for value in nested {
+                    if let nestedCK = value as? CKError {
+                        return nestedCK.code
+                    }
+                    let ns = value as NSError
+                    if ns.domain == CKError.errorDomain,
+                       let code = CKError.Code(rawValue: ns.code) {
+                        return code
+                    }
+                }
+            }
+            return ck.code
+        }
+        let ns = error as NSError
+        if ns.domain == CKError.errorDomain {
+            return CKError.Code(rawValue: ns.code)
+        }
+        return nil
     }
 
     private static func messageFromPartialFailure(_ error: CKError) -> String? {
@@ -100,4 +151,3 @@ enum SharedCloudKitError {
             || folded == "the operation couldn't be completed."
     }
 }
-// ci kick

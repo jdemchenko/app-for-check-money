@@ -332,11 +332,16 @@ struct SpacesView: View {
     }
 
     private var disconnectedContent: some View {
-        ScrollView {
+        let zoneGone = shareService.state?.lastError == L10n.string("share.error.missingZone")
+        return ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
                 statusBanner(
-                    title: L10n.string("share.status.disconnected"),
-                    detail: L10n.string("share.disconnected.body"),
+                    title: L10n.string(
+                        zoneGone ? "share.status.unavailableBudget" : "share.status.disconnected"
+                    ),
+                    detail: L10n.string(
+                        zoneGone ? "share.disconnected.zoneGone" : "share.disconnected.body"
+                    ),
                     systemImage: "person.2.slash"
                 )
                 Button {
@@ -351,12 +356,13 @@ struct SpacesView: View {
                     draftName = ""
                     shareService.clearLocalAfterDisconnect()
                 } label: {
-                    L10n.text("share.create.cta")
+                    L10n.text(zoneGone ? "share.action.recreate" : "share.create.cta")
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: AppTheme.touchMin)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(AppTheme.accent)
+                .accessibilityIdentifier(zoneGone ? "share.recreate" : "share.create")
             }
             .padding(AppTheme.pageInset)
         }

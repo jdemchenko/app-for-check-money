@@ -866,6 +866,7 @@
 "share.action.leave" = "Выйти из общего бюджета";
 "share.action.clear" = "Убрать локальную копию";
 "share.action.retry" = "Повторить";
+"share.action.recreate" = "Создать заново";
 "share.invite.footer" = "Откроется окно iCloud - ссылка или сообщение. Партнер принимает своим Apple ID.";
 "share.stop.footer" = "Участники потеряют доступ. Ваша личная книга не затронута.";
 "share.leave.footer" = "Вы перестанете видеть общий счет. Данные владельца остаются у него.";
@@ -882,8 +883,10 @@
 "share.status.active.detail" = "Оба участника видят общие операции через iCloud.";
 "share.status.disconnected" = "Отключен";
 "share.status.unavailable" = "Нет iCloud - войдите в Настройках Apple ID.";
+"share.status.unavailableBudget" = "Общий бюджет недоступен";
 "share.status.error" = "Сбой синхронизации";
 "share.disconnected.body" = "Общий доступ отключен. Можно создать новый бюджет или убрать локальную копию.";
+"share.disconnected.zoneGone" = "Зона общего бюджета в iCloud исчезла (сброс Development или отключение доступа). Личная книга не затронута. Создайте общий бюджет заново.";
 "share.empty.transactions" = "Пока нет общих операций.";
 "share.uncategorized" = "Общее";
 "share.privacy.title" = "Приватность";
@@ -904,7 +907,7 @@
 "share.goal.createdBy" = "Создал(а): %@";
 "a11y.voice.sharedGoal" = "Семейная цель";
 "share.error.missingShare" = "Не удалось открыть общий доступ iCloud. Попробуйте еще раз.";
-"share.error.missingZone" = "Общий бюджет не найден. Примите приглашение еще раз.";
+"share.error.missingZone" = "Общий бюджет недоступен в iCloud. Создайте заново или примите приглашение еще раз.";
 "share.error.missingURL" = "Ссылка-приглашение еще не готова. Проверьте iCloud и снова нажмите Поделиться доступом.";
 "share.error.generic" = "Не удалось обновить общий бюджет. Проверьте сеть и iCloud, затем повторите.";
 "share.error.network" = "Нет связи с iCloud. Проверьте сеть и попробуйте снова.";
