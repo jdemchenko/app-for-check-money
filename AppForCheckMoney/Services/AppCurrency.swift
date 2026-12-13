@@ -9,8 +9,19 @@ enum AppCurrency: String, CaseIterable, Identifiable, Codable {
     case usd
     case eur
     case gbp
+    case pln
+    case uah
+    case cny
+    case `try`
+    case kzt
 
     var id: String { rawValue }
+
+    static func fromStorageRaw(_ raw: String) -> AppCurrency? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !trimmed.isEmpty else { return nil }
+        return AppCurrency(rawValue: trimmed)
+    }
 
     var code: String {
         switch self {
@@ -19,6 +30,11 @@ enum AppCurrency: String, CaseIterable, Identifiable, Codable {
         case .usd: return "USD"
         case .eur: return "EUR"
         case .gbp: return "GBP"
+        case .pln: return "PLN"
+        case .uah: return "UAH"
+        case .cny: return "CNY"
+        case .`try`: return "TRY"
+        case .kzt: return "KZT"
         }
     }
 
@@ -35,6 +51,11 @@ enum AppCurrency: String, CaseIterable, Identifiable, Codable {
         case .usd: return L10n.string("currency.usd")
         case .eur: return L10n.string("currency.eur")
         case .gbp: return L10n.string("currency.gbp")
+        case .pln: return L10n.string("currency.pln")
+        case .uah: return L10n.string("currency.uah")
+        case .cny: return L10n.string("currency.cny")
+        case .`try`: return L10n.string("currency.try")
+        case .kzt: return L10n.string("currency.kzt")
         }
     }
 
@@ -54,10 +75,8 @@ enum AppCurrency: String, CaseIterable, Identifiable, Codable {
     }
 
     static func parse(_ raw: String?) -> AppCurrency {
-        guard let raw, let value = AppCurrency(rawValue: raw.lowercased()) else {
-            return .byn
-        }
-        return value
+        guard let raw else { return .byn }
+        return fromStorageRaw(raw) ?? .byn
     }
 }
 

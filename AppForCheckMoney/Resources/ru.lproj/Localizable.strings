@@ -55,6 +55,16 @@
 "currency.usd" = "Доллар США ($)";
 "currency.eur" = "Евро (€)";
 "currency.gbp" = "Фунт стерлингов (£)";
+"currency.pln" = "Польский злотый (zł)";
+"currency.uah" = "Гривна (₴)";
+"currency.cny" = "Китайский юань (¥)";
+"currency.try" = "Турецкая лира (₺)";
+"currency.kzt" = "Казахский тенге (₸)";
+"settings.extraCurrencies" = "Валюты";
+"settings.extraCurrencies.added" = "Дополнительные";
+"settings.extraCurrencies.add" = "Добавить валюту";
+"settings.extraCurrencies.remove" = "Убрать";
+"settings.extraCurrenciesNone" = "Только основные";
 "common.done" = "Готово";
 "keyboard.next" = "Далее";
 "keyboard.previous" = "Назад";

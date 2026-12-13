@@ -42,6 +42,11 @@ enum CurrencyAmountFormat {
         case "USD": return "$"
         case "EUR": return "€"
         case "GBP": return "£"
+        case "PLN": return "zł"
+        case "UAH": return "₴"
+        case "CNY": return "¥"
+        case "TRY": return "₺"
+        case "KZT": return "₸"
         default: return normalizeCode(code)
         }
     }
@@ -73,6 +78,11 @@ enum CurrencyAmountFormat {
         case "USD": return "$\(number)"
         case "EUR": return "\(number) €"
         case "GBP": return "£\(number)"
+        case "PLN": return "\(number) zł"
+        case "UAH": return "\(number) ₴"
+        case "CNY": return "¥\(number)"
+        case "TRY": return "\(number) ₺"
+        case "KZT": return "\(number) ₸"
         default: return "\(number) \(normalizeCode(code))"
         }
     }
@@ -86,6 +96,11 @@ enum CurrencyAmountFormat {
         case "USD": return "$\(number)"
         case "EUR": return "\(number) €"
         case "GBP": return "£\(number)"
+        case "PLN": return "\(number) zł"
+        case "UAH": return "\(number) ₴"
+        case "CNY": return "¥\(number)"
+        case "TRY": return "\(number) ₺"
+        case "KZT": return "\(number) ₸"
         default: return "\(number) \(normalizeCode(code))"
         }
     }
@@ -146,7 +161,7 @@ enum CurrencyAmountFormat {
     #if DEBUG
     /// Asserts plain / picker helpers never emit U+E000 (tofu risk outside `BynText`).
     static func runDebugSelfTest() {
-        let codes = ["BYN", "RUB", "USD", "EUR", "GBP"]
+        let codes = ["BYN", "RUB", "USD", "EUR", "GBP", "PLN", "UAH", "CNY", "TRY", "KZT"]
         for code in codes {
             let plain = plainSymbol(code: code)
             precondition(

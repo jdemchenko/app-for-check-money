@@ -6,12 +6,17 @@ import SwiftUI
 /// never put `displaySymbol` or `MoneyFormat.currency` into those controls.
 struct CurrencyChipPicker: View {
     @Binding var selection: AppCurrency
-    var currencies: [AppCurrency] = AppCurrency.allCases
+    var currencies: [AppCurrency]?
+    @ObservedObject private var enabledCurrencies = EnabledCurrencies.shared
+
+    private var resolvedCurrencies: [AppCurrency] {
+        currencies ?? enabledCurrencies.pickerCurrencies
+    }
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
-                ForEach(currencies) { code in
+                ForEach(resolvedCurrencies) { code in
                     Button {
                         selection = code
                     } label: {

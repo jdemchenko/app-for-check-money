@@ -55,6 +55,16 @@
 "currency.usd" = "US dollar ($)";
 "currency.eur" = "Euro (€)";
 "currency.gbp" = "British pound (£)";
+"currency.pln" = "Polish zloty (zł)";
+"currency.uah" = "Ukrainian hryvnia (₴)";
+"currency.cny" = "Chinese yuan (¥)";
+"currency.try" = "Turkish lira (₺)";
+"currency.kzt" = "Kazakhstani tenge (₸)";
+"settings.extraCurrencies" = "Currencies";
+"settings.extraCurrencies.added" = "Additional";
+"settings.extraCurrencies.add" = "Add currency";
+"settings.extraCurrencies.remove" = "Remove";
+"settings.extraCurrenciesNone" = "Core only";
 "common.done" = "Done";
 "keyboard.next" = "Next";
 "keyboard.previous" = "Previous";

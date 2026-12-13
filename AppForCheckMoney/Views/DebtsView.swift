@@ -13,6 +13,7 @@ struct DebtsView: View {
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
     @Query private var transactions: [MoneyTransaction]
     @ObservedObject private var currencySettings = CurrencySettings.shared
+    @ObservedObject private var enabledCurrencies = EnabledCurrencies.shared
 
     @State private var person = ""
     @State private var amountText = ""
@@ -107,7 +108,7 @@ struct DebtsView: View {
                     }
                     .pickerStyle(.segmented)
                     Picker(selection: $currency) {
-                        ForEach(AppCurrency.allCases) { code in
+                        ForEach(enabledCurrencies.pickerCurrencies) { code in
                             Text(verbatim: code.code).tag(code)
                         }
                     } label: {

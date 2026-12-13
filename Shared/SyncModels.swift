@@ -2,8 +2,14 @@ import Foundation
 
 /// Lightweight currency codes mirrored from the phone app.
 enum SharedCurrencyCode: String, Codable, CaseIterable, Identifiable {
-    case byn, rub, usd, eur, gbp
+    case byn, rub, usd, eur, gbp, pln, uah, cny, `try`, kzt
     var id: String { rawValue }
+
+    static func fromStorageRaw(_ raw: String) -> SharedCurrencyCode? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        guard !trimmed.isEmpty else { return nil }
+        return SharedCurrencyCode(rawValue: trimmed)
+    }
 
     /// Compact UI symbol (BYN: U+E000 on iPhone, `"Br"` on watchOS — see `BynCurrencySymbol`).
     var displaySymbol: String { CurrencyAmountFormat.uiSymbol(code: code) }

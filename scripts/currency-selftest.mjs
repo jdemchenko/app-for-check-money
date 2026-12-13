@@ -11,7 +11,18 @@ import { fileURLToPath } from "node:url";
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const fixturesDir = join(__dirname, "fixtures");
 
-const STATIC_BYN_PER = { byn: 1, usd: 3.25, eur: 3.55, rub: 0.036, gbp: 4.15 };
+const STATIC_BYN_PER = {
+  byn: 1,
+  usd: 3.25,
+  eur: 3.55,
+  rub: 0.036,
+  gbp: 4.15,
+  pln: 0.78,
+  uah: 0.067,
+  cny: 0.44,
+  try: 0.09,
+  kzt: 0.0066,
+};
 
 function convert(amount, from, to, rates = STATIC_BYN_PER) {
   if (from === to) return amount;
@@ -73,7 +84,7 @@ function parseOpenErApi(json) {
 
 function ratesFromMap(byCode, inverted) {
   const out = { byn: 1 };
-  for (const code of ["usd", "eur", "rub", "gbp"]) {
+  for (const code of ["usd", "eur", "rub", "gbp", "pln", "uah", "cny", "try", "kzt"]) {
     const raw = byCode[code.toUpperCase()];
     if (raw == null) continue;
     const bynPerUnit = inverted ? 1 / raw : raw;
