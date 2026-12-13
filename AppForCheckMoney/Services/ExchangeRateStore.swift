@@ -344,7 +344,8 @@ final class ExchangeRateStore: ObservableObject {
 
     private static func formatUpdated(_ date: Date) -> String {
         let formatter = DateFormatter()
-        formatter.dateStyle = .short
+        formatter.locale = L10n.uiLocale
+        formatter.dateStyle = .medium
         formatter.timeStyle = .short
         return formatter.string(from: date)
     }

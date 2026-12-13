@@ -13,6 +13,8 @@ enum AppTheme {
     static let radiusGroup: CGFloat = 16
     /// Standalone panels when List/Form is not used — match section cards (16…20).
     static let radiusPanel: CGFloat = 20
+    /// Shared height for sheet segmented controls and Expense/Income chips.
+    static let sheetControlHeight: CGFloat = 36
 
     static let cornerSmall: CGFloat = radiusControl
     static let cornerMedium: CGFloat = radiusGroup
@@ -460,6 +462,9 @@ extension UIColor {
 /// Quiet graphite / aluminium canvas behind every screen.
 struct MetalCanvasBackground: View {
     @Environment(\.colorScheme) private var scheme
+    /// When true (default), stay out of the bottom safe area so the system tab bar
+    /// can show Liquid Glass instead of an opaque metal plate behind it.
+    var extendUnderTabBar: Bool = false
 
     var body: some View {
         LinearGradient(
@@ -467,7 +472,7 @@ struct MetalCanvasBackground: View {
             startPoint: .top,
             endPoint: .bottom
         )
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: extendUnderTabBar ? .all : [.top, .horizontal])
     }
 }
 
@@ -1292,6 +1297,79 @@ struct QuietSectionLabel: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(.secondary)
             .textCase(nil)
+    }
+}
+
+/// Shared sheet toolbar actions: plain Close/Cancel, semibold Save, bordered Reset.
+struct AppSheetToolbarButton: View {
+    enum Role {
+        case cancel
+        case confirm
+        case bordered
+    }
+
+    let title: String
+    var role: Role = .cancel
+    var disabled: Bool = false
+    let action: () -> Void
+
+    init(
+        _ title: String,
+        role: Role = .cancel,
+        disabled: Bool = false,
+        action: @escaping () -> Void
+    ) {
+        self.title = title
+        self.role = role
+        self.disabled = disabled
+        self.action = action
+    }
+
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(role == .confirm ? .body.weight(.semibold) : .body)
+        }
+        .disabled(disabled)
+        .opacity(disabled ? 0.45 : 1)
+        .modifier(AppSheetToolbarChrome(role: role))
+    }
+}
+
+private struct AppSheetToolbarChrome: ViewModifier {
+    let role: AppSheetToolbarButton.Role
+
+    func body(content: Content) -> some View {
+        switch role {
+        case .cancel, .confirm:
+            content
+        case .bordered:
+            content
+                .padding(.horizontal, 10)
+                .padding(.vertical, 5)
+                .background {
+                    AppTheme.continuousRect(AppTheme.radiusControl)
+                        .strokeBorder(Color.secondary.opacity(0.45), lineWidth: AppTheme.borderWidth)
+                }
+        }
+    }
+}
+
+/// Segmented picker with the same vertical footprint as Expense/Income chips.
+struct AppSheetSegmentedPicker<SelectionValue: Hashable, Content: View>: View {
+    @Binding var selection: SelectionValue
+    @ViewBuilder var content: () -> Content
+
+    var body: some View {
+        Picker(selection: $selection) {
+            content()
+        } label: {
+            EmptyView()
+        }
+        .labelsHidden()
+        .pickerStyle(.segmented)
+        .frame(minHeight: AppTheme.sheetControlHeight)
+        .controlSize(.large)
     }
 }
 

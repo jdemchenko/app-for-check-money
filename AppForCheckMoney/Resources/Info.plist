@@ -93,7 +93,10 @@
 		<false/>
 	</dict>
 	<key>UILaunchScreen</key>
-	<dict/>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+	</dict>
 	<!-- Required so iOS routes CKShare invitations into the app. -->
 	<key>CKSharingSupported</key>
 	<true/>

@@ -307,7 +307,38 @@ enum MoneyFormat {
         if cal.isDateInYesterday(date) {
             return L10n.string("date.yesterday")
         }
-        return date.formatted(.dateTime.year().month().day().locale(L10n.uiLocale))
+        return DateFormatCache.mediumDay(date, locale: L10n.uiLocale)
+    }
+
+    /// Absolute calendar day for section headers / rows (never relative).
+    static func absoluteDayLabel(_ date: Date) -> String {
+        DateFormatCache.mediumDay(date, locale: L10n.uiLocale)
+    }
+}
+
+/// Cached medium day labels so History headers and rows never drift
+/// (`11 дек. 2026 г.` vs `11 дек. 2026г.`).
+enum DateFormatCache {
+    private static let lock = NSLock()
+    private static var localeId = ""
+    private static var mediumDayFormatter: DateFormatter?
+
+    static func mediumDay(_ date: Date, locale: Locale) -> String {
+        lock.lock()
+        defer { lock.unlock() }
+        if locale.identifier != localeId || mediumDayFormatter == nil {
+            localeId = locale.identifier
+            let formatter = DateFormatter()
+            formatter.locale = locale
+            formatter.calendar = Calendar(identifier: .gregorian)
+            // Localized template keeps day/month/year order; DateFormatter
+            // consistently inserts the Russian year suffix space (`г.`).
+            formatter.setLocalizedDateFormatFromTemplate("dMMMyyyy")
+            mediumDayFormatter = formatter
+        }
+        return mediumDayFormatter?.string(from: date) ?? date.formatted(
+            .dateTime.year().month().day().locale(locale)
+        )
     }
 }
 
