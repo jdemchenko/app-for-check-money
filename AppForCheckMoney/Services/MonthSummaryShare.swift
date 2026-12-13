@@ -126,7 +126,7 @@ enum MonthSummaryShare {
         ) else {
             throw MonthSummaryShareError.renderFailed
         }
-        let dest = directory.appendingPathComponent(payload.suggestedName)
+        let dest = directory.appendingPathComponent(payload.suggestedName, isDirectory: false)
         if dest.path != payload.fileURL.path {
             try? FileManager.default.removeItem(at: dest)
             try FileManager.default.copyItem(at: payload.fileURL, to: dest)
@@ -259,10 +259,19 @@ enum MonthSummaryShare {
             return nil
         }
 
-        let stamp = referenceDate.formatted(
-            .dateTime.year().month(.twoDigits).day(.twoDigits).locale(Locale(identifier: "en_US_POSIX"))
-        )
+        // File names must stay a single path component. `.dateTime` + en_US_POSIX still
+        // emits `MM/dd/yyyy`; `appendingPathComponent` treats `/` as directories → writeFailed
+        // (ru locale: "Папка «….png» не существует").
+        let stamp: String = {
+            let f = DateFormatter()
+            f.locale = Locale(identifier: "en_US_POSIX")
+            f.timeZone = .current
+            f.dateFormat = "yyyy-MM-dd"
+            return f.string(from: referenceDate)
+        }()
         let periodTag = snapshot.period.rawValue
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
         let suggestedName = "CheckMoney-\(periodTag)-\(stamp).png"
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("CheckMoney-share-\(UUID().uuidString)", isDirectory: true)
@@ -273,12 +282,12 @@ enum MonthSummaryShare {
             log.error("temp dir create failed: \(error.localizedDescription, privacy: .public)")
             return nil
         }
-        let url = folder.appendingPathComponent(suggestedName)
+        let url = folder.appendingPathComponent(suggestedName, isDirectory: false)
         do {
             try data.write(to: url, options: .atomic)
         } catch {
             lastRenderFailure = .writeFailed
-            log.error("PNG write failed: \(error.localizedDescription, privacy: .public)")
+            log.error("PNG write failed: \(error.localizedDescription, privacy: .public) name=\(suggestedName, privacy: .public)")
             return nil
         }
         guard FileManager.default.fileExists(atPath: url.path) else {

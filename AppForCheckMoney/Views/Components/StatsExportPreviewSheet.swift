@@ -219,10 +219,19 @@ struct StatsExportPreviewSheet: View {
             to: range.to
         )
         do {
-            let stamp = referenceDate.formatted(
-                .dateTime.year().month(.twoDigits).day(.twoDigits).locale(Locale(identifier: "en_US_POSIX"))
-            )
-            let name = "CheckMoney-\(snapshot.period.rawValue)-\(stamp).csv"
+            // Same trap as PNG package(): FormatStyle en_US_POSIX emits MM/dd/yyyy with
+            // slashes; appendingPathComponent treats them as directories.
+            let stamp: String = {
+                let f = DateFormatter()
+                f.locale = Locale(identifier: "en_US_POSIX")
+                f.timeZone = .current
+                f.dateFormat = "yyyy-MM-dd"
+                return f.string(from: referenceDate)
+            }()
+            let periodTag = snapshot.period.rawValue
+                .replacingOccurrences(of: "/", with: "-")
+                .replacingOccurrences(of: ":", with: "-")
+            let name = "CheckMoney-\(periodTag)-\(stamp).csv"
             let url = try CSVExport.writeTempFile(csv: csv, name: name)
             activityItems = [url]
             showActivity = true

@@ -59,7 +59,7 @@ enum CSVExport {
     }
 
     static func writeTempFile(csv: String, name: String = "CheckMoney.csv") throws -> URL {
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name, isDirectory: false)
         guard let data = csv.data(using: .utf8) else {
             throw CocoaError(.fileWriteInapplicableStringEncoding)
         }

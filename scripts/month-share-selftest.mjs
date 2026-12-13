@@ -60,6 +60,45 @@ ok("Share logs render failure reasons", share.includes("MonthSummaryShareRenderF
 ok("Share has UIWindow hosting fallback", share.includes("renderWithHostingWindow") && share.includes("UIWindow(windowScene:"));
 ok("Share parks hosting window off-screen", share.includes("-size.width * 2") || share.includes("size.width * 2"));
 ok("Share uses OSLog category", share.includes('category: "MonthSummaryShare"'));
+ok(
+  "Share stamp uses yyyy-MM-dd DateFormatter (no slash path components)",
+  share.includes('dateFormat = "yyyy-MM-dd"')
+    && share.includes('replacingOccurrences(of: "/", with: "-")')
+    && share.includes("appendingPathComponent(suggestedName, isDirectory: false)")
+);
+ok(
+  "Share package avoids FormatStyle date stamp",
+  !share.includes(".dateTime.year().month(.twoDigits).day(.twoDigits)")
+);
+ok(
+  "Share filename uses sanitized periodTag + stamp",
+  share.includes("CheckMoney-\\(periodTag)-\\(stamp).png")
+);
+// Contract: export file names must stay a single path component (no / or :).
+{
+  const formatStyleStamp = "12/13/2026"; // what .dateTime + en_US_POSIX emits
+  const safeStamp = "2026-12-13"; // DateFormatter yyyy-MM-dd
+  const unsafeName = `CheckMoney-month-${formatStyleStamp}.png`;
+  const safeName = `CheckMoney-month-${safeStamp}.png`;
+  ok("Unsafe FormatStyle stamp nests path components", unsafeName.includes("/"));
+  ok("Safe yyyy-MM-dd export name has no slash or colon", !safeName.includes("/") && !safeName.includes(":"));
+  ok(
+    "periodTag sanitize would flatten slashes",
+    "week".replaceAll("/", "-").replaceAll(":", "-") === "week"
+      && "a/b:c".replaceAll("/", "-").replaceAll(":", "-") === "a-b-c"
+  );
+}
+
+ok(
+  "CSV export stamp uses yyyy-MM-dd DateFormatter",
+  preview.includes('dateFormat = "yyyy-MM-dd"')
+    && preview.includes('replacingOccurrences(of: "/", with: "-")')
+    && preview.includes("CheckMoney-\\(periodTag)-\\(stamp).csv")
+);
+ok(
+  "CSV export avoids FormatStyle date stamp",
+  !preview.includes(".dateTime.year().month(.twoDigits).day(.twoDigits)")
+);
 
 ok("Stats has no in-list month summary card", !stats.includes("monthSummaryCompact") && !stats.includes("showsMonthSummary"));
 ok("Stats has no monthCardExpanded", !stats.includes("monthCardExpanded"));
