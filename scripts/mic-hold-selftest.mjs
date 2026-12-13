@@ -371,7 +371,7 @@ check(reset.includes("VoiceLockTipStore.clearForDataReset()"), "data reset clear
 
 const pbx = fs.readFileSync(path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"), "utf8");
 check(pbx.includes("VoiceLockTipStore.swift in Sources"), "VoiceLockTipStore in pbxproj Sources");
-check(/CURRENT_PROJECT_VERSION = 198;/.test(pbx), "build number is 198");
+check(/CURRENT_PROJECT_VERSION = 201;/.test(pbx), "build number is 201");
 
 const micBlock = home.slice(home.indexOf("private var quickMic"), home.indexOf("private var micGlyphName"));
 check(

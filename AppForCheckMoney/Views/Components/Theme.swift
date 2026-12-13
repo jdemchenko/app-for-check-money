@@ -1472,14 +1472,19 @@ extension View {
 
 /// Shared dismiss for `.decimalPad` forms (Accounts, Add expense, Goals, Debts, …).
 private struct CheckMoneyDecimalKeyboardDismiss: ViewModifier {
+    @State private var keyboardOverlap: CGFloat = 0
+
     func body(content: Content) -> some View {
         content
+            .trackCheckMoneyKeyboardOverlap($keyboardOverlap)
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Spacer()
-                    Button(L10n.string("common.done")) {
-                        CheckMoneyKeyboard.dismiss()
+                if keyboardOverlap > 0 {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Spacer()
+                        Button(L10n.string("common.done")) {
+                            CheckMoneyKeyboard.dismiss()
+                        }
                     }
                 }
             }
@@ -1492,39 +1497,43 @@ private struct CheckMoneyDecimalKeyboardDismiss: ViewModifier {
 private struct CheckMoneyFormKeyboardModifier<Field: Hashable>: ViewModifier {
     @FocusState.Binding var focus: Field?
     let orderedFields: [Field]
+    @State private var keyboardOverlap: CGFloat = 0
 
     func body(content: Content) -> some View {
         content
+            .trackCheckMoneyKeyboardOverlap($keyboardOverlap)
             .scrollDismissesKeyboard(.interactively)
             .toolbar {
-                ToolbarItemGroup(placement: .keyboard) {
-                    Button {
-                        moveFocus(delta: -1)
-                    } label: {
-                        Image(systemName: "chevron.up")
-                    }
-                    .disabled(!canGoPrevious)
-                    .accessibilityLabel(L10n.string("keyboard.previous"))
-
-                    Button {
-                        moveFocus(delta: 1)
-                    } label: {
-                        Image(systemName: "chevron.down")
-                    }
-                    .disabled(!canGoNext)
-                    .accessibilityLabel(L10n.string("keyboard.next"))
-
-                    Spacer()
-
-                    if canGoNext {
-                        Button(L10n.string("keyboard.next")) {
-                            moveFocus(delta: 1)
+                if keyboardOverlap > 0 {
+                    ToolbarItemGroup(placement: .keyboard) {
+                        Button {
+                            moveFocus(delta: -1)
+                        } label: {
+                            Image(systemName: "chevron.up")
                         }
-                    }
+                        .disabled(!canGoPrevious)
+                        .accessibilityLabel(L10n.string("keyboard.previous"))
 
-                    Button(L10n.string("common.done")) {
-                        focus = nil
-                        CheckMoneyKeyboard.dismiss()
+                        Button {
+                            moveFocus(delta: 1)
+                        } label: {
+                            Image(systemName: "chevron.down")
+                        }
+                        .disabled(!canGoNext)
+                        .accessibilityLabel(L10n.string("keyboard.next"))
+
+                        Spacer()
+
+                        if canGoNext {
+                            Button(L10n.string("keyboard.next")) {
+                                moveFocus(delta: 1)
+                            }
+                        }
+
+                        Button(L10n.string("common.done")) {
+                            focus = nil
+                            CheckMoneyKeyboard.dismiss()
+                        }
                     }
                 }
             }
@@ -1623,6 +1632,47 @@ enum CheckMoneyKeyboard {
     }
 }
 
+/// Observes UIKit keyboard frame notifications and writes live bottom overlap.
+/// Zero when the software keyboard is hidden (hardware keyboard, iPad external, …).
+private struct CheckMoneyKeyboardOverlapTracker: ViewModifier {
+    @Binding var overlap: CGFloat
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: UIResponder.keyboardWillChangeFrameNotification
+                )
+            ) { note in
+                applyOverlap(CheckMoneyKeyboard.bottomOverlap(from: note), note: note)
+            }
+            .onReceive(
+                NotificationCenter.default.publisher(
+                    for: UIResponder.keyboardWillHideNotification
+                )
+            ) { note in
+                applyOverlap(0, note: note)
+            }
+    }
+
+    private func applyOverlap(_ next: CGFloat, note: Notification) {
+        var transaction = Transaction(animation: .easeOut(duration: 0.25))
+        if let duration = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double,
+           duration > 0 {
+            transaction = Transaction(animation: .easeOut(duration: duration))
+        }
+        withTransaction(transaction) {
+            overlap = next
+        }
+    }
+}
+
+private extension View {
+    func trackCheckMoneyKeyboardOverlap(_ overlap: Binding<CGFloat>) -> some View {
+        modifier(CheckMoneyKeyboardOverlapTracker(overlap: overlap))
+    }
+}
+
 /// Pads ScrollView content by the live keyboard overlap so mid-form rows
 /// (category chips, …) can scroll above the accessory bar.
 private struct CheckMoneyKeyboardScrollPadding: ViewModifier {
@@ -1630,37 +1680,8 @@ private struct CheckMoneyKeyboardScrollPadding: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            .trackCheckMoneyKeyboardOverlap($overlap)
             .padding(.bottom, overlap)
-            .onReceive(
-                NotificationCenter.default.publisher(
-                    for: UIResponder.keyboardWillChangeFrameNotification
-                )
-            ) { note in
-                let next = CheckMoneyKeyboard.bottomOverlap(from: note)
-                var transaction = Transaction(animation: .easeOut(duration: 0.25))
-                // Match the keyboard curve when UIKit provides one.
-                if let duration = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double,
-                   duration > 0 {
-                    transaction = Transaction(animation: .easeOut(duration: duration))
-                }
-                withTransaction(transaction) {
-                    overlap = next
-                }
-            }
-            .onReceive(
-                NotificationCenter.default.publisher(
-                    for: UIResponder.keyboardWillHideNotification
-                )
-            ) { note in
-                var transaction = Transaction(animation: .easeOut(duration: 0.25))
-                if let duration = note.userInfo?[UIResponder.keyboardAnimationDurationUserInfoKey] as? Double,
-                   duration > 0 {
-                    transaction = Transaction(animation: .easeOut(duration: duration))
-                }
-                withTransaction(transaction) {
-                    overlap = 0
-                }
-            }
     }
 }
 
