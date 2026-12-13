@@ -129,6 +129,8 @@ private struct AppRootHost: View {
     /// Bumps when the calendar day, clock, or time zone changes while the app is alive
     /// so “today” totals and Live Activity refresh without a cold relaunch.
     @State private var calendarEpoch = 0
+    /// Coalesces Keychain + WidgetCenter + Live Activity work during Home animation storms.
+    @State private var publishWidgetTask: Task<Void, Never>?
 
     private var isUnlocked: Bool { !settings.lockEnabled || unlocked }
 
@@ -539,12 +541,21 @@ private struct AppRootHost: View {
     }
 
     private func publishWidget() {
-        WidgetSnapshotStore.publish(
-            transactions: transactions,
-            displayCurrency: currencySettings.displayCurrency,
-            settings: settings,
-            accounts: accounts
-        )
+        publishWidgetTask?.cancel()
+        let txs = transactions
+        let currency = currencySettings.displayCurrency
+        let appSettings = settings
+        let accts = accounts
+        publishWidgetTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 150_000_000)
+            guard !Task.isCancelled else { return }
+            WidgetSnapshotStore.publish(
+                transactions: txs,
+                displayCurrency: currency,
+                settings: appSettings,
+                accounts: accts
+            )
+        }
     }
 
     private func evaluateQuietMilestones() {

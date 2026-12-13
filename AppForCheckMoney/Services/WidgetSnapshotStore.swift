@@ -10,10 +10,8 @@ enum WidgetSnapshotStore {
 
     static func save(_ snapshot: Snapshot) {
         SharedWidgetSnapshotStore.save(snapshot)
+        // One WidgetKit fan-out: reloadAll covers every kind (incl. lock widgets).
         WidgetCenter.shared.reloadAllTimelines()
-        WidgetCenter.shared.reloadTimelines(ofKind: "CheckMoneyPhoneWidgets")
-        WidgetCenter.shared.reloadTimelines(ofKind: "CheckMoneyLockMicWidget")
-        WidgetCenter.shared.reloadTimelines(ofKind: "CheckMoneyLockSpendWidget")
     }
 
     static func load() -> Snapshot? {
@@ -31,44 +29,80 @@ enum WidgetSnapshotStore {
         let now = Date.now
         let dayStart = cal.startOfDay(for: now)
         guard let monthStart = cal.date(from: cal.dateComponents([.year, .month], from: now)) else { return }
-
-        let todayExpense = transactions
-            .filter { $0.type == .expense && $0.date >= dayStart }
-            .reduce(0.0) { $0 + $1.amountIn(displayCurrency) }
-        let monthIncome = transactions
-            .filter { $0.type == .income && $0.date >= monthStart }
-            .reduce(0.0) { $0 + $1.amountIn(displayCurrency) }
-        let monthExpense = transactions
-            .filter { $0.type == .expense && $0.date >= monthStart }
-            .reduce(0.0) { $0 + $1.amountIn(displayCurrency) }
-        let monthCashflow = monthIncome - monthExpense
+        let weekStart = cal.date(
+            from: cal.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)
+        ) ?? dayStart
 
         // Total balance across accounts in display currency (BYN-first FX via AccountLedger).
         // Prefer include-in-Home set (same as Home hero); if none flagged, sum all non-archived
         // (one account → that balance; zero accounts → 0).
         let preferHome = accounts.contains { !$0.isArchived && $0.includeInHome }
-        let totalBalance = AccountLedger.totals(
-            accounts: accounts,
-            transactions: transactions,
-            displayCurrency: displayCurrency,
-            includeInHomeOnly: preferHome
-        ).totalDisplay
+        let balanceAccounts = accounts
+            .filter { !$0.isArchived }
+            .filter { preferHome ? $0.includeInHome : true }
+        let balanceById = Dictionary(uniqueKeysWithValues: balanceAccounts.map { ($0.id, $0) })
+        var signedByAccount: [String: Double] = [:]
 
-        let budgetSpent: Double = {
-            guard settings.budgetEnabled else { return 0 }
-            let budgetCur = settings.budgetCurrency
-            return transactions
-                .filter { $0.type == .expense && !$0.isLedgerTransfer && $0.date >= monthStart }
-                .reduce(0.0) { $0 + $1.amountIn(budgetCur) }
-        }()
+        let budgetCur = settings.budgetCurrency
+        let paceCurrency: AppCurrency = settings.budgetEnabled ? budgetCur : displayCurrency
+        var todayExpense = 0.0
+        var monthIncome = 0.0
+        var monthExpense = 0.0
+        var budgetSpent = 0.0
+        var todayPace = 0.0
+        var weekPace = 0.0
+        var recentDaily = Array(repeating: 0.0, count: recentDayCount)
+        let sparkWindowStart = cal.date(byAdding: .day, value: -(recentDayCount - 1), to: dayStart)
 
-        let recentDaily = recentDailyExpenses(
-            transactions: transactions,
-            displayCurrency: displayCurrency,
-            endingAt: dayStart,
-            dayCount: recentDayCount,
-            calendar: cal
-        )
+        for tx in transactions {
+            let accountKey = tx.accountId.isEmpty ? AccountIDs.cashBYN : tx.accountId
+            if let account = balanceById[accountKey] {
+                signedByAccount[accountKey, default: 0] += CurrencyConverter.convert(
+                    tx.signedAmount,
+                    from: tx.currency,
+                    to: account.currency
+                )
+            }
+
+            let isExpense = tx.type == .expense
+            let isIncome = tx.type == .income
+            let inMonth = tx.date >= monthStart
+
+            if isExpense, tx.date >= dayStart {
+                todayExpense += tx.amountIn(displayCurrency)
+                todayPace += tx.amountIn(paceCurrency)
+            }
+            if isExpense, tx.date >= weekStart {
+                weekPace += tx.amountIn(paceCurrency)
+            }
+            if isIncome, inMonth {
+                monthIncome += tx.amountIn(displayCurrency)
+            }
+            if isExpense, inMonth {
+                monthExpense += tx.amountIn(displayCurrency)
+                if settings.budgetEnabled, !tx.isLedgerTransfer {
+                    budgetSpent += tx.amountIn(budgetCur)
+                }
+            }
+            if isExpense, let windowStart = sparkWindowStart {
+                let day = cal.startOfDay(for: tx.date)
+                if day >= windowStart, day <= dayStart {
+                    let offset = cal.dateComponents([.day], from: windowStart, to: day).day ?? -1
+                    if offset >= 0, offset < recentDayCount {
+                        recentDaily[offset] += tx.amountIn(displayCurrency)
+                    }
+                }
+            }
+        }
+
+        var totalBalance = 0.0
+        for account in balanceAccounts {
+            let native = ((account.openingBalance + (signedByAccount[account.id] ?? 0)) * 100).rounded() / 100
+            let converted = CurrencyConverter.convert(native, from: account.currency, to: displayCurrency)
+            totalBalance += (converted * 100).rounded() / 100
+        }
+
+        let monthCashflow = monthIncome - monthExpense
 
         save(
             Snapshot(
@@ -81,7 +115,7 @@ enum WidgetSnapshotStore {
                 currencyCode: displayCurrency.code,
                 budgetEnabled: settings.budgetEnabled,
                 budgetAmount: settings.budgetAmount,
-                budgetSpent: budgetSpent,
+                budgetSpent: settings.budgetEnabled ? budgetSpent : 0,
                 recentDailyExpenses: recentDaily,
                 appearanceRaw: settings.appearance.rawValue,
                 languageCode: resolvedLanguageCode(settings.preferredLanguage)
@@ -93,7 +127,9 @@ enum WidgetSnapshotStore {
             displayCurrency: displayCurrency,
             settings: settings,
             now: now,
-            calendar: cal
+            calendar: cal,
+            todaySpent: todayPace,
+            weekSpent: weekPace
         )
     }
 

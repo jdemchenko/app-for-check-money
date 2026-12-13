@@ -11,7 +11,6 @@ enum AppTab: Hashable {
 /// Home / Stats / History / Categories — Add stays a Home sheet.
 /// Uses `Tab` (iOS 18+) so iOS 26 applies system Liquid Glass to the tab bar with no custom chrome.
 struct RootTabView: View {
-    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.modelContext) private var modelContext
     /// Observe language/appearance publishes so tab titles refresh without recreating `@State`.
     @EnvironmentObject private var settings: AppSettingsStore
@@ -109,11 +108,7 @@ struct RootTabView: View {
             #endif
             ExchangeRateStore.shared.refreshIfNeeded()
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase == .active {
-                PhoneWatchSync.shared.refreshAfterForeground()
-            }
-        }
+        // Watch foreground refresh lives in AppRootHost only (avoid a duplicate fetch+push).
     }
 }
 

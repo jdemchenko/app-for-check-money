@@ -146,6 +146,41 @@ check(!/transactions\s*\n?\s*\.filter/.test(home), "Home does not filter all tra
 check(!/private var (income|expense|todayExpense|monthTransactions|monthBudgetSpent)\b/.test(home), "no per-total computed properties on Home");
 check(/private enum BalanceInk[\s\S]*cache\[key\]/.test(home), "balance ink measurement is cached");
 
+// --- Aggregates: balance folded into the same loop; no second ledger walk / goals query. ---
+const makeSummary = member(home, "makeSummary");
+check(makeSummary.includes("signedByAccount"), "Home balance accumulates signed sums in makeSummary");
+check(makeSummary.includes("openingBalance"), "Home balance adds openingBalance in the same pass");
+check(!makeSummary.includes("AccountLedger.totals"), "Home makeSummary does not call AccountLedger.totals");
+check(!/@Query[^\n]*MoneyGoal/.test(home) && !/@Query\(sort: \\MoneyGoal/.test(home), "Home does not @Query all goals");
+check(/FetchDescriptor<MoneyGoal>/.test(home), "Home fetches goals on demand for voice parse");
+check(/runHeroReveal\(to:/.test(home), "hero reveal reuses the render summary balance");
+check(/maybeCelebrateBudgetUnderLimit\(budgetSpent:/.test(home), "budget celebrate takes precomputed spent");
+check(!/private var balance: Double \{ makeSummary\(\)\.balance \}/.test(home), "no balance computed property that re-scans the ledger");
+
+const widgetStore = read("AppForCheckMoney/Services/WidgetSnapshotStore.swift");
+const widgetSave = member(widgetStore, "save");
+check(widgetSave.includes("reloadAllTimelines"), "widget save reloads timelines once via reloadAll");
+check(!/reloadTimelines\(ofKind:/.test(widgetSave), "widget save does not also reload each kind");
+const widgetPublish = member(widgetStore, "publish");
+check((widgetPublish.match(/for tx in transactions/g) ?? []).length === 1, "widget publish walks the ledger once");
+check(!/transactions\s*\n?\s*\.filter/.test(widgetPublish), "widget publish does not multi-filter the ledger");
+
+const rootTabs = read("AppForCheckMoney/Views/RootTabView.swift");
+const appHost = read("AppForCheckMoney/AppForCheckMoneyApp.swift");
+check(!/refreshAfterForeground/.test(rootTabs), "RootTabView does not duplicate Watch foreground refresh");
+check(/refreshAfterForeground\(\)/.test(appHost), "AppRootHost still refreshes Watch on foreground");
+check(/publishWidgetTask/.test(appHost) && /150_000_000/.test(appHost), "widget publish is debounced (~150ms)");
+
+const didBecome = home.slice(
+  home.indexOf("didBecomeActiveNotification"),
+  home.indexOf("didBecomeActiveNotification") + 500
+);
+check(
+  !/didBecomeActiveNotification[\s\S]{0,400}prewarmAudioPath\(\)/.test(home) ||
+    !didBecome.includes("prewarmAudioPath()"),
+  "Home does not double-prewarm on didBecomeActive (scenePhase.active is enough)"
+);
+
 // --- Formatters off render paths. ---
 const renderSources = [
   ...walk("AppForCheckMoney/Views", (n) => n.endsWith(".swift")),
