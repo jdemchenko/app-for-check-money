@@ -83,9 +83,6 @@ check(/CURRENT_PROJECT_VERSION = 185;/.test(pbx), "build number is 185");
 check(service.includes("handleStaleShareZone"), "stale CMShare zone recovery");
 check(errorMap.includes("isMissingZone"), "isMissingZone helper");
 check(spaces.includes("share.action.recreate") || spaces.includes("share.disconnected.zoneGone"), "UI recreate path");
-check(service.includes("handleStaleShareZone"), "stale CMShare zone recovery");
-check(errorMap.includes("isMissingZone"), "isMissingZone helper");
-check(spaces.includes("share.action.recreate") || spaces.includes("share.disconnected.zoneGone"), "UI recreate path");
 
 const keys = [
   "share.action.invite",
