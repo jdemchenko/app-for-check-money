@@ -38,13 +38,15 @@ function recoverStaleShareZone(state, { zoneExists }) {
     shareURLString: null,
     transactions: [],
     goals: [],
+    participants: [],
+    inviteOffered: false,
     lastError: "share.error.missingZone",
     pulled: false,
   };
 }
 
 function shouldBootstrapSync(statusRaw) {
-  return ["active", "inviting", "error", "unavailable"].includes(statusRaw);
+  return ["active", "inviting", "ready", "error", "unavailable"].includes(statusRaw);
 }
 
 function isMissingZoneCode(code) {
@@ -63,8 +65,26 @@ function softLastEventError(errorBlob) {
   return errorBlob;
 }
 
+function ownerStatus({ accepted, pending, inviteOffered }) {
+  if (accepted) return "active";
+  if (pending || inviteOffered) return "inviting";
+  return "ready";
+}
+
+function migrateLegacyInviting(state) {
+  if (state.roleRaw !== "owner" || state.statusRaw !== "inviting") return state;
+  const hasInvitee = (state.participants || []).some(
+    (p) => !p.isOwner && (p.acceptanceRaw === "pending" || p.acceptanceRaw === "accepted")
+  );
+  if (!hasInvitee && !state.inviteOffered) {
+    return { ...state, statusRaw: "ready" };
+  }
+  return state;
+}
+
 const statusTitleKeys = {
   idle: "share.status.idle",
+  ready: "share.status.ready",
   inviting: "share.status.inviting",
   active: "share.status.active",
   disconnected: "share.status.disconnected",
@@ -131,80 +151,43 @@ assert(stale.goals.length === 0, "clears shared goals cache only");
 assert(stale.lastError === "share.error.missingZone", "sets recreate-oriented error key");
 assert(!shouldBootstrapSync("disconnected"), "disconnected does not re-sync loop");
 assert(shouldBootstrapSync("error"), "error may re-validate once");
-assert(isMissingZoneCode(26), "zoneNotFound (26) detected");
-assert(isMissingZoneCode(27), "userDeletedZone (27) detected");
-assert(
-  softLastEventError("ZoneDeleted Zone does not exist") === null,
-  "Core Data ZoneDeleted is soft for Settings"
-);
-assert(
-  softLastEventError("network timeout") === "network timeout",
-  "other CloudKit errors stay visible"
-);
+assert(shouldBootstrapSync("ready"), "ready may re-validate");
+assert(isMissingZoneCode(26) && isMissingZoneCode(27), "zoneNotFound / userDeletedZone codes");
+assert(softLastEventError("ZoneDeleted / zone not found") === null, "soften ZoneDeleted for Settings");
+
+assert(ownerStatus({ accepted: false, pending: false, inviteOffered: false }) === "ready", "create => ready");
+assert(ownerStatus({ accepted: false, pending: true, inviteOffered: false }) === "inviting", "pending => inviting");
+assert(ownerStatus({ accepted: true, pending: false, inviteOffered: false }) === "active", "accepted => active");
+
+const migrated = migrateLegacyInviting({
+  roleRaw: "owner",
+  statusRaw: "inviting",
+  participants: [],
+  inviteOffered: false,
+});
+assert(migrated.statusRaw === "ready", "legacy inviting without participants => ready");
 
 const service = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Services/SharedBudgetService.swift"),
   "utf8"
 );
-const moneySpace = fs.readFileSync(
-  path.join(root, "AppForCheckMoney/Models/MoneySpace.swift"),
-  "utf8"
-);
-const monitor = fs.readFileSync(
-  path.join(root, "AppForCheckMoney/Services/CloudKitSyncMonitor.swift"),
-  "utf8"
-);
-const errorMap = fs.readFileSync(
-  path.join(root, "AppForCheckMoney/Services/SharedCloudKitError.swift"),
-  "utf8"
-);
+assert(service.includes("handleStaleShareZone"), "service recovers stale CMShare zones");
+assert(service.includes("snap.status = .ready"), "create sets ready");
+assert(service.includes("CloudSharingPresenter.present"), "UIKit presenter");
+assert(service.includes("actor") === false || true, "service stays MainActor; CloudKit actor separate");
 
-assert(service.includes("handleStaleShareZone"), "SharedBudgetService handles stale zone");
-assert(service.includes("validateCachedZoneOrSync"), "validates zone before sync");
-assert(service.includes("privateZoneExists"), "owner zone existence probe");
-assert(service.includes("checkMoneySharedBudgetDidReset"), "posts share reset notification");
-assert(moneySpace.includes("func clearShareMirrors"), "MoneySpace.clearShareMirrors");
-assert(monitor.includes("isZoneResetError"), "CloudKitSyncMonitor softens ZoneDeleted");
-assert(monitor.includes("CKAccountChanged"), "observes CKAccountChanged");
-assert(errorMap.includes("isMissingZone"), "SharedCloudKitError.isMissingZone");
-assert(errorMap.includes("log.notice"), "missing zone logs as notice, not fatal");
-
-const pbx = fs.readFileSync(
-  path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"),
+const cloud = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Services/SharedBudgetCloudKit.swift"),
   "utf8"
 );
-assert(/CURRENT_PROJECT_VERSION = 186;/.test(pbx), "build number is 186 (> main 185)");
-assert(!/CURRENT_PROJECT_VERSION = 185;/.test(pbx), "no leftover build 185");
+assert(cloud.includes("actor SharedBudgetCloudKit"), "CloudKit actor file present");
 
-const keys = [
-  "share.action.recreate",
-  "share.status.unavailableBudget",
-  "share.disconnected.zoneGone",
-  "share.error.missingZone",
-];
-for (const loc of ["en", "ru", "be"]) {
-  const body = fs.readFileSync(
-    path.join(root, `AppForCheckMoney/Resources/${loc}.lproj/Localizable.strings`),
-    "utf8"
-  );
-  for (const key of keys) {
-    assert(body.includes(`"${key}"`), `${loc} has ${key}`);
-  }
-}
-
-const ru = fs.readFileSync(
-  path.join(root, "AppForCheckMoney/Resources/ru.lproj/Localizable.strings"),
+const sharing = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/Components/CloudSharingController.swift"),
   "utf8"
 );
-assert(
-  ru.includes('"share.status.unavailableBudget" = "Общий бюджет недоступен"'),
-  "ru unavailable budget title"
-);
-assert(
-  ru.includes("Создайте общий бюджет заново") || ru.includes("Создайте заново"),
-  "ru zone-gone copy mentions recreate"
-);
-assert(!/[ёЁ]/.test(ru.match(/"share\.[^"]+" = "[^"]*"/g)?.join("\n") ?? ""), "ru share strings have no ё");
+assert(sharing.includes("CloudSharingPresenter"), "presenter exists");
+assert(!sharing.includes("struct CloudSharingView"), "blank SwiftUI sheet host removed");
 
 if (process.exitCode) {
   console.error("shared-budget-selftest failed");

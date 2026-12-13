@@ -7,8 +7,13 @@ enum SharedBudgetRole: String, Codable, CaseIterable {
 }
 
 enum SharedBudgetShareStatus: String, Codable, CaseIterable, Identifiable {
+    /// No shared budget on this device.
     case idle
+    /// Owner created the budget / CKShare; nobody invited yet.
+    case ready
+    /// At least one non-owner participant is pending (or invite was actually sent).
     case inviting
+    /// Partner accepted (or local user is a participant).
     case active
     case disconnected
     case unavailable
@@ -19,11 +24,40 @@ enum SharedBudgetShareStatus: String, Codable, CaseIterable, Identifiable {
     var titleKey: String {
         switch self {
         case .idle: return "share.status.idle"
+        case .ready: return "share.status.ready"
         case .inviting: return "share.status.inviting"
         case .active: return "share.status.active"
         case .disconnected: return "share.status.disconnected"
         case .unavailable: return "share.status.unavailable"
         case .error: return "share.status.error"
+        }
+    }
+
+    /// Settings row / list label: never show "invite sent" for ready, never invent rejected.
+    var settingsLabelKey: String {
+        switch self {
+        case .idle, .disconnected:
+            return titleKey
+        default:
+            return titleKey
+        }
+    }
+}
+
+/// Snapshot of a CKShare participant for the budget screen (owner excluded in UI lists).
+struct SharedBudgetParticipantInfo: Codable, Identifiable, Hashable {
+    var id: String
+    var displayName: String
+    /// pending | accepted | removed | unknown
+    var acceptanceRaw: String
+    var isOwner: Bool
+
+    var acceptanceTitleKey: String {
+        switch acceptanceRaw {
+        case "pending": return "share.participant.pending"
+        case "accepted": return "share.participant.accepted"
+        case "removed": return "share.participant.removed"
+        default: return "share.participant.unknown"
         }
     }
 }
@@ -123,9 +157,19 @@ struct SharedBudgetState: Codable, Equatable {
     var transactions: [SharedBudgetTransaction]
     /// Shared family goals (CMSharedGoal). Default empty for older caches.
     var goals: [SharedBudgetGoal]
+    /// Non-owner participants from the last CKShare fetch (empty for older caches).
+    var participants: [SharedBudgetParticipantInfo]
+    /// Set only when an invite was really handed off (pending participant / activity success).
+    var inviteOffered: Bool
 
     var status: SharedBudgetShareStatus {
-        get { SharedBudgetShareStatus(rawValue: statusRaw) ?? .idle }
+        get {
+            if let parsed = SharedBudgetShareStatus(rawValue: statusRaw) {
+                return parsed
+            }
+            // Legacy / unknown raw values must not surface as a fake "rejected" label.
+            return .idle
+        }
         set { statusRaw = newValue.rawValue }
     }
 
@@ -149,6 +193,7 @@ struct SharedBudgetState: Codable, Equatable {
         case budgetId, name, currencyRaw, statusRaw, roleRaw
         case zoneName, rootRecordName, shareRecordName, shareURLString
         case ownerDisplayName, lastError, updatedAt, transactions, goals
+        case participants, inviteOffered
     }
 
     init(
@@ -165,7 +210,9 @@ struct SharedBudgetState: Codable, Equatable {
         lastError: String?,
         updatedAt: Date,
         transactions: [SharedBudgetTransaction],
-        goals: [SharedBudgetGoal] = []
+        goals: [SharedBudgetGoal] = [],
+        participants: [SharedBudgetParticipantInfo] = [],
+        inviteOffered: Bool = false
     ) {
         self.budgetId = budgetId
         self.name = name
@@ -181,6 +228,8 @@ struct SharedBudgetState: Codable, Equatable {
         self.updatedAt = updatedAt
         self.transactions = transactions
         self.goals = goals
+        self.participants = participants
+        self.inviteOffered = inviteOffered
     }
 
     init(from decoder: Decoder) throws {
@@ -199,6 +248,8 @@ struct SharedBudgetState: Codable, Equatable {
         updatedAt = try c.decode(Date.self, forKey: .updatedAt)
         transactions = try c.decodeIfPresent([SharedBudgetTransaction].self, forKey: .transactions) ?? []
         goals = try c.decodeIfPresent([SharedBudgetGoal].self, forKey: .goals) ?? []
+        participants = try c.decodeIfPresent([SharedBudgetParticipantInfo].self, forKey: .participants) ?? []
+        inviteOffered = try c.decodeIfPresent(Bool.self, forKey: .inviteOffered) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -217,6 +268,8 @@ struct SharedBudgetState: Codable, Equatable {
         try c.encode(updatedAt, forKey: .updatedAt)
         try c.encode(transactions, forKey: .transactions)
         try c.encode(goals, forKey: .goals)
+        try c.encode(participants, forKey: .participants)
+        try c.encode(inviteOffered, forKey: .inviteOffered)
     }
 
     static func empty(name: String, currency: AppCurrency) -> SharedBudgetState {
@@ -234,8 +287,65 @@ struct SharedBudgetState: Codable, Equatable {
             lastError: nil,
             updatedAt: .now,
             transactions: [],
-            goals: []
+            goals: [],
+            participants: [],
+            inviteOffered: false
         )
+    }
+}
+
+enum SharedBudgetStatusResolver {
+    /// Derive owner-facing status from a live CKShare (+ optional local "invite offered" flag).
+    static func ownerStatus(
+        from share: CKShare,
+        inviteOffered: Bool
+    ) -> SharedBudgetShareStatus {
+        let others = share.participants.filter { $0.role != .owner }
+        if others.contains(where: { $0.acceptanceStatus == .accepted }) {
+            return .active
+        }
+        if others.contains(where: { $0.acceptanceStatus == .pending }) || inviteOffered {
+            return .inviting
+        }
+        return .ready
+    }
+
+    static func participantInfos(from share: CKShare) -> [SharedBudgetParticipantInfo] {
+        share.participants.map { participant in
+            let name: String
+            if let components = participant.userIdentity.nameComponents {
+                let formatted = PersonNameComponentsFormatter.localizedString(
+                    from: components,
+                    style: .default
+                )
+                name = formatted.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    ? (participant.userIdentity.lookupInfo?.emailAddress
+                        ?? participant.userIdentity.lookupInfo?.phoneNumber
+                        ?? L10n.string("share.participant.unknownName"))
+                    : formatted
+            } else {
+                name = participant.userIdentity.lookupInfo?.emailAddress
+                    ?? participant.userIdentity.lookupInfo?.phoneNumber
+                    ?? L10n.string("share.participant.unknownName")
+            }
+            let acceptance: String
+            switch participant.acceptanceStatus {
+            case .pending: acceptance = "pending"
+            case .accepted: acceptance = "accepted"
+            case .removed: acceptance = "removed"
+            default: acceptance = "unknown"
+            }
+            let id = participant.userIdentity.userRecordID?.recordName
+                ?? participant.userIdentity.lookupInfo?.emailAddress
+                ?? participant.userIdentity.lookupInfo?.phoneNumber
+                ?? UUID().uuidString
+            return SharedBudgetParticipantInfo(
+                id: id,
+                displayName: name,
+                acceptanceRaw: acceptance,
+                isOwner: participant.role == .owner
+            )
+        }
     }
 }
 

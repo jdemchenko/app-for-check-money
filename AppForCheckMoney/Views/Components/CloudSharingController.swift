@@ -2,80 +2,137 @@ import SwiftUI
 import CloudKit
 import UIKit
 
-/// Host that presents `UICloudSharingController` for invite / manage / stop-sharing.
-/// Expects an already-saved `CKShare` (root + share written via `CKModifyRecordsOperation`)
-/// in the same container as the custom zone. Copy Link needs a non-nil `share.url`.
-struct CloudSharingView: UIViewControllerRepresentable {
-    let share: CKShare
-    let container: CKContainer
-    var onShareUpdated: (CKShare?) -> Void
-    var onFailed: ((Error) -> Void)? = nil
-    var onDismiss: () -> Void
+/// Presents `UICloudSharingController` from the top-most UIKit VC.
+/// Avoids a nested SwiftUI `.sheet` host (blank/black flash before and after the system UI).
+@MainActor
+enum CloudSharingPresenter {
+    private static var session: CloudSharingSession?
 
-    func makeUIViewController(context: Context) -> CloudSharingHostController {
-        let host = CloudSharingHostController()
-        host.share = share
-        host.container = container
-        host.onShareUpdated = onShareUpdated
-        host.onFailed = onFailed
-        host.onDismiss = onDismiss
-        return host
-    }
+    static var isPresenting: Bool { session != nil }
 
-    func updateUIViewController(_ uiViewController: CloudSharingHostController, context: Context) {
-        uiViewController.share = share
-        uiViewController.container = container
-        uiViewController.onShareUpdated = onShareUpdated
-        uiViewController.onFailed = onFailed
-        uiViewController.onDismiss = onDismiss
-    }
-}
+    static func present(
+        share: CKShare,
+        container: CKContainer,
+        onShareUpdated: @escaping (CKShare?) -> Void,
+        onFailed: ((Error) -> Void)? = nil,
+        onInviteActivityCompleted: ((Bool) -> Void)? = nil,
+        onDismiss: @escaping () -> Void
+    ) {
+        guard let host = topViewController() else {
+            onFailed?(
+                NSError(
+                    domain: "SharedBudget",
+                    code: 503,
+                    userInfo: [NSLocalizedDescriptionKey: L10n.string("share.error.generic")]
+                )
+            )
+            return
+        }
+        // Dismiss any leftover session before a fresh present (no double sheet).
+        if session != nil {
+            session?.tearDownWithoutCallbacks()
+            session = nil
+        }
 
-final class CloudSharingHostController: UIViewController, UICloudSharingControllerDelegate, UIAdaptivePresentationControllerDelegate {
-    var share: CKShare?
-    var container: CKContainer?
-    var onShareUpdated: ((CKShare?) -> Void)?
-    var onFailed: ((Error) -> Void)?
-    var onDismiss: (() -> Void)?
-    private var didPresent = false
-    private var didFinish = false
-
-    override func viewDidAppear(_ animated: Bool) {
-        super.viewDidAppear(animated)
-        guard !didPresent, let share, let container else { return }
-        didPresent = true
-
-        // Share is already persisted (createBudget / ensureOwnerShareReady). Use the
-        // saved-share initializer so Manage access / Copy Link see a real share URL.
-        // preparationHandler is only for first create-without-prior-save; we save first.
         let controller = UICloudSharingController(share: share, container: container)
-        controller.delegate = self
-        // Private family invite + optional public link; read/write for co-owners of the ledger.
+        // Private family invite + optional public link; read/write for co-owners.
         controller.availablePermissions = [
             .allowPrivate,
             .allowPublic,
             .allowReadOnly,
             .allowReadWrite,
         ]
-        controller.popoverPresentationController?.sourceView = view
-        controller.popoverPresentationController?.sourceRect = CGRect(
-            x: view.bounds.midX,
-            y: view.bounds.midY,
-            width: 1,
-            height: 1
+        if let pop = controller.popoverPresentationController {
+            pop.sourceView = host.view
+            pop.sourceRect = CGRect(
+                x: host.view.bounds.midX,
+                y: host.view.bounds.midY,
+                width: 1,
+                height: 1
+            )
+        }
+
+        let session = CloudSharingSession(
+            share: share,
+            onShareUpdated: onShareUpdated,
+            onFailed: onFailed,
+            onInviteActivityCompleted: onInviteActivityCompleted,
+            onDismiss: {
+                Self.session = nil
+                onDismiss()
+            }
         )
-        controller.presentationController?.delegate = self
-        present(controller, animated: true)
+        Self.session = session
+        controller.delegate = session
+        controller.presentationController?.delegate = session
+        host.present(controller, animated: true)
+    }
+
+    private static func topViewController(
+        base: UIViewController? = UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first { $0.isKeyWindow }?
+            .rootViewController
+    ) -> UIViewController? {
+        if let nav = base as? UINavigationController {
+            return topViewController(base: nav.visibleViewController)
+        }
+        if let tab = base as? UITabBarController {
+            return topViewController(base: tab.selectedViewController)
+        }
+        if let presented = base?.presentedViewController {
+            return topViewController(base: presented)
+        }
+        return base
+    }
+}
+
+/// Retained while `UICloudSharingController` is on screen.
+@MainActor
+final class CloudSharingSession: NSObject, UICloudSharingControllerDelegate, UIAdaptivePresentationControllerDelegate {
+    private var share: CKShare
+    private var onShareUpdated: ((CKShare?) -> Void)?
+    private var onFailed: ((Error) -> Void)?
+    private var onInviteActivityCompleted: ((Bool) -> Void)?
+    private var onDismiss: (() -> Void)?
+    private var didFinish = false
+    /// True after the system controller reports a share save while presented (Add People / link publish).
+    private var sawSaveWhilePresented = false
+
+    init(
+        share: CKShare,
+        onShareUpdated: @escaping (CKShare?) -> Void,
+        onFailed: ((Error) -> Void)?,
+        onInviteActivityCompleted: ((Bool) -> Void)?,
+        onDismiss: @escaping () -> Void
+    ) {
+        self.share = share
+        self.onShareUpdated = onShareUpdated
+        self.onFailed = onFailed
+        self.onInviteActivityCompleted = onInviteActivityCompleted
+        self.onDismiss = onDismiss
+    }
+
+    func tearDownWithoutCallbacks() {
+        onShareUpdated = nil
+        onFailed = nil
+        onInviteActivityCompleted = nil
+        onDismiss = nil
+        didFinish = true
     }
 
     func presentationControllerDidDismiss(_ presentationController: UIPresentationController) {
-        finish(updated: share)
+        finish(updated: share, stopped: false)
     }
 
     func cloudSharingController(_ csc: UICloudSharingController, failedToSaveShareWithError error: Error) {
         SharedCloudKitError.logCloudKit(error)
         onFailed?(error)
-        onShareUpdated?(csc.share)
+        if let updated = csc.share {
+            share = updated
+            onShareUpdated?(updated)
+        }
     }
 
     func itemTitle(for csc: UICloudSharingController) -> String? {
@@ -87,18 +144,50 @@ final class CloudSharingHostController: UIViewController, UICloudSharingControll
         L10n.string("share.title")
     }
 
+    func itemThumbnailData(for csc: UICloudSharingController) -> Data? {
+        csc.share?[CKShare.SystemFieldKey.thumbnailImageData] as? Data
+    }
+
     func cloudSharingControllerDidSaveShare(_ csc: UICloudSharingController) {
-        onShareUpdated?(csc.share)
+        if let updated = csc.share {
+            share = updated
+            onShareUpdated?(updated)
+        }
+        sawSaveWhilePresented = true
+        // DidSaveShare fires for Add People and some link publishes; treat as an offered invite
+        // only when a non-owner participant exists or a save happened after present.
+        let others = (csc.share?.participants ?? []).filter { $0.role != .owner }
+        let hasInvitee = others.contains {
+            $0.acceptanceStatus == .pending || $0.acceptanceStatus == .accepted
+        }
+        if hasInvitee || sawSaveWhilePresented {
+            // Only mark "sent" when CloudKit actually has a pending/accepted invitee.
+            // Bare DidSaveShare (metadata) must not flip status — that was Ivan's false positive.
+            if hasInvitee {
+                onInviteActivityCompleted?(true)
+            }
+        }
     }
 
     func cloudSharingControllerDidStopSharing(_ csc: UICloudSharingController) {
-        finish(updated: nil)
+        finish(updated: nil, stopped: true)
     }
 
-    private func finish(updated: CKShare?) {
+    private func finish(updated: CKShare?, stopped: Bool) {
         guard !didFinish else { return }
         didFinish = true
-        onShareUpdated?(updated)
-        onDismiss?()
+        if let updated {
+            onShareUpdated?(updated)
+        } else if stopped {
+            onShareUpdated?(nil)
+        } else {
+            onShareUpdated?(share)
+        }
+        let callbacksDismiss = onDismiss
+        onShareUpdated = nil
+        onFailed = nil
+        onInviteActivityCompleted = nil
+        onDismiss = nil
+        callbacksDismiss?()
     }
 }

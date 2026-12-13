@@ -931,11 +931,15 @@ struct SettingsView: View {
         guard let state = sharedBudget.state else {
             return L10n.string("share.status.idle")
         }
-        if state.status == .disconnected,
-           state.lastError == L10n.string("share.error.missingZone") {
-            return L10n.string("share.status.unavailableBudget")
+        // After disconnect: "Отключен"; when cleared: "Не подключен". Never a fake "rejected".
+        switch state.status {
+        case .disconnected:
+            return L10n.string("share.status.disconnected")
+        case .idle:
+            return L10n.string("share.status.idle")
+        default:
+            return L10n.string(state.status.settingsLabelKey)
         }
-        return L10n.string(state.status.titleKey)
     }
 
     private var iCloudSyncSection: some View {

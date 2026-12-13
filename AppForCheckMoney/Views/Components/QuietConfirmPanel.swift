@@ -1,5 +1,9 @@
 import SwiftUI
 
+/// Canonical name for the quiet glass confirm (Cancel + short destructive verb).
+/// Aligns with the shared AppConfirmationDialog naming used across Settings.
+typealias AppConfirmationDialog = QuietConfirmOverlay
+
 /// Compact glass confirm — quiet HIG surface, no bulky system action sheet.
 struct QuietConfirmPanel: View {
     let title: String

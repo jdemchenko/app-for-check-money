@@ -238,6 +238,9 @@
 "common.edit" = "Изменить";
 "common.ok" = "OK";
 "common.close" = "Закрыть";
+"common.clear" = "Очистить";
+"common.disconnect" = "Отключить";
+"common.leave" = "Выйти";
 
 "initialBalance.title" = "С какой суммы начнем?";
 "initialBalance.subtitle" = "Укажите стартовый остаток счета. Это не доход и не расход.";
@@ -890,6 +893,8 @@
 "share.confirm.clearTitle" = "Убрать локальную копию?";
 "share.confirm.clearBody" = "Очистит только кэш общего бюджета на этом устройстве.";
 "share.status.idle" = "Не подключен";
+"share.status.ready" = "Общий бюджет создан";
+"share.status.ready.detail" = "Пригласите партнера через кнопку Пригласить.";
 "share.status.inviting" = "Приглашение отправлено";
 "share.status.inviting.detail" = "Ждем, пока партнер примет приглашение через iCloud.";
 "share.status.active" = "Активен";
@@ -900,6 +905,13 @@
 "share.status.error" = "Сбой синхронизации";
 "share.disconnected.body" = "Общий доступ отключен. Можно создать новый бюджет или убрать локальную копию.";
 "share.disconnected.zoneGone" = "Зона общего бюджета в iCloud исчезла (сброс Development или отключение доступа). Личная книга не затронута. Создайте общий бюджет заново.";
+"share.participant.section" = "Участники";
+"share.participant.empty" = "Пока никого не пригласили.";
+"share.participant.pending" = "Ожидает";
+"share.participant.accepted" = "Принял";
+"share.participant.removed" = "Удален";
+"share.participant.unknown" = "Статус неизвестен";
+"share.participant.unknownName" = "Участник";
 "share.empty.transactions" = "Пока нет общих операций.";
 "share.uncategorized" = "Общее";
 "share.privacy.title" = "Приватность";

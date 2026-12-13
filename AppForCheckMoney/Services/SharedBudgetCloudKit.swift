@@ -1,0 +1,199 @@
+import Foundation
+import CloudKit
+
+/// CloudKit I/O for the family shared budget. Runs off the main actor so create/invite
+/// do not freeze the UI (keyboard, black frame after system sheet).
+actor SharedBudgetCloudKit {
+    /// Nonisolated so MainActor callers can read the container / DB handles without hopping.
+    nonisolated let container: CKContainer
+
+    init(containerID: String) {
+        container = CKContainer(identifier: containerID)
+    }
+
+    func accountAvailable() async -> Bool {
+        await withCheckedContinuation { cont in
+            container.accountStatus { status, _ in
+                cont.resume(returning: status == .available)
+            }
+        }
+    }
+
+    func fetchUserDisplayName() async -> String? {
+        await withCheckedContinuation { cont in
+            container.fetchUserRecordID { recordID, _ in
+                guard let recordID else {
+                    cont.resume(returning: nil)
+                    return
+                }
+                self.container.discoverUserIdentity(withUserRecordID: recordID) { identity, _ in
+                    if let components = identity?.nameComponents {
+                        let name = PersonNameComponentsFormatter.localizedString(
+                            from: components,
+                            style: .default
+                        )
+                        let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
+                        cont.resume(returning: trimmed.isEmpty ? nil : trimmed)
+                    } else {
+                        cont.resume(returning: nil)
+                    }
+                }
+            }
+        }
+    }
+
+    func save(zone: CKRecordZone) async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            let op = CKModifyRecordZonesOperation(recordZonesToSave: [zone], recordZoneIDsToDelete: nil)
+            op.modifyRecordZonesResultBlock = { result in
+                switch result {
+                case .success: cont.resume()
+                case .failure(let error): cont.resume(throwing: error)
+                }
+            }
+            container.privateCloudDatabase.add(op)
+        }
+    }
+
+    func deleteZone(_ zoneID: CKRecordZone.ID) async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            let op = CKModifyRecordZonesOperation(recordZonesToSave: nil, recordZoneIDsToDelete: [zoneID])
+            op.modifyRecordZonesResultBlock = { result in
+                switch result {
+                case .success: cont.resume()
+                case .failure(let error): cont.resume(throwing: error)
+                }
+            }
+            container.privateCloudDatabase.add(op)
+        }
+    }
+
+    @discardableResult
+    func save(records: [CKRecord], database: CKDatabase) async throws -> [CKRecord] {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<[CKRecord], Error>) in
+            var saved: [CKRecord] = []
+            let op = CKModifyRecordsOperation(recordsToSave: records, recordIDsToDelete: nil)
+            op.savePolicy = .changedKeys
+            op.perRecordSaveBlock = { _, result in
+                if case .success(let record) = result {
+                    saved.append(record)
+                }
+            }
+            op.modifyRecordsResultBlock = { result in
+                switch result {
+                case .success:
+                    cont.resume(returning: saved)
+                case .failure(let error):
+                    cont.resume(throwing: error)
+                }
+            }
+            database.add(op)
+        }
+    }
+
+    func fetchShare(recordID: CKRecord.ID, database: CKDatabase? = nil) async throws -> CKShare {
+        let db = database ?? container.privateCloudDatabase
+        return try await withCheckedThrowingContinuation { cont in
+            db.fetch(withRecordID: recordID) { record, error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else if let share = record as? CKShare {
+                    cont.resume(returning: share)
+                } else {
+                    cont.resume(
+                        throwing: NSError(
+                            domain: "SharedBudget",
+                            code: 404,
+                            userInfo: [NSLocalizedDescriptionKey: L10n.string("share.error.missingShare")]
+                        )
+                    )
+                }
+            }
+        }
+    }
+
+    func fetchRecord(recordID: CKRecord.ID, database: CKDatabase) async throws -> CKRecord {
+        try await database.record(for: recordID)
+    }
+
+    func privateZoneExists(_ zoneName: String) async -> Bool {
+        do {
+            let zones = try await container.privateCloudDatabase.allRecordZones()
+            return zones.contains { $0.zoneID.zoneName == zoneName }
+        } catch {
+            if SharedCloudKitError.isMissingZone(error) { return false }
+            // Network blip: do not treat as deleted.
+            return true
+        }
+    }
+
+    func resolveParticipantZoneID(zoneName: String) async -> CKRecordZone.ID? {
+        do {
+            let zones = try await container.sharedCloudDatabase.allRecordZones()
+            return zones.first(where: { $0.zoneID.zoneName == zoneName })?.zoneID
+        } catch {
+            return nil
+        }
+    }
+
+    func fetchAllRecords(in zoneID: CKRecordZone.ID, database: CKDatabase) async throws -> [CKRecord] {
+        try await withCheckedThrowingContinuation { cont in
+            var collected: [CKRecord] = []
+            var config = CKFetchRecordZoneChangesOperation.ZoneConfiguration()
+            config.previousServerChangeToken = nil
+            let op = CKFetchRecordZoneChangesOperation(
+                recordZoneIDs: [zoneID],
+                configurationsByRecordZoneID: [zoneID: config]
+            )
+            op.recordWasChangedBlock = { _, result in
+                if case .success(let record) = result {
+                    collected.append(record)
+                }
+            }
+            op.fetchRecordZoneChangesResultBlock = { result in
+                switch result {
+                case .success:
+                    cont.resume(returning: collected)
+                case .failure(let error):
+                    cont.resume(throwing: error)
+                }
+            }
+            database.add(op)
+        }
+    }
+
+    func accept(_ metadata: CKShare.Metadata) async throws {
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            container.accept(metadata) { _, error in
+                if let error {
+                    cont.resume(throwing: error)
+                } else {
+                    cont.resume()
+                }
+            }
+        }
+    }
+
+    /// Refetch share; if `url` is still nil, re-save root+share together so Copy Link works.
+    func ensureOwnerShareReady(
+        shareID: CKRecord.ID,
+        rootID: CKRecord.ID,
+        title: String
+    ) async throws -> CKShare {
+        var share = try await fetchShare(recordID: shareID)
+        share[CKShare.SystemFieldKey.title] = title as CKRecordValue
+        if share.url != nil {
+            return share
+        }
+        let root = try await fetchRecord(recordID: rootID, database: container.privateCloudDatabase)
+        let saved = try await save(records: [root, share], database: container.privateCloudDatabase)
+        if let fromSave = saved.compactMap({ $0 as? CKShare }).first, fromSave.url != nil {
+            return fromSave
+        }
+        return try await fetchShare(recordID: shareID)
+    }
+
+    nonisolated var privateDatabase: CKDatabase { container.privateCloudDatabase }
+    nonisolated var sharedDatabase: CKDatabase { container.sharedCloudDatabase }
+    nonisolated var ckContainer: CKContainer { container }
+}
