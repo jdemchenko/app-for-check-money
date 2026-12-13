@@ -275,7 +275,7 @@ struct HistoryView: View {
             }
             .overlay {
                 if pendingDelete != nil {
-                    QuietConfirmOverlay(
+                    AppConfirmationDialog(
                         title: L10n.string("history.deleteConfirm"),
                         message: L10n.string("history.deleteHint"),
                         confirmTitle: L10n.string("common.delete"),

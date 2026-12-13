@@ -357,7 +357,7 @@ struct HomeView: View {
         let cat = categories.first { $0.id == draft.categoryId }?.displayName() ?? "-"
         let detail = [amount, freq, cat, draft.note].filter { !$0.isEmpty }.joined(separator: " · ")
 
-        QuietConfirmOverlay(
+        AppConfirmationDialog(
             title: L10n.string("voice.recurringTitle"),
             message: detail,
             confirmTitle: L10n.string("voice.recurringSave"),

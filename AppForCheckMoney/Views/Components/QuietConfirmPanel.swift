@@ -53,6 +53,8 @@ struct QuietConfirmPanel: View {
                     Text(confirmTitle)
                         .font(AppTheme.TypeScale.subheadline.weight(.semibold))
                         .foregroundStyle(confirmDestructive ? AppTheme.expense : AppTheme.accent)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.85)
                         .frame(maxWidth: .infinity)
                         .frame(minHeight: AppTheme.touchMin)
                         .padding(.horizontal, 8)
@@ -120,6 +122,136 @@ struct QuietConfirmOverlay: View {
         }
         .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98)))
         .zIndex(10)
+    }
+}
+
+/// Choice confirm: primary destructive, secondary select, then Cancel — same quiet glass.
+struct AppConfirmChoiceOverlay: View {
+    let title: String
+    var message: String? = nil
+    let primaryTitle: String
+    var primaryDestructive: Bool = true
+    let secondaryTitle: String
+    let onPrimary: () -> Void
+    let onSecondary: () -> Void
+    let onCancel: () -> Void
+    var dismissOnBackdropTap: Bool = true
+
+    @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceTransparency) private var reduceTransparency
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.28)
+                .ignoresSafeArea()
+                .onTapGesture {
+                    guard dismissOnBackdropTap else { return }
+                    onCancel()
+                }
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
+                Text(title)
+                    .font(AppTheme.TypeScale.headline)
+                    .foregroundStyle(AppTheme.quietConfirmTitle(colorScheme, increased: contrast == .increased))
+                if let message, !message.isEmpty {
+                    ExpandableText(text: message, collapsedLines: 4)
+                        .foregroundStyle(AppTheme.quietConfirmBody(colorScheme, increased: contrast == .increased))
+                }
+                VStack(spacing: 10) {
+                    choiceButton(
+                        title: primaryTitle,
+                        destructive: primaryDestructive,
+                        emphasized: true
+                    ) {
+                        if primaryDestructive { Haptics.warning() } else { Haptics.saved() }
+                        onPrimary()
+                    }
+                    choiceButton(
+                        title: secondaryTitle,
+                        destructive: false,
+                        emphasized: false
+                    ) {
+                        Haptics.tap()
+                        onSecondary()
+                    }
+                    choiceButton(
+                        title: L10n.string("common.cancel"),
+                        destructive: false,
+                        emphasized: false
+                    ) {
+                        Haptics.tap()
+                        onCancel()
+                    }
+                    .accessibilityHint(L10n.string("a11y.confirm.cancelHint"))
+                }
+            }
+            .padding(20)
+            .modifier(
+                QuietConfirmPanelChrome(
+                    scheme: colorScheme,
+                    reduceTransparency: reduceTransparency,
+                    increasedContrast: contrast == .increased
+                )
+            )
+            .padding(.horizontal, AppTheme.pageInset + 6)
+            .accessibilityElement(children: .contain)
+            .accessibilityAddTraits(.isModal)
+        }
+        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.98)))
+        .zIndex(10)
+    }
+
+    private func choiceButton(
+        title: String,
+        destructive: Bool,
+        emphasized: Bool,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Text(title)
+                .font(AppTheme.TypeScale.subheadline.weight(.semibold))
+                .foregroundStyle(destructive ? AppTheme.expense : AppTheme.quietConfirmTitle(colorScheme, increased: contrast == .increased))
+                .lineLimit(1)
+                .minimumScaleFactor(0.85)
+                .frame(maxWidth: .infinity)
+                .frame(minHeight: AppTheme.touchMin)
+                .padding(.horizontal, 8)
+                .modifier(QuietConfirmButtonChrome(emphasized: emphasized, destructive: destructive))
+        }
+        .quietPress()
+    }
+}
+
+extension View {
+    /// Presents `QuietConfirmOverlay` when `isPresented` is true.
+    func appConfirm(
+        isPresented: Binding<Bool>,
+        title: String,
+        message: String? = nil,
+        confirmTitle: String,
+        confirmDestructive: Bool = true,
+        dismissOnBackdropTap: Bool = true,
+        onConfirm: @escaping () -> Void
+    ) -> some View {
+        overlay {
+            if isPresented.wrappedValue {
+                QuietConfirmOverlay(
+                    title: title,
+                    message: message,
+                    confirmTitle: confirmTitle,
+                    confirmDestructive: confirmDestructive,
+                    dismissOnBackdropTap: dismissOnBackdropTap,
+                    onConfirm: {
+                        isPresented.wrappedValue = false
+                        onConfirm()
+                    },
+                    onCancel: { isPresented.wrappedValue = false }
+                )
+            }
+        }
     }
 }
 

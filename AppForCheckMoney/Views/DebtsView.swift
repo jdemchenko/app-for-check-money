@@ -147,7 +147,7 @@ struct DebtsView: View {
             }
             .overlay {
                 if pendingDelete != nil {
-                    QuietConfirmOverlay(
+                    AppConfirmationDialog(
                         title: L10n.string("debt.deleteConfirm"),
                         message: L10n.string("common.deleteHint"),
                         confirmTitle: L10n.string("common.delete"),

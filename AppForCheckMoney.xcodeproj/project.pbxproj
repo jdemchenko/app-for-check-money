@@ -91,6 +91,7 @@
 		A10000000000000000000022 /* SharedVoiceParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000003 /* SharedVoiceParser.swift */; };
 		A91000000000000000000001 /* SharedVoiceSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000006 /* SharedVoiceSettings.swift */; };
 		A91000000000000000000002 /* BareRublePromptSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40000000000000000000007 /* BareRublePromptSheet.swift */; };
+		LM00000000000000000011 /* LearnedMemoryResetSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = LM00000000000000000001 /* LearnedMemoryResetSheet.swift */; };
 		IB00000000000000000011 /* InitialBalanceStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = IB00000000000000000001 /* InitialBalanceStore.swift */; };
 		IB00000000000000000012 /* InitialBalancePromptSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = IB00000000000000000002 /* InitialBalancePromptSheet.swift */; };
 		PD00000000000000000011 /* ProfileStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = PD00000000000000000001 /* ProfileStore.swift */; };
@@ -332,6 +333,7 @@
 		B40000000000000000000003 /* SharedVoiceParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedVoiceParser.swift; sourceTree = "<group>"; };
 		B40000000000000000000006 /* SharedVoiceSettings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedVoiceSettings.swift; sourceTree = "<group>"; };
 		B40000000000000000000007 /* BareRublePromptSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BareRublePromptSheet.swift; sourceTree = "<group>"; };
+		LM00000000000000000001 /* LearnedMemoryResetSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LearnedMemoryResetSheet.swift; sourceTree = "<group>"; };
 		IB00000000000000000001 /* InitialBalanceStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InitialBalanceStore.swift; sourceTree = "<group>"; };
 		IB00000000000000000002 /* InitialBalancePromptSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InitialBalancePromptSheet.swift; sourceTree = "<group>"; };
 		PD00000000000000000001 /* ProfileStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileStore.swift; sourceTree = "<group>"; };
@@ -601,6 +603,7 @@
 				B10000000000000000000E01 /* MetalTilt.swift */,
 				B1000000000000000000000F /* TransactionRowView.swift */,
 				B10000000000000000000023 /* QuietConfirmPanel.swift */,
+				LM00000000000000000001 /* LearnedMemoryResetSheet.swift */,
 				B10000000000000000000049 /* HoldToTalkMicControl.swift */,
 				SF00000000000000000003 /* CloudSharingController.swift */,
 				B10000000000000000000024 /* VoiceBatchConfirmView.swift */,
@@ -1022,6 +1025,7 @@
 				A10000000000000000000022 /* SharedVoiceParser.swift in Sources */,
 				A91000000000000000000001 /* SharedVoiceSettings.swift in Sources */,
 				A91000000000000000000002 /* BareRublePromptSheet.swift in Sources */,
+				LM00000000000000000011 /* LearnedMemoryResetSheet.swift in Sources */,
 				IB00000000000000000011 /* InitialBalanceStore.swift in Sources */,
 				IB00000000000000000012 /* InitialBalancePromptSheet.swift in Sources */,
 				A85000000000000000000011 /* BynCurrencySymbol.swift in Sources */,
@@ -1199,7 +1203,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 187;
+				CURRENT_PROJECT_VERSION = 188;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1234,7 +1238,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 187;
+				CURRENT_PROJECT_VERSION = 188;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1267,7 +1271,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 187;
+				CURRENT_PROJECT_VERSION = 188;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
@@ -1305,7 +1309,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 187;
+				CURRENT_PROJECT_VERSION = 188;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
@@ -1343,7 +1347,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 187;
+				CURRENT_PROJECT_VERSION = 188;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
@@ -1375,7 +1379,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 187;
+				CURRENT_PROJECT_VERSION = 188;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
@@ -1408,7 +1412,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 187;
+				CURRENT_PROJECT_VERSION = 188;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1440,7 +1444,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 187;
+				CURRENT_PROJECT_VERSION = 188;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;

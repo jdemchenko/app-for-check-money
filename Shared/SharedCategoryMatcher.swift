@@ -305,6 +305,36 @@ enum SharedCategoryLearning {
         load().weights.count
     }
 
+    /// One remembered word/stem → strongest category (Settings picker).
+    struct Entry: Identifiable, Hashable {
+        var id: String { token }
+        let token: String
+        let categoryId: String
+        let weight: Double
+    }
+
+    /// Sorted list for selective reset UI.
+    static func allEntries() -> [Entry] {
+        load().weights.compactMap { token, byCategory -> Entry? in
+            guard let best = byCategory.max(by: { $0.value < $1.value }) else { return nil }
+            return Entry(token: token, categoryId: best.key, weight: best.value)
+        }
+        .sorted { $0.token.localizedCaseInsensitiveCompare($1.token) == .orderedAscending }
+    }
+
+    /// Drop selected stems only. Past transactions stay unchanged; nothing leaves the device.
+    static func removeTokens(_ tokens: Set<String>) {
+        guard !tokens.isEmpty else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        var table = loadUnlocked()
+        var changed = false
+        for token in tokens where table.weights.removeValue(forKey: token) != nil {
+            changed = true
+        }
+        if changed { saveUnlocked(table) }
+    }
+
     /// Settings reset / «Delete all data» — wipe learned weights and allow history re-bootstrap.
     static func clearAll() {
         lock.lock()

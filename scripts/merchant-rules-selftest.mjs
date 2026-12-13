@@ -5,6 +5,10 @@
  * Run: node scripts/merchant-rules-selftest.mjs
  */
 
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
 const CARD_RE =
   /(?<![\p{L}])(mastercard|master card|visa|maestro|belcard|белкарт|amex|american express|unionpay|union pay|apple card|apple cash|virtual card|виртуальн\p{L}*)(?![\p{L}])|•{2,}|\*{2,}|(?<![\p{L}])card(?![\p{L}])|(?<![\p{L}])(карта|карточка|картка)(?![\p{L}])/iu;
 
@@ -132,6 +136,61 @@ eq("stale peer cannot resurrect", lookup("Евроопт", merge(newer, m1), val
 // Tombstone (category deleted) wins over older rule
 const tomb = { rules: { "евроопт": { categoryId: "", updatedAt: 60 } }, resetAt: 0 };
 eq("tombstone hides", lookup("Евроопт", merge(m1, tomb), valid), null);
+
+function allEntries(book) {
+  return Object.entries(book.rules)
+    .filter(([, rule]) => rule.categoryId && rule.updatedAt > book.resetAt)
+    .map(([k, rule]) => ({ key: k, categoryId: rule.categoryId, updatedAt: rule.updatedAt }))
+    .sort((a, b) => a.key.localeCompare(b.key));
+}
+
+function removeKeys(book, keys, now) {
+  const drop = new Set(keys);
+  const rules = { ...book.rules };
+  for (const k of drop) {
+    if (!rules[k] || !rules[k].categoryId) continue;
+    rules[k] = { categoryId: "", updatedAt: now };
+  }
+  return { ...book, rules };
+}
+
+let selective = remember(remember(empty, "Евроопт", "food", 10), "Green", "cafe", 20);
+eq(
+  "merchant entries both",
+  allEntries(selective).map((e) => e.key).sort(),
+  ["green", "евроопт"].sort()
+);
+selective = removeKeys(selective, ["евроопт"], 25);
+eq("merchant selective removes one", lookup("Евроопт", selective, valid), null);
+eq("merchant selective keeps other", lookup("Green", selective, valid), "cafe");
+eq(
+  "merchant entries after selective",
+  allEntries(selective).map((e) => e.key),
+  ["green"]
+);
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const merchantSwift = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Services/MerchantCategoryRules.swift"),
+  "utf8"
+);
+if (!merchantSwift.includes("static func removeKeys")) bugs.push("MerchantCategoryRules.removeKeys missing");
+if (!merchantSwift.includes("static func allEntries")) bugs.push("MerchantCategoryRules.allEntries missing");
+for (const lang of ["en", "ru", "be"]) {
+  const strings = fs.readFileSync(
+    path.join(root, `AppForCheckMoney/Resources/${lang}.lproj/Localizable.strings`),
+    "utf8"
+  );
+  for (const key of [
+    "applePay.merchantRules.pickerTitle",
+    "applePay.merchantRules.pickerEmpty",
+    "common.reset",
+    "common.resetAll",
+    "common.select",
+  ]) {
+    if (!strings.includes(`"${key}"`)) bugs.push(`${lang} missing ${key}`);
+  }
+}
 
 if (bugs.length) {
   console.error("FAIL merchant-rules-selftest");
