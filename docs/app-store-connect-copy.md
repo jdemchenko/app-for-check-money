@@ -8,7 +8,7 @@ Primary language: **Russian** · Secondary: **English (U.S.)**
 Категория: **Finance** · Цена: **Free** · IAP: **нет**
 
 Проверено по коду на ветке `cursor/ui-hig-pass-50c5` (без правок исходников приложения):
-- речь на iPhone: только on-device (`requiresOnDeviceRecognition`), иначе ручной ввод;
+- речь на iPhone: приложение запрашивает on-device (`requiresOnDeviceRecognition`), иначе ручной ввод (без серверного ASR в приложении);
 - сеть: FX-цепочка `api.nbrb.by` → currency-api → `open.er-api.com`;
 - книга: SwiftData local, `cloudKitDatabase: .none`;
 - Face ID: опциональный lock; Keychain Sharing - снимок виджета;
@@ -120,7 +120,7 @@ Currencies
 BYN-first, plus RUB, USD, EUR, and GBP. Display totals use NBRB rates with currency-api and ExchangeRate-API.com fallbacks (Rates by ExchangeRate-API.com); saved amounts are never rewritten.
 
 Privacy
-Your ledger stays on device. On iPhone, speech recognition is on-device only; if that model is unavailable, use manual entry. No sign-in, no ads, no tracking. Optional Face ID or Touch ID lock. Reminders are local.
+Your ledger stays on device. On iPhone, the app requests on-device speech recognition when a model is available; if unavailable, use manual entry (no in-app server ASR). No sign-in, no ads, no tracking. Optional Face ID or Touch ID lock. Reminders are local.
 
 Free. No in-app purchases.
 ```
@@ -227,7 +227,7 @@ Ledger sync uses the CloudKit private database on the reviewer’s iCloud accoun
 ### Ответ в Connect
 
 **Data Collection:** **Data Not Collected**  
-(разработчик не собирает данные с устройства для своих целей; книга локальна; FX-запрос не передает пользовательский ledger; речь на iPhone не уходит на сервер.)
+(разработчик не собирает данные с устройства для своих целей; книга локальна; FX-запрос не передает пользовательский ledger; голос не уходит на серверы разработчика; распознавание через Apple Speech с запросом on-device, когда модель доступна.)
 
 **Tracking:** **No**  
 **Tracking domains:** нет  
@@ -237,7 +237,7 @@ Ledger sync uses the CloudKit private database on the reviewer’s iCloud accoun
 Если Connect все же спросит отдельные типы «на устройстве обрабатываются, но не собираются разработчиком» - оставляйте **Not Collected**. Не заявляйте Audio Data / Financial Info как collected, пока нет выгрузки к разработчику или на его сервер.
 
 Честные оговорки (для Privacy Policy URL, не как «collected»):
-- микрофон используется локально для ASR;
+- микрофон и Apple Speech - для черновика; приложение запрашивает on-device ASR, когда модель доступна;
 - Face ID - системная биометрия;
 - Keychain - локальный снимок виджета;
 - api.nbrb.by / currency-api / open.er-api.com - публичные курсы без персональных полей; ExchangeRate-API требует attribution.

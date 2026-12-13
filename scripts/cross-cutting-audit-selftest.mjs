@@ -55,6 +55,14 @@ for (const loc of ["ru", "en", "be"]) {
   ]) {
     if (!map.has(key)) fail(`${loc} InfoPlist missing ${key}`);
   }
+  const speechUsage = map.get("NSSpeechRecognitionUsageDescription") || "";
+  // Do not contradict the iOS system speech alert by claiming audio never goes to Apple.
+  if (/Apple.?s? servers|серверы Apple/i.test(speechUsage)) {
+    fail(`${loc} NSSpeechRecognitionUsageDescription must not claim audio is not sent to Apple`);
+  }
+  if (!/developer|распрацоўшчык|разработчик/i.test(speechUsage)) {
+    fail(`${loc} NSSpeechRecognitionUsageDescription should say audio is not sent to the developer`);
+  }
   ok(`${loc} InfoPlist usage descriptions`);
 }
 

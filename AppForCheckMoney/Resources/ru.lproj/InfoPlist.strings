@@ -1,6 +1,6 @@
 /* Visible Home Screen name stays English; spoken name is VoiceOver/Siri-only. */
 "CFBundleDisplayName" = "CheckMoney";
 "CFBundleSpokenName" = "Чек Мани";
-"NSMicrophoneUsageDescription" = "CheckMoney использует микрофон только для диктовки черновиков расходов на этом устройстве. Аудио остается на телефоне и не сохраняется и не отправляется.";
-"NSSpeechRecognitionUsageDescription" = "CheckMoney превращает речь в черновики расходов на этом устройстве. Если распознавание недоступно, вводите вручную; аудио не отправляется на серверы Apple и разработчику.";
+"NSMicrophoneUsageDescription" = "CheckMoney использует микрофон только для диктовки черновиков расходов. Аудио не сохраняется в приложении и не уходит разработчику.";
+"NSSpeechRecognitionUsageDescription" = "CheckMoney превращает речь в черновики расходов. Когда модель доступна на устройстве, распознавание идет локально; иначе вводите вручную. Аудио не сохраняется в приложении и не уходит разработчику.";
 "NSFaceIDUsageDescription" = "CheckMoney может блокировать приложение с Face ID, Touch ID или кодом устройства, чтобы балансы видели только вы.";

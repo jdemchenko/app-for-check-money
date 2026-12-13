@@ -1,6 +1,6 @@
 /* Home Screen / Siri applicationName (development language). */
 "CFBundleDisplayName" = "CheckMoney";
 "CFBundleSpokenName" = "Check Money";
-"NSMicrophoneUsageDescription" = "CheckMoney uses the microphone only to dictate expense drafts on this device. Audio stays on the phone and is not stored or uploaded.";
-"NSSpeechRecognitionUsageDescription" = "CheckMoney converts speech into expense drafts on this device. If speech recognition is unavailable here, use manual entry; audio is not sent to Apple servers or the developer.";
+"NSMicrophoneUsageDescription" = "CheckMoney uses the microphone only to dictate expense drafts. Audio is not stored in the app and is not sent to the developer.";
+"NSSpeechRecognitionUsageDescription" = "CheckMoney converts speech into expense drafts. When an on-device model is available, recognition runs locally; otherwise use manual entry. Audio is not stored in the app and is not sent to the developer.";
 "NSFaceIDUsageDescription" = "CheckMoney can lock the app with Face ID, Touch ID, or your device passcode so only you can open your balances.";

@@ -162,7 +162,7 @@
 "voice.draft" = "Draft";
 "voice.clear" = "Clear";
 "voice.unsupported" = "Voice input isn’t available on this device. Use manual entry.";
-"voice.onDeviceUnavailable" = "Speech recognition on this device isn’t available. Use manual entry - CheckMoney won’t send audio to Apple’s servers.";
+"voice.onDeviceUnavailable" = "Speech recognition on this device isn’t available. Use manual entry - the app does not fall back to server recognition.";
 "voice.speechLang.title" = "Voice input language";
 "voice.speechLang.footer" = "Your choice hard-binds the on-device speech model. If that model is unavailable, you see a clear message - speech is never silently switched to another language.";
 "voice.speechLang.auto" = "Auto - match app language";
@@ -691,7 +691,7 @@
 "docs.privacy.s3.title" = "Data on this device";
 "docs.privacy.s3.body" = "The device may store: entries, categories, budgets and limits, goals, debts, in-app wallets, settings (including language and currency), a widget snapshot shared between the app and the widget, and some settings that can mirror through iCloud. When iCloud is available, the book also syncs through your private iCloud. Data remains on the device (and in your private iCloud) until you delete the app or export/import CSV by your own action. On-device category hints (seller or word → category) stay local; reset them in Settings.";
 "docs.privacy.s4.title" = "Voice, microphone, and speech recognition";
-"docs.privacy.s4.body" = "On iPhone, the microphone and speech recognition are used only to draft an expense. Recognition runs on this device when available. If it is unavailable, recognition does not start - use manual entry; audio is not sent to Apple servers or the developer. The app does not keep audio recordings. Drafts enter the book only after confirmation or a confident in-app parse. On Apple Watch, dictation is also for expense drafts that sync to iPhone.";
+"docs.privacy.s4.body" = "On iPhone, the microphone and speech recognition are used only to draft an expense. The app requests on-device recognition when a model is available; otherwise recognition does not start - use manual entry. Audio recordings are not kept in the app and are not sent to the developer. Drafts enter the book only after confirmation or a confident in-app parse. On Apple Watch, dictation is also for expense drafts that sync to iPhone.";
 
 "docs.privacy.s5.title" = "Network and third parties";
 "docs.privacy.s5.body" = "The routine network call fetches exchange rates for display totals. First official NBRB rates, then fallback sources (including Rates by ExchangeRate-API.com). The request does not include your book or profile. If the network is unavailable, the app uses a cache or built-in fallback rates; saved entry amounts are never rewritten when rates refresh. The app includes no analytics, ads, or crash-reporting SDKs, and does not show an App Tracking Transparency prompt.";
@@ -772,7 +772,7 @@
 "docs.terms.s7.title" = "Contact";
 "docs.terms.s7.body" = "Questions: checkmoney@mellowapps.app. Terms may be updated; the new version will appear in-app and on the site when needed.";
 "docs.security.s8.title" = "App permissions";
-"docs.security.s8.body" = "Microphone - only to dictate expense drafts on this device; audio is not stored or uploaded. Speech recognition - on this device for drafts, otherwise manual entry with no audio sent to Apple servers or the developer. Face ID / Touch ID / device passcode - to lock the app. The Watch app has its own microphone and speech texts for expense dictation. No other permission prompts are declared for iPhone.";
+"docs.security.s8.body" = "Microphone - only to dictate expense drafts; audio is not stored in the app and is not sent to the developer. Speech recognition - on this device when available; otherwise manual entry with no in-app server fallback. Face ID / Touch ID / device passcode - to lock the app. The Watch app has its own microphone and speech texts for expense dictation. No other permission prompts are declared for iPhone.";
 
 "settings.appearance" = "Theme";
 "settings.appearance.system" = "System";
