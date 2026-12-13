@@ -262,17 +262,11 @@ enum MonthSummaryShare {
         // File names must stay a single path component. `.dateTime` + en_US_POSIX still
         // emits `MM/dd/yyyy`; `appendingPathComponent` treats `/` as directories → writeFailed
         // (ru locale: "Папка «….png» не существует").
-        let stamp: String = {
-            let f = DateFormatter()
-            f.locale = Locale(identifier: "en_US_POSIX")
-            f.timeZone = .current
-            f.dateFormat = "yyyy-MM-dd"
-            return f.string(from: referenceDate)
-        }()
-        let periodTag = snapshot.period.rawValue
-            .replacingOccurrences(of: "/", with: "-")
-            .replacingOccurrences(of: ":", with: "-")
-        let suggestedName = "CheckMoney-\(periodTag)-\(stamp).png"
+        let suggestedName = ExportFileNames.suggestedName(
+            periodRaw: snapshot.period.rawValue,
+            date: referenceDate,
+            ext: "png"
+        )
         let folder = FileManager.default.temporaryDirectory
             .appendingPathComponent("CheckMoney-share-\(UUID().uuidString)", isDirectory: true)
         do {

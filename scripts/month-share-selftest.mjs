@@ -61,18 +61,29 @@ ok("Share has UIWindow hosting fallback", share.includes("renderWithHostingWindo
 ok("Share parks hosting window off-screen", share.includes("-size.width * 2") || share.includes("size.width * 2"));
 ok("Share uses OSLog category", share.includes('category: "MonthSummaryShare"'));
 ok(
-  "Share stamp uses yyyy-MM-dd DateFormatter (no slash path components)",
-  share.includes('dateFormat = "yyyy-MM-dd"')
-    && share.includes('replacingOccurrences(of: "/", with: "-")')
+  "Share package uses ExportFileNames helper",
+  share.includes("ExportFileNames.suggestedName")
     && share.includes("appendingPathComponent(suggestedName, isDirectory: false)")
 );
 ok(
   "Share package avoids FormatStyle date stamp",
   !share.includes(".dateTime.year().month(.twoDigits).day(.twoDigits)")
 );
+
+const csvExport = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Services/CSVExport.swift"),
+  "utf8"
+);
 ok(
-  "Share filename uses sanitized periodTag + stamp",
-  share.includes("CheckMoney-\\(periodTag)-\\(stamp).png")
+  "ExportFileNames uses yyyy-MM-dd DateFormatter (no slash path components)",
+  csvExport.includes("enum ExportFileNames")
+    && csvExport.includes('dateFormat = "yyyy-MM-dd"')
+    && csvExport.includes('replacingOccurrences(of: "/", with: "-")')
+    && csvExport.includes("suggestedName(periodRaw:")
+);
+ok(
+  "CSV writeTempFile uses isDirectory false",
+  csvExport.includes("appendingPathComponent(name, isDirectory: false)")
 );
 // Contract: export file names must stay a single path component (no / or :).
 {
@@ -90,10 +101,9 @@ ok(
 }
 
 ok(
-  "CSV export stamp uses yyyy-MM-dd DateFormatter",
-  preview.includes('dateFormat = "yyyy-MM-dd"')
-    && preview.includes('replacingOccurrences(of: "/", with: "-")')
-    && preview.includes("CheckMoney-\\(periodTag)-\\(stamp).csv")
+  "CSV export uses ExportFileNames (no DateFormatter in Views)",
+  preview.includes("ExportFileNames.suggestedName")
+    && !preview.includes("DateFormatter()")
 );
 ok(
   "CSV export avoids FormatStyle date stamp",

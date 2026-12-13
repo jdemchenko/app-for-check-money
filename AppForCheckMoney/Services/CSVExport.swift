@@ -1,5 +1,33 @@
 import Foundation
 
+/// Safe single-component names for temp export files (PNG/CSV).
+///
+/// `FormatStyle` `.dateTime` + `en_US_POSIX` still emits `MM/dd/yyyy`;
+/// `appendingPathComponent` treats `/` as directories → write failures.
+enum ExportFileNames {
+    private static let dayStamp: DateFormatter = {
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "yyyy-MM-dd"
+        return f
+    }()
+
+    static func dateStamp(from date: Date) -> String {
+        dayStamp.timeZone = .current
+        return dayStamp.string(from: date)
+    }
+
+    static func sanitizeComponent(_ raw: String) -> String {
+        raw
+            .replacingOccurrences(of: "/", with: "-")
+            .replacingOccurrences(of: ":", with: "-")
+    }
+
+    static func suggestedName(periodRaw: String, date: Date, ext: String) -> String {
+        "CheckMoney-\(sanitizeComponent(periodRaw))-\(dateStamp(from: date)).\(ext)"
+    }
+}
+
 enum CSVExport {
     /// UTF-8 CSV with BOM for Excel-friendly RU/EN sheets.
     static func makeCSV(
