@@ -1,5 +1,9 @@
 import SwiftUI
 
+/// Canonical name for the quiet glass confirm (Cancel + short destructive verb).
+/// Aligns with the shared AppConfirmationDialog naming used across Settings.
+typealias AppConfirmationDialog = QuietConfirmOverlay
+
 /// Compact glass confirm — quiet HIG surface, no bulky system action sheet.
 struct QuietConfirmPanel: View {
     let title: String
@@ -82,9 +86,6 @@ struct QuietConfirmPanel: View {
         .animation(reduceMotion ? .easeOut(duration: 0.15) : AppTheme.springFluid, value: title)
     }
 }
-
-/// Canonical confirm dialog name used across Settings / History / Spaces.
-typealias AppConfirmationDialog = QuietConfirmOverlay
 
 /// Dimmed backdrop + QuietConfirmPanel. Use for every destructive / reset confirm.
 struct QuietConfirmOverlay: View {

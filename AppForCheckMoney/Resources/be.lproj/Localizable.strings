@@ -234,6 +234,9 @@
 "common.edit" = "Змяніць";
 "common.ok" = "OK";
 "common.close" = "Закрыць";
+"common.clear" = "Ачысціць";
+"common.disconnect" = "Адключыць";
+"common.leave" = "Выйсці";
 
 "initialBalance.title" = "З якой сумы пачнем?";
 "initialBalance.subtitle" = "Укажыце стартавы астатак рахунку. Гэта не прыбытак і не расход.";
@@ -880,6 +883,7 @@
 "share.action.clear" = "Прыбраць лакальную копію";
 "share.action.retry" = "Паўтарыць";
 "share.action.recreate" = "Стварыць зноў";
+"share.action.recreate" = "Стварыць нанова";
 "share.invite.footer" = "Адкрыецца акно iCloud - спасылка ці паведамленне. Партнёр прымае сваім Apple ID.";
 "share.stop.footer" = "Удзельнікі страцяць доступ. Ваша асабістая кніга не кранаецца.";
 "share.leave.footer" = "Вы перастанеце бачыць агульны рахунак. Дадзеныя ўладальніка застаюцца ў яго.";
@@ -890,6 +894,8 @@
 "share.confirm.clearTitle" = "Прыбраць лакальную копію?";
 "share.confirm.clearBody" = "Ачысціць толькі кэш агульнага бюджэту на гэтай прыладзе.";
 "share.status.idle" = "Не падключаны";
+"share.status.ready" = "Агульны бюджэт створаны";
+"share.status.ready.detail" = "Запрасіце партнёра кнопкай Запрасіць.";
 "share.status.inviting" = "Запрашэнне адпраўлена";
 "share.status.inviting.detail" = "Чакаем, пакуль партнёр прыме запрашэнне праз iCloud.";
 "share.status.active" = "Актыўны";
@@ -899,7 +905,14 @@
 "share.status.unavailableBudget" = "Агульны бюджэт недаступны";
 "share.status.error" = "Збой сінхранізацыі";
 "share.disconnected.body" = "Агульны доступ адключаны. Можна стварыць новы бюджэт або прыбраць лакальную копію.";
-"share.disconnected.zoneGone" = "Зона агульнага бюджэту ў iCloud знікла (скіл Development або адключэнне доступу). Асабістая кніга не кранаецца. Стварыце агульны бюджэт зноў.";
+"share.disconnected.zoneGone" = "Зона агульнага бюджэту ў iCloud знікла (скід Development або адключэнне доступу). Асабістая кніга не кранута. Стварыце агульны бюджэт нанова.";
+"share.participant.section" = "Удзельнікі";
+"share.participant.empty" = "Пакуль нікога не запрасілі.";
+"share.participant.pending" = "Чакае";
+"share.participant.accepted" = "Прыняў";
+"share.participant.removed" = "Выдалены";
+"share.participant.unknown" = "Статус невядомы";
+"share.participant.unknownName" = "Удзельнік";
 "share.empty.transactions" = "Пакуль няма агульных аперацый.";
 "share.uncategorized" = "Агульнае";
 "share.privacy.title" = "Прыватнасць";
@@ -921,6 +934,7 @@
 "a11y.voice.sharedGoal" = "Сямейная мэта";
 "share.error.missingShare" = "Не атрымалася адкрыць агульны доступ iCloud. Паспрабуйце яшчэ раз.";
 "share.error.missingZone" = "Агульны бюджэт недаступны ў iCloud. Стварыце зноў або прыміце запрашэнне яшчэ раз.";
+"share.error.missingZone" = "Агульны бюджэт недаступны ў iCloud. Стварыце нанова або прыміце запрашэнне яшчэ раз.";
 "share.error.missingURL" = "Спасылка-запрашэнне яшчэ не гатовая. Праверце iCloud і зноў націсніце Падзяліцца доступам.";
 "share.error.generic" = "Не атрымалася абнавіць агульны бюджэт. Праверце сетку і iCloud, затым паўтарыце.";
 "share.error.network" = "Няма сувязі з iCloud. Праверце сетку і паспрабуйце зноў.";

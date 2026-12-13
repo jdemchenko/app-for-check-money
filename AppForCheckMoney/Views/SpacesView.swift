@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import CloudKit
+import UIKit
 
 /// Family / couple shared budget via CloudKit CKShare (not SwiftData shared DB).
 struct SpacesView: View {
@@ -53,28 +54,11 @@ struct SpacesView: View {
                     }
                 }
             }
-            .sheet(isPresented: $shareService.showSharingSheet) {
-                if let share = shareService.pendingShare {
-                    CloudSharingView(
-                        share: share,
-                        container: shareService.cloudKitContainer,
-                        onShareUpdated: { updated in
-                            shareService.sharingControllerDidUpdate(updated)
-                            if updated == nil {
-                                Task { await shareService.leaveOrStopSharing() }
-                            }
-                        },
-                        onFailed: { error in
-                            shareService.sharingControllerDidFail(error)
-                        },
-                        onDismiss: { shareService.showSharingSheet = false }
-                    )
-                    .ignoresSafeArea()
-                }
-            }
+            // UICloudSharingController is presented from UIKit (CloudSharingPresenter),
+            // not a nested SwiftUI sheet — avoids the blank/black flash Ivan recorded.
             .overlay {
                 if confirmLeave {
-                    QuietConfirmOverlay(
+                    AppConfirmationDialog(
                         title: L10n.string(
                             shareService.state?.role == .owner
                                 ? "share.confirm.stopTitle"
@@ -87,8 +71,8 @@ struct SpacesView: View {
                         ),
                         confirmTitle: L10n.string(
                             shareService.state?.role == .owner
-                                ? "share.action.stop"
-                                : "share.action.leave"
+                                ? "common.disconnect"
+                                : "common.leave"
                         ),
                         confirmDestructive: true,
                         onConfirm: {
@@ -99,10 +83,10 @@ struct SpacesView: View {
                     )
                 }
                 if confirmClear {
-                    QuietConfirmOverlay(
+                    AppConfirmationDialog(
                         title: L10n.string("share.confirm.clearTitle"),
                         message: L10n.string("share.confirm.clearBody"),
-                        confirmTitle: L10n.string("share.action.clear"),
+                        confirmTitle: L10n.string("common.clear"),
                         confirmDestructive: true,
                         onConfirm: {
                             confirmClear = false
@@ -303,20 +287,34 @@ struct SpacesView: View {
                 }
 
                 Button {
+                    UIApplication.shared.sendAction(
+                        #selector(UIResponder.resignFirstResponder),
+                        to: nil,
+                        from: nil,
+                        for: nil
+                    )
                     let name = draftName.trimmingCharacters(in: .whitespacesAndNewlines)
                     let finalName = name.isEmpty ? L10n.string("share.defaultName") : name
                     Task {
                         await shareService.createBudget(name: finalName, currency: .byn)
                     }
                 } label: {
-                    L10n.text("share.create.cta")
-                        .font(AppTheme.TypeScale.subheadline.weight(.semibold))
-                        .frame(maxWidth: .infinity)
-                        .frame(minHeight: AppTheme.touchMin)
+                    HStack(spacing: 8) {
+                        if shareService.isBusy {
+                            ProgressView()
+                                .controlSize(.small)
+                                .tint(.white)
+                        }
+                        L10n.text("share.create.cta")
+                            .font(AppTheme.TypeScale.subheadline.weight(.semibold))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: AppTheme.touchMin)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(AppTheme.accent)
                 .disabled(shareService.isBusy || syncMonitor.accountStatus == .noAccount)
+                .accessibilityIdentifier("share.create")
                 .accessibilityHint(L10n.string("share.create.hint"))
 
                 if syncMonitor.accountStatus == .noAccount || syncMonitor.accountStatus == .restricted {
@@ -419,6 +417,10 @@ struct SpacesView: View {
                 } footer: {
                     L10n.text("share.invite.footer")
                 }
+
+                if state.status == .inviting || !state.participants.filter({ !$0.isOwner }).isEmpty {
+                    participantsSection(state)
+                }
             }
 
             if state.status == .error {
@@ -446,7 +448,7 @@ struct SpacesView: View {
                 }
             }
 
-            if state.status == .active || state.status == .inviting {
+            if state.status == .active || state.status == .inviting || state.status == .ready {
                 sharedGoalsSection(state)
 
                 Section {
@@ -574,15 +576,60 @@ struct SpacesView: View {
     }
 
     private func inviteAccessButton(for state: SharedBudgetState) -> some View {
-        let needsInvite = state.status == .inviting || state.status == .error || state.status == .idle
+        let needsInvite = state.status == .ready
+            || state.status == .inviting
+            || state.status == .error
+            || state.status == .idle
         let title = L10n.string(needsInvite ? "share.action.invite" : "share.action.shareAccess")
         let symbol = needsInvite ? "person.badge.plus" : "square.and.arrow.up"
-        return GlassActionButton(title: title, systemImage: symbol, prominent: true) {
+        return Button {
             Task { await shareService.prepareInviteSheet() }
+        } label: {
+            HStack(spacing: 8) {
+                if shareService.isBusy {
+                    ProgressView()
+                        .controlSize(.small)
+                } else {
+                    Image(systemName: symbol)
+                }
+                Text(title)
+            }
+            .frame(maxWidth: .infinity)
         }
-        .disabled(shareService.isBusy)
+        .buttonStyle(BrandPrimaryButtonStyle(isDestructive: false, secondary: false))
+        .disabled(shareService.isBusy || shareService.isPresentingShareUI)
         .accessibilityIdentifier("share.invite")
         .accessibilityHint(L10n.string("share.invite.footer"))
+    }
+
+    @ViewBuilder
+    private func participantsSection(_ state: SharedBudgetState) -> some View {
+        let others = state.participants.filter { !$0.isOwner }
+        Section {
+            if others.isEmpty {
+                L10n.text("share.participant.empty")
+                    .font(AppTheme.TypeScale.footnote)
+                    .themeSecondary()
+                    .accessibilityIdentifier("share.participants.empty")
+            } else {
+                ForEach(others) { person in
+                    HStack {
+                        Text(person.displayName)
+                            .font(AppTheme.TypeScale.body)
+                        Spacer()
+                        Text(L10n.string(person.acceptanceTitleKey))
+                            .font(AppTheme.TypeScale.footnote)
+                            .themeSecondary()
+                    }
+                    .accessibilityElement(children: .combine)
+                    .accessibilityLabel(
+                        "\(person.displayName), \(L10n.string(person.acceptanceTitleKey))"
+                    )
+                }
+            }
+        } header: {
+            L10n.text("share.participant.section")
+        }
     }
 
     private func transactionRow(_ tx: SharedBudgetTransaction, currency: AppCurrency) -> some View {
@@ -674,6 +721,8 @@ struct SpacesView: View {
 
     private func statusDetail(for state: SharedBudgetState) -> String {
         switch state.status {
+        case .ready:
+            return L10n.string("share.status.ready.detail")
         case .inviting:
             return L10n.string("share.status.inviting.detail")
         case .active:
@@ -692,6 +741,7 @@ struct SpacesView: View {
     private func statusSymbol(for status: SharedBudgetShareStatus) -> String {
         switch status {
         case .idle: return "person.2"
+        case .ready: return "person.badge.plus"
         case .inviting: return "envelope"
         case .active: return "checkmark.icloud"
         case .disconnected: return "person.2.slash"
