@@ -113,7 +113,7 @@ enum SharedVoiceParser {
     /// Any currency *token* (amount unit or commodity mention).
     /// Qualifiers (бел… / российск… / русск… / росс. / руб рф) beat bare «руб»/«р».
     private static let currencyTokenPattern =
-        #"(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?)?|бел\.?(?:\s*руб(?:л(?:ей|я|ь|и)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|росс\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|₽|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\s+стерлинг\w*)?|pounds?|\$|€|£)"#
+        #"(белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?)?|бел\.?(?:\s*руб(?:л(?:ей|я|ь|и)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|росс\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|₽|р\.?|byn|br|байнов|байны|байн|dollars?|bucks?|бакса|баксов|баксы|бакс|usd|eur|gbp|доллар(?:ов|а|ы)?|долар(?:аў|ау|ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?(?:\s+стерлинг\w*)?|pounds?|złot(?:y|ych|e)?|zlot(?:y|ych|e)?|грив(?:ень|ні|ны)?|\$|€|£)"#
 
     /// Currency words stripped from notes only when they were the **amount unit**.
     private static let currencyWords = try! NSRegularExpression(
@@ -171,7 +171,7 @@ enum SharedVoiceParser {
 
     /// Currency unit after a digit — used to find amount boundaries without «и»/comma.
     private static let amountCurrencyUnit =
-        #"(?:₽|\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?)?|бел\.?(?:\s*руб(?:л(?:ей|я|ь|и)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|росс\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|р\.?|byn|br|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)"#
+        #"(?:₽|\$|€|£|белорусск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?)?|бел\.?(?:\s*руб(?:л(?:ей|я|ь|и)?)?)?|российск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|русск(?:их|ий|ого|ом|ими|ая|ую|ой)?(?:\s+руб(?:л(?:ей|я|ь|ями|и|еў|ёў)?)?)?|росс\.?|руб\.?\s*рф|руб(?:л(?:ей|я|ь|ями|и|еў|ёў|яў)?)?|rubles?|rub|р\.?|byn|br|байнов|байны|байн|dollars?|bucks?|баксов|баксы|бакс|usd|eur|gbp|доллар(?:ов|а|ы)?|долар(?:аў|ау|ов|а|ы)?|евро|фунт(?:ов|а|ы|ами|е|ом)?|pounds?)"#
 
     /// Amount+unit spans for «15 € … 30 $ …» splitting (keeps category words with each amount).
     private static let amountSpan = try! NSRegularExpression(
@@ -182,7 +182,15 @@ enum SharedVoiceParser {
 
     /// Spelled amount lookahead for multi-split (ones through teens + common tens).
     private static let spelledAmountLookahead =
-        #"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand)"#
+        #"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тысячи|тысяч|тысячу|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand|pięć|piec|fünf|funf|dziesięć|dziesiec|zehn)"#
+
+    /// Category / merchant anchors that often start the next expense without «и»/comma.
+    private static let juxtaCategoryAnchors: [String] = [
+        "кофе", "coffee", "каффе", "kawa", "kaffee", "kawę", "кава", "каву",
+        "обед", "lunch", "ужин", "dinner", "завтрак", "breakfast", "хлеб", "bread",
+        "такси", "taxi", "метро", "metro", "автобус", "bus", "продукты", "products",
+        "аренда", "rent", "салон", "salon", "аптека", "pharmacy",
+    ]
 
     /// Split multi-expense utterances: digit or spelled amounts; также / ещё / and.
     /// Clause comma requires whitespace after `,` so `3,5` stays one decimal amount
@@ -266,10 +274,11 @@ enum SharedVoiceParser {
         options: []
     )
 
-    /// Strip «с Ульяной» companions — never payment cues («с карты», «с наличных», …).
+    /// Strip «с Ульяной» companions — never payment cues («с карты», «с наличных», …)
+    /// and never amount fractions («с половиной»).
     private static let companionStrip = try! NSRegularExpression(
         pattern: #"(?i)"# + wb
-            + #"(?:вместе\s+)?с\s+(?!(?:карты|картой|карта|кредитки|кредитка|наличных|наличные|наличкой|дебетовой|дебетовая|основного|card|cash)"# + wa + #")[А-ЯЁа-яё][а-яёА-Яа-яЁёA-Za-z]{1,40}"#
+            + #"(?:вместе\s+)?с\s+(?!(?:карты|картой|карта|кредитки|кредитка|наличных|наличные|наличкой|дебетовой|дебетовая|основного|card|cash|половиной|половины|половина|половину|половин|half)"# + wa + #")[А-ЯЁа-яё][а-яёА-Яа-яЁёA-Za-z]{1,40}"#
             + wa,
         options: []
     )
@@ -324,7 +333,10 @@ enum SharedVoiceParser {
         pattern: #"(?i)"# + wb + #"позавчера"# + wa, options: []
     )
     private static let dateToday = try! NSRegularExpression(
-        pattern: #"(?i)"# + wb + #"сегодня"# + wa, options: []
+        pattern: #"(?i)"# + wb + #"(?:сегодня|today)"# + wa, options: []
+    )
+    private static let dateDayBeforeEN = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb + #"day\s+before\s+yesterday"# + wa, options: []
     )
     private static let dayPartMorning = try! NSRegularExpression(
         pattern: #"(?i)"# + wb + #"(?:утром|с\s+утра|morning)"# + wa, options: []
@@ -396,9 +408,13 @@ enum SharedVoiceParser {
         "закинул", "закинула", "пополнил", "купил", "купила", "заказал", "заказала",
         "добавь", "кажется", "оплата",
         "сегодня", "вчера", "позавчера", "утром", "вечером",
+        "yesterday", "today",
         "вчерашнего", "вчерашний", "дня", "день",
         "это", "будет", "свой", "свою",
         "got", "received", "spent", "paid", "bought", "ordered",
+        "баксов", "баксы", "бакс", "байнов", "байны", "байн",
+        "половиной", "половина", "half",
+        "каффе", "kawa", "kaffee", "kawę", "kawe",
         "зашёл", "зашла", "зашел", "зашли", "мы", "попил", "попила",
         "ездил", "ездила", "в",
         "ещё", "еще", "так", "привет", "слушай", "короче", "типа", "ну",
@@ -568,7 +584,8 @@ enum SharedVoiceParser {
             .replacingOccurrences(of: "€", with: " eur ")
             .replacingOccurrences(of: "£", with: " gbp ")
         t = TextNormalizer.normalize(t)
-        if t.contains("dollar") || t.hasPrefix("buck") || t == "usd" || t.hasPrefix("доллар") || t.split(separator: " ").contains("usd") {
+        if t.contains("dollar") || t.hasPrefix("buck") || t.hasPrefix("бакс") || t == "usd"
+            || t.hasPrefix("доллар") || t.hasPrefix("долар") || t.split(separator: " ").contains("usd") {
             return AmountCurrencyResolve(currencyRaw: "usd", unitFound: true)
         }
         if t.contains("euro") || t == "eur" || t.hasPrefix("евро") || t.split(separator: " ").contains("eur") {
@@ -579,7 +596,7 @@ enum SharedVoiceParser {
             return AmountCurrencyResolve(currencyRaw: "gbp", unitFound: true)
         }
         // Explicit BYN before bare «руб» / «русск» (белорусск contains «русск»).
-        if t == "byn" || t == "br" || t.contains("бел") || t.contains("белорус") {
+        if t == "byn" || t == "br" || t.hasPrefix("байн") || t.contains("бел") || t.contains("белорус") {
             return AmountCurrencyResolve(currencyRaw: "byn", unitFound: true)
         }
         // Explicit RUB: ISO code, российск… / русск… / росс. / руб рф.
@@ -610,7 +627,7 @@ enum SharedVoiceParser {
         )
         let range = NSRange(working.startIndex..., in: working)
         let usd = try! NSRegularExpression(
-            pattern: #"(?i)"# + wb + #"(dollars?|bucks?|usd|доллар(?:ов|а|ы)?|\$)"# + wa,
+            pattern: #"(?i)"# + wb + #"(dollars?|bucks?|бакс(?:ов|ы|а)?|usd|доллар(?:ов|а|ы)?|долар(?:аў|ау|ов|а|ы)?|\$)"# + wa,
             options: []
         )
         let eur = try! NSRegularExpression(
@@ -622,7 +639,7 @@ enum SharedVoiceParser {
             options: []
         )
         let byn = try! NSRegularExpression(
-            pattern: #"(?i)"# + wb + #"(byn|br|белорусск\w*|бел(?:\.?\s*)?руб(?:л(?:ей|я|ь)?)?)"# + wa,
+            pattern: #"(?i)"# + wb + #"(byn|br|байн(?:ов|ы)?|белорусск\w*|бел(?:\.?\s*)?руб(?:л(?:ей|я|ь)?)?)"# + wa,
             options: []
         )
         if usd.firstMatch(in: working, options: [], range: range) != nil { return "usd" }
@@ -901,10 +918,13 @@ enum SharedVoiceParser {
         }
         if transferSpeech {
             // «перевод 50» is ambiguous (bank transfer ≠ income) — confirm as other-expense.
+            // Keep «на накопления» / «to savings» as savings (RU «перевел … накопления» already matched).
             resolvedType = "expense"
-            resolvedCategoryId = categories.first(where: { $0.id == "other-expense" })?.id
-                ?? categoryId
-            resolvedMatched = false
+            if resolvedCategoryId != "savings" {
+                resolvedCategoryId = categories.first(where: { $0.id == "other-expense" })?.id
+                    ?? categoryId
+                resolvedMatched = false
+            }
         }
 
         return SharedVoiceDraft(
@@ -1103,7 +1123,8 @@ enum SharedVoiceParser {
             }
             return DateAnchor(offset: -1, part: part, dayExplicit: true)
         }
-        if dateDayBefore.firstMatch(in: text, options: [], range: range) != nil {
+        if dateDayBefore.firstMatch(in: text, options: [], range: range) != nil
+            || dateDayBeforeEN.firstMatch(in: text, options: [], range: range) != nil {
             return DateAnchor(offset: -2, part: part, dayExplicit: true)
         }
         if dateYesterday.firstMatch(in: text, options: [], range: range) != nil {
@@ -1227,7 +1248,7 @@ enum SharedVoiceParser {
 
         // Contiguous spelled number phrase (+ optional ruble/kopeck unit) → one AMT.
         let spelledWord =
-            #"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот|тысяча|тысячи|тысяч|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|hundred|thousand)"#
+            #"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот|тысяча|тысячи|тысяч|тысячу|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|hundred|thousand|pięć|piec|fünf|funf|dziesięć|dziesiec|zehn)"#
         let spelledPhrase = #"(?i)"# + wb + spelledWord + #"(?:\s+(?:и|and)\s+"# + spelledWord
             + #"|\s+"# + spelledWord + #")*(?:\s+(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br|копе(?:ек|йки|йка)|dollars?|доллар(?:ов|а|ы)?))?"# + wa
         working = working.replacingOccurrences(of: spelledPhrase, with: " AMT ", options: .regularExpression)
@@ -1316,7 +1337,61 @@ enum SharedVoiceParser {
         if let spanned = splitByAmountSpans(text) {
             return spanned
         }
+        if let juxta = splitJuxtaposedCategoryAmounts(text) {
+            return juxta
+        }
         return [text]
+    }
+
+    /// «кофе пять рублей такси десять рублей» — no conjunction; split before each category+amount.
+    private static func splitJuxtaposedCategoryAmounts(_ text: String) -> [String]? {
+        let lowered = TextNormalizer.normalize(text)
+        guard !lowered.isEmpty else { return nil }
+        var hitStarts: [String.Index] = []
+        let anchors = juxtaCategoryAnchors.sorted { $0.count > $1.count }
+        for anchor in anchors {
+            let escaped = NSRegularExpression.escapedPattern(for: TextNormalizer.normalize(anchor))
+            guard !escaped.isEmpty else { continue }
+            let pattern = #"(?i)"# + wb + escaped + wa
+            guard let re = try? NSRegularExpression(pattern: pattern, options: []) else { continue }
+            let nsRange = NSRange(lowered.startIndex..., in: lowered)
+            for match in re.matches(in: lowered, options: [], range: nsRange) {
+                guard let full = Range(match.range, in: lowered) else { continue }
+                let after = String(lowered[full.upperBound...])
+                let amountStart = try? NSRegularExpression(
+                    pattern: #"^\s+(?:\d+|"# + spelledAmountLookahead + #")"#,
+                    options: [.caseInsensitive]
+                )
+                let afterRange = NSRange(after.startIndex..., in: after)
+                guard amountStart?.firstMatch(in: after, options: [], range: afterRange) != nil else {
+                    continue
+                }
+                // Skip if this start is inside an earlier hit span.
+                if hitStarts.contains(where: { $0 == full.lowerBound }) { continue }
+                hitStarts.append(full.lowerBound)
+            }
+        }
+        hitStarts.sort()
+        // Dedupe: if two anchors share the same start zone within 1 char, keep one.
+        var unique: [String.Index] = []
+        for start in hitStarts {
+            if let last = unique.last, lowered.distance(from: last, to: start) < 2 { continue }
+            unique.append(start)
+        }
+        guard unique.count >= 2 else { return nil }
+
+        // Map normalized offsets back roughly by splitting the original on the same anchors.
+        // Work on normalized text for pieces — parseAmount / parse tolerate fold.
+        var parts: [String] = []
+        for i in 0..<unique.count {
+            let start = unique[i]
+            let end = i + 1 < unique.count ? unique[i + 1] : lowered.endIndex
+            let piece = String(lowered[start..<end]).trimmingCharacters(in: .whitespacesAndNewlines)
+            if !piece.isEmpty { parts.append(piece) }
+        }
+        let withAmount = parts.filter { parseAmount(from: $0) != nil }
+        guard withAmount.count >= 2 else { return nil }
+        return withAmount
     }
 
     /// «15 € за продукты 30 $ за игрушки» — split on amount+unit spans, keep category words.
@@ -2219,7 +2294,28 @@ extension SharedVoiceParser {
             .init(label: "w-slang-50", raw: "такси полтинник", amounts: [50], categoryIds: ["transport"]),
             .init(label: "w-yandex-go", raw: "яндекс го 8", amounts: [8], categoryIds: ["transport"]),
             .init(label: "w-wb", raw: "wildberries 60", amounts: [60], categoryIds: ["shopping"]),
+            .init(label: "qa-two-fifty", raw: "купил хлеб за два пятьдесят", amounts: [2.5], categoryIds: ["food"]),
+            .init(label: "qa-half", raw: "два с половиной кофе", amounts: [2.5], categoryIds: ["food"]),
+            .init(label: "qa-thousand-usd", raw: "получил зарплату тысячу долларов", amounts: [1000], categoryIds: ["salary"]),
+            .init(label: "qa-baks", raw: "потратил пять баксов на обед", amounts: [5], categoryIds: ["food"]),
+            .init(label: "qa-bainy", raw: "обед сорок байнов", amounts: [40], categoryIds: ["food"]),
+            .init(label: "qa-juxta", raw: "кофе пять рублей такси десять рублей", amounts: [5, 10], categoryIds: ["food", "transport"]),
+            .init(label: "qa-en-yesterday", raw: "yesterday taxi 20", amounts: [20], categoryIds: ["transport"]),
+            .init(label: "qa-pl-kawa", raw: "kawa pięć", amounts: [5], categoryIds: ["food"]),
+            .init(label: "qa-de-zehn", raw: "taxi zehn", amounts: [10], categoryIds: ["transport"]),
         ]
+        let yesterdayEN = parse(rawText: "yesterday paid twenty euros for taxi", categories: categories)
+        if yesterdayEN.dayOffset != -1 || yesterdayEN.amount != 20 || yesterdayEN.currencyRaw != "eur" {
+            failures.append("qa EN yesterday: \(yesterdayEN)")
+        }
+        let baksCurrency = parse(rawText: "потратил пять баксов на обед", categories: categories)
+        if baksCurrency.currencyRaw != "usd" {
+            failures.append("qa баксы currency: \(String(describing: baksCurrency.currencyRaw))")
+        }
+        let bainyCurrency = parse(rawText: "обед сорок байнов", categories: categories)
+        if bainyCurrency.currencyRaw != "byn" {
+            failures.append("qa байны currency: \(String(describing: bainyCurrency.currencyRaw))")
+        }
         for row in table {
             let drafts = parseMany(rawText: row.raw, categories: categories)
             let amounts = drafts.compactMap(\.amount)

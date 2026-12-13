@@ -13,6 +13,9 @@ enum AmountWords {
         "six": 6, "seven": 7, "eight": 8, "nine": 9, "ten": 10,
         "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15,
         "sixteen": 16, "seventeen": 17, "eighteen": 18, "nineteen": 19,
+        // PL / DE basic ones (UK «пʼять» → «пять» after apostrophe strip in TextNormalizer)
+        "pięć": 5, "piec": 5,
+        "fünf": 5, "funf": 5,
     ]
 
     private static let tens: [String: Int] = [
@@ -20,6 +23,9 @@ enum AmountWords {
         "шестьдесят": 60, "семьдесят": 70, "восемьдесят": 80, "девяносто": 90,
         "twenty": 20, "thirty": 30, "forty": 40, "fifty": 50,
         "sixty": 60, "seventy": 70, "eighty": 80, "ninety": 90,
+        // PL / DE
+        "dziesięć": 10, "dziesiec": 10,
+        "zehn": 10,
     ]
 
     private static let hundreds: [String: Int] = [
@@ -29,10 +35,21 @@ enum AmountWords {
         "hundred": 100,
     ]
 
-    /// «тысяча» and speech shortenings («тыща», «тыс»).
+    /// «тысяча» and speech shortenings («тыща», «тыс») + accusative «тысячу».
     private static let thousandWords: Set<String> = [
-        "тысяча", "тысячи", "тысяч", "тыща", "тыщи", "тыс",
+        "тысяча", "тысячи", "тысяч", "тысячу", "тыща", "тыщи", "тыс",
         "thousand", "thousands",
+    ]
+
+    /// Fractional «с половиной» / half.
+    private static let halfWords: Set<String> = [
+        "половиной", "половина", "половины", "половину", "половин",
+        "half",
+    ]
+
+    /// Tens words that mean “.50” after a single-digit whole (два пятьдесят / two fifty).
+    private static let fractionalFifty: Set<String> = [
+        "пятьдесят", "fifty",
     ]
 
     /// All tokens that can appear inside a spelled amount (for note stripping).
@@ -41,9 +58,11 @@ enum AmountWords {
         set.formUnion(tens.keys)
         set.formUnion(hundreds.keys)
         set.formUnion(thousandWords)
+        set.formUnion(halfWords)
         set.formUnion([
             "миллион", "миллиона", "миллионов", "million",
             "итого", "total",
+            "с", "со", "and", "a",
         ])
         return set
     }
@@ -59,9 +78,9 @@ enum AmountWords {
             return withKopeks
         }
 
-        // Spelled / hybrid («тыща 200» → 1200) before bare digits so we don't keep only 200.
+        // Spelled / hybrid («тыща 200» → 1200, «два пятьдесят» → 2.50) before bare digits.
         if let spelled = parseSpelled(normalized) {
-            return Double(spelled)
+            return spelled
         }
 
         if let digits = parseDigitAmount(normalized) {
@@ -153,6 +172,11 @@ enum AmountWords {
                     saw = true
                     continue
                 }
+                if t == "hundred", chunk > 0, chunk < 100 {
+                    chunk *= 100
+                    saw = true
+                    continue
+                }
                 if let h = hundreds[t] { chunk += h; saw = true; continue }
                 if let ten = tens[t] { chunk += ten; saw = true; continue }
                 if let one = ones[t] { chunk += one; saw = true; continue }
@@ -215,32 +239,69 @@ enum AmountWords {
         return nil
     }
 
-    /// Spelled amounts + hybrid «тыща 200» / «две тысячи 50».
-    private static func parseSpelled(_ text: String) -> Int? {
+    /// Spelled amounts + hybrid «тыща 200» / «две тысячи 50» / «два пятьдесят» / «с половиной».
+    private static func parseSpelled(_ text: String) -> Double? {
         let tokens = text
             .replacingOccurrences(of: "-", with: " ")
             .split(separator: " ")
             .map(String.init)
 
-        var best: Int?
+        var best: Double?
         var i = 0
         while i < tokens.count {
-            var value = 0
+            var value = 0.0
             var chunk = 0
+            var frac = 0.0
             var consumed = 0
             var j = i
             var sawNumber = false
             var sawThousand = false
+            /// Last integer added to `chunk` was a single-digit ones word (for «два пятьдесят»).
+            var lastWasSmallOnes = false
 
             while j < tokens.count {
                 let t = tokens[j]
 
+                // «с половиной» / «and a half» / bare «half» / «половин*»
+                if halfWords.contains(t), sawNumber {
+                    frac = 0.5
+                    lastWasSmallOnes = false
+                    consumed += 1
+                    j += 1
+                    continue
+                }
+                if (t == "с" || t == "со"), j + 1 < tokens.count, halfWords.contains(tokens[j + 1]), sawNumber {
+                    frac = 0.5
+                    lastWasSmallOnes = false
+                    consumed += 2
+                    j += 2
+                    continue
+                }
+                if t == "and", j + 1 < tokens.count {
+                    let n1 = tokens[j + 1]
+                    if halfWords.contains(n1), sawNumber {
+                        frac = 0.5
+                        lastWasSmallOnes = false
+                        consumed += 2
+                        j += 2
+                        continue
+                    }
+                    if n1 == "a", j + 2 < tokens.count, halfWords.contains(tokens[j + 2]), sawNumber {
+                        frac = 0.5
+                        lastWasSmallOnes = false
+                        consumed += 3
+                        j += 3
+                        continue
+                    }
+                }
+
                 if thousandWords.contains(t) {
                     let base = chunk == 0 ? 1 : chunk
-                    value += base * 1000
+                    value += Double(base * 1000)
                     chunk = 0
                     sawNumber = true
                     sawThousand = true
+                    lastWasSmallOnes = false
                     consumed += 1
                     j += 1
                     continue
@@ -250,6 +311,7 @@ enum AmountWords {
                 if let digit = Int(t), t.unicodeScalars.allSatisfy({ CharacterSet.decimalDigits.contains($0) }) {
                     if sawNumber {
                         chunk += digit
+                        lastWasSmallOnes = false
                         consumed += 1
                         j += 1
                         continue
@@ -257,16 +319,40 @@ enum AmountWords {
                     break
                 }
 
+                // English «one hundred» → 100 (multiplier), not 1+100.
+                if t == "hundred" {
+                    if chunk > 0, chunk < 100 {
+                        chunk *= 100
+                    } else if let h = hundreds[t] {
+                        chunk += h
+                    }
+                    sawNumber = true
+                    lastWasSmallOnes = false
+                    consumed += 1
+                    j += 1
+                    continue
+                }
+
                 if let h = hundreds[t] {
                     chunk += h
                     sawNumber = true
+                    lastWasSmallOnes = false
                     consumed += 1
                     j += 1
                     continue
                 }
                 if let ten = tens[t] {
+                    // «два пятьдесят» / «two fifty» → 2.50 (not 52).
+                    if fractionalFifty.contains(t), lastWasSmallOnes, chunk > 0, chunk < 10 {
+                        frac = 0.50
+                        lastWasSmallOnes = false
+                        consumed += 1
+                        j += 1
+                        continue
+                    }
                     chunk += ten
                     sawNumber = true
+                    lastWasSmallOnes = false
                     consumed += 1
                     j += 1
                     continue
@@ -274,6 +360,7 @@ enum AmountWords {
                 if let one = ones[t] {
                     chunk += one
                     sawNumber = true
+                    lastWasSmallOnes = one > 0 && one < 10
                     consumed += 1
                     j += 1
                     continue
@@ -287,11 +374,11 @@ enum AmountWords {
             }
 
             if sawNumber {
-                value += chunk
-                // Prefer hybrid thousand+digits (or any spelled) over a later bare digit alone.
+                value += Double(chunk) + frac
                 if value > 0 {
-                    if sawThousand || best == nil || value > (best ?? 0) {
-                        best = max(best ?? 0, value)
+                    let rounded = (value * 100).rounded() / 100
+                    if sawThousand || best == nil || rounded > (best ?? 0) {
+                        best = max(best ?? 0, rounded)
                     }
                 }
                 i += max(consumed, 1)
