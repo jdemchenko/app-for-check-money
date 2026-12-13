@@ -53,24 +53,39 @@ struct AddTransactionView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                AppSheetSegmentedPicker(selection: $mode) {
-                    L10n.text("add.manual").tag(Mode.manual)
-                    L10n.text("add.voice").tag(Mode.voice)
-                }
+        ScrollViewReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 20) {
+                    AppSheetSegmentedPicker(selection: $mode) {
+                        L10n.text("add.manual").tag(Mode.manual)
+                        L10n.text("add.voice").tag(Mode.voice)
+                    }
 
-                if mode == .voice {
-                    voiceBlock
-                }
+                    if mode == .voice {
+                        voiceBlock
+                    }
 
-                formBlock
+                    formBlock
+                }
+                .padding(20)
+                .padding(.bottom, 24)
+                // Keyboard (+ «Далее/Готово» accessory) otherwise covers the category grid
+                // in this ScrollView sheet; Form-based editors already avoid the keyboard.
+                .checkMoneyKeyboardScrollPadding()
             }
-            .padding(20)
-            .padding(.bottom, 24)
+            .liquidScreen()
+            .checkMoneyFormKeyboard(focus: $formFocus, orderedFields: formFields)
+            .onChange(of: formFocus) { _, focus in
+                guard let focus else { return }
+                // Wait a beat for the keyboard inset to land, then pin the active field.
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 50_000_000)
+                    withAnimation(reduceMotion ? nil : AppTheme.springSnappy) {
+                        proxy.scrollTo(focus, anchor: .top)
+                    }
+                }
+            }
         }
-        .liquidScreen()
-        .checkMoneyFormKeyboard(focus: $formFocus, orderedFields: formFields)
         .navigationTitle(L10n.string("tab.add"))
         .navigationBarTitleDisplayMode(embeddedInSheet ? .inline : .large)
         .toolbar {
@@ -350,6 +365,7 @@ struct AddTransactionView: View {
                         .font(.system(.largeTitle, design: .rounded, weight: .bold))
                         .focused($formFocus, equals: .amount)
                 }
+                .id(FormFocus.amount)
 
                 VStack(alignment: .leading, spacing: 6) {
                     L10n.text("field.currency")
@@ -419,6 +435,7 @@ struct AddTransactionView: View {
                             .accessibilityIdentifier("add.category.hint")
                     }
                 }
+                .id("add.categories")
 
                 VStack(alignment: .leading, spacing: 6) {
                     L10n.text("field.payment")
@@ -446,6 +463,7 @@ struct AddTransactionView: View {
                             CheckMoneyKeyboard.dismiss()
                         }
                 }
+                .id(FormFocus.note)
 
                 DatePicker(selection: $date, displayedComponents: .date) {
                         L10n.text("field.date")
