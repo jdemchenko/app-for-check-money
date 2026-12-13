@@ -176,7 +176,6 @@ struct HomeView: View {
                 }
                 .animation(AppTheme.springFluid, value: quietFeedback)
                 .padding(.horizontal, AppTheme.pageInset)
-                .padding(.bottom, 48)
                 #if DEBUG
                 .offset(y: Self.screenshotOverscroll)
                 #endif

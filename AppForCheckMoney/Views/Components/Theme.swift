@@ -33,6 +33,10 @@ enum AppTheme {
     static let buttonHeightPrimary: CGFloat = 44
     /// Horizontal page inset (system content margins).
     static let pageInset: CGFloat = 16
+    /// Extra scroll clearance above the floating Liquid Glass tab bar / sheet home
+    /// indicator (beyond the system bottom safe area). Without this, last Form/List
+    /// section cards clip and soft bottom scroll edges ghost against glass.
+    static let tabBarContentClearance: CGFloat = 72
 
     // MARK: Color — system labels + one brand accent + semantic money
 
@@ -462,8 +466,10 @@ extension UIColor {
 /// Quiet graphite / aluminium canvas behind every screen.
 struct MetalCanvasBackground: View {
     @Environment(\.colorScheme) private var scheme
-    /// When true (default), stay out of the bottom safe area so the system tab bar
-    /// can show Liquid Glass instead of an opaque metal plate behind it.
+    /// When true, paint under the floating tab bar so Liquid Glass blurs continuous
+    /// metal instead of a hard cut to the window background (ghost/banding).
+    /// Default false keeps sheet / non-tab surfaces on the pre-iOS-26 inset path;
+    /// tab roots opt in via `liquidScreen` / `metalListScreen` / History.
     var extendUnderTabBar: Bool = false
 
     var body: some View {
@@ -1011,15 +1017,27 @@ extension View {
     }
 
     /// Metal canvas behind scroll content («19 fixed»).
+    /// Canvas runs under the floating bar so glass stays quiet; includes `tabRootScrollFit`.
     func liquidScreen() -> some View {
-        background { MetalCanvasBackground() }
+        background { MetalCanvasBackground(extendUnderTabBar: true) }
             .scrollContentBackground(.hidden)
+            .tabRootScrollFit()
     }
 
     /// Same canvas for List/Form screens; pair with `GlassRowFill` / `ListRowGlassBackground` rows.
+    /// Extends under the bar and applies `tabRootScrollFit` so last section cards
+    /// (Settings hub, Accounts, sheets, …) fully clear bottom chrome without clipping.
     func metalListScreen() -> some View {
         scrollContentBackground(.hidden)
-            .background { MetalCanvasBackground() }
+            .background { MetalCanvasBackground(extendUnderTabBar: true) }
+            .tabRootScrollFit()
+    }
+
+    /// Bottom clearance + no soft-edge banding (floating tab bar, fullScreenCover, sheets).
+    /// Prefer via `liquidScreen` / `metalListScreen`; call directly on ScrollView/List
+    /// that do not use those helpers (History empty/list, custom sheets).
+    func tabRootScrollFit() -> some View {
+        modifier(TabRootScrollFitModifier())
     }
 
     /// Keep system nav bar visible (HIG); soft edge only on iOS 26+.
@@ -1030,6 +1048,24 @@ extension View {
     /// Home draws its own metal under the status bar, so the system top edge effect stays off.
     func homeTopScrollEdge() -> some View {
         modifier(HomeTopScrollEdge())
+    }
+}
+
+/// Floating tab bar / soft bottom scroll edge on iOS 26 clips last Form section cards
+/// and ghosts against glass. Hide that edge and add Dynamic Type–scaled clearance so
+/// the last section background scrolls fully into view on tabs, covers, and sheets.
+private struct TabRootScrollFitModifier: ViewModifier {
+    @ScaledMetric(relativeTo: .body) private var clearance: CGFloat = AppTheme.tabBarContentClearance
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content
+                .scrollEdgeEffectHidden(true, for: .bottom)
+                .contentMargins(.bottom, clearance, for: .scrollContent)
+        } else {
+            content
+                .safeAreaPadding(.bottom, clearance)
+        }
     }
 }
 

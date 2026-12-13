@@ -85,6 +85,7 @@ struct ApplePayGuideView: View {
             .padding(.vertical, AppTheme.spaceGroup)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
+        .liquidScreen()
         .navigationTitle(L10n.string("applePay.title"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

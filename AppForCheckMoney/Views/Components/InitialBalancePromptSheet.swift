@@ -85,6 +85,7 @@ struct InitialBalancePromptSheet: View {
                     }
                 }
             }
+            .metalListScreen()
             .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("initialBalance.title"))
             .navigationBarTitleDisplayMode(.inline)

@@ -69,7 +69,7 @@ struct AddTransactionView: View {
             .padding(20)
             .padding(.bottom, 24)
         }
-        .background { MetalCanvasBackground() }
+        .liquidScreen()
         .checkMoneyFormKeyboard(focus: $formFocus, orderedFields: formFields)
         .navigationTitle(L10n.string("tab.add"))
         .navigationBarTitleDisplayMode(embeddedInSheet ? .inline : .large)

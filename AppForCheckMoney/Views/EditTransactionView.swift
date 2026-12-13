@@ -134,6 +134,7 @@ struct EditTransactionView: View {
                 }
                 .padding(20)
             }
+            .liquidScreen()
             .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
             .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)

@@ -472,6 +472,7 @@ private struct DebtSettleSheet: View {
                     .font(.caption.weight(.semibold))
                 }
             }
+            .metalListScreen()
             .checkMoneyDecimalKeyboardDismiss()
             .navigationTitle(L10n.string("debt.partialSettle"))
             .navigationBarTitleDisplayMode(.inline)
@@ -551,6 +552,7 @@ private struct DebtEditSheet: View {
                         }
                 }
             }
+            .metalListScreen()
             .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
             .navigationTitle(L10n.string("common.edit"))
             .navigationBarTitleDisplayMode(.inline)

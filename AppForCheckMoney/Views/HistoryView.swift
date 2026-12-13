@@ -156,11 +156,13 @@ struct HistoryView: View {
                         .padding(.vertical, AppTheme.spaceGroup)
                         .frame(maxWidth: .infinity)
                     }
+                    .tabRootScrollFit()
                 } else {
                     historyList
+                        .tabRootScrollFit()
                 }
             }
-            .background { MetalCanvasBackground() }
+            .background { MetalCanvasBackground(extendUnderTabBar: true) }
             .navigationTitle(L10n.string("tab.history"))
             // Same pinned glass row as Home; list slides under an opaque metal strip.
             .toolbar(.hidden, for: .navigationBar)
@@ -852,6 +854,7 @@ struct HistoryView: View {
                 }
                 .padding(AppTheme.pageInset)
             }
+            .liquidScreen()
             .navigationTitle(L10n.string("history.filters"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -923,7 +926,8 @@ struct HistoryView: View {
                 }
                 .padding(AppTheme.pageInset)
             }
-                        .navigationTitle(L10n.string("history.detail"))
+            .liquidScreen()
+            .navigationTitle(L10n.string("history.detail"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {

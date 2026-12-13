@@ -66,6 +66,7 @@ struct CategoryBudgetsView: View {
                 L10n.text("settings.categoryBudgetsHint")
             }
         }
+        .metalListScreen()
         .checkMoneyFormKeyboard(focus: $focusedCategoryId, orderedFields: focusOrder)
         .navigationTitle(L10n.string("settings.categoryBudgets"))
         .navigationBarTitleDisplayMode(.inline)
