@@ -805,7 +805,7 @@
 "settings.deleteAllData.done" = "All data deleted. Defaults were restored.";
 "onboarding.pageFormat" = "Page %d of %d";
 "onboarding.v2.capture.lead" = "Three short steps.";
-"onboarding.v2.capture.step1" = "Hold the mic on Home and say an amount and category.";
+"onboarding.v2.capture.step1" = "Hold the mic on Home, say an amount and category - release to save. Slide right to the lock to pin hands-free.";
 "onboarding.v2.capture.step2" = "Add the Record expense widget or Control - CheckMoney opens straight into voice capture.";
 "onboarding.v2.capture.step3" = "Siri: “Add in Check Money” → “What should I log?” → “coffee 5”. Or “Add Food expense in Check Money” → amount.";
 "history.dataMenu" = "Import and export";

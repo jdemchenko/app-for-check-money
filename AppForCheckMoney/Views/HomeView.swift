@@ -740,11 +740,12 @@ struct HomeView: View {
         return L10n.string("home.quickEntry")
     }
 
-    private var micSubtitle: String {
+    /// Only live session lines (permission / holding / locked). Idle coach copy lives in onboarding.
+    private var micSubtitle: String? {
         if isRequestingMicPermission { return L10n.string("voice.requestingPermissionHint") }
         if micSession.isLocked { return L10n.string("home.quickEntryLocked") }
         if speech.isListening { return L10n.string("home.quickEntryStop") }
-        return L10n.string("home.quickEntryHint")
+        return nil
     }
 
     private var quickMic: some View {
@@ -773,25 +774,26 @@ struct HomeView: View {
             .accessibilityValue(micAccessibilityValue)
 
             Text(micTitle)
-            .font(AppTheme.TypeScale.subheadline.weight(.semibold))
+                .font(AppTheme.TypeScale.subheadline.weight(.semibold))
+                .multilineTextAlignment(.center)
+                .frame(maxWidth: .infinity)
 
-            Text(micSubtitle)
-            .font(AppTheme.TypeScale.footnote)
-            .themeTertiary()
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: 280)
+            if let micSubtitle {
+                Text(micSubtitle)
+                    .font(AppTheme.TypeScale.footnote)
+                    .themeTertiary()
+                    .multilineTextAlignment(.center)
+                    .lineLimit(6)
+                    .minimumScaleFactor(dynamicTypeSize.isAccessibilitySize ? 0.78 : 0.88)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity)
+                    .padding(.horizontal, AppTheme.spaceTight)
+                    .transition(.opacity)
+            }
 
             if !speechLanguageConfirmed, micSession.isIdle, !speech.isListening {
                 speechLanguageHomePrompt
                     .transition(.opacity.combined(with: .move(edge: .top)))
-            } else if VoiceLockTipStore.shouldShow, micSession.isIdle, !speech.isListening {
-                L10n.text("voice.lockTip")
-                    .font(AppTheme.TypeScale.caption.weight(.medium))
-                    .themeTertiary()
-                    .multilineTextAlignment(.center)
-                    .frame(maxWidth: 280)
-                    .transition(.opacity)
-                    .accessibilityLabel(L10n.string("voice.lockTip"))
             }
 
             if case .unavailable(let message) = speech.status {

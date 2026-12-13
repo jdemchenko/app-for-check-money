@@ -91,13 +91,12 @@ enum SettingsHubDestination: String, CaseIterable, Hashable, Identifiable {
         case .about:
             return [
                 "docs.section", "about.appName", "docs.privacy.title", "docs.security.title",
-                "docs.terms.title", "about.website",
+                "docs.terms.title", "about.website", "settings.showOnboarding",
             ]
         case .advanced:
             return [
                 "lock.title", "settings.dataSection", "settings.deleteAllData",
                 "category.learning.reset", "privacy.categoryLearning",
-                "settings.showOnboarding",
             ]
         }
     }
@@ -577,8 +576,6 @@ struct SettingsView: View {
                 .accessibilityIdentifier("settings.appearance")
             } header: {
                 L10n.text("settings.languageAndTheme")
-            } footer: {
-                L10n.text("settings.languageAndThemeHint")
             }
 
             Section {
@@ -696,8 +693,6 @@ struct SettingsView: View {
             .accessibilityIdentifier("settings.categoryBudgets")
         } header: {
             L10n.text("settings.budgetsSection")
-        } footer: {
-            L10n.text("settings.budgetsSectionHint")
         }
     }
 
@@ -1182,6 +1177,10 @@ struct SettingsView: View {
                 }
                 .accessibilityIdentifier("settings.docs.\(doc.rawValue)")
             }
+            Button(L10n.string("settings.showOnboarding")) {
+                showOnboardingReplay = true
+            }
+            .accessibilityIdentifier("settings.showOnboarding")
         } header: {
             L10n.text("docs.section")
         } footer: {
@@ -1195,16 +1194,6 @@ struct SettingsView: View {
         Group {
             securitySection
             dataResetSection
-            #if DEBUG
-            Section {
-                Button(L10n.string("settings.showOnboarding")) {
-                    showOnboardingReplay = true
-                }
-                .accessibilityIdentifier("settings.debug.onboarding")
-            } header: {
-                L10n.text("settings.hub.advanced")
-            }
-            #endif
         }
     }
 

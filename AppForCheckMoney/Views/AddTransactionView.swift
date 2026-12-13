@@ -292,16 +292,8 @@ struct AddTransactionView: View {
                         .multilineTextAlignment(.center)
                         .frame(maxWidth: .infinity)
                 } else {
-                    L10n.text("voice.hint")
-                        .font(.footnote)
-                        .foregroundStyle(.secondary)
-                        .multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity)
-
-                    L10n.text("home.quickEntryHint")
-                        .font(.caption)
-                        .foregroundStyle(.tertiary)
-
+                    // Coach copy lives in onboarding / Settings «Show intro»;
+                    // Add keeps only live transcript / errors under the mic.
                     HoldToTalkMicControl(
                         session: $micSession,
                         disabled: addMicGestureDisabled,
