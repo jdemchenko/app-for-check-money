@@ -145,7 +145,7 @@ struct MonthSummaryCardView: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            BrandMark(size: shareLayout ? 28 : 22)
+            BrandMark(size: shareLayout ? 28 : 22, exportSafe: shareLayout)
             VStack(alignment: .leading, spacing: 2) {
                 Text(summaryHeadline)
                     .font(shareLayout ? .title3.weight(.semibold) : .headline)
