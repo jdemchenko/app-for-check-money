@@ -193,8 +193,10 @@ const pbx = fs.readFileSync(
   path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"),
   "utf8"
 );
-assert(/CURRENT_PROJECT_VERSION = 202;/.test(pbx), "build number is 199 (> main 195)");
-assert(!/CURRENT_PROJECT_VERSION = 189;/.test(pbx), "no leftover build 189");
+assert(/CURRENT_PROJECT_VERSION = 203;/.test(pbx), "build number is 203 (> main 202)");
+assert(!/CURRENT_PROJECT_VERSION = 202;/.test(pbx), "no leftover build 202");
+assert(!/CURRENT_PROJECT_VERSION = 201;/.test(pbx), "no leftover build 201");
+assert(!/CURRENT_PROJECT_VERSION = 200;/.test(pbx), "no leftover build 200");
 
 if (process.exitCode) {
   console.error("shared-budget-selftest failed");

@@ -1,5 +1,7 @@
 import SwiftUI
 import UniformTypeIdentifiers
+import OSLog
+import UIKit
 
 /// PNG export of the quiet period-summary card.
 ///
@@ -35,81 +37,68 @@ enum MonthSummaryShareError: Error {
     case renderFailed
 }
 
+/// Why `makeImage` returned nil — logged for Stats export diagnostics.
+enum MonthSummaryShareRenderFailure: String, Sendable {
+    case rendererReturnedNil
+    case imageTooSmall
+    case visuallyEmpty
+    case pngEncodeFailed
+    case tempDirFailed
+    case writeFailed
+    case fileMissing
+    case noWindowScene
+    case hostingSnapshotFailed
+}
+
 @MainActor
 enum MonthSummaryShare {
     /// Logical share canvas (portrait card). Retina scale applied by `ImageRenderer`.
     static let canvasSize = CGSize(width: 720, height: 960)
 
-    /// Renders a PNG into a unique temp file. Returns `nil` if ImageRenderer fails.
+    private static let log = Logger(subsystem: "com.jdemchenko.CheckMoney", category: "MonthSummaryShare")
+
+    /// Last failure from `makeImage` (nil after success). Useful for sheet UI / tests.
+    private(set) static var lastRenderFailure: MonthSummaryShareRenderFailure?
+
+    /// Renders a PNG into a unique temp file. Returns `nil` if rendering fails.
     ///
     /// Call from a presented sheet (or after the first layout pass). Share-layout
-    /// cards must avoid `GeometryReader` — ImageRenderer gives that reader a zero
-    /// size and historically produced empty / broken share sheets.
+    /// cards must avoid `GeometryReader` and `BrandMark.drawingGroup` — ImageRenderer
+    /// historically produced empty / broken share sheets with those.
+    ///
+    /// Tries `ImageRenderer` first, then a short-lived `UIWindow` + hosting snapshot
+    /// when a foreground scene is available.
     static func makeImage(
         snapshot: StatsSnapshot,
         colorScheme: ColorScheme,
         referenceDate: Date = .now,
         periodTitle: String? = nil
     ) -> MonthSummaryShareImage? {
-        let increased = UITraitCollection.current.accessibilityContrast == .high
-        let differentiate = UIAccessibility.shouldDifferentiateWithoutColor
-        let title = periodTitle ?? Self.defaultPeriodTitle(for: snapshot.period, referenceDate: referenceDate)
-        let content = MonthSummaryCardView(
+        lastRenderFailure = nil
+        let content = shareRootView(
             snapshot: snapshot,
-            referenceDate: referenceDate,
-            periodTitle: title,
-            shareLayout: true,
             colorScheme: colorScheme,
-            forceIncreasedContrast: increased,
-            forceDifferentiateWithoutColor: differentiate,
-            animateEntrance: false,
-            quietInApp: false
+            referenceDate: referenceDate,
+            periodTitle: periodTitle
         )
-        .environment(\.colorScheme, colorScheme)
-        .environment(\.locale, L10n.uiLocale)
-        .environment(\.dynamicTypeSize, .large)
-        .frame(width: canvasSize.width, height: canvasSize.height)
 
-        let renderer = ImageRenderer(content: content)
-        // Scale 2 keeps memory modest while staying sharp enough for share sheets.
-        renderer.scale = 2
-        renderer.isOpaque = true
-        renderer.proposedSize = ProposedViewSize(width: canvasSize.width, height: canvasSize.height)
-        guard let image = renderer.uiImage,
-              image.size.width > 1,
-              image.size.height > 1,
-              // Reject blank / near-empty bitmaps (common when GeometryReader had zero size).
-              !isVisuallyEmpty(image)
-        else {
-            return nil
+        if let image = renderWithImageRenderer(content) {
+            return package(image: image, snapshot: snapshot, referenceDate: referenceDate)
         }
-        guard let data = image.pngData(), data.count > 64 else { return nil }
 
-        let stamp = referenceDate.formatted(
-            .dateTime.year().month(.twoDigits).day(.twoDigits).locale(Locale(identifier: "en_US_POSIX"))
-        )
-        let periodTag = snapshot.period.rawValue
-        let suggestedName = "CheckMoney-\(periodTag)-\(stamp).png"
-        let folder = FileManager.default.temporaryDirectory
-            .appendingPathComponent("CheckMoney-share-\(UUID().uuidString)", isDirectory: true)
-        do {
-            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        } catch {
-            return nil
-        }
-        let url = folder.appendingPathComponent(suggestedName)
-        do {
-            try data.write(to: url, options: .atomic)
-        } catch {
-            return nil
-        }
-        guard FileManager.default.fileExists(atPath: url.path) else { return nil }
+        let primary = lastRenderFailure
+        log.error("ImageRenderer path failed (\(primary?.rawValue ?? "unknown")); trying window snapshot")
 
-        return MonthSummaryShareImage(
-            image: image,
-            fileURL: url,
-            suggestedName: suggestedName
-        )
+        if let image = renderWithHostingWindow(content) {
+            log.info("Share PNG recovered via UIWindow hosting snapshot")
+            return package(image: image, snapshot: snapshot, referenceDate: referenceDate)
+        }
+
+        if lastRenderFailure == nil {
+            lastRenderFailure = primary ?? .hostingSnapshotFailed
+        }
+        log.error("MonthSummaryShare.makeImage failed: \(lastRenderFailure?.rawValue ?? "unknown", privacy: .public)")
+        return nil
     }
 
     static func defaultPeriodTitle(for period: StatsPeriod, referenceDate: Date = .now) -> String {
@@ -148,6 +137,162 @@ enum MonthSummaryShare {
             throw MonthSummaryShareError.renderFailed
         }
         return dest
+    }
+
+    // MARK: - Render paths
+
+    private static func shareRootView(
+        snapshot: StatsSnapshot,
+        colorScheme: ColorScheme,
+        referenceDate: Date,
+        periodTitle: String?
+    ) -> some View {
+        let increased = UITraitCollection.current.accessibilityContrast == .high
+        let differentiate = UIAccessibility.shouldDifferentiateWithoutColor
+        let title = periodTitle ?? Self.defaultPeriodTitle(for: snapshot.period, referenceDate: referenceDate)
+        return MonthSummaryCardView(
+            snapshot: snapshot,
+            referenceDate: referenceDate,
+            periodTitle: title,
+            shareLayout: true,
+            colorScheme: colorScheme,
+            forceIncreasedContrast: increased,
+            forceDifferentiateWithoutColor: differentiate,
+            animateEntrance: false,
+            quietInApp: false
+        )
+        .environment(\.colorScheme, colorScheme)
+        .environment(\.locale, L10n.uiLocale)
+        .environment(\.dynamicTypeSize, .large)
+        .frame(width: canvasSize.width, height: canvasSize.height)
+    }
+
+    private static func renderWithImageRenderer<V: View>(_ content: V) -> UIImage? {
+        let renderer = ImageRenderer(content: content)
+        // Scale 2 keeps memory modest while staying sharp enough for share sheets.
+        renderer.scale = 2
+        renderer.isOpaque = true
+        renderer.proposedSize = ProposedViewSize(width: canvasSize.width, height: canvasSize.height)
+        guard let image = renderer.uiImage else {
+            lastRenderFailure = .rendererReturnedNil
+            log.error("ImageRenderer.uiImage is nil")
+            return nil
+        }
+        return acceptRenderedImage(image, source: "ImageRenderer")
+    }
+
+    /// Off-screen window attached to the active scene — recovers when ImageRenderer
+    /// returns nil / blank (Metal flatten / missing scene quirks).
+    private static func renderWithHostingWindow<V: View>(_ content: V) -> UIImage? {
+        guard let scene = activeWindowScene() else {
+            lastRenderFailure = .noWindowScene
+            log.error("No UIWindowScene for hosting snapshot")
+            return nil
+        }
+
+        let size = canvasSize
+        let host = UIHostingController(rootView: content)
+        host.view.bounds = CGRect(origin: .zero, size: size)
+        host.view.backgroundColor = .clear
+        host.safeAreaRegions = []
+
+        let window = UIWindow(windowScene: scene)
+        // Park off-screen so the sheet does not flash a second card.
+        window.frame = CGRect(x: -size.width * 2, y: 0, width: size.width, height: size.height)
+        window.isHidden = false
+        window.isUserInteractionEnabled = false
+        window.rootViewController = host
+        defer {
+            window.isHidden = true
+            window.rootViewController = nil
+        }
+
+        host.view.setNeedsLayout()
+        host.view.layoutIfNeeded()
+
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        format.opaque = true
+        let uiRenderer = UIGraphicsImageRenderer(size: size, format: format)
+        let image = uiRenderer.image { _ in
+            host.view.drawHierarchy(in: CGRect(origin: .zero, size: size), afterScreenUpdates: true)
+        }
+        guard image.size.width > 1, image.size.height > 1 else {
+            lastRenderFailure = .hostingSnapshotFailed
+            log.error("Hosting snapshot produced empty UIImage")
+            return nil
+        }
+        return acceptRenderedImage(image, source: "UIWindowHosting")
+    }
+
+    private static func activeWindowScene() -> UIWindowScene? {
+        let scenes = UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }
+        return scenes.first(where: { $0.activationState == .foregroundActive })
+            ?? scenes.first(where: { $0.activationState == .foregroundInactive })
+            ?? scenes.first
+    }
+
+    private static func acceptRenderedImage(_ image: UIImage, source: String) -> UIImage? {
+        guard image.size.width > 1, image.size.height > 1 else {
+            lastRenderFailure = .imageTooSmall
+            log.error("\(source, privacy: .public) image too small: \(image.size.width, format: .fixed(precision: 1))x\(image.size.height, format: .fixed(precision: 1))")
+            return nil
+        }
+        // Reject blank / near-empty bitmaps (common when GeometryReader / drawingGroup failed).
+        if isVisuallyEmpty(image) {
+            lastRenderFailure = .visuallyEmpty
+            log.error("\(source, privacy: .public) bitmap looks empty (near-zero luminance variance)")
+            return nil
+        }
+        lastRenderFailure = nil
+        return image
+    }
+
+    private static func package(
+        image: UIImage,
+        snapshot: StatsSnapshot,
+        referenceDate: Date
+    ) -> MonthSummaryShareImage? {
+        guard let data = image.pngData(), data.count > 64 else {
+            lastRenderFailure = .pngEncodeFailed
+            log.error("pngData missing or too small")
+            return nil
+        }
+
+        let stamp = referenceDate.formatted(
+            .dateTime.year().month(.twoDigits).day(.twoDigits).locale(Locale(identifier: "en_US_POSIX"))
+        )
+        let periodTag = snapshot.period.rawValue
+        let suggestedName = "CheckMoney-\(periodTag)-\(stamp).png"
+        let folder = FileManager.default.temporaryDirectory
+            .appendingPathComponent("CheckMoney-share-\(UUID().uuidString)", isDirectory: true)
+        do {
+            try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        } catch {
+            lastRenderFailure = .tempDirFailed
+            log.error("temp dir create failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+        let url = folder.appendingPathComponent(suggestedName)
+        do {
+            try data.write(to: url, options: .atomic)
+        } catch {
+            lastRenderFailure = .writeFailed
+            log.error("PNG write failed: \(error.localizedDescription, privacy: .public)")
+            return nil
+        }
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            lastRenderFailure = .fileMissing
+            log.error("PNG missing after write at \(url.path, privacy: .public)")
+            return nil
+        }
+
+        lastRenderFailure = nil
+        return MonthSummaryShareImage(
+            image: image,
+            fileURL: url,
+            suggestedName: suggestedName
+        )
     }
 
     /// Cheap blank-frame guard: all-white / all-black / near-zero variance PNGs.

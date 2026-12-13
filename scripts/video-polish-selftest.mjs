@@ -22,7 +22,7 @@ function check(cond, msg) {
 }
 
 const pbx = read("AppForCheckMoney.xcodeproj/project.pbxproj");
-check(/CURRENT_PROJECT_VERSION = 202;/.test(pbx), "build number is 199");
+check(/CURRENT_PROJECT_VERSION = 203;/.test(pbx), "build number is 203");
 
 const info = read("AppForCheckMoney/Resources/Info.plist");
 check(info.includes("LaunchBackground"), "UILaunchScreen uses LaunchBackground");

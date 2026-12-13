@@ -2,7 +2,8 @@
 /**
  * Static guards for Stats Export / Share PNG pipeline.
  * Cannot run ImageRenderer here; asserts Transferable / ShareSheet wiring,
- * no GeometryReader in shareLayout, and toolbar preview sheet stay wired.
+ * no GeometryReader / drawingGroup in shareLayout, failure logging, and
+ * UIWindow hosting fallback stay wired.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -30,6 +31,10 @@ const preview = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Views/Components/StatsExportPreviewSheet.swift"),
   "utf8"
 );
+const theme = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Views/Components/Theme.swift"),
+  "utf8"
+);
 const workflow = fs.readFileSync(
   path.join(root, ".github/workflows/ios-build.yml"),
   "utf8"
@@ -51,6 +56,10 @@ ok("Share SharePreview-friendly UIImage kept", share.includes("let image: UIImag
 ok("Share animateEntrance false for renderer", share.includes("animateEntrance: false"));
 ok("Share sets proposedSize for ImageRenderer", share.includes("proposedSize"));
 ok("Share rejects visually empty bitmaps", share.includes("isVisuallyEmpty"));
+ok("Share logs render failure reasons", share.includes("MonthSummaryShareRenderFailure") && share.includes("lastRenderFailure"));
+ok("Share has UIWindow hosting fallback", share.includes("renderWithHostingWindow") && share.includes("UIWindow(windowScene:"));
+ok("Share parks hosting window off-screen", share.includes("-size.width * 2") || share.includes("size.width * 2"));
+ok("Share uses OSLog category", share.includes('category: "MonthSummaryShare"'));
 
 ok("Stats has no in-list month summary card", !stats.includes("monthSummaryCompact") && !stats.includes("showsMonthSummary"));
 ok("Stats has no monthCardExpanded", !stats.includes("monthCardExpanded"));
@@ -63,11 +72,20 @@ ok("Month card quietInApp flag", card.includes("quietInApp"));
 ok("Month card hides totals when quiet", card.includes("showsTotals"));
 ok("Share layout avoids GeometryReader for bars", card.includes("shareBarTrackWidth") && card.includes("if shareLayout"));
 ok("Card accepts periodTitle", card.includes("periodTitle"));
+ok("Card passes exportSafe BrandMark for share", card.includes("exportSafe: shareLayout"));
+
+ok("BrandMark has exportSafe mode", theme.includes("var exportSafe: Bool = false"));
+ok(
+  "BrandMark exportSafe skips drawingGroup",
+  /if exportSafe \{[\s\S]*?\} else \{[\s\S]*?\.drawingGroup\(\)/.test(theme)
+);
 
 ok("Preview sheet uses ShareSheet UIImage path", preview.includes("ShareSheet(items:") && preview.includes("payload.image"));
 ok("Preview sheet offers CSV export", preview.includes("CSVExport.makeCSV") && preview.includes("export.csv"));
 ok("Preview sheet empty state", preview.includes("stats.exportEmptyTitle"));
 ok("Preview sheet renders after present", preview.includes("renderShareImage"));
+ok("Preview sheet logs nil payload reason", preview.includes("lastRenderFailure") && preview.includes("Stats export PNG failed"));
+ok("Preview sheet waits for live scene", preview.includes("Task.yield") || preview.includes("Task.sleep"));
 
 ok(
   "CI shoots stats period week/month/all",
@@ -92,6 +110,8 @@ for (const lang of ["en", "ru", "be"]) {
     "stats.exportShareImage",
     "stats.exportEmptyTitle",
     "stats.exportEmptyHint",
+    "stats.exportRenderFailed",
+    "stats.exportPreparing",
     "stats.weekSummary",
     "stats.allSummary",
     "stats.shareMonth",

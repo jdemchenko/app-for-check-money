@@ -1,5 +1,6 @@
 import SwiftUI
 import SwiftData
+import OSLog
 
 /// Preview + share/export sheet for the Statistics period card.
 ///
@@ -7,6 +8,8 @@ import SwiftData
 /// `ShareSheet` (`UIActivityViewController` + `UIImage`) — the same path Settings
 /// uses for CSV. Avoids `ShareLink` + empty `Transferable` / blank bitmaps.
 struct StatsExportPreviewSheet: View {
+    private static let log = Logger(subsystem: "com.jdemchenko.CheckMoney", category: "StatsExport")
+
     let snapshot: StatsSnapshot
     let transactions: [MoneyTransaction]
     let categories: [MoneyCategory]
@@ -179,8 +182,9 @@ struct StatsExportPreviewSheet: View {
         }
         isRendering = true
         renderFailed = false
-        // Let the sheet finish presenting so ImageRenderer runs with a live window scene.
-        try? await Task.sleep(nanoseconds: 80_000_000)
+        // Let the sheet finish presenting so ImageRenderer / hosting snapshot see a live scene.
+        await Task.yield()
+        try? await Task.sleep(nanoseconds: 120_000_000)
         let payload = MonthSummaryShare.makeImage(
             snapshot: snapshot,
             colorScheme: colorScheme,
@@ -189,6 +193,10 @@ struct StatsExportPreviewSheet: View {
         )
         sharePayload = payload
         renderFailed = payload == nil
+        if payload == nil {
+            let reason = MonthSummaryShare.lastRenderFailure?.rawValue ?? "unknown"
+            Self.log.error("Stats export PNG failed: \(reason, privacy: .public)")
+        }
         isRendering = false
     }
 

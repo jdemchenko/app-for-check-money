@@ -728,8 +728,13 @@ struct MetalCardBackground: View {
 /// CheckMoney check (asset `BrandMarkGlyph`, traced from the app icon) engraved into the
 /// header metal: recessed floor, inner shadow from the top-left, light rim along bottom/right.
 /// Drawn opaque on the plate, so Reduce Transparency changes nothing; Increase Contrast deepens it.
+///
+/// `exportSafe` drops blur / `destinationOut` / `drawingGroup` — those Metal offscreen passes
+/// often yield a blank bitmap inside `ImageRenderer` (Stats PNG export).
 struct BrandMark: View {
     var size: CGFloat = 30
+    /// Flat engraved glyph for share PNG / ImageRenderer (same silhouette, no Metal flatten).
+    var exportSafe: Bool = false
     private static let rasterRoom: CGFloat = 4
     @Environment(\.colorScheme) private var scheme
     @Environment(\.colorSchemeContrast) private var contrast
@@ -745,32 +750,49 @@ struct BrandMark: View {
             startPoint: .topLeading,
             endPoint: .bottomTrailing
         )
-        ZStack {
-            glyph
-                .foregroundStyle(Color.white.opacity(rim))
-                .offset(x: 0.6 * depth, y: 0.7 * depth)
-            glyph
-                .foregroundStyle(floor)
-            Rectangle()
-                .fill(Color.black.opacity(shade))
-                .mask {
-                    ZStack {
-                        Rectangle()
-                        glyph
-                            .offset(x: 1.1 * depth, y: 1.3 * depth)
-                            .blendMode(.destinationOut)
-                    }
-                    .compositingGroup()
+        Group {
+            if exportSafe {
+                // Same engraving silhouette without blur / destinationOut / drawingGroup.
+                ZStack {
+                    glyph
+                        .foregroundStyle(Color.white.opacity(rim * 0.85))
+                        .offset(x: 0.55 * depth, y: 0.65 * depth)
+                    glyph
+                        .foregroundStyle(Color.black.opacity(shade * 0.55))
+                        .offset(x: -0.35 * depth, y: -0.4 * depth)
+                    glyph
+                        .foregroundStyle(floor)
                 }
-                .blur(radius: 0.5)
-                .mask { glyph }
+                .frame(width: size, height: size)
+            } else {
+                ZStack {
+                    glyph
+                        .foregroundStyle(Color.white.opacity(rim))
+                        .offset(x: 0.6 * depth, y: 0.7 * depth)
+                    glyph
+                        .foregroundStyle(floor)
+                    Rectangle()
+                        .fill(Color.black.opacity(shade))
+                        .mask {
+                            ZStack {
+                                Rectangle()
+                                glyph
+                                    .offset(x: 1.1 * depth, y: 1.3 * depth)
+                                    .blendMode(.destinationOut)
+                            }
+                            .compositingGroup()
+                        }
+                        .blur(radius: 0.5)
+                        .mask { glyph }
+                }
+                .frame(width: size, height: size)
+                // Masks, blur and destinationOut are offscreen passes; flattened once they scroll as
+                // a bitmap. Room keeps the rim offset and blur from being cropped.
+                .padding(Self.rasterRoom)
+                .drawingGroup()
+                .padding(-Self.rasterRoom)
+            }
         }
-        .frame(width: size, height: size)
-        // Masks, blur and destinationOut are offscreen passes; flattened once they scroll as
-        // a bitmap. Room keeps the rim offset and blur from being cropped.
-        .padding(Self.rasterRoom)
-        .drawingGroup()
-        .padding(-Self.rasterRoom)
         .accessibilityHidden(true)
     }
 
