@@ -10,7 +10,6 @@ struct CashflowInsight: Identifiable, Equatable {
 enum CashflowInsights {
     static func lines(from snapshot: StatsSnapshot) -> [CashflowInsight] {
         var out: [CashflowInsight] = []
-        let ccy = snapshot.displayCurrency.code
 
         if snapshot.expense > 0, snapshot.income > 0 {
             let burn = snapshot.expense / max(snapshot.income, 0.01)
@@ -41,7 +40,6 @@ enum CashflowInsights {
                 id: "daily",
                 title: L10n.string("insights.dailyAvg"),
                 detail: MoneyFormat.currency(snapshot.dailyAverage, code: snapshot.displayCurrency)
-                    + " · " + ccy
             ))
         }
 

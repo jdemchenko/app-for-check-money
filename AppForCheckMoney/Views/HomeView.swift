@@ -41,6 +41,8 @@ struct HomeView: View {
     /// Soft day-total / category % after save (DeepSeek-style, no toast).
     @State private var quietFeedback: String?
     @State private var quietFeedbackTask: Task<Void, Never>?
+    /// Last auto-saved single voice expense - toast offers Отменить.
+    @State private var undoTxId: String?
     @ObservedObject private var incoming = IncomingDraftStore.shared
     /// One-shot hero reveal / mic pulse after first-install LaunchWow handoff only.
     @State private var balanceReveal: Double = 1
@@ -143,9 +145,21 @@ struct HomeView: View {
                     quickMic
                         .frame(maxWidth: .infinity)
                     if let quietFeedback {
-                        ExpandableText(text: quietFeedback, collapsedLines: 2)
-                            .padding(.horizontal, 4)
-                            .transition(.opacity.combined(with: .move(edge: .top)))
+                        HStack(alignment: .firstTextBaseline, spacing: 10) {
+                            ExpandableText(text: quietFeedback, collapsedLines: 2)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            if undoTxId != nil {
+                                Button(L10n.string("common.undo")) {
+                                    undoLastVoiceSave()
+                                }
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(AppTheme.accent)
+                                .frame(minHeight: AppTheme.touchMin)
+                                .accessibilityLabel(L10n.string("common.undo"))
+                            }
+                        }
+                        .padding(.horizontal, 4)
+                        .transition(.opacity.combined(with: .move(edge: .top)))
                     }
                     secondaryGlance(summary)
                     recentBlock
@@ -392,8 +406,8 @@ struct HomeView: View {
 
             BynText(
                 L10n.string("home.monthCashflow")
-                    + " · "
-                    + MoneyFormat.currency(monthCashflow, code: displayCurrency),
+                    + ": "
+                    + monthCashflowLabel(monthCashflow, code: displayCurrency),
                 style: .subheadline
             )
             .themeTertiary()
@@ -1041,12 +1055,23 @@ struct HomeView: View {
         }
     }
 
+    /// Single minus for negative month balance - never "минус … - -123".
+    private func monthCashflowLabel(_ value: Double, code: AppCurrency) -> String {
+        if value < 0 {
+            return "−" + MoneyFormat.currency(abs(value), code: code)
+        }
+        if value > 0 {
+            return "+" + MoneyFormat.currency(value, code: code)
+        }
+        return MoneyFormat.currency(0, code: code)
+    }
+
     // MARK: - Actions
 
     private func handleUtterance(_ text: String) {
         let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
-            flash(L10n.string("home.quickEntryEmpty"))
+            flashQuiet(L10n.string("home.quickEntryEmpty"))
             return
         }
         let drafts = VoiceParser.parseMany(
@@ -1056,7 +1081,7 @@ struct HomeView: View {
             goals: goals
         )
         guard let first = drafts.first else {
-            flash(L10n.string("home.quickEntryNoAmount"))
+            flashQuiet(L10n.string("home.quickEntryNoAmount"))
             return
         }
 
@@ -1077,7 +1102,8 @@ struct HomeView: View {
             save(
                 first,
                 categoryId: categoryId,
-                accountId: first.accountId ?? AccountCatalog.primaryId(in: accounts)
+                accountId: first.accountId ?? AccountCatalog.primaryId(in: accounts),
+                offerUndo: true
             )
             return
         }
@@ -1144,7 +1170,12 @@ struct HomeView: View {
         }
     }
 
-    private func save(_ draft: VoiceDraft, categoryId: String, accountId: String? = nil) {
+    private func save(
+        _ draft: VoiceDraft,
+        categoryId: String,
+        accountId: String? = nil,
+        offerUndo: Bool = false
+    ) {
         guard let amount = draft.amount, amount > 0, amount.isFinite else { return }
         let resolvedAccount = resolvedAccountId(
             draft.accountId ?? accountId
@@ -1182,10 +1213,13 @@ struct HomeView: View {
         markJustSaved(tx)
         announceSaved(tx)
         evaluateAccountLimit(for: resolvedAccount)
-        // No «Готово» toast — optional quiet day / category % (DeepSeek metrics, ADA-quiet).
+        // Autosave still skips the confirm sheet (product); offer a clear Отменить toast.
         if (draft.type ?? .expense) == .expense {
-            presentQuietFeedback(for: tx)
+            presentQuietFeedback(for: tx, offerUndo: offerUndo)
+        } else if offerUndo {
+            presentVoiceUndoToast(for: tx)
         } else {
+            undoTxId = nil
             quietFeedback = nil
             maybeCelebrateBudgetUnderLimit()
         }
@@ -1366,7 +1400,7 @@ struct HomeView: View {
         }
     }
 
-    private func presentQuietFeedback(for tx: MoneyTransaction) {
+    private func presentQuietFeedback(for tx: MoneyTransaction, offerUndo: Bool = false) {
         let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions
         let tip = StatsEngine.quietFeedback(
             after: tx,
@@ -1375,25 +1409,81 @@ struct HomeView: View {
             displayCurrency: displayCurrency
         )
         let total = MoneyFormat.currency(tip.dayTotal, code: displayCurrency)
-        let pct = tip.categoryPercent.truncatingRemainder(dividingBy: 1) == 0
-            ? String(Int(tip.categoryPercent))
-            : String(format: "%.1f", tip.categoryPercent)
-        quietFeedback = String(
-            format: L10n.string("home.quietFeedback"),
-            total,
-            tip.categoryName,
-            pct
-        )
+        let pct: String = {
+            if tip.categoryPercent.truncatingRemainder(dividingBy: 1) == 0 {
+                return "\(Int(tip.categoryPercent))"
+            }
+            return NumberFormatCache.percentDecimal(
+                fractionDigits: 1,
+                locale: CurrencyAmountFormat.appLocale
+            ).string(from: NSNumber(value: tip.categoryPercent))
+                ?? String(format: "%.1f", tip.categoryPercent)
+        }()
+        withAnimation(AppTheme.springFluid) {
+            quietFeedback = String(
+                format: L10n.string("home.quietFeedback"),
+                total,
+                tip.categoryName,
+                pct
+            )
+            undoTxId = offerUndo ? tx.id : nil
+        }
         maybeCelebrateBudgetUnderLimit()
+        scheduleQuietFeedbackClear(seconds: 4.5)
+    }
+
+    private func presentVoiceUndoToast(for tx: MoneyTransaction) {
+        withAnimation(AppTheme.springFluid) {
+            quietFeedback = L10n.string("home.voiceSavedUndo")
+            undoTxId = tx.id
+        }
+        scheduleQuietFeedbackClear(seconds: 4.5)
+    }
+
+    private func scheduleQuietFeedbackClear(seconds: Double) {
         quietFeedbackTask?.cancel()
         quietFeedbackTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 4_500_000_000)
+            try? await Task.sleep(nanoseconds: UInt64(seconds * 1_000_000_000))
             guard !Task.isCancelled else { return }
             withAnimation(AppTheme.springFluid) {
                 quietFeedback = nil
+                undoTxId = nil
                 budgetUnderGlow = false
             }
         }
+    }
+
+    private func undoLastVoiceSave() {
+        guard let id = undoTxId,
+              let tx = transactions.first(where: { $0.id == id })
+                ?? ((try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? [])
+                .first(where: { $0.id == id })
+        else {
+            withAnimation(AppTheme.springFluid) {
+                undoTxId = nil
+                quietFeedback = nil
+            }
+            return
+        }
+        modelContext.delete(tx)
+        guard persistOrFlash() else { return }
+        PhoneWatchSync.shared.pushSnapshot()
+        Haptics.tap()
+        withAnimation(AppTheme.springFluid) {
+            undoTxId = nil
+            quietFeedback = nil
+            justSavedId = nil
+        }
+    }
+
+    /// Quiet glass-style status (recognition miss) - not a system alert.
+    private func flashQuiet(_ message: String) {
+        Haptics.warning()
+        withAnimation(AppTheme.springFluid) {
+            undoTxId = nil
+            quietFeedback = message
+        }
+        scheduleQuietFeedbackClear(seconds: 3.2)
     }
 
     /// Subtle under-budget celebration — once per process, no confetti.
@@ -1423,11 +1513,12 @@ struct HomeView: View {
     }
 
     private func flash(_ message: String, isError: Bool = false) {
-        if isError {
-            Haptics.error()
-        } else {
-            Haptics.warning()
+        // Soft recognition / empty prompts stay on the quiet banner; hard failures keep alert.
+        if !isError {
+            flashQuiet(message)
+            return
         }
+        Haptics.error()
         statusMessage = message
         showStatus = true
     }

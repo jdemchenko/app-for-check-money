@@ -9,6 +9,8 @@ struct AppForCheckMoneyApp: App {
     private let container: ModelContainer?
 
     init() {
+        // Keep cold path light: font + store open only. CloudKit / KVS / speech-adjacent
+        // mirrors and ledger catch-up start after the first frame (see deferredBootstrap).
         BynCurrencySymbol.registerFontIfNeeded()
         #if DEBUG
         CurrencyAmountFormat.runDebugSelfTest()
@@ -29,21 +31,31 @@ struct AppForCheckMoneyApp: App {
         }
         #endif
         ReminderService.installNotificationDelegate()
-        UbiquitousSettingsMirror.start()
-        MerchantCategoryRules.startSync()
-        _ = ProfileStore.shared
-        CloudKitSyncMonitor.shared.startIfNeeded()
         do {
             let built = try DataStore.makeContainer()
             container = built
+            // Categories / accounts seed is required before first Home paint.
             SeedData.ensureDefaults(in: built.mainContext)
-            _ = RecurringEngine.applyDue(in: built.mainContext)
-            _ = LedgerDeduper.mergeDuplicates(in: built.mainContext)
         } catch {
             container = nil
             #if DEBUG
             print("Persistent store open failed: \(error.localizedDescription)")
             #endif
+        }
+        Self.deferredBootstrap(container: container)
+    }
+
+    /// Side effects that used to run in `init` and stretched the black launch gap.
+    private static func deferredBootstrap(container: ModelContainer?) {
+        Task(priority: .utility) { @MainActor in
+            UbiquitousSettingsMirror.start()
+            MerchantCategoryRules.startSync()
+            _ = ProfileStore.shared
+            CloudKitSyncMonitor.shared.startIfNeeded()
+            if let context = container?.mainContext {
+                _ = RecurringEngine.applyDue(in: context)
+                _ = LedgerDeduper.mergeDuplicates(in: context)
+            }
         }
     }
 

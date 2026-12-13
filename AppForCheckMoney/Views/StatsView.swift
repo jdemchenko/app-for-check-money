@@ -352,52 +352,59 @@ struct StatsView: View {
             monthShareExportButton
 
             if monthCardExpanded {
-                HStack(spacing: 8) {
-                    Button {
-                        shiftMonth(by: -1)
-                    } label: {
-                        Image(systemName: "chevron.left")
-                            .font(.body.weight(.semibold))
-                            .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
-                            .contentShape(Rectangle())
+                VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
+                    HStack(spacing: 8) {
+                        Button {
+                            shiftMonth(by: -1)
+                        } label: {
+                            Image(systemName: "chevron.left")
+                                .font(.body.weight(.semibold))
+                                .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(monthOffset <= -Self.maxPastMonths)
+                        .accessibilityLabel(L10n.string("stats.monthPrevious"))
+
+                        Spacer(minLength: 4)
+
+                        Text(monthReferenceDate.formatted(.dateTime.month(.wide).year().locale(L10n.uiLocale)))
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                            .accessibilityAddTraits(.isHeader)
+
+                        Spacer(minLength: 4)
+
+                        Button {
+                            shiftMonth(by: 1)
+                        } label: {
+                            Image(systemName: "chevron.right")
+                                .font(.body.weight(.semibold))
+                                .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(monthOffset >= 0)
+                        .accessibilityLabel(L10n.string("stats.monthNext"))
                     }
-                    .buttonStyle(.plain)
-                    .disabled(monthOffset <= -Self.maxPastMonths)
-                    .accessibilityLabel(L10n.string("stats.monthPrevious"))
 
-                    Spacer(minLength: 4)
-
-                    Text(monthReferenceDate.formatted(.dateTime.month(.wide).year().locale(L10n.uiLocale)))
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
-                        .accessibilityAddTraits(.isHeader)
-
-                    Spacer(minLength: 4)
-
-                    Button {
-                        shiftMonth(by: 1)
-                    } label: {
-                        Image(systemName: "chevron.right")
-                            .font(.body.weight(.semibold))
-                            .frame(minWidth: AppTheme.touchMin, minHeight: AppTheme.touchMin)
-                            .contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain)
-                    .disabled(monthOffset >= 0)
-                    .accessibilityLabel(L10n.string("stats.monthNext"))
+                    MonthSummaryCardView(
+                        snapshot: monthSnapshot,
+                        referenceDate: monthReferenceDate,
+                        shareLayout: false,
+                        colorScheme: colorScheme,
+                        animateEntrance: !reduceMotion,
+                        quietInApp: true
+                    )
+                    .id(monthOffset)
                 }
-
-                MonthSummaryCardView(
-                    snapshot: monthSnapshot,
-                    referenceDate: monthReferenceDate,
-                    shareLayout: false,
-                    colorScheme: colorScheme,
-                    animateEntrance: true,
-                    quietInApp: true
+                .transition(
+                    reduceMotion
+                        ? .opacity
+                        : .opacity.combined(with: .move(edge: .top))
                 )
-                .id(monthOffset)
             }
         }
         .padding(.vertical, 2)
@@ -595,9 +602,12 @@ struct StatsView: View {
                 : L10n.string("stats.vsLastMonth")
             let pct: String = {
                 guard let prior = snapshot.priorExpense, prior > 0 else { return "" }
-                let p = ((snapshot.expense - prior) / prior * 1000).rounded() / 10
-                let sign = p > 0 ? "+" : ""
-                return " \(sign)\(p)%"
+                let share = (snapshot.expense - prior) / prior
+                let label = CurrencyAmountFormat.percent(share)
+                let sign = share > 0 ? "+" : ""
+                // percent() already includes a minus for negative shares via NumberFormatter.
+                if share < 0 { return " \(label)" }
+                return " \(sign)\(label)"
             }()
             insightRow(
                 title: priorLabel,
@@ -719,11 +729,7 @@ struct StatsView: View {
     }
 
     private func percentLabel(_ share: Double) -> String {
-        let pct = (share * 1000).rounded() / 10
-        if pct.truncatingRemainder(dividingBy: 1) == 0 {
-            return "\(Int(pct))%"
-        }
-        return String(format: "%.1f%%", pct)
+        CurrencyAmountFormat.percent(share)
     }
 
     private func statsRowSpokenLabel(

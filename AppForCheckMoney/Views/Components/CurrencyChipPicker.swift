@@ -20,13 +20,17 @@ struct CurrencyChipPicker: View {
                                 code.displaySymbol,
                                 style: .subheadline,
                                 weight: .semibold,
-                                design: .monospaced
+                                design: .default
                             )
-                            Text(code.code)
-                                .font(.subheadline.weight(.semibold))
+                            // Monospaced ISO code + fixedSize so GBP never clips to "GBI".
+                            Text(verbatim: code.code)
+                                .font(.subheadline.weight(.semibold).monospaced())
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: true)
                         }
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 10)
+                        .contentShape(Rectangle())
                         .glassChip(selected: selection == code)
                     }
                     .buttonStyle(.plain)

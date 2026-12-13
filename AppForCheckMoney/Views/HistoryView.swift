@@ -758,25 +758,19 @@ struct HistoryView: View {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
                     QuietSectionLabel(text: L10n.string("field.type"))
-                    Picker(selection: $typeFilter) {
+                    AppSheetSegmentedPicker(selection: $typeFilter) {
                         L10n.text("filter.all").tag(TypeFilter.all)
                         L10n.text("type.expense").tag(TypeFilter.expense)
                         L10n.text("type.income").tag(TypeFilter.income)
-                    } label: {
-                        L10n.text("field.type")
                     }
-                    .pickerStyle(.segmented)
 
                     QuietSectionLabel(text: L10n.string("field.payment"))
-                    Picker(selection: $paymentFilter) {
+                    AppSheetSegmentedPicker(selection: $paymentFilter) {
                         L10n.text("filter.all").tag(PaymentFilter.all)
                         L10n.text("payment.cash").tag(PaymentFilter.cash)
                         L10n.text("payment.card").tag(PaymentFilter.card)
                         L10n.text("payment.unspecified").tag(PaymentFilter.unspecified)
-                    } label: {
-                        L10n.text("field.payment")
                     }
-                    .pickerStyle(.segmented)
 
                     Group {
                         VStack(alignment: .leading, spacing: 8) {
@@ -862,12 +856,12 @@ struct HistoryView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.string("common.close")) {
+                    AppSheetToolbarButton(L10n.string("common.close"), role: .cancel) {
                         showFilters = false
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button(L10n.string("history.reset")) {
+                    AppSheetToolbarButton(L10n.string("history.reset"), role: .bordered) {
                         typeFilter = .all
                         categoryFilter = "all"
                         accountFilter = "all"

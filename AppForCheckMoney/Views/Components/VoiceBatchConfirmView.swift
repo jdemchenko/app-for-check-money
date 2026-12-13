@@ -428,21 +428,18 @@ struct VoiceBatchConfirmView: View {
 
     private func dayHeader(_ day: Date) -> String {
         let cal = Calendar.current
-        let absolute = day.formatted(
-            .dateTime.weekday(.abbreviated).day().month(.wide)
-        )
-        let relative: String
+        let absolute = MoneyFormat.absoluteDayLabel(day)
         if cal.isDateInToday(day) {
-            relative = L10n.string("date.today")
-        } else if cal.isDateInYesterday(day) {
-            relative = L10n.string("date.yesterday")
-        } else if let before = cal.date(byAdding: .day, value: -2, to: cal.startOfDay(for: .now)),
-                  cal.isDate(day, inSameDayAs: before) {
-            relative = L10n.string("date.dayBeforeYesterday")
-        } else {
-            return absolute
+            return "\(absolute) · \(L10n.string("date.today"))"
         }
-        return "\(absolute) · \(relative)"
+        if cal.isDateInYesterday(day) {
+            return "\(absolute) · \(L10n.string("date.yesterday"))"
+        }
+        if let before = cal.date(byAdding: .day, value: -2, to: cal.startOfDay(for: .now)),
+           cal.isDate(day, inSameDayAs: before) {
+            return "\(absolute) · \(L10n.string("date.dayBeforeYesterday"))"
+        }
+        return absolute
     }
 
     private func batchDraftSpokenLabel(

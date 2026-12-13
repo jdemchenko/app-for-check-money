@@ -55,13 +55,10 @@ struct AddTransactionView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                Picker(selection: $mode) {
+                AppSheetSegmentedPicker(selection: $mode) {
                     L10n.text("add.manual").tag(Mode.manual)
                     L10n.text("add.voice").tag(Mode.voice)
-                } label: {
-                    L10n.text("add.mode")
                 }
-                .pickerStyle(.segmented)
 
                 if mode == .voice {
                     voiceBlock
@@ -72,26 +69,28 @@ struct AddTransactionView: View {
             .padding(20)
             .padding(.bottom, 24)
         }
-        .background(Color(.systemGroupedBackground).ignoresSafeArea())
+        .background { MetalCanvasBackground() }
         .checkMoneyFormKeyboard(focus: $formFocus, orderedFields: formFields)
         .navigationTitle(L10n.string("tab.add"))
         .navigationBarTitleDisplayMode(embeddedInSheet ? .inline : .large)
         .toolbar {
             if embeddedInSheet {
                 ToolbarItem(placement: .cancellationAction) {
-                    Button(L10n.string("common.cancel")) { dismiss() }
+                    AppSheetToolbarButton(L10n.string("common.cancel"), role: .cancel) {
+                        dismiss()
+                    }
                 }
             }
             ToolbarItem(placement: .confirmationAction) {
-                Button(
+                AppSheetToolbarButton(
                     mode == .voice
                         ? L10n.string("common.confirm")
-                        : L10n.string("common.save")
+                        : L10n.string("common.save"),
+                    role: .confirm,
+                    disabled: !canSave
                 ) {
                     save()
                 }
-                .fontWeight(.semibold)
-                .disabled(!canSave)
             }
         }
         .onAppear {
@@ -115,8 +114,14 @@ struct AddTransactionView: View {
             if categoryId == nil {
                 categoryId = availableCategories.first?.id
             }
-            if mode == .manual, formFocus == nil {
-                formFocus = .amount
+            // Defer focus until the sheet settle animation finishes - avoids keyboard
+            // fighting the presentation spring.
+            if mode == .manual {
+                Task { @MainActor in
+                    try? await Task.sleep(nanoseconds: 380_000_000)
+                    guard mode == .manual, formFocus == nil else { return }
+                    formFocus = .amount
+                }
             }
             Task {
                 await speech.prepare()
@@ -419,14 +424,11 @@ struct AddTransactionView: View {
                     L10n.text("field.payment")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
-                    Picker(selection: $paymentMethod) {
+                    AppSheetSegmentedPicker(selection: $paymentMethod) {
                         ForEach(PaymentMethod.allCases) { method in
                             Text(verbatim: method.title).tag(method)
                         }
-                    } label: {
-                        L10n.text("field.payment")
                     }
-                    .pickerStyle(.segmented)
                 }
 
                 AccountPickerField(accounts: accounts, selectedId: $accountId)
@@ -464,8 +466,7 @@ struct AddTransactionView: View {
             Text(title)
                 .font(.subheadline.weight(.semibold))
                 .frame(maxWidth: .infinity)
-                .frame(minHeight: 40)
-                .padding(.vertical, 10)
+                .frame(minHeight: AppTheme.sheetControlHeight)
                 .glassChip(selected: type == value, glideIn: chipGlide, groupId: "type")
                 .foregroundStyle(type == value ? Color.primary : Color.secondary)
         }

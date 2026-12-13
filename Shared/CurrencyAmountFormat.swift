@@ -129,6 +129,20 @@ enum CurrencyAmountFormat {
             .string(from: NSNumber(value: value)) ?? "\(value)"
     }
 
+    /// Percent label with the same decimal separator as amounts (ru → comma).
+    static func percent(_ share: Double, fractionDigits: Int = 1) -> String {
+        let pct = (share * 1000).rounded() / 10
+        if pct.truncatingRemainder(dividingBy: 1) == 0 {
+            return "\(Int(pct))%"
+        }
+        let formatter = NumberFormatCache.percentDecimal(
+            fractionDigits: fractionDigits,
+            locale: appLocale
+        )
+        let number = formatter.string(from: NSNumber(value: pct)) ?? String(format: "%.\(fractionDigits)f", pct)
+        return number + "%"
+    }
+
     #if DEBUG
     /// Asserts plain / picker helpers never emit U+E000 (tofu risk outside `BynText`).
     static func runDebugSelfTest() {
@@ -175,6 +189,7 @@ enum NumberFormatCache {
     private static let lock = NSLock()
     private static var localeId = ""
     private static var decimals: [Int: NumberFormatter] = [:]
+    private static var percentDecimals: [Int: NumberFormatter] = [:]
 
     static func decimal(minimumFractionDigits: Int, locale: Locale) -> NumberFormatter {
         lock.lock()
@@ -182,6 +197,7 @@ enum NumberFormatCache {
         if locale.identifier != localeId {
             localeId = locale.identifier
             decimals.removeAll()
+            percentDecimals.removeAll()
         }
         if let cached = decimals[minimumFractionDigits] { return cached }
         let formatter = NumberFormatter()
@@ -190,6 +206,24 @@ enum NumberFormatCache {
         formatter.maximumFractionDigits = 2
         formatter.locale = locale
         decimals[minimumFractionDigits] = formatter
+        return formatter
+    }
+
+    static func percentDecimal(fractionDigits: Int, locale: Locale) -> NumberFormatter {
+        lock.lock()
+        defer { lock.unlock() }
+        if locale.identifier != localeId {
+            localeId = locale.identifier
+            decimals.removeAll()
+            percentDecimals.removeAll()
+        }
+        if let cached = percentDecimals[fractionDigits] { return cached }
+        let formatter = NumberFormatter()
+        formatter.numberStyle = .decimal
+        formatter.minimumFractionDigits = fractionDigits
+        formatter.maximumFractionDigits = fractionDigits
+        formatter.locale = locale
+        percentDecimals[fractionDigits] = formatter
         return formatter
     }
 }
