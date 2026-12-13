@@ -1,4 +1,5 @@
 import Foundation
+import CloudKit
 
 /// Cross-account family / couple ledger (CloudKit CKShare). Separate from private SwiftData.
 enum SharedBudgetRole: String, Codable, CaseIterable {
