@@ -394,56 +394,55 @@
       </div>
     </section>
 
-    <section class="wrap section" id="faq">
+    <section class="wrap section" id="faq" aria-labelledby="faq-heading">
       <div class="section-head" data-reveal>
-        <h2>Questions</h2>
-        <p>Before the App Store release.</p>
+        <h2 id="faq-heading">FAQ</h2>
       </div>
-      <div class="faq" data-reveal>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Do I need an account?</button>
-          <div class="faq-panel" hidden>No CheckMoney account. The ledger stays on the device; sync uses your Apple iCloud.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">How does sync work?</button>
-          <div class="faq-panel" hidden>Through your private Apple iCloud. Sign in to iCloud and enable iCloud for the app. The developer has no copy of your ledger. Apple Watch exchanges data directly with iPhone.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Where does voice go?</button>
-          <div class="faq-panel" hidden>On iPhone, Apple speech recognition stays on-device. No cloud AI and no developer voice servers. If the on-device model is unavailable, use manual entry.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Does Belarusian speech work?</button>
-          <div class="faq-panel" hidden>As far as Apple allows: there is no Belarusian dictation model, so we use on-device Russian recognition plus our lexicon. The live transcript may look a bit Russified; amount and category still parse.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">How do I log with Siri?</button>
-          <div class="faq-panel" hidden>Say a short trigger - “Add in CheckMoney” / “Log an expense in CheckMoney”. Siri asks “What should I log?” - then reply with amount and category. A single long phrase with the amount is not routed by App Shortcuts - Apple’s limit.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">VoiceOver and large text?</button>
-          <div class="faq-panel" hidden>Yes. Voice helps keep a budget hands-free and without sight. VoiceOver, Differentiate Without Color, Increase Contrast, Reduce Motion, and large text are supported.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">How do I log fast?</button>
-          <div class="faq-panel" hidden>Add “Record expense” to Control Center, map it to Action Button, or use the widget. A tap opens CheckMoney already in voice mode. iOS cannot listen from the widget without opening the app.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Where is the month summary?</button>
-          <div class="faq-panel" hidden>In Stats - a quiet month card. You can share an image. Soft milestones: limit kept, goal reached, first week.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">How does the family budget work?</button>
-          <div class="faq-panel" hidden>Settings - Data - Shared budget. Invite via iCloud (CKShare). Data stays in participants’ iCloud - not on our servers. Your private ledger stays separate.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Currencies and languages?</button>
-          <div class="faq-panel" hidden>BYN-first, plus RUB, USD, EUR, GBP. UI: Russian, Belarusian, English.</div>
-        </div>
-        <div class="faq-item">
-          <button type="button" aria-expanded="false">Any subscriptions?</button>
-          <div class="faq-panel" hidden>The first version is free - no ads and no in-app purchases.</div>
-        </div>
+      <div class="faq-list" data-reveal>
+        <details class="faq-item">
+          <summary>Do I need an account?</summary>
+          <p>No CheckMoney account. The ledger stays on the device; sync uses your Apple iCloud.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How does sync work?</summary>
+          <p>Through your private Apple iCloud. Sign in to iCloud and enable iCloud for the app. The developer has no copy of your ledger. Apple Watch exchanges data directly with iPhone.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Where does voice go?</summary>
+          <p>On iPhone, Apple speech recognition stays on-device. No cloud AI and no developer voice servers. If the on-device model is unavailable, use manual entry.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Does Belarusian speech work?</summary>
+          <p>As far as Apple allows: there is no Belarusian dictation model, so we use on-device Russian recognition plus our lexicon. The live transcript may look a bit Russified; amount and category still parse.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How do I log with Siri?</summary>
+          <p>Say a short trigger — “Add in CheckMoney” / “Log an expense in CheckMoney”. Siri asks “What should I log?” — then reply with amount and category. A single long phrase with the amount is not routed by App Shortcuts — Apple’s limit.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Is there VoiceOver and large text?</summary>
+          <p>Yes. Voice helps keep a budget hands-free and without sight. VoiceOver, Differentiate Without Color, Increase Contrast, Reduce Motion, and large text are supported.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How do I log fast?</summary>
+          <p>Add “Record expense” to Control Center, map it to Action Button, or use the widget. A tap opens CheckMoney already in voice mode. iOS cannot listen from the widget without opening the app.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Where is the month summary?</summary>
+          <p>In Stats — a quiet month card. You can share an image. Soft milestones: limit kept, goal reached, first week.</p>
+        </details>
+        <details class="faq-item">
+          <summary>How does the family budget work?</summary>
+          <p>Settings → Data → Shared budget. Invite via iCloud (CKShare). Data stays in participants’ iCloud — not on our servers. Your private ledger stays separate.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Currencies and languages?</summary>
+          <p>BYN-first, plus RUB, USD, EUR, GBP. UI: Russian, Belarusian, English.</p>
+        </details>
+        <details class="faq-item">
+          <summary>Any subscriptions?</summary>
+          <p>The first version is free — no ads and no in-app purchases.</p>
+        </details>
       </div>
     </section>
 

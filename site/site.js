@@ -114,26 +114,16 @@
     });
   }
 
-  // FAQ accordion
+  // FAQ accordion — native <details>; keep one open at a time (mellowapps keyboard/ARIA via summary)
   function initFaq() {
-    qsa(".faq-item").forEach(function (item) {
-      var btn = qs("button", item);
-      var panel = qs(".faq-panel", item);
-      if (!btn || !panel) return;
-      btn.addEventListener("click", function () {
-        var open = item.classList.contains("is-open");
-        qsa(".faq-item.is-open").forEach(function (other) {
-          if (other !== item) {
-            other.classList.remove("is-open");
-            var ob = qs("button", other);
-            var op = qs(".faq-panel", other);
-            if (ob) ob.setAttribute("aria-expanded", "false");
-            if (op) op.hidden = true;
-          }
+    var items = qsa("details.faq-item");
+    if (!items.length) return;
+    items.forEach(function (item) {
+      item.addEventListener("toggle", function () {
+        if (!item.open) return;
+        items.forEach(function (other) {
+          if (other !== item && other.open) other.open = false;
         });
-        item.classList.toggle("is-open", !open);
-        btn.setAttribute("aria-expanded", open ? "false" : "true");
-        panel.hidden = open;
       });
     });
   }
