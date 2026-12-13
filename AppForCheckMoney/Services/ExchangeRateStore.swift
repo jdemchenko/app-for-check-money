@@ -40,6 +40,11 @@ final class ExchangeRateStore: ObservableObject {
         .eur: 3.55,
         .rub: 0.036,
         .gbp: 4.15,
+        .pln: 0.78,
+        .uah: 0.067,
+        .cny: 0.44,
+        .`try`: 0.09,
+        .kzt: 0.0066,
     ]
 
     /// Thread-safe snapshot for `CurrencyConverter.convert` (may run off MainActor).

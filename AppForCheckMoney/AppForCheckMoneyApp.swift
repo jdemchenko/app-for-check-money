@@ -53,6 +53,7 @@ struct AppForCheckMoneyApp: App {
             _ = ProfileStore.shared
             CloudKitSyncMonitor.shared.startIfNeeded()
             if let context = container?.mainContext {
+                EnabledCurrencies.shared.refreshFromLedger(context: context)
                 _ = RecurringEngine.applyDue(in: context)
                 _ = LedgerDeduper.mergeDuplicates(in: context)
             }
@@ -397,12 +398,14 @@ private struct AppRootHost: View {
             evaluateQuietMilestones()
         }
         .onChange(of: transactionsSignature) { _, _ in
+            EnabledCurrencies.shared.refreshFromLedger(context: modelContext)
             publishWidget()
         }
         .onChange(of: accounts.count) { _, _ in
             publishWidget()
         }
         .onChange(of: accountsSignature) { _, _ in
+            EnabledCurrencies.shared.refreshFromLedger(context: modelContext)
             publishWidget()
         }
         .onChange(of: currencySettings.displayCurrency) { _, _ in

@@ -28,6 +28,7 @@
 		A10000000000000000000005 /* CategoryMatcher.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000005 /* CategoryMatcher.swift */; };
 		A10000000000000000000014 /* KeywordSuggester.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000017 /* KeywordSuggester.swift */; };
 		A10000000000000000000015 /* AppCurrency.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000018 /* AppCurrency.swift */; };
+		EC00000000000000000001 /* EnabledCurrencies.swift in Sources */ = {isa = PBXBuildFile; fileRef = EC00000000000000000002 /* EnabledCurrencies.swift */; };
 		A10000000000000000000016 /* SymbolSuggester.swift in Sources */ = {isa = PBXBuildFile; fileRef = B10000000000000000000019 /* SymbolSuggester.swift */; };
 		A10000000000000000000017 /* SettingsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001A /* SettingsView.swift */; };
 		A10000000000000000000018 /* StatsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B1000000000000000000001B /* StatsView.swift */; };
@@ -264,6 +265,7 @@
 		B10000000000000000000005 /* CategoryMatcher.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CategoryMatcher.swift; sourceTree = "<group>"; };
 		B10000000000000000000017 /* KeywordSuggester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeywordSuggester.swift; sourceTree = "<group>"; };
 		B10000000000000000000018 /* AppCurrency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppCurrency.swift; sourceTree = "<group>"; };
+		EC00000000000000000002 /* EnabledCurrencies.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnabledCurrencies.swift; sourceTree = "<group>"; };
 		B10000000000000000000019 /* SymbolSuggester.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SymbolSuggester.swift; sourceTree = "<group>"; };
 		B1000000000000000000001A /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		B1000000000000000000001B /* StatsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = StatsView.swift; sourceTree = "<group>"; };
@@ -510,6 +512,7 @@
 				B10000000000000000000017 /* KeywordSuggester.swift */,
 				B10000000000000000000019 /* SymbolSuggester.swift */,
 				B10000000000000000000018 /* AppCurrency.swift */,
+				EC00000000000000000002 /* EnabledCurrencies.swift */,
 				B1000000000000000000001C /* StatsEngine.swift */,
 				BA00000000000000000005 /* AccountLedger.swift */,
 				BA00000000000000000006 /* CashflowInsights.swift */,
@@ -933,6 +936,7 @@
 				A10000000000000000000014 /* KeywordSuggester.swift in Sources */,
 				A10000000000000000000016 /* SymbolSuggester.swift in Sources */,
 				A10000000000000000000015 /* AppCurrency.swift in Sources */,
+				EC00000000000000000001 /* EnabledCurrencies.swift in Sources */,
 				A10000000000000000000019 /* StatsEngine.swift in Sources */,
 				A1000000000000000000001A /* AmountWords.swift in Sources */,
 				A1000000000000000000001B /* ExchangeRateStore.swift in Sources */,
@@ -1203,7 +1207,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 201;
+				CURRENT_PROJECT_VERSION = 202;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1238,7 +1242,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 201;
+				CURRENT_PROJECT_VERSION = 202;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1271,7 +1275,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 201;
+				CURRENT_PROJECT_VERSION = 202;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
@@ -1309,7 +1313,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 201;
+				CURRENT_PROJECT_VERSION = 202;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
@@ -1347,7 +1351,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 201;
+				CURRENT_PROJECT_VERSION = 202;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
@@ -1379,7 +1383,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 201;
+				CURRENT_PROJECT_VERSION = 202;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
@@ -1412,7 +1416,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 201;
+				CURRENT_PROJECT_VERSION = 202;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1444,7 +1448,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 201;
+				CURRENT_PROJECT_VERSION = 202;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;

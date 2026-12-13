@@ -116,6 +116,7 @@ enum SettingsHubDestination: String, CaseIterable, Hashable, Identifiable {
 
 struct SettingsView: View {
     @ObservedObject private var currencySettings = CurrencySettings.shared
+    @ObservedObject private var enabledCurrencies = EnabledCurrencies.shared
     @ObservedObject private var rates = ExchangeRateStore.shared
     @ObservedObject private var syncMonitor = CloudKitSyncMonitor.shared
     @EnvironmentObject private var settings: AppSettingsStore
@@ -646,11 +647,34 @@ struct SettingsView: View {
                 }
             }
             .accessibilityIdentifier("settings.bareRuble")
+            NavigationLink {
+                ExtraCurrenciesSettingsView()
+            } label: {
+                LabeledContent(L10n.string("settings.extraCurrencies")) {
+                    Text(extraCurrenciesSummary)
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
+                }
+            }
+            .accessibilityIdentifier("settings.extraCurrencies")
         } header: {
             L10n.text("field.currency")
         } footer: {
             L10n.text("settings.displayCurrencyHint")
         }
+        .onAppear {
+            enabledCurrencies.refreshFromLedger(context: modelContext)
+        }
+    }
+
+    private var extraCurrenciesSummary: String {
+        let extras = enabledCurrencies.extraEnabled.sorted {
+            $0.code.localizedCompare($1.code) == .orderedAscending
+        }
+        if extras.isEmpty {
+            return L10n.string("settings.extraCurrenciesNone")
+        }
+        return extras.map(\.code).joined(separator: ", ")
     }
 
     private var budgetsSection: some View {
@@ -672,7 +696,7 @@ struct SettingsView: View {
                         }
                     }
                 Picker(selection: $settings.budgetCurrency) {
-                    ForEach(AppCurrency.allCases) { code in
+                    ForEach(enabledCurrencies.pickerCurrencies) { code in
                         Text(verbatim: code.code).tag(code)
                     }
                 } label: {
@@ -735,10 +759,9 @@ struct SettingsView: View {
 
     private var ratesSection: some View {
         Section {
-            BynText(rateLine(code: .usd), style: .footnote, monospacedDigit: true)
-            BynText(rateLine(code: .eur), style: .footnote, monospacedDigit: true)
-            BynText(rateLine(code: .gbp), style: .footnote, monospacedDigit: true)
-            BynText(rateLine(code: .rub), style: .footnote, monospacedDigit: true)
+            ForEach(enabledCurrencies.pickerCurrencies.filter { $0 != .byn }) { code in
+                BynText(rateLine(code: code), style: .footnote, monospacedDigit: true)
+            }
             Button {
                 Task { await rates.refresh(force: true) }
             } label: {
@@ -1529,15 +1552,102 @@ struct SettingsView: View {
     }
 }
 
+private struct ExtraCurrenciesSettingsView: View {
+    @ObservedObject private var enabled = EnabledCurrencies.shared
+    @Environment(\.modelContext) private var modelContext
+    @State private var showAdd = false
+
+    private var sortedExtras: [AppCurrency] {
+        enabled.extraEnabled.sorted {
+            let left = AppCurrency.allCases.firstIndex(of: $0) ?? 0
+            let right = AppCurrency.allCases.firstIndex(of: $1) ?? 0
+            return left < right
+        }
+    }
+
+    private var addable: [AppCurrency] {
+        let visible = Set(enabled.pickerCurrencies)
+        return EnabledCurrencies.additionalSupported.filter { !visible.contains($0) }
+    }
+
+    var body: some View {
+        List {
+            Section {
+                ForEach(sortedExtras) { code in
+                    HStack(spacing: 12) {
+                        BynText(code.localizedTitle, style: .body)
+                        Spacer(minLength: 0)
+                        if enabled.canRemoveFromExtras(code) {
+                            Button {
+                                enabled.disableExtra(code)
+                            } label: {
+                                Image(systemName: "minus.circle.fill")
+                                    .symbolRenderingMode(.hierarchical)
+                                    .foregroundStyle(.secondary)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(L10n.string("settings.extraCurrencies.remove"))
+                        }
+                    }
+                    .frame(minHeight: AppTheme.touchMin)
+                }
+                if !addable.isEmpty {
+                    Button {
+                        showAdd = true
+                    } label: {
+                        Label(L10n.string("settings.extraCurrencies.add"), systemImage: "plus")
+                    }
+                }
+            } header: {
+                L10n.text("settings.extraCurrencies.added")
+            }
+        }
+        .metalListScreen()
+        .navigationTitle(L10n.string("settings.extraCurrencies"))
+        .navigationBarTitleDisplayMode(.inline)
+        .accessibilityIdentifier("settings.extraCurrencies.stack")
+        .sheet(isPresented: $showAdd) {
+            NavigationStack {
+                List {
+                    ForEach(addable) { code in
+                        Button {
+                            enabled.enableExtra(code)
+                            showAdd = false
+                        } label: {
+                            BynText(code.localizedTitle, style: .body)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+                .metalListScreen()
+                .navigationTitle(L10n.string("settings.extraCurrencies.add"))
+                .navigationBarTitleDisplayMode(.inline)
+                .toolbar {
+                    ToolbarItem(placement: .cancellationAction) {
+                        Button(L10n.string("common.cancel")) { showAdd = false }
+                    }
+                }
+            }
+            .presentationDetents([.medium, .large])
+        }
+        .onAppear {
+            enabled.refreshFromLedger(context: modelContext)
+        }
+    }
+}
+
 /// Standard checkmark list for currency pickers.
 private struct CurrencyPickerForm: View {
     let title: String
     @Binding var selection: AppCurrency
+    @ObservedObject private var enabledCurrencies = EnabledCurrencies.shared
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         List {
-            ForEach(AppCurrency.allCases) { code in
+            ForEach(enabledCurrencies.pickerCurrencies) { code in
                 Button {
                     selection = code
                     dismiss()

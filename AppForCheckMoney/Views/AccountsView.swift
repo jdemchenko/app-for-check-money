@@ -13,6 +13,7 @@ struct AccountsView: View {
     @Query private var goals: [MoneyGoal]
     @Query private var debts: [MoneyDebt]
     @ObservedObject private var currencySettings = CurrencySettings.shared
+    @ObservedObject private var enabledCurrencies = EnabledCurrencies.shared
 
     @State private var name = ""
     @State private var currency: AppCurrency = .byn
@@ -102,7 +103,7 @@ struct AccountsView: View {
                             )
                         }
                     Picker(selection: $currency) {
-                        ForEach(AppCurrency.allCases) { code in
+                        ForEach(enabledCurrencies.pickerCurrencies) { code in
                             Text(verbatim: code.code).tag(code)
                         }
                     } label: {
@@ -442,6 +443,7 @@ private struct AccountEditSheet: View {
         case name, balance
     }
 
+    @ObservedObject private var enabledCurrencies = EnabledCurrencies.shared
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     @EnvironmentObject private var settings: AppSettingsStore
@@ -488,7 +490,7 @@ private struct AccountEditSheet: View {
                             )
                         }
                     Picker(selection: $currency) {
-                        ForEach(AppCurrency.allCases) { code in
+                        ForEach(enabledCurrencies.pickerCurrencies) { code in
                             Text(verbatim: code.code).tag(code)
                         }
                     } label: {

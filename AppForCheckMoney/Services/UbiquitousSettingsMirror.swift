@@ -30,6 +30,7 @@ enum UbiquitousSettingsMirror {
         "app.currency.entry",
         "app.currency.bareRuble",
         "app.currency.bareRuble.promptDone",
+        EnabledCurrencies.userDefaultsKey,
         "initialBalance.prompt.shown",
     ]
 
