@@ -176,7 +176,6 @@ struct HomeView: View {
                 }
                 .animation(AppTheme.springFluid, value: quietFeedback)
                 .padding(.horizontal, AppTheme.pageInset)
-                .padding(.bottom, 48)
                 #if DEBUG
                 .offset(y: Self.screenshotOverscroll)
                 #endif
@@ -192,6 +191,7 @@ struct HomeView: View {
                     .padding(.trailing, AppTheme.pageInset - 4)
             }
             .liquidScreen()
+            .tabRootScrollFit()
             // Own navbar row inside the metal header (scroll content starts below the
             // status bar / Dynamic Island safe area), so the system bar is hidden here.
             .navigationTitle("")
