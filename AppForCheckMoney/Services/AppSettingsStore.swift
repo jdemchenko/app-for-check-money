@@ -334,7 +334,7 @@ final class AppSettingsStore: ObservableObject {
                 limits[id] = AccountLimitPrefs(
                     amount: cap,
                     alertThreshold: min(200, cap),
-                    countTransfers: true,
+                    countTransfers: false,
                     alertsEnabled: true
                 )
             }
@@ -471,7 +471,7 @@ struct AccountLimitPrefs: Codable, Equatable {
     static func make(
         amount: Double,
         alertThreshold: Double = defaultThreshold,
-        countTransfers: Bool = true,
+        countTransfers: Bool = false,
         alertsEnabled: Bool = true
     ) -> AccountLimitPrefs {
         let capped = amount > 0 ? min(max(0, alertThreshold), amount) : max(0, alertThreshold)

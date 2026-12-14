@@ -48,10 +48,11 @@ enum LedgerBackup {
         var sortOrder: Int
         var seedKey: String
         var nameCustomized: Bool
+        var presentationCustomized: Bool
 
         enum CodingKeys: String, CodingKey {
             case id, nameRu, nameEn, kind, keywordsCSV, colorHex, symbolName, isDefault, sortOrder
-            case seedKey, nameCustomized
+            case seedKey, nameCustomized, presentationCustomized
         }
 
         init(
@@ -65,7 +66,8 @@ enum LedgerBackup {
             isDefault: Bool,
             sortOrder: Int,
             seedKey: String = "",
-            nameCustomized: Bool = false
+            nameCustomized: Bool = false,
+            presentationCustomized: Bool = false
         ) {
             self.id = id
             self.nameRu = nameRu
@@ -78,6 +80,7 @@ enum LedgerBackup {
             self.sortOrder = sortOrder
             self.seedKey = seedKey
             self.nameCustomized = nameCustomized
+            self.presentationCustomized = presentationCustomized
         }
 
         init(from decoder: Decoder) throws {
@@ -93,6 +96,7 @@ enum LedgerBackup {
             sortOrder = try c.decode(Int.self, forKey: .sortOrder)
             seedKey = try c.decodeIfPresent(String.self, forKey: .seedKey) ?? ""
             nameCustomized = try c.decodeIfPresent(Bool.self, forKey: .nameCustomized) ?? false
+            presentationCustomized = try c.decodeIfPresent(Bool.self, forKey: .presentationCustomized) ?? false
         }
     }
 
@@ -217,7 +221,8 @@ enum LedgerBackup {
                     isDefault: $0.isDefault,
                     sortOrder: $0.sortOrder,
                     seedKey: $0.seedKey,
-                    nameCustomized: $0.nameCustomized
+                    nameCustomized: $0.nameCustomized,
+                    presentationCustomized: $0.presentationCustomized
                 )
             },
             transactions: transactions.map {
@@ -428,6 +433,7 @@ enum LedgerBackup {
                 existing.sortOrder = dto.sortOrder
                 if !dto.seedKey.isEmpty { existing.seedKey = dto.seedKey }
                 if dto.nameCustomized { existing.nameCustomized = true }
+                if dto.presentationCustomized { existing.presentationCustomized = true }
                 categoriesAdded += 1
                 continue
             }
@@ -445,7 +451,8 @@ enum LedgerBackup {
                 isDefault: dto.isDefault,
                 sortOrder: dto.sortOrder,
                 seedKey: dto.seedKey,
-                nameCustomized: dto.nameCustomized
+                nameCustomized: dto.nameCustomized,
+                presentationCustomized: dto.presentationCustomized
             )
             context.insert(category)
             categoryIds.insert(dto.id)

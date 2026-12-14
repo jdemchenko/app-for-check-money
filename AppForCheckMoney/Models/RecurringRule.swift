@@ -16,7 +16,7 @@ enum RecurringFrequency: String, CaseIterable, Identifiable, Codable {
 }
 
 @Model
-final class RecurringRule {
+final class RecurringRule: Identifiable {
     var id: String = ""
     var amount: Double = 0
     var typeRaw: String = TransactionType.expense.rawValue

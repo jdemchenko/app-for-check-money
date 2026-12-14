@@ -44,7 +44,7 @@ enum RecurringEngine {
                     note: rule.note,
                     date: fireDate,
                     createdAt: now,
-                    source: .manual,
+                    source: .recurring,
                     currency: rule.currency,
                     paymentMethod: rule.paymentMethod,
                     accountId: rule.accountId.isEmpty

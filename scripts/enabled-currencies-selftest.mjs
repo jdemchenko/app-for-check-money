@@ -80,8 +80,8 @@ for (const loc of locs) {
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
 check(
-  "build 211",
-  versions.length >= 8 && versions.every((v) => v === "211"),
+  "build 212",
+  versions.length >= 8 && versions.every((v) => v === "212"),
   `got ${[...new Set(versions)].join(",")}`,
 );
 

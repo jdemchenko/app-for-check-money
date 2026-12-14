@@ -8,6 +8,7 @@ struct RecurringListView: View {
     @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
 
     @State private var showCreate = false
+    @State private var editingRule: RecurringRule?
     @State private var pendingDelete: RecurringRule?
     @State private var saveError: String?
 
@@ -30,6 +31,8 @@ struct RecurringListView: View {
                     List {
                         ForEach(rules, id: \.id) { rule in
                             recurringRow(rule)
+                                .contentShape(Rectangle())
+                                .onTapGesture { editingRule = rule }
                                 .swipeActions(edge: .trailing, allowsFullSwipe: false) {
                                     Button(role: .destructive) {
                                         pendingDelete = rule
@@ -95,6 +98,11 @@ struct RecurringListView: View {
             }
             .sheet(isPresented: $showCreate) {
                 RecurringEditorSheet(categories: categories)
+                    .presentationDetents([.large, .medium])
+                    .presentationDragIndicator(.visible)
+            }
+            .sheet(item: $editingRule) { rule in
+                RecurringEditorSheet(categories: categories, existing: rule)
                     .presentationDetents([.large, .medium])
                     .presentationDragIndicator(.visible)
             }
@@ -174,6 +182,7 @@ struct RecurringEditorSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.modelContext) private var modelContext
     let categories: [MoneyCategory]
+    var existing: RecurringRule? = nil
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
 
     @State private var amountText = ""
@@ -185,6 +194,7 @@ struct RecurringEditorSheet: View {
     @State private var frequency: RecurringFrequency = .monthly
     @State private var nextFire = Date.now
     @State private var accountId: String = AccountIDs.cashBYN
+    @State private var saveError: String?
     @FocusState private var focus: FocusField?
 
     private let fields: [FocusField] = [.amount, .note]
@@ -208,7 +218,9 @@ struct RecurringEditorSheet: View {
                     }
                     .pickerStyle(.segmented)
                     .onChange(of: type) { _, _ in
-                        categoryId = available.first?.id ?? ""
+                        if !available.contains(where: { $0.id == categoryId }) {
+                            categoryId = available.first?.id ?? ""
+                        }
                     }
                     Picker(selection: $categoryId) {
                         ForEach(available, id: \.id) { cat in
@@ -251,10 +263,15 @@ struct RecurringEditorSheet: View {
                             CheckMoneyKeyboard.dismiss()
                         }
                 }
+                if let saveError {
+                    Section {
+                        Text(saveError).foregroundStyle(AppTheme.expense)
+                    }
+                }
             }
             .metalListScreen()
             .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
-            .navigationTitle(L10n.string("recurring.add"))
+            .navigationTitle(L10n.string(existing == nil ? "recurring.add" : "recurring.edit"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -270,10 +287,24 @@ struct RecurringEditorSheet: View {
                 }
             }
             .onAppear {
-                if categoryId.isEmpty {
-                    categoryId = available.first?.id ?? ""
+                if let existing {
+                    amountText = String(format: "%g", existing.amount)
+                    type = existing.type
+                    categoryId = existing.categoryId
+                    note = existing.note ?? ""
+                    currency = existing.currency
+                    paymentMethod = existing.paymentMethod
+                    frequency = existing.frequency
+                    nextFire = existing.nextFireDate
+                    accountId = existing.accountId.isEmpty
+                        ? AccountCatalog.primaryId(in: accounts)
+                        : existing.accountId
+                } else {
+                    if categoryId.isEmpty {
+                        categoryId = available.first?.id ?? ""
+                    }
+                    accountId = AccountCatalog.primaryId(in: accounts)
                 }
-                accountId = AccountCatalog.primaryId(in: accounts)
                 focus = .amount
             }
         }
@@ -285,11 +316,34 @@ struct RecurringEditorSheet: View {
         let resolvedAccount = accounts.contains(where: { $0.id == accountId && !$0.isArchived })
             ? accountId
             : AccountCatalog.primaryId(in: accounts)
+        let rounded = (amount * 100).rounded() / 100
+        let trimmedNote = note.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let existing {
+            existing.amount = rounded
+            existing.type = type
+            existing.categoryId = categoryId
+            existing.note = trimmedNote.isEmpty ? nil : trimmedNote
+            existing.currency = currency
+            existing.paymentMethod = paymentMethod
+            existing.frequency = frequency
+            existing.nextFireDate = Calendar.current.startOfDay(for: nextFire)
+            existing.accountId = resolvedAccount
+            do {
+                try modelContext.save()
+                saveError = nil
+                _ = RecurringEngine.applyDue(in: modelContext)
+                PhoneWatchSync.shared.pushSnapshot()
+                dismiss()
+            } catch {
+                saveError = L10n.string("store.saveFailed")
+            }
+            return
+        }
         let rule = RecurringRule(
-            amount: (amount * 100).rounded() / 100,
+            amount: rounded,
             type: type,
             categoryId: categoryId,
-            note: note.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : note,
+            note: trimmedNote.isEmpty ? nil : trimmedNote,
             currency: currency,
             paymentMethod: paymentMethod,
             frequency: frequency,
@@ -299,11 +353,13 @@ struct RecurringEditorSheet: View {
         modelContext.insert(rule)
         do {
             try modelContext.save()
+            saveError = nil
             _ = RecurringEngine.applyDue(in: modelContext)
             PhoneWatchSync.shared.pushSnapshot()
             dismiss()
         } catch {
             modelContext.delete(rule)
+            saveError = L10n.string("store.saveFailed")
         }
     }
 }

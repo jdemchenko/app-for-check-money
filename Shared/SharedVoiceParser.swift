@@ -29,10 +29,12 @@ struct SharedVoiceDraft: Equatable {
     var blocksAutosave: Bool = false
 
     /// Happy-path autosave: amount + keyword category, not recurring, not negated.
+    /// Shared-budget destination always confirms (audit H6/V6) — never silent autosave into CKShare.
     var isAutosaveReady: Bool {
         guard !blocksAutosave else { return false }
         guard frequencyRaw == nil else { return false }
         guard let amount, amount > 0, amount.isFinite else { return false }
+        if let accountId, accountId.contains("__cm_shared__") { return false }
         return categoryMatchedByKeyword && categoryId != nil
     }
 
@@ -42,8 +44,16 @@ struct SharedVoiceDraft: Equatable {
     func resolvedTransactionDate(now: Date = .now, calendar: Calendar = .current) -> Date {
         var date = now
         if let dayOffset {
-            date = calendar.date(byAdding: .day, value: dayOffset, to: calendar.startOfDay(for: now))
+            let base = calendar.date(byAdding: .day, value: dayOffset, to: calendar.startOfDay(for: now))
                 ?? now
+            // Without a day-part, keep "now" clock on that day (not 00:00) so same-day ordering stays natural.
+            let comps = calendar.dateComponents([.hour, .minute, .second], from: now)
+            date = calendar.date(
+                bySettingHour: comps.hour ?? 12,
+                minute: comps.minute ?? 0,
+                second: comps.second ?? 0,
+                of: base
+            ) ?? base
         }
         switch dayPart {
         case "morning":
@@ -270,6 +280,12 @@ enum SharedVoiceParser {
     private static let sessionBYN = try! NSRegularExpression(
         pattern: #"(?i)"# + wb
             + #"(?:моя\s+валюта\s+(?:бел\w*|byn|br|руб\w*)|валюта\s+(?:бел\w*|byn|br)|в\s+рб|белорусск\w*|бел\.?\s*руб|byn\b|br\b)"#
+            + wa,
+        options: []
+    )
+    private static let sessionRUB = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb
+            + #"(?:моя\s+валюта\s+(?:руб\w*\s*(?:рф|росси\w*)|российск\w*|rub)|валюта\s+(?:руб\w*\s*(?:рф|росси\w*)|российск\w*|rub)|в\s+россии|in\s+russia|(?:default|entry)\s+rub)"#
             + wa,
         options: []
     )
@@ -1005,7 +1021,7 @@ enum SharedVoiceParser {
     }
 
     /// Per-utterance session default. Explicit amount units always win later in `parse`.
-    /// Priority: EUR → USD → BYN. Never treat bare «моя валюта» as BYN.
+    /// Priority: EUR → USD → RUB → BYN. Never treat bare «моя валюта» as BYN.
     static func detectSessionCurrency(in text: String) -> String? {
         let range = NSRange(text.startIndex..., in: text)
         if sessionEUR.firstMatch(in: text, options: [], range: range) != nil {
@@ -1013,6 +1029,9 @@ enum SharedVoiceParser {
         }
         if sessionUSD.firstMatch(in: text, options: [], range: range) != nil {
             return "usd"
+        }
+        if sessionRUB.firstMatch(in: text, options: [], range: range) != nil {
+            return "rub"
         }
         if sessionBYN.firstMatch(in: text, options: [], range: range) != nil {
             return "byn"
@@ -1082,8 +1101,14 @@ enum SharedVoiceParser {
     }
 
     /// Days since the most recent `weekday` (1=Sun…7=Sat), including today → 0.
-    static func offsetToWeekday(_ targetWeekday: Int, from date: Date = .now) -> Int {
+    /// Expenses default to past; «следующ*» / «next» → future occurrence.
+    static func offsetToWeekday(_ targetWeekday: Int, from date: Date = .now, preferFuture: Bool = false) -> Int {
         let today = Calendar.current.component(.weekday, from: date)
+        if preferFuture {
+            var delta = targetWeekday - today
+            if delta <= 0 { delta += 7 }
+            return delta
+        }
         var delta = today - targetWeekday
         if delta < 0 { delta += 7 }
         return -delta
@@ -1133,11 +1158,15 @@ enum SharedVoiceParser {
         if dateToday.firstMatch(in: text, options: [], range: range) != nil {
             return DateAnchor(offset: 0, part: part, dayExplicit: true)
         }
-        // Weekdays пн–вс / full names — most recent occurrence (incl. today).
+        // Weekdays пн–вс / full names — past for expenses; «следующ*» / «next» → future.
+        let preferFuture = text.range(
+            of: #"(?i)следующ|next\s+(mon|tue|wed|thu|fri|sat|sun|week)"#,
+            options: .regularExpression
+        ) != nil
         for cue in weekdayCues {
             if cue.pattern.firstMatch(in: text, options: [], range: range) != nil {
                 return DateAnchor(
-                    offset: offsetToWeekday(cue.weekday),
+                    offset: offsetToWeekday(cue.weekday, preferFuture: preferFuture),
                     part: part,
                     dayExplicit: true
                 )
@@ -1782,18 +1811,22 @@ enum SharedVoiceParser {
     /// Token stamped when speech says «в общий» / «shared» — matches VoiceLedgerDestination.sharedRootToken.
     static let sharedBudgetSelectionToken = "__cm_shared__"
 
-    /// Longer phrases first so «в общий бюджет» wins over bare «общая».
+    /// Longer phrases + collocates only — bare «общий» / «shared» false-fire («общий зал», «I shared…»).
     private static let sharedBudgetPhrases: [String] = [
         "в общий бюджет",
         "на общий бюджет",
+        "из общего бюджета",
+        "общий бюджет",
+        "общая трата",
+        "общая покупка",
+        "семейный бюджет",
         "to the shared budget",
         "to shared budget",
+        "shared budget",
+        "family budget",
         "в общий",
         "на общий",
-        "общая",
-        "общий",
         "to shared",
-        "shared",
     ].sorted { $0.count > $1.count }
 
     /// «30 р такси в общий» → accountId = shared token; strip cue from note.

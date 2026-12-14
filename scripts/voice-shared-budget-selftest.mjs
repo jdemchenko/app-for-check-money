@@ -93,9 +93,9 @@ if (
   fail("confirm sheets pass sharedActive");
 } else ok("confirm sheets pass sharedActive");
 
-if (!home.includes("canMutateLedger") || !home.includes("sharedBudgetMutable")) {
-  fail("Home voice must use canMutateLedger (ready/inviting/active)");
-} else ok("Home voice uses canMutateLedger");
+if (!home.includes("isConfiguredForHome") || !home.includes("sharedBudgetMutable")) {
+  fail("Home voice must gate on isConfiguredForHome / active (audit S4)");
+} else ok("Home voice uses active-only shared gate");
 
 if (!batch.includes("VoiceAccountPicker") || !batch.includes("sharedActive")) {
   fail("batch confirm includes shared picker");
@@ -189,9 +189,9 @@ for (const needle of [
 ok("new sources in pbx");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "211"))) {
-  fail(`build must be 211 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 211");
+if (!(versions.length >= 8 && versions.every((v) => v === "212"))) {
+  fail(`build must be 212 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 212");
 
 const keys = ["voice.ledger.personal", "voice.ledger.shared", "share.voice.saved"];
 for (const loc of ["ru", "en", "be"]) {

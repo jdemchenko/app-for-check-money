@@ -126,9 +126,7 @@ struct AddTransactionView: View {
             speech.recoverStaleFailedStatus()
             entryCurrency = currencySettings.entryCurrency
             accountId = AccountCatalog.primaryId(in: accounts)
-            if categoryId == nil {
-                categoryId = availableCategories.first?.id
-            }
+            // Category stays nil until the user picks (or voice assigns) — audit T6.
             // Defer focus until the sheet settle animation finishes - avoids keyboard
             // fighting the presentation spring.
             if mode == .manual {
@@ -165,7 +163,8 @@ struct AddTransactionView: View {
                availableCategories.contains(where: { $0.id == categoryId }) {
                 return
             }
-            categoryId = availableCategories.first?.id
+            // Do not auto-pick the first category — Save stays disabled until chosen.
+            categoryId = nil
             autoAssigned = false
         }
         .onChange(of: note) { _, newValue in
@@ -205,7 +204,13 @@ struct AddTransactionView: View {
                 entryCurrency = currency
             }
             if let spokenAccount = parsed.accountId {
-                accountId = spokenAccount
+                // Shared token is not a personal SwiftData account — strip so Save stays personal
+                // (shared path lives on Home / Spaces; audit V2).
+                if VoiceLedgerDestination.isSharedSelection(spokenAccount) {
+                    accountId = AccountCatalog.primaryId(in: accounts)
+                } else {
+                    accountId = spokenAccount
+                }
             }
         }
     }

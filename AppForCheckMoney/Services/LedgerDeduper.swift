@@ -79,7 +79,8 @@ enum LedgerDeduper {
     /// Soft-merge Apple Pay / voice pairs inside the window.
     /// Requires same amount + currency + account + non-empty identical note so two
     /// genuine same-amount expenses are not collapsed.
-    static let softDuplicateWindowSeconds: TimeInterval = 5 * 60
+    /// Tightened from 5 min → 90s (audit V3) to reduce false merges of real double spends.
+    static let softDuplicateWindowSeconds: TimeInterval = 90
 
     static func mergeSoftPaymentDuplicates(
         in context: ModelContext,

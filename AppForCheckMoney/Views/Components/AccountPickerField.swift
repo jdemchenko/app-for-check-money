@@ -21,7 +21,7 @@ struct AccountPickerField: View {
                     .themeTertiary()
             } else if options.count <= 3 {
                 Picker(selection: $selectedId) {
-                    ForEach(options, id: \.id) { account in
+                    ForEach(options, id: \.persistentModelID) { account in
                         Text(verbatim: chipTitle(account)).tag(account.id)
                     }
                 } label: {
@@ -30,7 +30,7 @@ struct AccountPickerField: View {
                 .pickerStyle(.segmented)
             } else {
                 Picker(selection: $selectedId) {
-                    ForEach(options, id: \.id) { account in
+                    ForEach(options, id: \.persistentModelID) { account in
                         Label {
                             Text(verbatim: "\(account.name) · \(account.currency.code)")
                         } icon: {

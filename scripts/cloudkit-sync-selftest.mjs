@@ -32,7 +32,7 @@ function isSoftPaymentDuplicate(existing, { amount, currency, accountId, noteNor
 }
 
 /** Keep earliest; prefer applePay over voice when colliding in window. */
-function softMergePayments(rows, windowSeconds = 300, now = 0) {
+function softMergePayments(rows, windowSeconds = 90, now = 0) {
   const cutoff = now - windowSeconds;
   const recent = rows
     .filter((r) => r.date >= cutoff && r.type === "expense")
@@ -156,8 +156,8 @@ const soft = softMergePayments(
       note: "Coffee",
       source: "voice",
       type: "expense",
-      date: 100,
-      createdAt: 100,
+      date: 150,
+      createdAt: 150,
     },
     {
       amount: 12.5,
@@ -166,11 +166,11 @@ const soft = softMergePayments(
       note: "coffee",
       source: "applePay",
       type: "expense",
-      date: 120,
-      createdAt: 120,
+      date: 170,
+      createdAt: 170,
     },
   ],
-  300,
+  90,
   200
 );
 assert(soft.removed === 1, "voice+applePay soft-deduped with same account+note");
@@ -199,7 +199,7 @@ const distinct = softMergePayments(
       createdAt: 120,
     },
   ],
-  300,
+  90,
   200
 );
 assert(distinct.removed === 0, "different notes stay separate");
@@ -227,7 +227,7 @@ const blank = softMergePayments(
       createdAt: 120,
     },
   ],
-  300,
+  90,
   200
 );
 assert(blank.removed === 0, "blank notes never soft-merge");
@@ -255,7 +255,7 @@ const otherAccount = softMergePayments(
       createdAt: 120,
     },
   ],
-  300,
+  90,
   200
 );
 assert(otherAccount.removed === 0, "different accounts stay separate");

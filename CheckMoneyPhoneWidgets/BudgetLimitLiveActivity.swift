@@ -246,6 +246,7 @@ struct BudgetLimitLockScreenView: View {
                         .foregroundStyle(spend)
                         .lineLimit(1)
                         .minimumScaleFactor(0.7)
+                        .privacySensitive()
                         .modifier(NumericMotion(enabled: !reduceMotion, value: state.todaySpent))
                     if state.budgetEnabled {
                         Text("\(LiveActivityCopy.dayLeft(lang)) \(LiveActivityFormat.widgetAmount(state.dailyRemaining, code: state.currencyCode))")
@@ -389,6 +390,7 @@ private struct IslandCompactTrailing: View {
             .foregroundStyle(LiveActivityTheme.accent)
             .lineLimit(1)
             .minimumScaleFactor(0.6)
+            .privacySensitive()
             .accessibilityLabel(
                 state.budgetEnabled
                     ? (state.isDailyOver

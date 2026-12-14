@@ -452,10 +452,7 @@ struct DebtsView: View {
     }
 
     private func deleteDebt(_ debt: MoneyDebt) {
-        for tx in transactions where tx.linkKind == .debt && tx.linkId == debt.id {
-            tx.linkKind = .none
-            tx.linkId = ""
-        }
+        // Keep linkKind=.debt so settle txs stay out of ordinary cashflow / Stats.
         modelContext.delete(debt)
         _ = persist()
         PhoneWatchSync.shared.pushSnapshot()

@@ -30,6 +30,8 @@ enum LedgerDataReset {
         ApplePayOfferStore.clearForDataReset()
         VoiceLockTipStore.clearForDataReset()
         SpeechRecognitionLanguage.clearForDataReset()
+        // Shared CKShare JSON cache must not survive a full wipe (audit S3/E3).
+        SharedBudgetService.shared.clearLocalAfterDisconnect()
 
         // Categories reseed when empty; cash account defers while CloudKit first-import waits.
         SeedData.ensureDefaults(in: context)

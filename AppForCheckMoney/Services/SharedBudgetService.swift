@@ -542,20 +542,31 @@ final class SharedBudgetService: ObservableObject {
         }
     }
 
-    func contribute(toGoalId goalId: String, amount: Double) async {
-        guard amount > 0 else { return }
+    /// Contribute to a shared goal **and** debit a shared wallet via `CMSharedTxn` in one CloudKit batch.
+    /// Without a wallet debit, progress was a phantom memo — personal/shared balances stayed unchanged.
+    @discardableResult
+    func contribute(toGoalId goalId: String, amount: Double, accountId: String? = nil) async -> Bool {
+        guard amount > 0 else { return false }
         guard var snap = state,
               snap.status == .active || snap.status == .inviting || snap.status == .ready
-        else { return }
-        guard let zoneName = snap.zoneName else { return }
-        guard let index = snap.goals.firstIndex(where: { $0.id == goalId }) else { return }
+        else { return false }
+        guard let zoneName = snap.zoneName else { return false }
+        guard let index = snap.goals.firstIndex(where: { $0.id == goalId }) else { return false }
         isBusy = true
         defer { isBusy = false }
 
-        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return }
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return false }
         let recordName = snap.goals[index].recordName ?? "goal-\(goalId)"
         let recordID = CKRecord.ID(recordName: recordName, zoneID: zoneID)
         let db: CKDatabase = snap.role == .owner ? cloud.privateDatabase : cloud.sharedDatabase
+        let rounded = (amount * 100).rounded() / 100
+        let linkedAccountId: String? = {
+            if let accountId, snap.accounts.contains(where: { $0.id == accountId }) {
+                return accountId
+            }
+            return snap.accounts.first?.id
+        }()
+        let goalName = snap.goals[index].name
 
         // Re-fetch + retry so concurrent contributes do not last-write-wins away money.
         var lastError: Error?
@@ -564,31 +575,48 @@ final class SharedBudgetService: ObservableObject {
                 let record = (try? await cloud.fetchRecord(recordID: recordID, database: db))
                     ?? CKRecord(recordType: SharedBudgetRecordType.goal, recordID: recordID)
                 var goal = decodeGoal(from: record) ?? snap.goals[index]
-                goal.currentAmount = ((goal.currentAmount + amount) * 100).rounded() / 100
+                goal.currentAmount = ((goal.currentAmount + rounded) * 100).rounded() / 100
                 goal.updatedAt = .now
                 if goal.currentAmount >= goal.targetAmount {
                     goal.isCompleted = true
                 }
                 applyGoalFields(goal, budgetId: snap.budgetId, to: record)
                 attachToShareRoot(record, snap: snap, zoneID: zoneID)
-                try await cloud.save(records: [record], database: db)
+
+                let tx = SharedBudgetTransaction(
+                    amount: rounded,
+                    type: .expense,
+                    note: goalName,
+                    categoryName: L10n.string("share.goal.section"),
+                    createdByDisplay: userDisplayName,
+                    accountId: linkedAccountId
+                )
+                let txRecordID = CKRecord.ID(recordName: "txn-\(tx.id)", zoneID: zoneID)
+                let txRecord = CKRecord(recordType: SharedBudgetRecordType.transaction, recordID: txRecordID)
+                applyTransactionFields(tx, budgetId: snap.budgetId, to: txRecord)
+                attachToShareRoot(txRecord, snap: snap, zoneID: zoneID)
+
+                try await cloud.save(records: [record, txRecord], database: db)
                 goal.recordName = recordID.recordName
+                var stored = tx
+                stored.recordName = txRecordID.recordName
                 if let liveIndex = snap.goals.firstIndex(where: { $0.id == goalId }) {
                     snap.goals[liveIndex] = goal
                 } else {
                     snap.goals.insert(goal, at: 0)
                 }
                 snap.goals.sort { $0.updatedAt > $1.updatedAt }
+                snap.transactions.insert(stored, at: 0)
                 snap.updatedAt = .now
                 snap.lastError = nil
                 state = snap
                 persist()
-                return
+                return true
             } catch {
                 lastError = error
                 if SharedCloudKitError.isMissingZone(error) {
                     handleStaleShareZone()
-                    return
+                    return false
                 }
                 try? await Task.sleep(nanoseconds: 150_000_000)
             }
@@ -599,6 +627,7 @@ final class SharedBudgetService: ObservableObject {
                 $0?.lastError = SharedCloudKitError.userMessage(for: lastError)
             }
         }
+        return false
     }
 
     func deleteGoal(id: String) async {
