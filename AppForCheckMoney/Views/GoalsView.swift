@@ -23,6 +23,7 @@ struct GoalsView: View {
     @State private var contributeText = ""
     @State private var editingGoal: MoneyGoal?
     @State private var pendingDelete: MoneyGoal?
+    @State private var pendingDeleteShared: SharedBudgetGoal?
     @State private var saveError: String?
     @State private var showCreate = false
     @State private var showCreateShared = false
@@ -116,23 +117,38 @@ struct GoalsView: View {
                 }
             }
             .overlay {
-                if pendingDelete != nil {
+                if let pendingDelete {
                     AppConfirmationDialog(
                         title: L10n.string("goals.deleteConfirm"),
                         message: L10n.string("common.deleteHint"),
                         confirmTitle: L10n.string("common.delete"),
                         confirmDestructive: true,
                         onConfirm: {
-                            if let goal = pendingDelete {
-                                deleteGoal(goal)
-                            }
-                            pendingDelete = nil
+                            deleteGoal(pendingDelete)
+                            self.pendingDelete = nil
                         },
-                        onCancel: { pendingDelete = nil }
+                        onCancel: { self.pendingDelete = nil }
+                    )
+                } else if let pendingDeleteShared {
+                    AppConfirmationDialog(
+                        title: String(
+                            format: L10n.string("share.goal.deleteConfirm"),
+                            pendingDeleteShared.name
+                        ),
+                        message: L10n.string("common.deleteHint"),
+                        confirmTitle: L10n.string("common.delete"),
+                        confirmDestructive: true,
+                        onConfirm: {
+                            let id = pendingDeleteShared.id
+                            self.pendingDeleteShared = nil
+                            Task { await shareService.deleteGoal(id: id) }
+                        },
+                        onCancel: { self.pendingDeleteShared = nil }
                     )
                 }
             }
             .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
+            .animation(.easeOut(duration: 0.2), value: pendingDeleteShared?.id)
             .sheet(isPresented: $showCreate) {
                 goalCreateSheet
             }
@@ -310,7 +326,7 @@ struct GoalsView: View {
                     .font(.caption.weight(.semibold))
                 }
                 Button(L10n.string("common.delete"), role: .destructive) {
-                    Task { await shareService.deleteGoal(id: goal.id) }
+                    pendingDeleteShared = goal
                 }
                 .font(.caption.weight(.semibold))
             }
@@ -568,17 +584,19 @@ struct GoalsView: View {
     private func submitSharedContribution(_ goal: SharedBudgetGoal) async {
         let amount = Double(contributeText.replacingOccurrences(of: ",", with: ".")) ?? 0
         guard amount > 0 else { return }
-        await shareService.contribute(toGoalId: goal.id, amount: amount)
-        Haptics.saved()
-        contributeSharedGoal = nil
-        contributeText = ""
+        let accountId = shareService.state?.accounts.first?.id
+        let ok = await shareService.contribute(toGoalId: goal.id, amount: amount, accountId: accountId)
+        if ok {
+            Haptics.saved()
+            contributeSharedGoal = nil
+            contributeText = ""
+        } else {
+            Haptics.error()
+        }
     }
 
     private func deleteGoal(_ goal: MoneyGoal) {
-        for tx in transactions where tx.linkKind == .goal && tx.linkId == goal.id {
-            tx.linkKind = .none
-            tx.linkId = ""
-        }
+        // Keep linkKind=.goal so top-ups stay out of ordinary cashflow / Stats after goal delete.
         modelContext.delete(goal)
         _ = persist()
         PhoneWatchSync.shared.pushSnapshot()

@@ -143,14 +143,14 @@ struct TransactionRowView: View {
             return parts.joined(separator: " · ")
         }
         var parts: [String] = []
+        parts.append(MoneyFormat.dayLabel(transaction.date))
         if transaction.paymentMethod != .unspecified {
             parts.append(transaction.paymentMethod.title)
         }
         if let note = transaction.note?.trimmingCharacters(in: .whitespacesAndNewlines),
            !note.isEmpty {
-            parts.append(note)
-        } else {
-            parts.append(MoneyFormat.dayLabel(transaction.date))
+            let truncated = note.count > 42 ? String(note.prefix(40)) + "…" : note
+            parts.append(truncated)
         }
         return parts.joined(separator: " · ")
     }

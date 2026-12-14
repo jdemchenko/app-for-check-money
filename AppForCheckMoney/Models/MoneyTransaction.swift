@@ -111,6 +111,8 @@ enum EntrySource: String, Codable {
     case voice
     /// Wallet / Shortcuts Transaction automation (silent Apple Pay log).
     case applePay
+    /// Posted by `RecurringEngine` from an active rule.
+    case recurring
 }
 
 enum TransactionLinkKind: String, Codable {

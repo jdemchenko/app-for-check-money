@@ -49,10 +49,10 @@ enum LiveActivityController {
                 from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: now)
             ) ?? dayStart
             resolvedToday = transactions
-                .filter { $0.type == .expense && $0.date >= dayStart }
+                .filter { $0.type == .expense && !$0.isLedgerTransfer && $0.date >= dayStart }
                 .reduce(0.0) { $0 + $1.amountIn(paceCurrency) }
             resolvedWeek = transactions
-                .filter { $0.type == .expense && $0.date >= weekStart }
+                .filter { $0.type == .expense && !$0.isLedgerTransfer && $0.date >= weekStart }
                 .reduce(0.0) { $0 + $1.amountIn(paceCurrency) }
         }
 

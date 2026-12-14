@@ -284,14 +284,20 @@ struct HistoryView: View {
                 Text(saveError ?? "")
             }
             .overlay {
-                if pendingDelete != nil {
+                if let pendingDelete {
+                    let isTransferPair = pendingDelete.linkKind == .transfer
+                        && !pendingDelete.linkId.isEmpty
                     AppConfirmationDialog(
-                        title: L10n.string("history.deleteConfirm"),
-                        message: L10n.string("history.deleteHint"),
+                        title: L10n.string(
+                            isTransferPair ? "history.deleteTransferConfirm" : "history.deleteConfirm"
+                        ),
+                        message: L10n.string(
+                            isTransferPair ? "history.deleteTransferHint" : "history.deleteHint"
+                        ),
                         confirmTitle: L10n.string("common.delete"),
                         confirmDestructive: true,
                         onConfirm: { confirmPendingDelete() },
-                        onCancel: { pendingDelete = nil }
+                        onCancel: { self.pendingDelete = nil }
                     )
                 }
             }
@@ -408,7 +414,16 @@ struct HistoryView: View {
 
     private func confirmPendingDelete() {
         guard let tx = pendingDelete else { return }
-        modelContext.delete(tx)
+        // Transfer legs share linkId — delete both so account balances stay paired.
+        if tx.linkKind == .transfer, !tx.linkId.isEmpty {
+            let linkId = tx.linkId
+            let legs = transactions.filter { $0.linkKind == .transfer && $0.linkId == linkId }
+            for leg in legs {
+                modelContext.delete(leg)
+            }
+        } else {
+            modelContext.delete(tx)
+        }
         do {
             try modelContext.save()
             PhoneWatchSync.shared.pushSnapshot()
@@ -691,7 +706,9 @@ struct HistoryView: View {
             let duplicate = transactions.contains { tx in
                 existingIds.contains(tx.id)
                     && abs(tx.amount - row.amount) < 0.001
+                    && tx.currency == row.currency
                     && Calendar.current.isDate(tx.date, inSameDayAs: row.date)
+                    && abs(tx.date.timeIntervalSince(row.date)) < 60
                     && (tx.note ?? "") == (row.note ?? "")
                     && (tx.accountId.isEmpty ? AccountIDs.cashBYN : tx.accountId) == accountId
             }

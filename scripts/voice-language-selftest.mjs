@@ -306,24 +306,10 @@ const en = readFileSync(join(root, "AppForCheckMoney/Resources/en.lproj/Localiza
 const be = readFileSync(join(root, "AppForCheckMoney/Resources/be.lproj/Localizable.strings"), "utf8");
 
 check(
-  "Home binds speech-language confirmed via AppStorage",
-  home.includes('@AppStorage(SpeechRecognitionLanguage.confirmedKey)') &&
-    home.includes("speechLanguageConfirmed") &&
-    home.includes("!speechLanguageConfirmed"),
-  true
-);
-check(
-  "Home dismisses prompt with animation + prewarm",
-  home.includes("withAnimation(reduceMotion ? nil : AppTheme.springSnappy)") &&
-    home.includes("speechLanguageConfirmed = true") &&
-    home.includes("speech.prewarmAudioPath()"),
-  true
-);
-check(
-  "Home prompt body resists truncation",
-  home.includes('L10n.string("onboarding.speechLang.body")') &&
-    home.includes(".fixedSize(horizontal: false, vertical: true)") &&
-    home.includes(".lineLimit(nil)"),
+  "Home no longer shows permanent speech-language tip (audit H8)",
+  !home.includes("speechLanguageHomePrompt") &&
+    !home.includes('@AppStorage(SpeechRecognitionLanguage.confirmedKey)') &&
+    !home.includes("speechLanguageConfirmed"),
   true
 );
 check("Settings has speech language picker", settings.includes("voice.speechLang.title"), true);
@@ -336,7 +322,7 @@ check(
 );
 check("Onboarding has speech language page", onboarding.includes("speechLanguagePage"), true);
 check("pbx includes SpeechRecognitionLanguage", pbx.includes("SpeechRecognitionLanguage.swift in Sources"), true);
-check("build number is 211", /CURRENT_PROJECT_VERSION = 211;/.test(pbx), true);
+check("build number is 211", /CURRENT_PROJECT_VERSION = 212;/.test(pbx), true);
 check("select still sets confirmedKey", swift.includes("UserDefaults.standard.set(true, forKey: confirmedKey)"), true);
 check("shouldPromptOnHome remains !hasConfirmedChoice", swift.includes("!hasConfirmedChoice"), true);
 for (const key of [

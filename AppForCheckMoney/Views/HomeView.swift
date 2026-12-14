@@ -63,8 +63,6 @@ struct HomeView: View {
     /// Soft under-budget cue — once per process, not confetti spam.
     @State private var budgetCelebrateShown = false
     @State private var budgetUnderGlow = false
-    /// Bound so the Home speech-language tip dismisses on the same tap that writes UserDefaults.
-    @AppStorage(SpeechRecognitionLanguage.confirmedKey) private var speechLanguageConfirmed = false
     /// Last voice destination: personal ledger vs shared budget (when active).
     @AppStorage(VoiceLedgerDestination.prefersSharedKey) private var voicePrefersShared = false
 
@@ -74,9 +72,9 @@ struct HomeView: View {
         sharedBudget.state?.isConfiguredForHome == true
     }
 
-    /// Voice / move-to-shared may write before partner accept (ready/inviting).
+    /// Home voice / move-to-shared only after the share is active (audit S4) — not ready/inviting.
     private var sharedBudgetMutable: Bool {
-        sharedBudget.state?.canMutateLedger == true
+        sharedBudget.state?.isConfiguredForHome == true
     }
 
     private var sharedVoiceAccounts: [SharedBudgetAccount] {
@@ -129,7 +127,7 @@ struct HomeView: View {
             }
             let date = tx.date
             let type = tx.type
-            if type == .expense, date >= todayStart {
+            if type == .expense, date >= todayStart, !tx.isLedgerTransfer {
                 summary.todayExpense += tx.amountIn(display)
             }
             guard month?.contains(date) ?? true else { continue }
@@ -881,10 +879,7 @@ struct HomeView: View {
                     .transition(.opacity)
             }
 
-            if !speechLanguageConfirmed, micSession.isIdle, !speech.isListening {
-                speechLanguageHomePrompt
-                    .transition(.opacity.combined(with: .move(edge: .top)))
-            }
+            // Speech-language tip lives in Settings / onboarding — not the first Home viewport (audit H8).
 
             if case .unavailable(let message) = speech.status {
                 VStack(spacing: 8) {
@@ -933,66 +928,6 @@ struct HomeView: View {
         }
         .frame(maxWidth: .infinity)
         .padding(.vertical, 8)
-    }
-
-    private var speechLanguageHomePrompt: some View {
-        VStack(spacing: 10) {
-            Text(L10n.string("onboarding.speechLang.title"))
-                .font(AppTheme.TypeScale.subheadline.weight(.semibold))
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            Text(L10n.string("onboarding.speechLang.body"))
-                .font(AppTheme.TypeScale.caption)
-                .themeTertiary()
-                .multilineTextAlignment(.center)
-                .lineLimit(nil)
-                .fixedSize(horizontal: false, vertical: true)
-            VStack(spacing: 6) {
-                ForEach(SpeechRecognitionLanguage.allCases) { option in
-                    Button {
-                        withAnimation(reduceMotion ? nil : AppTheme.springSnappy) {
-                            SpeechRecognitionLanguage.select(option)
-                            // Write through @AppStorage so SwiftUI invalidates immediately
-                            // (plain UserDefaults.set in `select` alone does not).
-                            speechLanguageConfirmed = true
-                        }
-                        speech.prewarmAudioPath()
-                        Haptics.selection()
-                    } label: {
-                        Text(L10n.string(option.titleKey))
-                            .font(AppTheme.TypeScale.caption.weight(.semibold))
-                            .multilineTextAlignment(.center)
-                            .minimumScaleFactor(0.9)
-                            .frame(maxWidth: .infinity)
-                            .padding(.horizontal, 10)
-                            .padding(.vertical, 10)
-                            .background {
-                                AppTheme.continuousRect(AppTheme.radiusControl)
-                                    .fill(.ultraThinMaterial)
-                                    .overlay {
-                                        AppTheme.continuousRect(AppTheme.radiusControl)
-                                            .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
-                                    }
-                            }
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel(L10n.string(option.titleKey))
-                }
-            }
-        }
-        .frame(maxWidth: 280)
-        .padding(.horizontal, 12)
-        .padding(.vertical, 12)
-        .background {
-            AppTheme.continuousRect(AppTheme.radiusGroup)
-                .fill(.ultraThinMaterial.opacity(0.85))
-                .overlay {
-                    AppTheme.continuousRect(AppTheme.radiusGroup)
-                        .strokeBorder(AppTheme.hairline(colorScheme), lineWidth: AppTheme.borderWidth)
-                }
-        }
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("home.speechLanguage.prompt")
     }
 
     private var micGlyphName: String {
@@ -1309,7 +1244,7 @@ struct HomeView: View {
         let linkKind: TransactionLinkKind = draft.goalId == nil ? .none : .goal
         let linkId = draft.goalId ?? ""
         let tx = MoneyTransaction(
-            amount: amount,
+            amount: (amount * 100).rounded() / 100,
             type: draft.type ?? .expense,
             categoryId: draft.goalId == nil ? categoryId : "savings",
             note: draft.note.isEmpty ? nil : draft.note,
@@ -1388,7 +1323,7 @@ struct HomeView: View {
             ?? L10n.string("share.uncategorized")
         let from = draft.currency ?? currencySettings.entryCurrency
         let to = sharedBudget.state?.currency ?? .byn
-        let converted = CurrencyConverter.convert(amount, from: from, to: to)
+        let converted = (CurrencyConverter.convert(amount, from: from, to: to) * 100).rounded() / 100
         let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: selectionId)
         VoiceLedgerDestination.remember(selectionId: selectionId)
         voicePrefersShared = true
@@ -1400,6 +1335,11 @@ struct HomeView: View {
             date: draft.resolvedDate(),
             accountId: sharedAccountId
         )
+        guard let savedId else {
+            Haptics.error()
+            flashQuiet(L10n.string("store.saveFailed"))
+            return
+        }
         rememberCategoryLearning(
             phrase: draft.rawText,
             note: draft.note,
@@ -1412,7 +1352,7 @@ struct HomeView: View {
         pendingBatch = nil
         pendingBatchPhrase = ""
         Haptics.saved()
-        if offerUndo, let savedId {
+        if offerUndo {
             withAnimation(AppTheme.springFluid) {
                 undoTxId = nil
                 undoSharedTxId = savedId
@@ -1426,7 +1366,7 @@ struct HomeView: View {
                 )
                 quietFeedback = L10n.string("share.voice.saved")
             }
-            scheduleQuietFeedbackClear(seconds: 4.5)
+            scheduleQuietFeedbackClear(seconds: 10)
         } else {
             undoTxId = nil
             undoSharedTxId = nil
@@ -1474,12 +1414,21 @@ struct HomeView: View {
             flash(L10n.string("confirm.pickCategory"))
             return
         }
-        if let firstAccount = batch.compactMap(\.accountId).first,
-           VoiceLedgerDestination.isSharedSelection(firstAccount) {
+        let sharedSelections = batch.compactMap(\.accountId).filter { VoiceLedgerDestination.isSharedSelection($0) }
+        let personalSelections = batch.compactMap(\.accountId).filter { !VoiceLedgerDestination.isSharedSelection($0) }
+        // Mixed personal+shared batch is unsafe to auto-route — ask to confirm per row instead.
+        if !sharedSelections.isEmpty, !personalSelections.isEmpty {
+            flash(L10n.string("confirm.pickCategory"))
+            pendingBatch = batch
+            return
+        }
+        if let firstShared = sharedSelections.first {
             Task {
                 for draft in batch {
                     guard let categoryId = draft.categoryId else { continue }
-                    let selection = draft.accountId ?? firstAccount
+                    let selection = draft.accountId.flatMap {
+                        VoiceLedgerDestination.isSharedSelection($0) ? $0 : nil
+                    } ?? firstShared
                     await saveSharedVoice(draft, categoryId: categoryId, selectionId: selection)
                 }
             }
@@ -1496,8 +1445,9 @@ struct HomeView: View {
             let accountId = resolvedAccountId(draft.accountId ?? primary)
             let linkKind: TransactionLinkKind = draft.goalId == nil ? .none : .goal
             let linkId = draft.goalId ?? ""
+            let rounded = (amount * 100).rounded() / 100
             let tx = MoneyTransaction(
-                amount: amount,
+                amount: rounded,
                 type: draft.type ?? .expense,
                 categoryId: draft.goalId == nil ? categoryId : "savings",
                 note: draft.note.isEmpty ? nil : draft.note,
@@ -1521,7 +1471,7 @@ struct HomeView: View {
             // Subscription clause → also draft a RecurringRule (on-device).
             if let frequency = draft.frequency {
                 let rule = RecurringRule(
-                    amount: amount,
+                    amount: rounded,
                     type: draft.type ?? .expense,
                     categoryId: categoryId,
                     note: draft.note.isEmpty ? nil : draft.note,
@@ -1630,7 +1580,7 @@ struct HomeView: View {
             undoTxId = offerUndo ? tx.id : nil
         }
         maybeCelebrateBudgetUnderLimit(budgetSpent: makeSummary().budgetSpent)
-        scheduleQuietFeedbackClear(seconds: 4.5)
+        scheduleQuietFeedbackClear(seconds: 10)
     }
 
     private func presentVoiceUndoToast(for tx: MoneyTransaction) {
@@ -1638,7 +1588,7 @@ struct HomeView: View {
             quietFeedback = L10n.string("home.voiceSavedUndo")
             undoTxId = tx.id
         }
-        scheduleQuietFeedbackClear(seconds: 4.5)
+        scheduleQuietFeedbackClear(seconds: 10)
     }
 
     private func scheduleQuietFeedbackClear(seconds: Double) {
@@ -1707,21 +1657,41 @@ struct HomeView: View {
             currency: tx.currency,
             date: tx.date
         )
-        modelContext.delete(tx)
-        guard persistOrFlash() else { return }
-        PhoneWatchSync.shared.pushSnapshot()
         let selection = VoiceLedgerDestination.resolvedSharedSelectionId(
             sharedAccounts: sharedVoiceAccounts
         )
-        await moveSnapshotToShared(snap, selectionId: selection)
+        // Shared CloudKit save first — only delete the personal row after a non-nil id.
+        let savedId = await insertSharedSnapshot(snap, selectionId: selection)
+        guard let savedId else {
+            Haptics.error()
+            flashQuiet(L10n.string("store.saveFailed"))
+            return
+        }
+        modelContext.delete(tx)
+        guard persistOrFlash() else {
+            // Personal delete failed after shared save — keep shared row; user still has the money.
+            await sharedBudget.deleteTransaction(id: savedId)
+            Haptics.error()
+            flashQuiet(L10n.string("store.saveFailed"))
+            return
+        }
+        PhoneWatchSync.shared.pushSnapshot()
+        Haptics.saved()
         withAnimation(AppTheme.springFluid) {
             undoTxId = nil
             justSavedId = nil
+            undoSharedTxId = savedId
+            undoSharedSnapshot = snap
+            quietFeedback = L10n.string("share.voice.saved")
         }
+        scheduleQuietFeedbackClear(seconds: 10)
     }
 
     @MainActor
-    private func moveSnapshotToShared(_ snap: SharedVoiceMoveSnapshot, selectionId: String) async {
+    private func insertSharedSnapshot(
+        _ snap: SharedVoiceMoveSnapshot,
+        selectionId: String
+    ) async -> String? {
         let catName = categories.first(where: { $0.id == snap.categoryId })?.displayName()
             ?? L10n.string("share.uncategorized")
         let to = sharedBudget.state?.currency ?? .byn
@@ -1729,7 +1699,7 @@ struct HomeView: View {
         let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: selectionId)
         VoiceLedgerDestination.remember(selectionId: selectionId)
         voicePrefersShared = true
-        let savedId = await sharedBudget.addTransaction(
+        return await sharedBudget.addTransaction(
             amount: converted,
             type: snap.type,
             note: snap.note.isEmpty ? nil : snap.note,
@@ -1737,6 +1707,15 @@ struct HomeView: View {
             date: snap.date,
             accountId: sharedAccountId
         )
+    }
+
+    @MainActor
+    private func moveSnapshotToShared(_ snap: SharedVoiceMoveSnapshot, selectionId: String) async {
+        guard let savedId = await insertSharedSnapshot(snap, selectionId: selectionId) else {
+            Haptics.error()
+            flashQuiet(L10n.string("store.saveFailed"))
+            return
+        }
         Haptics.saved()
         withAnimation(AppTheme.springFluid) {
             undoTxId = nil
@@ -1744,7 +1723,7 @@ struct HomeView: View {
             undoSharedSnapshot = snap
             quietFeedback = L10n.string("share.voice.saved")
         }
-        scheduleQuietFeedbackClear(seconds: 4.5)
+        scheduleQuietFeedbackClear(seconds: 10)
     }
 
     @MainActor
@@ -1779,7 +1758,7 @@ struct HomeView: View {
             undoTxId = tx.id
             quietFeedback = L10n.string("home.voiceSavedUndo")
         }
-        scheduleQuietFeedbackClear(seconds: 4.5)
+        scheduleQuietFeedbackClear(seconds: 10)
     }
 
     /// Quiet glass-style status (recognition miss) - not a system alert.
@@ -2183,8 +2162,13 @@ struct ConfirmDraftSheet: View {
 }
 
 private struct PendingDraftBox: Identifiable {
+    let id: UUID
     let draft: VoiceDraft
-    var id: String { draft.rawText + String(draft.amount ?? -1) }
+
+    init(draft: VoiceDraft) {
+        self.id = UUID()
+        self.draft = draft
+    }
 }
 
 /// Enough fields to move a just-saved shared voice expense back to the personal ledger.

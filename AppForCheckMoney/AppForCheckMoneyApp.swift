@@ -1,6 +1,7 @@
 import SwiftUI
 import SwiftData
 import AppIntents
+import WidgetKit
 
 @main
 struct AppForCheckMoneyApp: App {
@@ -296,6 +297,10 @@ private struct AppRootHost: View {
                 // Home stays mounted under the lock gate; re-run deferred Control Center /
                 // Action Button / widget quick-actions that bailed while locked.
                 NotificationCenter.default.post(name: .checkMoneyDidUnlock, object: nil)
+                PhoneWatchSync.shared.mergePendingFromWatch()
+                publishWidget()
+            } else if settings.lockEnabled {
+                clearWidgetsForAppLock()
             }
         }
         .onChange(of: settings.appearance) { _, _ in
@@ -309,10 +314,15 @@ private struct AppRootHost: View {
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .background:
-                if settings.lockEnabled { unlocked = false }
-                syncLockState()
+                if settings.lockEnabled {
+                    unlocked = false
+                    syncLockState()
+                    clearWidgetsForAppLock()
+                } else {
+                    syncLockState()
+                    publishWidget()
+                }
                 launchWow.onBackground()
-                publishWidget()
             case .active:
                 // Re-resolve System after background (device theme may have changed).
                 settings.refreshResolvedColorScheme()
@@ -385,8 +395,11 @@ private struct AppRootHost: View {
         .onChange(of: settings.lockEnabled) { _, enabled in
             unlocked = !enabled
             syncLockState()
-            if !enabled {
+            if enabled {
+                if !unlocked { clearWidgetsForAppLock() }
+            } else {
                 considerLaunchWowIfReady()
+                publishWidget()
             }
         }
     }
@@ -543,8 +556,21 @@ private struct AppRootHost: View {
         AppLockService.isSessionUnlocked = isUnlocked
     }
 
+    /// Face ID cover: wipe Keychain/UserDefaults widget snapshot + end Live Activity so Lock Screen money is not visible while the app UI is locked.
+    private func clearWidgetsForAppLock() {
+        publishWidgetTask?.cancel()
+        SharedWidgetSnapshotStore.clear()
+        LiveActivityController.endAll(dismissal: .immediate)
+        WidgetCenter.shared.reloadAllTimelines()
+    }
+
     private func publishWidget() {
         publishWidgetTask?.cancel()
+        // While App Lock is covering the UI, never republish balances to widgets / Live Activity.
+        if settings.lockEnabled, !unlocked {
+            clearWidgetsForAppLock()
+            return
+        }
         let txs = transactions
         let currency = currencySettings.displayCurrency
         let appSettings = settings
@@ -552,6 +578,12 @@ private struct AppRootHost: View {
         publishWidgetTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 150_000_000)
             guard !Task.isCancelled else { return }
+            if appSettings.lockEnabled, !AppLockService.isSessionUnlocked {
+                SharedWidgetSnapshotStore.clear()
+                LiveActivityController.endAll(dismissal: .immediate)
+                WidgetCenter.shared.reloadAllTimelines()
+                return
+            }
             WidgetSnapshotStore.publish(
                 transactions: txs,
                 displayCurrency: currency,

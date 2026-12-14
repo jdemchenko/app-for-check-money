@@ -214,12 +214,8 @@ struct EditTransactionView: View {
             let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: accountId)
             let moveType: TransactionType = transaction.linkKind == .none ? type : transaction.type
             VoiceLedgerDestination.remember(selectionId: accountId)
-            modelContext.delete(transaction)
-            guard (try? modelContext.save()) != nil else {
-                Haptics.error()
-                return
-            }
-            await sharedBudget.addTransaction(
+            // CloudKit shared insert first — delete personal only after a non-nil id.
+            let savedId = await sharedBudget.addTransaction(
                 amount: converted,
                 type: moveType,
                 note: trimmedNote.isEmpty ? nil : trimmedNote,
@@ -227,6 +223,16 @@ struct EditTransactionView: View {
                 date: date,
                 accountId: sharedAccountId
             )
+            guard let savedId else {
+                Haptics.error()
+                return
+            }
+            modelContext.delete(transaction)
+            guard (try? modelContext.save()) != nil else {
+                await sharedBudget.deleteTransaction(id: savedId)
+                Haptics.error()
+                return
+            }
             Haptics.saved()
             PhoneWatchSync.shared.pushSnapshot()
             dismiss()

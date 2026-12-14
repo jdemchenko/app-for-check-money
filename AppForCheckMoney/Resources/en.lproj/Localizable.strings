@@ -286,7 +286,7 @@
 "budget.categoriesHint" = "Optional monthly limits per category (same currency as the monthly budget).";
 
 "lock.title" = "App lock";
-"lock.hint" = "Require Face ID / Touch ID or device passcode when opening CheckMoney.";
+"lock.hint" = "Require Face ID / Touch ID or device passcode when opening CheckMoney. While locked, widgets and Live Activity hide balances.";
 "lock.subtitle" = "Unlock to see your balances";
 "lock.reason" = "Unlock CheckMoney";
 "lock.failed" = "Couldn’t unlock. Try again.";
@@ -756,7 +756,7 @@
 "docs.security.s2.body" = "iPhone speech recognition runs on this device only. Audio is used for recognition and is not saved as a recording file. If recognition on this device is unavailable, it does not start.";
 
 "docs.security.s3.title" = "App lock";
-"docs.security.s3.body" = "Optional lock (Face ID / Touch ID / passcode) covers the UI when returning to the app. Biometrics remain in iOS.";
+"docs.security.s3.body" = "Optional lock (Face ID / Touch ID / passcode) covers the UI when returning to the app and hides amounts on widgets and Live Activity until unlock. Biometrics stay in iOS.";
 
 "docs.security.s4.title" = "Network surface";
 "docs.security.s4.body" = "Outbound requests are limited to exchange-rate fetches (NBRB and fallback sources). Entries and profile data are not included. There is no developer server for book sync.";
@@ -967,7 +967,7 @@
 "share.goal.create" = "Create shared goal";
 "share.goal.contribute" = "Add progress";
 "share.goal.contributeAmount" = "Amount to add";
-"share.goal.contributeFooter" = "Counts only toward the shared goal. Personal accounts are not changed.";
+"share.goal.contributeFooter" = "Debits a shared wallet and adds to the goal progress. Personal accounts stay unchanged.";
 "share.goal.markDone" = "Mark as reached";
 "share.goal.createdBy" = "Created by %@";
 "share.account.section" = "Shared accounts";
@@ -1002,3 +1002,6 @@
 "liveActivity.enabled" = "Show daily pace on Lock Screen";
 "liveActivity.hint" = "Dynamic Island and Lock Screen show today’s spending and the remaining daily and weekly pace from your monthly limit. Off by default. Updates when you add a spend.";
 "liveActivity.systemOff" = "Live Activities are turned off for CheckMoney in system Settings.";
+"history.deleteTransferConfirm" = "Delete the whole transfer?";
+"history.deleteTransferHint" = "Both legs of the account transfer will be removed. This can’t be undone.";
+"recurring.edit" = "Edit";

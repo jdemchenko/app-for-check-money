@@ -215,7 +215,16 @@ enum SharedWidgetSnapshotStore {
         var add = query
         add[kSecValueData as String] = data
         add[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
-        SecItemAdd(add as CFDictionary, nil)
+        var status = SecItemAdd(add as CFDictionary, nil)
+        if status == errSecDuplicateItem {
+            SecItemDelete(query as CFDictionary)
+            status = SecItemAdd(add as CFDictionary, nil)
+        }
+        #if DEBUG
+        if status != errSecSuccess {
+            print("SharedWidgetSnapshotStore keychainWrite status=\(status)")
+        }
+        #endif
     }
 
     private static func keychainRead() -> Data? {

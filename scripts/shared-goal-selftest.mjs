@@ -50,12 +50,28 @@ for (const needle of [
   "func contribute(toGoalId",
   "func markGoalCompleted(",
   "SharedBudgetRecordType.goal",
+  "SharedBudgetRecordType.transaction",
   "attachToShareRoot(",
   "SharedBudgetCKValue.double",
+  "cloud.save(records: [record, txRecord]",
 ]) {
   if (!service.includes(needle)) fail(`SharedBudgetService missing ${needle}`);
 }
-ok("SharedBudgetService goal API + share parent / decode");
+ok("SharedBudgetService goal API + transactional contribute + share parent / decode");
+
+/** Pure logic: contribute must debit wallet + raise goal in one step. */
+function contributeTransactional(goalCurrent, amount, accountOpening, accountTxDelta) {
+  const rounded = Math.round(amount * 100) / 100;
+  const nextGoal = Math.round((goalCurrent + rounded) * 100) / 100;
+  const nextAccount = Math.round((accountOpening + accountTxDelta - rounded) * 100) / 100;
+  return { nextGoal, nextAccount, txnAmount: rounded };
+}
+const c = contributeTransactional(250, 50, 1000, 0);
+if (c.nextGoal !== 300 || c.nextAccount !== 950 || c.txnAmount !== 50) {
+  fail(`transactional contribute math ${JSON.stringify(c)}`);
+} else {
+  ok("transactional contribute math");
+}
 
 const docs = fs.readFileSync(path.join(root, "docs/shared-budget-cloudkit.md"), "utf8");
 if (!docs.includes("CMSharedGoal")) fail("docs missing CMSharedGoal deploy note");

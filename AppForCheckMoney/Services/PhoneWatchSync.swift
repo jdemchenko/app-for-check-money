@@ -54,6 +54,8 @@ final class PhoneWatchSync: NSObject, ObservableObject {
         guard let modelContext else { return }
         let pending = LocalSyncStore.readPendingAdds()
         guard !pending.isEmpty else { return }
+        // Companion writes while Face ID covers the phone must wait for unlock (audit WK2).
+        guard AppLockService.allowsDataWrites else { return }
 
         var mergedIds = Set<String>()
         for item in pending {
@@ -139,16 +141,20 @@ final class PhoneWatchSync: NSObject, ObservableObject {
     }
 
     private func buildSnapshot(in context: ModelContext) throws -> WatchSnapshot {
+        let cal = Calendar.current
+        let now = Date.now
+        let monthStart = cal.date(from: cal.dateComponents([.year, .month], from: now)) ?? now
+        // Month window only — full-ledger fetch was O(n) for every Watch push (audit WK3).
         let txs = try context.fetch(
-            FetchDescriptor<MoneyTransaction>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+            FetchDescriptor<MoneyTransaction>(
+                predicate: #Predicate<MoneyTransaction> { $0.date >= monthStart },
+                sortBy: [SortDescriptor(\.createdAt, order: .reverse)]
+            )
         )
         let cats = try context.fetch(
             FetchDescriptor<MoneyCategory>(sortBy: [SortDescriptor(\.sortOrder)])
         )
         let display = CurrencySettings.shared.displayCurrency
-        let cal = Calendar.current
-        let now = Date.now
-        let monthStart = cal.date(from: cal.dateComponents([.year, .month], from: now)) ?? now
         let dayStart = cal.startOfDay(for: now)
 
         let settings = AppSettingsStore.shared
@@ -164,7 +170,7 @@ final class PhoneWatchSync: NSObject, ObservableObject {
                 if tx.type == .income { income += converted }
                 else { expense += converted }
             }
-            if tx.type == .expense, tx.date >= dayStart {
+            if tx.type == .expense, !tx.isLedgerTransfer, tx.date >= dayStart {
                 todayExpense += converted
                 if settings.budgetEnabled {
                     todayExpenseBudget += tx.amountIn(budgetCurrency)

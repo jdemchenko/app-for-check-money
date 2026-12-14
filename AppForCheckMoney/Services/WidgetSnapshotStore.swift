@@ -68,11 +68,13 @@ enum WidgetSnapshotStore {
             let isIncome = tx.type == .income
             let inMonth = tx.date >= monthStart
 
-            if isExpense, tx.date >= dayStart {
+            // Align day/week pace with Home budget: exclude goal / debt / account transfers.
+            let countsTowardSpend = isExpense && !tx.isLedgerTransfer
+            if countsTowardSpend, tx.date >= dayStart {
                 todayExpense += tx.amountIn(displayCurrency)
                 todayPace += tx.amountIn(paceCurrency)
             }
-            if isExpense, tx.date >= weekStart {
+            if countsTowardSpend, tx.date >= weekStart {
                 weekPace += tx.amountIn(paceCurrency)
             }
             if isIncome, inMonth {
@@ -84,7 +86,7 @@ enum WidgetSnapshotStore {
                     budgetSpent += tx.amountIn(budgetCur)
                 }
             }
-            if isExpense, let windowStart = sparkWindowStart {
+            if countsTowardSpend, let windowStart = sparkWindowStart {
                 let day = cal.startOfDay(for: tx.date)
                 if day >= windowStart, day <= dayStart {
                     let offset = cal.dateComponents([.day], from: windowStart, to: day).day ?? -1
