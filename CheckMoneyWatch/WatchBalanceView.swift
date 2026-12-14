@@ -95,7 +95,11 @@ struct WatchBalanceView: View {
                                 be: "Рэшта дзеннага ліміту",
                                 en: "Daily limit remaining"
                             )
-                            : WatchL10n.tr(ru: "Баланс месяца", be: "Баланс месяца", en: "Month balance")
+                            : WatchL10n.tr(
+                                ru: "Движение за месяц",
+                                be: "Рух за месяц",
+                                en: "Month cashflow"
+                            )
                     )
                     .accessibilityValue(
                         CurrencyAmountFormat.plainFormat(heroAmount, code: heroCurrency.code)

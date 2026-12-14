@@ -46,6 +46,7 @@ const sharedTypes = {
     "date",
     "categoryName",
     "createdByDisplay",
+    "linkedGoalId",
   ],
   CMSharedGoal: [
     "goalId",

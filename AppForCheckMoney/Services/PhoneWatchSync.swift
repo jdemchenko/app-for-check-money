@@ -37,6 +37,11 @@ final class PhoneWatchSync: NSObject, ObservableObject {
 
     /// Call after local saves so Watch glance stays fresh.
     func pushSnapshot() {
+        // App Lock must never re-fill Watch with live money after empty push (V3-P0-6).
+        guard AppLockService.allowsDataWrites else {
+            pushEmptyForAppLock()
+            return
+        }
         guard let modelContext else { return }
         do {
             let snapshot = try buildSnapshot(in: modelContext)
@@ -174,7 +179,8 @@ final class PhoneWatchSync: NSObject, ObservableObject {
         var budgetSpent = 0.0
         for tx in txs {
             let converted = tx.amountIn(display)
-            if tx.date >= monthStart {
+            // Month cashflow matches phone Home: exclude goal/debt/transfer legs (V3-P1-5).
+            if tx.date >= monthStart, !tx.isLedgerTransfer {
                 if tx.type == .income { income += converted }
                 else { expense += converted }
             }

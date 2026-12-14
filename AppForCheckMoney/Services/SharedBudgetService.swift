@@ -27,6 +27,12 @@ final class SharedBudgetService: ObservableObject {
     private var userDisplayName = "Me"
     /// Dedupes AppDelegate + SceneDelegate both receiving the same cold-start metadata.
     private var acceptingShareRecordNames = Set<String>()
+    /// Production may lack additive `linkedGoalId` until Deploy — omit after unknown-field fail (V3-P0-1).
+    private static let linkedGoalIdUnsupportedKey = "cm.shared.linkedGoalId.unsupported"
+
+    private var linkedGoalIdSupported: Bool {
+        !UserDefaults.standard.bool(forKey: Self.linkedGoalIdUnsupportedKey)
+    }
 
     private init() {
         cloud = SharedBudgetCloudKit(containerID: DataStore.cloudKitContainerID)
@@ -298,7 +304,7 @@ final class SharedBudgetService: ObservableObject {
 
         let db: CKDatabase = snap.role == .owner ? cloud.privateDatabase : cloud.sharedDatabase
         do {
-            try await cloud.save(records: [record], database: db)
+            try await saveRecordsWithLinkedGoalDegrade([record], database: db)
             var stored = tx
             stored.recordName = recordID.recordName
             snap.transactions.insert(stored, at: 0)
@@ -320,23 +326,28 @@ final class SharedBudgetService: ObservableObject {
         }
     }
 
-    func deleteTransaction(id: String) async {
+    /// Returns `true` when the CloudKit delete (+ optional goal reverse) succeeded (V3-P0-3).
+    @discardableResult
+    func deleteTransaction(id: String) async -> Bool {
         guard var snap = state,
               snap.status == .active || snap.status == .inviting || snap.status == .ready
-        else { return }
-        guard let zoneName = snap.zoneName else { return }
-        guard let index = snap.transactions.firstIndex(where: { $0.id == id }) else { return }
+        else { return false }
+        guard let zoneName = snap.zoneName else { return false }
+        guard let index = snap.transactions.firstIndex(where: { $0.id == id }) else { return false }
         isBusy = true
         defer { isBusy = false }
 
-        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return }
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return false }
         let tx = snap.transactions[index]
         let recordName = tx.recordName ?? "txn-\(tx.id)"
         let recordID = CKRecord.ID(recordName: recordName, zoneID: zoneID)
         let db: CKDatabase = snap.role == .owner ? cloud.privateDatabase : cloud.sharedDatabase
         do {
             var recordsToSave: [CKRecord] = []
+            var reversedGoal: SharedBudgetGoal?
+            var reversedGoalIndex: Int?
             // Contribute debit → reverse goal.currentAmount so progress is not orphaned (NEW-P1-3).
+            // Atomic with txn delete in one modify (V3-P0-4) — never leave goal reduced while txn lives.
             if let goalId = tx.goalId, !goalId.isEmpty,
                let goalIndex = snap.goals.firstIndex(where: { $0.id == goalId }) {
                 let goalRecordName = snap.goals[goalIndex].recordName ?? "goal-\(goalId)"
@@ -353,26 +364,33 @@ final class SharedBudgetService: ObservableObject {
                 applyGoalFields(goal, budgetId: snap.budgetId, to: goalRecord)
                 attachToShareRoot(goalRecord, snap: snap, zoneID: zoneID)
                 recordsToSave.append(goalRecord)
-                snap.goals[goalIndex] = goal
+                reversedGoal = goal
+                reversedGoalIndex = goalIndex
             }
-            if !recordsToSave.isEmpty {
-                try await cloud.save(records: recordsToSave, database: db)
+            try await cloud.modify(
+                recordsToSave: recordsToSave.isEmpty ? nil : recordsToSave,
+                recordIDsToDelete: [recordID],
+                database: db
+            )
+            if let reversedGoal, let reversedGoalIndex {
+                snap.goals[reversedGoalIndex] = reversedGoal
             }
-            try await cloud.delete(recordIDs: [recordID], database: db)
             snap.transactions.removeAll { $0.id == id }
             snap.updatedAt = .now
             snap.lastError = nil
             state = snap
             persist()
+            return true
         } catch {
             if SharedCloudKitError.isMissingZone(error) {
                 handleStaleShareZone()
-                return
+                return false
             }
             mutateState {
                 $0?.status = .error
                 $0?.lastError = SharedCloudKitError.userMessage(for: error)
             }
+            return false
         }
     }
 
@@ -493,21 +511,22 @@ final class SharedBudgetService: ObservableObject {
         let db: CKDatabase = snap.role == .owner ? cloud.privateDatabase : cloud.sharedDatabase
         let opening = (account.openingBalance * 100).rounded() / 100
         do {
-            // 1) Clear accountId on linked txns first (abort delete if this fails).
+            // 1) Clear accountId on linked txns first (abort delete if any fetch/save fails — V3-P1-2).
+            let linkedIndices = snap.transactions.indices.filter { snap.transactions[$0].accountId == id }
             var clearedRecords: [CKRecord] = []
-            for i in snap.transactions.indices where snap.transactions[i].accountId == id {
+            clearedRecords.reserveCapacity(linkedIndices.count)
+            for i in linkedIndices {
                 snap.transactions[i].accountId = nil
                 let tx = snap.transactions[i]
                 let txName = tx.recordName ?? "txn-\(tx.id)"
                 let txID = CKRecord.ID(recordName: txName, zoneID: zoneID)
-                if let record = try? await cloud.fetchRecord(recordID: txID, database: db) {
-                    applyTransactionFields(tx, budgetId: snap.budgetId, to: record)
-                    attachToShareRoot(record, snap: snap, zoneID: zoneID)
-                    clearedRecords.append(record)
-                }
+                let record = try await cloud.fetchRecord(recordID: txID, database: db)
+                applyTransactionFields(tx, budgetId: snap.budgetId, to: record)
+                attachToShareRoot(record, snap: snap, zoneID: zoneID)
+                clearedRecords.append(record)
             }
             if !clearedRecords.isEmpty {
-                try await cloud.save(records: clearedRecords, database: db)
+                try await saveRecordsWithLinkedGoalDegrade(clearedRecords, database: db)
             }
 
             // 2) Fold opening into an unassigned adjust txn so Σ balance does not jump by −opening.
@@ -531,7 +550,7 @@ final class SharedBudgetService: ObservableObject {
                 foldTx = fold
             }
             if let foldRecord {
-                try await cloud.save(records: [foldRecord], database: db)
+                try await saveRecordsWithLinkedGoalDegrade([foldRecord], database: db)
                 if var stored = foldTx {
                     stored.recordName = foldRecord.recordID.recordName
                     snap.transactions.insert(stored, at: 0)
@@ -661,7 +680,8 @@ final class SharedBudgetService: ObservableObject {
                 applyTransactionFields(tx, budgetId: snap.budgetId, to: txRecord)
                 attachToShareRoot(txRecord, snap: snap, zoneID: zoneID)
 
-                try await cloud.save(records: [record, txRecord], database: db)
+                // Goal + txn in one save; degrade linkedGoalId if Production schema lacks the field.
+                try await saveRecordsWithLinkedGoalDegrade([record, txRecord], database: db)
                 goal.recordName = recordID.recordName
                 var stored = tx
                 stored.recordName = txRecordID.recordName
@@ -772,17 +792,18 @@ final class SharedBudgetService: ObservableObject {
         Task { await acceptShareAsync(metadata: metadata, source: source) }
     }
 
-    func leaveOrStopSharing() async {
-        guard let snap = state else { return }
+    /// Stops owner share / leaves as participant. `false` = server leave failed (do not wipe as success).
+    @discardableResult
+    func leaveOrStopSharing() async -> Bool {
+        guard let snap = state else { return true }
         isBusy = true
         await Task.yield()
         defer { isBusy = false }
 
         if snap.role == .owner {
-            await stopSharingAsOwner(snap)
-        } else {
-            await leaveAsParticipant(snap)
+            return await stopSharingAsOwner(snap)
         }
+        return await leaveAsParticipant(snap)
     }
 
     func clearLocalAfterDisconnect() {
@@ -944,10 +965,10 @@ final class SharedBudgetService: ObservableObject {
         }
     }
 
-    private func stopSharingAsOwner(_ snap: SharedBudgetState) async {
+    private func stopSharingAsOwner(_ snap: SharedBudgetState) async -> Bool {
         guard let zoneName = snap.zoneName, let shareName = snap.shareRecordName else {
             markDisconnected()
-            return
+            return true
         }
         let zoneID = CKRecordZone.ID(zoneName: zoneName, ownerName: CKCurrentUserDefaultName)
         let shareID = CKRecord.ID(recordName: shareName, zoneID: zoneID)
@@ -960,22 +981,22 @@ final class SharedBudgetService: ObservableObject {
             try await cloud.save(records: [share], database: cloud.privateDatabase)
             try await cloud.deleteZone(zoneID)
             markDisconnected()
+            return true
         } catch {
+            // Keep .error — do not fake disconnected when zone/share may still exist (V3-P1-6).
             mutateState {
-                $0?.status = .disconnected
-                $0?.inviteOffered = false
-                $0?.participants = []
+                $0?.status = .error
                 $0?.lastError = SharedCloudKitError.userMessage(for: error)
             }
             persist()
-            NotificationCenter.default.post(name: .checkMoneySharedBudgetDidReset, object: nil)
+            return false
         }
     }
 
-    private func leaveAsParticipant(_ snap: SharedBudgetState) async {
+    private func leaveAsParticipant(_ snap: SharedBudgetState) async -> Bool {
         guard let zoneName = snap.zoneName, let shareName = snap.shareRecordName else {
             markDisconnected()
-            return
+            return true
         }
         do {
             let zoneID = await cloud.resolveParticipantZoneID(zoneName: zoneName)
@@ -987,15 +1008,14 @@ final class SharedBudgetService: ObservableObject {
                 try await cloud.save(records: [share], database: cloud.sharedDatabase)
             }
             markDisconnected()
+            return true
         } catch {
             mutateState {
-                $0?.status = .disconnected
-                $0?.inviteOffered = false
-                $0?.participants = []
+                $0?.status = .error
                 $0?.lastError = SharedCloudKitError.userMessage(for: error)
             }
             persist()
-            NotificationCenter.default.post(name: .checkMoneySharedBudgetDidReset, object: nil)
+            return false
         }
     }
 
@@ -1181,10 +1201,26 @@ final class SharedBudgetService: ObservableObject {
         } else {
             record[SharedBudgetField.accountId] = nil
         }
-        if let goalId = tx.goalId, !goalId.isEmpty {
+        // Omit nil / unsupported field so Production without Deploy does not reject every txn save (V3-P0-1).
+        if linkedGoalIdSupported, let goalId = tx.goalId, !goalId.isEmpty {
             record[SharedBudgetField.linkedGoalId] = goalId as CKRecordValue
-        } else {
-            record[SharedBudgetField.linkedGoalId] = nil
+        }
+    }
+
+    /// Save records; on unknown-field (Production without `linkedGoalId`), strip field and retry once.
+    private func saveRecordsWithLinkedGoalDegrade(
+        _ records: [CKRecord],
+        database: CKDatabase
+    ) async throws {
+        do {
+            try await cloud.save(records: records, database: database)
+        } catch {
+            guard linkedGoalIdSupported, SharedCloudKitError.isUnknownField(error) else { throw error }
+            UserDefaults.standard.set(true, forKey: Self.linkedGoalIdUnsupportedKey)
+            for record in records where record.recordType == SharedBudgetRecordType.transaction {
+                record[SharedBudgetField.linkedGoalId] = nil
+            }
+            try await cloud.save(records: records, database: database)
         }
     }
 

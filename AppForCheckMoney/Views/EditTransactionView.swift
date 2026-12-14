@@ -223,7 +223,7 @@ struct EditTransactionView: View {
             let catName = categories.first(where: { $0.id == categoryId })?.displayName()
                 ?? L10n.string("share.uncategorized")
             let to = sharedBudget.state?.currency ?? .byn
-            let converted = CurrencyConverter.convert(amount, from: currency, to: to)
+            let converted = (CurrencyConverter.convert(amount, from: currency, to: to) * 100).rounded() / 100
             let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: accountId)
             VoiceLedgerDestination.remember(selectionId: accountId)
             // CloudKit shared insert first — delete personal only after a non-nil id.
@@ -276,11 +276,12 @@ struct EditTransactionView: View {
         transaction.accountId = accounts.contains(where: { $0.id == accountId && !$0.isArchived })
             ? accountId
             : AccountCatalog.primaryId(in: accounts)
-        if (try? modelContext.save()) != nil {
-            Haptics.saved()
-        } else {
+        guard (try? modelContext.save()) != nil else {
             Haptics.error()
+            saveError = L10n.string("store.saveFailed")
+            return
         }
+        Haptics.saved()
         PhoneWatchSync.shared.pushSnapshot()
         if transaction.type == .expense {
             let aid = transaction.accountId.isEmpty ? AccountIDs.cashBYN : transaction.accountId

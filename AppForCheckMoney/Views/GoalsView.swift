@@ -590,8 +590,10 @@ struct GoalsView: View {
             Haptics.saved()
             contributeSharedGoal = nil
             contributeText = ""
+            saveError = nil
         } else {
             Haptics.error()
+            saveError = shareService.state?.lastError ?? L10n.string("store.saveFailed")
         }
     }
 

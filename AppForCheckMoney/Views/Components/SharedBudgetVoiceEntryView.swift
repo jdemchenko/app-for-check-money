@@ -250,7 +250,7 @@ struct SharedBudgetVoiceEntryView: View {
             ?? L10n.string("share.uncategorized")
         let from = draft.currency ?? currencySettings.entryCurrency
         let to = shareService.state?.currency ?? .byn
-        let converted = CurrencyConverter.convert(amount, from: from, to: to)
+        let converted = (CurrencyConverter.convert(amount, from: from, to: to) * 100).rounded() / 100
         let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: selectionId)
         VoiceLedgerDestination.remember(selectionId: selectionId)
         let savedId = await shareService.addTransaction(
@@ -280,19 +280,32 @@ struct SharedBudgetVoiceEntryView: View {
     }
 
     private func saveBatchShared(_ batch: [VoiceDraft]) async {
-        var anySaved = false
+        // All-or-nothing: keep failed drafts in confirm instead of partial dismiss (V3-P1-BATCH).
+        var failed: [VoiceDraft] = []
+        var savedCount = 0
         for draft in batch {
-            guard let categoryId = draft.categoryId, !categoryId.isEmpty else { continue }
+            guard let categoryId = draft.categoryId, !categoryId.isEmpty else {
+                failed.append(draft)
+                continue
+            }
             let selection = draft.accountId.flatMap { id -> String? in
                 VoiceLedgerDestination.isSharedSelection(id) ? id : nil
             } ?? selectedAccountId
             if await saveShared(draft, categoryId: categoryId, selectionId: selection, dismissAfter: false) {
-                anySaved = true
+                savedCount += 1
+            } else {
+                failed.append(draft)
             }
         }
-        pendingBatch = nil
         pendingBatchPhrase = ""
-        if anySaved { dismiss() }
+        if failed.isEmpty {
+            pendingBatch = nil
+            if savedCount > 0 { dismiss() }
+            return
+        }
+        pendingBatch = failed
+        if !reduceMotion { Haptics.error() }
+        statusMessage = shareService.state?.lastError ?? L10n.string("store.saveFailed")
     }
 }
 

@@ -133,9 +133,8 @@ enum MonthSummaryShare {
             try? FileManager.default.removeItem(at: dest)
             try FileManager.default.copyItem(at: payload.fileURL, to: dest)
         }
-        let attrs = try FileManager.default.attributesOfItem(atPath: dest.path)
-        let size = attrs[.size] as? NSNumber
-        guard let size, size.intValue > 64 else {
+        let size = (try dest.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
+        guard size > 64 else {
             throw MonthSummaryShareError.renderFailed
         }
         return dest

@@ -1309,22 +1309,73 @@ struct HomeView: View {
     }
 
     @MainActor
+    @discardableResult
     private func saveSharedVoice(
         _ draft: VoiceDraft,
         categoryId: String,
         selectionId: String,
         offerUndo: Bool = true
-    ) async {
-        guard sharedBudgetMutable else { return }
-        guard let amount = draft.amount, amount > 0, amount.isFinite else { return }
-        let catName = categories.first(where: { $0.id == categoryId })?.displayName()
-            ?? L10n.string("share.uncategorized")
+    ) async -> Bool {
+        guard sharedBudgetMutable else { return false }
+        guard let amount = draft.amount, amount > 0, amount.isFinite else { return false }
         let from = draft.currency ?? currencySettings.entryCurrency
         let to = sharedBudget.state?.currency ?? .byn
         let converted = (CurrencyConverter.convert(amount, from: from, to: to) * 100).rounded() / 100
         let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: selectionId)
         VoiceLedgerDestination.remember(selectionId: selectionId)
         voicePrefersShared = true
+
+        // «на цель» + shared must contribute (or block) — never silent ordinary expense (V3-P1-GOAL).
+        if let personalGoalId = draft.goalId, !personalGoalId.isEmpty {
+            let personalGoals = (try? modelContext.fetch(
+                FetchDescriptor<MoneyGoal>(sortBy: [SortDescriptor(\.createdAt, order: .reverse)])
+            )) ?? []
+            let personalName = personalGoals.first(where: { $0.id == personalGoalId })?.name
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            let sharedGoals = sharedBudget.state?.goals ?? []
+            let matched = sharedGoals.first(where: { $0.id == personalGoalId })
+                ?? sharedGoals.first(where: { goal in
+                    guard let personalName, !personalName.isEmpty else { return false }
+                    return personalName.caseInsensitiveCompare(
+                        goal.name.trimmingCharacters(in: .whitespacesAndNewlines)
+                    ) == .orderedSame
+                })
+            guard let matched else {
+                Haptics.error()
+                flashQuiet(L10n.string("share.goal.voiceNeedShared"))
+                return false
+            }
+            let ok = await sharedBudget.contribute(
+                toGoalId: matched.id,
+                amount: converted,
+                accountId: sharedAccountId
+            )
+            guard ok else {
+                Haptics.error()
+                flashQuiet(sharedBudget.state?.lastError ?? L10n.string("store.saveFailed"))
+                return false
+            }
+            rememberCategoryLearning(
+                phrase: draft.rawText,
+                note: draft.note,
+                chosenCategoryId: categoryId,
+                suggestedCategoryId: draft.categoryId
+            )
+            speech.clearTranscript()
+            pendingDraft = nil
+            overrideAccountId = nil
+            Haptics.saved()
+            withAnimation(AppTheme.springFluid) {
+                undoSharedTxId = nil
+                undoSharedSnapshot = nil
+                quietFeedback = L10n.string("share.voice.saved")
+            }
+            scheduleQuietFeedbackClear(seconds: 10)
+            return true
+        }
+
+        let catName = categories.first(where: { $0.id == categoryId })?.displayName()
+            ?? L10n.string("share.uncategorized")
         let savedId = await sharedBudget.addTransaction(
             amount: converted,
             type: draft.type ?? .expense,
@@ -1336,7 +1387,7 @@ struct HomeView: View {
         guard let savedId else {
             Haptics.error()
             flashQuiet(L10n.string("store.saveFailed"))
-            return
+            return false
         }
         rememberCategoryLearning(
             phrase: draft.rawText,
@@ -1371,6 +1422,7 @@ struct HomeView: View {
             undoSharedSnapshot = nil
             flashQuiet(L10n.string("share.voice.saved"))
         }
+        return true
     }
 
     /// QuietConfirm / batch: teach merchant→category locally (correction weighs more).
@@ -1422,12 +1474,29 @@ struct HomeView: View {
         }
         if let firstShared = sharedSelections.first {
             Task {
+                var failed: [VoiceDraft] = []
                 for draft in batch {
-                    guard let categoryId = draft.categoryId else { continue }
+                    guard let categoryId = draft.categoryId else {
+                        failed.append(draft)
+                        continue
+                    }
                     let selection = draft.accountId.flatMap {
                         VoiceLedgerDestination.isSharedSelection($0) ? $0 : nil
                     } ?? firstShared
-                    await saveSharedVoice(draft, categoryId: categoryId, selectionId: selection)
+                    let ok = await saveSharedVoice(
+                        draft,
+                        categoryId: categoryId,
+                        selectionId: selection,
+                        offerUndo: false
+                    )
+                    if !ok { failed.append(draft) }
+                }
+                if !failed.isEmpty {
+                    pendingBatch = failed
+                    flashQuiet(sharedBudget.state?.lastError ?? L10n.string("store.saveFailed"))
+                } else {
+                    pendingBatch = nil
+                    pendingBatchPhrase = ""
                 }
             }
             return
@@ -1607,7 +1676,13 @@ struct HomeView: View {
     @MainActor
     private func undoLastVoiceSave() async {
         if let sharedId = undoSharedTxId {
-            await sharedBudget.deleteTransaction(id: sharedId)
+            // Clear toast only after CloudKit delete succeeds (V3-P0-3).
+            let ok = await sharedBudget.deleteTransaction(id: sharedId)
+            guard ok else {
+                Haptics.error()
+                flashQuiet(sharedBudget.state?.lastError ?? L10n.string("store.saveFailed"))
+                return
+            }
             Haptics.tap()
             withAnimation(AppTheme.springFluid) {
                 undoSharedTxId = nil
@@ -1748,9 +1823,11 @@ struct HomeView: View {
             flashQuiet(L10n.string("store.saveFailed"))
             return
         }
-        await sharedBudget.deleteTransaction(id: sharedId)
-        // If shared delete failed, keep personal (user still has the money) and surface error.
-        if sharedBudget.state?.transactions.contains(where: { $0.id == sharedId }) == true {
+        let deleted = await sharedBudget.deleteTransaction(id: sharedId)
+        // If shared delete failed, roll back personal to avoid personal+shared duplicate (V3-P1-1).
+        if !deleted || sharedBudget.state?.transactions.contains(where: { $0.id == sharedId }) == true {
+            modelContext.delete(tx)
+            _ = try? modelContext.save()
             Haptics.error()
             flashQuiet(sharedBudget.state?.lastError ?? L10n.string("store.saveFailed"))
             return

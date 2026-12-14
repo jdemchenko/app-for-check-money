@@ -70,9 +70,30 @@ actor SharedBudgetCloudKit {
 
     @discardableResult
     func save(records: [CKRecord], database: CKDatabase) async throws -> [CKRecord] {
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<[CKRecord], Error>) in
+        try await modify(recordsToSave: records, recordIDsToDelete: nil, database: database)
+    }
+
+    func delete(recordIDs: [CKRecord.ID], database: CKDatabase) async throws {
+        guard !recordIDs.isEmpty else { return }
+        _ = try await modify(recordsToSave: nil, recordIDsToDelete: recordIDs, database: database)
+    }
+
+    /// Atomic save+delete in one `CKModifyRecordsOperation` (contribute reverse / money-trust).
+    @discardableResult
+    func modify(
+        recordsToSave: [CKRecord]?,
+        recordIDsToDelete: [CKRecord.ID]?,
+        database: CKDatabase
+    ) async throws -> [CKRecord] {
+        let saves = recordsToSave ?? []
+        let deletes = recordIDsToDelete ?? []
+        guard !saves.isEmpty || !deletes.isEmpty else { return [] }
+        return try await withCheckedThrowingContinuation { (cont: CheckedContinuation<[CKRecord], Error>) in
             var saved: [CKRecord] = []
-            let op = CKModifyRecordsOperation(recordsToSave: records, recordIDsToDelete: nil)
+            let op = CKModifyRecordsOperation(
+                recordsToSave: saves.isEmpty ? nil : saves,
+                recordIDsToDelete: deletes.isEmpty ? nil : deletes
+            )
             // `.allKeys` keeps hierarchical `parent` (share membership) — `.changedKeys`
             // has dropped parent links on child CMShared* records in the wild.
             op.savePolicy = .allKeys
@@ -85,22 +106,6 @@ actor SharedBudgetCloudKit {
                 switch result {
                 case .success:
                     cont.resume(returning: saved)
-                case .failure(let error):
-                    cont.resume(throwing: error)
-                }
-            }
-            database.add(op)
-        }
-    }
-
-    func delete(recordIDs: [CKRecord.ID], database: CKDatabase) async throws {
-        guard !recordIDs.isEmpty else { return }
-        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            let op = CKModifyRecordsOperation(recordsToSave: nil, recordIDsToDelete: recordIDs)
-            op.modifyRecordsResultBlock = { result in
-                switch result {
-                case .success:
-                    cont.resume()
                 case .failure(let error):
                     cont.resume(throwing: error)
                 }
