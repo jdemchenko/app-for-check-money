@@ -556,10 +556,12 @@ private struct AppRootHost: View {
         AppLockService.isSessionUnlocked = isUnlocked
     }
 
-    /// Face ID cover: wipe Keychain/UserDefaults widget snapshot + end Live Activity so Lock Screen money is not visible while the app UI is locked.
+    /// Face ID cover: locked widget sentinel + empty Watch push + end Live Activity so Lock Screen money is not visible while the app UI is locked.
     private func clearWidgetsForAppLock() {
         publishWidgetTask?.cancel()
-        SharedWidgetSnapshotStore.clear()
+        SharedWidgetSnapshotStore.publishLocked()
+        // Watch glance lives on the Watch target — push empty WCSession snapshot (not SharedWatchGlanceStore; iOS target does not compile that file).
+        PhoneWatchSync.shared.pushEmptyForAppLock()
         LiveActivityController.endAll(dismissal: .immediate)
         WidgetCenter.shared.reloadAllTimelines()
     }
@@ -579,7 +581,7 @@ private struct AppRootHost: View {
             try? await Task.sleep(nanoseconds: 150_000_000)
             guard !Task.isCancelled else { return }
             if appSettings.lockEnabled, !AppLockService.isSessionUnlocked {
-                SharedWidgetSnapshotStore.clear()
+                SharedWidgetSnapshotStore.publishLocked()
                 LiveActivityController.endAll(dismissal: .immediate)
                 WidgetCenter.shared.reloadAllTimelines()
                 return

@@ -1456,7 +1456,9 @@ struct SettingsView: View {
             let duplicate = transactions.contains { tx in
                 existingIds.contains(tx.id)
                     && abs(tx.amount - row.amount) < 0.001
+                    && tx.currency == row.currency
                     && Calendar.current.isDate(tx.date, inSameDayAs: row.date)
+                    && abs(tx.date.timeIntervalSince(row.date)) < 60
                     && (tx.note ?? "") == (row.note ?? "")
                     && (tx.accountId.isEmpty ? AccountIDs.cashBYN : tx.accountId) == accountId
             }
@@ -1538,15 +1540,21 @@ struct SettingsView: View {
     // MARK: - Helpers
 
     private func performDeleteAllData() {
-        do {
-            try LedgerDataReset.wipeAll(in: modelContext, settings: settings)
-            budgetText = ""
-            categoryBudgetTexts = [:]
-            bootstrapBudgetFields()
-            deleteAllError = nil
-            didDeleteAllData = true
-        } catch {
-            deleteAllError = L10n.string("store.saveFailed")
+        Task {
+            // Leave/stop CKShare on the server before local wipe so share does not outlive "delete all" (NEW-P1-19).
+            await SharedBudgetService.shared.leaveOrStopSharing()
+            await MainActor.run {
+                do {
+                    try LedgerDataReset.wipeAll(in: modelContext, settings: settings)
+                    budgetText = ""
+                    categoryBudgetTexts = [:]
+                    bootstrapBudgetFields()
+                    deleteAllError = nil
+                    didDeleteAllData = true
+                } catch {
+                    deleteAllError = L10n.string("store.saveFailed")
+                }
+            }
         }
     }
 

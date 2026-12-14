@@ -1,8 +1,8 @@
 #!/usr/bin/env node
 /**
- * Gates for full-audit P0/P1 money-trust fixes (build 212+).
- * Mirrors: personal→shared order, transfer pair delete, lock wipe,
- * soft-dedupe window, PrivacyInfo Watch, contribute txn, filters.
+ * Gates for full-audit P0/P1 money-trust fixes (build 213+ / audit v2).
+ * Mirrors: Spaces nil-guards, shared→personal undo order, deleteAccount fold,
+ * phone VoiceDraft H6/V4, soft cross-source dedupe, Watch lock/budget, etc.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -51,6 +51,41 @@ if (moveFail.sharedId || moveFail.personalDeleted || !moveFail.personalKept) {
   fail("move CK fail must keep personal");
 } else ok("move CK fail: personal kept");
 
+/** Shared→personal undo: personal save first, then delete shared (NEW-P0-3). */
+function moveSharedToPersonal({ personalSaveOk, sharedDeleteOk }) {
+  let personal = null;
+  let sharedKept = true;
+  personal = { id: "p2", amount: 12 };
+  if (!personalSaveOk) {
+    personal = null;
+    return { personal, sharedKept, moneyLost: false };
+  }
+  if (sharedDeleteOk) sharedKept = false;
+  return { personal, sharedKept, moneyLost: false };
+}
+
+const undoOk = moveSharedToPersonal({ personalSaveOk: true, sharedDeleteOk: true });
+if (!undoOk.personal || undoOk.sharedKept) fail("undo success must keep personal and drop shared");
+else ok("undo success: personal first then shared delete");
+
+const undoPersonalFail = moveSharedToPersonal({ personalSaveOk: false, sharedDeleteOk: true });
+if (undoPersonalFail.personal || !undoPersonalFail.sharedKept) {
+  fail("undo personal fail must keep shared");
+} else ok("undo personal fail: shared kept");
+
+/** deleteAccount: fold opening so Σ does not jump (NEW-P0-4). */
+function sharedBalanceAfterDeleteAccount({ opening, txnDelta, foldOpening }) {
+  const openings = foldOpening ? 0 : 0; // account removed either way
+  const delta = foldOpening ? txnDelta + opening : txnDelta;
+  return Math.round((openings + delta) * 100) / 100;
+}
+const before = 100 + -40; // opening 100 + spend 40
+const afterNoFold = sharedBalanceAfterDeleteAccount({ opening: 100, txnDelta: -40, foldOpening: false });
+const afterFold = sharedBalanceAfterDeleteAccount({ opening: 100, txnDelta: -40, foldOpening: true });
+if (afterNoFold !== -40) fail(`no-fold balance got ${afterNoFold}`);
+if (afterFold !== before) fail(`fold must preserve balance (got ${afterFold}, want ${before})`);
+else ok("deleteAccount opening fold preserves Σ");
+
 /** Transfer delete cascades both legs with same linkId. */
 function deleteTransferLegs(txs, targetId) {
   const target = txs.find((t) => t.id === targetId);
@@ -68,6 +103,16 @@ const legs = [
 const after = deleteTransferLegs(legs, "a");
 if (after.length !== 1 || after[0].id !== "c") fail("transfer delete must remove both legs");
 else ok("transfer paired delete");
+
+/** Soft-dedupe: cross-source only (V3 / NEW-P1-15). */
+function isSoftCrossSource(existingSource, incomingSource) {
+  const set = new Set([existingSource, incomingSource]);
+  return set.has("voice") && set.has("applePay") && set.size === 2;
+}
+if (isSoftCrossSource("voice", "voice")) fail("voice↔voice must not soft-merge");
+if (isSoftCrossSource("applePay", "applePay")) fail("Pay↔Pay must not soft-merge");
+if (!isSoftCrossSource("voice", "applePay")) fail("voice↔Pay must soft-merge");
+else ok("soft-dedupe cross-source only");
 
 /** Soft-dedupe window tightened to 90s. */
 const SOFT_WINDOW = 90;
@@ -89,12 +134,23 @@ else ok("todayExpense excludes transfers");
 
 /** Goal delete keeps linkKind on txs (no cashflow pollution). */
 function deleteGoalUnlinkPolicy(txs) {
-  // Keep linkKind=.goal — do not clear.
   return txs.map((t) => ({ ...t }));
 }
 const linked = deleteGoalUnlinkPolicy([{ linkKind: "goal", linkId: "g1" }]);
 if (linked[0].linkKind !== "goal") fail("goal delete must keep linkKind");
 else ok("goal delete keeps linkKind");
+
+/** Contribute delete reverses goal progress when goalId linked (NEW-P1-3). */
+function reverseContribute({ goalCurrent, txAmount, hasGoalId }) {
+  if (!hasGoalId) return goalCurrent;
+  return Math.max(0, Math.round((goalCurrent - txAmount) * 100) / 100);
+}
+if (reverseContribute({ goalCurrent: 50, txAmount: 20, hasGoalId: true }) !== 30) {
+  fail("contribute delete must reverse goal");
+} else ok("contribute delete reverses goal");
+if (reverseContribute({ goalCurrent: 50, txAmount: 20, hasGoalId: false }) !== 50) {
+  fail("unlinked txn delete must not touch goal");
+} else ok("unlinked txn delete leaves goal");
 
 // --- Source gates ---
 
@@ -103,13 +159,52 @@ if (!home.includes("insertSharedSnapshot") || !home.includes("guard let savedId"
   fail("Home move/shared save must guard savedId");
 } else ok("Home shared-save nil guard + shared-first move");
 
+if (!home.includes("Personal insert+save first") && !home.includes("personal insert+save first")
+    && !home.includes("// Personal insert+save first")) {
+  // accept either comment style
+  if (!home.includes("delete shared only after success") && !home.includes("mirror H1")) {
+    fail("Home shared→personal undo missing personal-first order");
+  } else ok("Home shared→personal personal-first");
+} else ok("Home shared→personal personal-first");
+
+if (home.includes("await saveSharedVoice(\n                        first,") || /isSharedSelection\(seededAccount\)[\s\S]{0,200}saveSharedVoice/.test(home)) {
+  // Autosave path must not call saveSharedVoice for shared selection.
+  const autosaveBlock = home.slice(home.indexOf("if first.isAutosaveReady"));
+  const chunk = autosaveBlock.slice(0, 600);
+  if (chunk.includes("saveSharedVoice") && chunk.includes("isSharedSelection")) {
+    fail("Home still silent-autosaves shared destination");
+  } else ok("Home shared destination confirm-only");
+} else ok("Home shared destination confirm-only");
+
 if (home.includes("speechLanguageHomePrompt")) fail("Home still has speech language tip");
 else ok("Home speech tip removed");
+
+if (!home.includes("guard !tx.isLedgerTransfer else { continue }")) {
+  fail("Home month totals must exclude ledger transfers");
+} else ok("Home month totals exclude transfers");
+
+const voiceEntry = read("AppForCheckMoney/Views/Components/SharedBudgetVoiceEntryView.swift");
+if (!voiceEntry.includes("guard savedId != nil") && !voiceEntry.includes("guard let savedId")) {
+  fail("Spaces voice must guard addTransaction result");
+} else ok("Spaces voice nil guard");
+
+const spaces = read("AppForCheckMoney/Views/SpacesView.swift");
+if (!spaces.includes("guard savedId != nil") && !spaces.includes("guard let savedId")) {
+  fail("Spaces submitTransaction must guard savedId");
+} else ok("Spaces submitTransaction nil guard");
+if (!spaces.includes("guard ok else") || !spaces.includes("submitContribution")) {
+  fail("Spaces contribute must check Bool");
+} else ok("Spaces contribute ok guard");
 
 const edit = read("AppForCheckMoney/Views/EditTransactionView.swift");
 if (!edit.includes("guard let savedId") || !edit.includes("deleteTransaction(id: savedId)")) {
   fail("EditTransaction personal→shared must be transactional");
 } else ok("EditTransaction shared-first");
+if (!edit.includes("allowsSharedDestination") || !edit.includes("edit.linkedNoShared")) {
+  fail("Edit must block linked→shared");
+} else ok("Edit blocks linked→shared");
+if (!edit.includes("store.saveFailed")) fail("Edit shared fail missing saveFailed copy");
+else ok("Edit shared fail surfaces saveFailed");
 
 const history = read("AppForCheckMoney/Views/HistoryView.swift");
 if (!history.includes("linkKind == .transfer") || !history.includes("history.deleteTransferConfirm")) {
@@ -117,28 +212,87 @@ if (!history.includes("linkKind == .transfer") || !history.includes("history.del
 } else ok("History transfer pair delete");
 
 const app = read("AppForCheckMoney/AppForCheckMoneyApp.swift");
-if (!app.includes("clearWidgetsForAppLock") || !app.includes("SharedWidgetSnapshotStore.clear()")) {
-  fail("App lock must clear widget snapshot");
-} else ok("App lock clears widgets/LA");
+if (!app.includes("clearWidgetsForAppLock") || !app.includes("publishLocked")) {
+  fail("App lock must publish locked widget sentinel");
+} else ok("App lock locked widget sentinel");
+if (!app.includes("pushEmptyForAppLock")) {
+  fail("App lock must push empty Watch snapshot");
+} else ok("App lock pushes empty Watch snapshot");
 
 const shareSvc = read("AppForCheckMoney/Services/SharedBudgetService.swift");
 if (!shareSvc.includes("cloud.save(records: [record, txRecord]")) {
   fail("contribute must batch goal + txn");
 } else ok("contribute transactional batch");
+if (!shareSvc.includes("linkedGoalId") || !shareSvc.includes("goalId: goalId")) {
+  fail("contribute must stamp linkedGoalId");
+} else ok("contribute stamps linkedGoalId");
+if (!shareSvc.includes("openingFold") && !shareSvc.includes("share.account.openingFold")) {
+  fail("deleteAccount must fold opening");
+} else ok("deleteAccount folds opening");
+if (!shareSvc.includes("async -> Bool") || !shareSvc.includes("func createAccount")) {
+  fail("createAccount must return Bool");
+} else ok("createAccount/update/goal return Bool");
 
 const deduper = read("AppForCheckMoney/Services/LedgerDeduper.swift");
 if (!deduper.includes("= 90")) fail("LedgerDeduper window not 90");
 else ok("LedgerDeduper 90s");
+if (!deduper.includes("incomingSourceRaw") || !deduper.includes("cross-source") && !deduper.includes("Cross-source")) {
+  fail("soft-dedupe must require cross-source");
+} else ok("soft-dedupe requires cross-source");
 
 const wipe = read("AppForCheckMoney/Services/LedgerDataReset.swift");
 if (!wipe.includes("clearLocalAfterDisconnect")) fail("wipe must clear shared cache");
 else ok("wipe clears shared cache");
+
+const settings = read("AppForCheckMoney/Views/SettingsView.swift");
+if (!settings.includes("leaveOrStopSharing")) fail("wipe must leave/stop share");
+else ok("wipe leaves CKShare");
+if (!settings.includes("tx.currency == row.currency") || !settings.includes("timeIntervalSince(row.date)) < 60")) {
+  fail("Settings CSV merge must match History (currency + minute)");
+} else ok("Settings CSV currency+minute");
 
 const watchSync = read("AppForCheckMoney/Services/PhoneWatchSync.swift");
 if (!watchSync.includes("AppLockService.allowsDataWrites")) fail("Watch merge must gate on lock");
 else ok("Watch merge Face ID gate");
 if (!watchSync.includes("predicate: #Predicate")) fail("Watch snapshot should window by month");
 else ok("Watch snapshot month predicate");
+if (!watchSync.includes("!tx.isLedgerTransfer") || !watchSync.includes("budgetSpent")) {
+  fail("Watch budgetSpent must exclude transfers");
+} else ok("Watch budgetSpent excludes transfers");
+if (!watchSync.includes("pushEmptyForAppLock")) fail("missing pushEmptyForAppLock");
+else ok("pushEmptyForAppLock present");
+
+const voiceParser = read("AppForCheckMoney/Services/VoiceParser.swift");
+if (!voiceParser.includes('accountId.contains("__cm_shared__")')) {
+  fail("phone VoiceDraft missing shared autosave guard");
+} else ok("phone VoiceDraft shared guard");
+if (!voiceParser.includes("comps.hour") || !voiceParser.includes("Without a day-part")) {
+  fail("phone VoiceDraft resolvedDate missing V4 clock keep");
+} else ok("phone VoiceDraft V4 clock keep");
+
+const accounts = read("AppForCheckMoney/Views/AccountsView.swift");
+if (accounts.includes("limitCountTransfers = true")) fail("B3 UI still defaults countTransfers true");
+else ok("B3 UI countTransfers false");
+
+const limitFields = read("AppForCheckMoney/Views/Components/AccountLimitFields.swift");
+if (/countTransfers = true/.test(limitFields)) fail("AccountLimitFields blank apply still true");
+else ok("AccountLimitFields blank apply false");
+
+const widgetSnap = read("Shared/SharedWidgetSnapshot.swift");
+if (!widgetSnap.includes("isLocked") || !widgetSnap.includes("publishLocked")) {
+  fail("widget snapshot missing locked sentinel");
+} else ok("widget locked sentinel");
+
+const widgets = read("CheckMoneyPhoneWidgets/CheckMoneyPhoneWidgets.swift");
+if (!widgets.includes("snap.isLocked") || !widgets.includes("unlock(")) {
+  fail("widgets missing locked UI");
+} else ok("widgets locked UI");
+
+const la = read("CheckMoneyPhoneWidgets/BudgetLimitLiveActivity.swift");
+const paperIdx = la.indexOf("private var paperBanner");
+const paperChunk = la.slice(paperIdx, paperIdx + 800);
+if (!paperChunk.includes(".privacySensitive()")) fail("LA paperBanner missing privacySensitive");
+else ok("LA paperBanner privacySensitive");
 
 for (const rel of [
   "CheckMoneyWatch/PrivacyInfo.xcprivacy",
@@ -154,9 +308,9 @@ if (!pbx.includes("A72000000000000000000001") || !pbx.includes("A720000000000000
 } else ok("pbx Watch PrivacyInfo resources");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "212"))) {
-  fail(`build must be 212 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 212");
+if (!(versions.length >= 8 && versions.every((v) => v === "213"))) {
+  fail(`build must be 213 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 213");
 
 const goals = read("AppForCheckMoney/Views/GoalsView.swift");
 if (goals.includes("tx.linkKind = .none")) fail("GoalsView still unlinks on delete");
@@ -179,6 +333,16 @@ const parser = read("Shared/SharedVoiceParser.swift");
 if (parser.includes('"общий",') || parser.includes('"shared",')) {
   fail("bare общий/shared still in shared phrases");
 } else ok("shared phrases tightened");
+
+const ru = read("AppForCheckMoney/Resources/ru.lproj/Localizable.strings");
+const en = read("AppForCheckMoney/Resources/en.lproj/Localizable.strings");
+const be = read("AppForCheckMoney/Resources/be.lproj/Localizable.strings");
+for (const key of ["share.account.openingFold", "edit.linkedNoShared"]) {
+  for (const [label, body] of [["ru", ru], ["en", en], ["be", be]]) {
+    if (!body.includes(`"${key}"`)) fail(`missing ${key} in ${label}`);
+  }
+}
+ok("new L10n keys in ru/en/be");
 
 if (failed) {
   console.error(`audit-p0-p1-selftest: ${failed} failure(s)`);

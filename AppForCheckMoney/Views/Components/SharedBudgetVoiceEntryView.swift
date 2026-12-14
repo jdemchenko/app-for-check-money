@@ -238,13 +238,14 @@ struct SharedBudgetVoiceEntryView: View {
         }
     }
 
+    @discardableResult
     private func saveShared(
         _ draft: VoiceDraft,
         categoryId: String,
         selectionId: String,
         dismissAfter: Bool = true
-    ) async {
-        guard let amount = draft.amount, amount > 0, amount.isFinite else { return }
+    ) async -> Bool {
+        guard let amount = draft.amount, amount > 0, amount.isFinite else { return false }
         let catName = categories.first(where: { $0.id == categoryId })?.displayName()
             ?? L10n.string("share.uncategorized")
         let from = draft.currency ?? currencySettings.entryCurrency
@@ -252,7 +253,7 @@ struct SharedBudgetVoiceEntryView: View {
         let converted = CurrencyConverter.convert(amount, from: from, to: to)
         let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: selectionId)
         VoiceLedgerDestination.remember(selectionId: selectionId)
-        await shareService.addTransaction(
+        let savedId = await shareService.addTransaction(
             amount: converted,
             type: draft.type ?? .expense,
             note: draft.note.isEmpty ? nil : draft.note,
@@ -260,7 +261,13 @@ struct SharedBudgetVoiceEntryView: View {
             date: draft.resolvedDate(),
             accountId: sharedAccountId
         )
+        guard savedId != nil else {
+            if !reduceMotion { Haptics.error() }
+            statusMessage = shareService.state?.lastError ?? L10n.string("store.saveFailed")
+            return false
+        }
         if !reduceMotion { Haptics.saved() }
+        statusMessage = nil
         speech.clearTranscript()
         pendingDraft = nil
         overrideCategoryId = nil
@@ -269,19 +276,23 @@ struct SharedBudgetVoiceEntryView: View {
             pendingBatchPhrase = ""
             dismiss()
         }
+        return true
     }
 
     private func saveBatchShared(_ batch: [VoiceDraft]) async {
+        var anySaved = false
         for draft in batch {
             guard let categoryId = draft.categoryId, !categoryId.isEmpty else { continue }
             let selection = draft.accountId.flatMap { id -> String? in
                 VoiceLedgerDestination.isSharedSelection(id) ? id : nil
             } ?? selectedAccountId
-            await saveShared(draft, categoryId: categoryId, selectionId: selection, dismissAfter: false)
+            if await saveShared(draft, categoryId: categoryId, selectionId: selection, dismissAfter: false) {
+                anySaved = true
+            }
         }
         pendingBatch = nil
         pendingBatchPhrase = ""
-        dismiss()
+        if anySaved { dismiss() }
     }
 }
 

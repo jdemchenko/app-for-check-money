@@ -148,7 +148,7 @@ enum AccountLimitFieldCoding {
             amountText = ""
             usePresetThreshold = true
             customThresholdText = ""
-            countTransfers = true
+            countTransfers = false
             alertsEnabled = true
             return
         }

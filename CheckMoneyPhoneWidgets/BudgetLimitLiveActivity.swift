@@ -254,6 +254,7 @@ struct BudgetLimitLockScreenView: View {
                             .foregroundStyle(secondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
+                            .privacySensitive()
                     }
                 }
 
@@ -274,6 +275,7 @@ struct BudgetLimitLockScreenView: View {
                         .foregroundStyle(secondary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.75)
+                        .privacySensitive()
                 }
             } else {
                 Text(LiveActivityCopy.noBudget(lang))
@@ -296,12 +298,14 @@ struct BudgetLimitLockScreenView: View {
                     .foregroundStyle(primary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    .privacySensitive()
                     .modifier(NumericMotion(enabled: !reduceMotion, value: state.dailyRemaining))
                 Text("\(LiveActivityCopy.spent(lang)) \(LiveActivityFormat.widgetSpend(state.todaySpent, code: state.currencyCode))")
                     .font(.caption)
                     .foregroundStyle(secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .privacySensitive()
             }
 
             Spacer(minLength: 4)

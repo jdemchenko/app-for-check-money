@@ -23,6 +23,7 @@ struct EditTransactionView: View {
     @State private var currency: AppCurrency = .byn
     @State private var paymentMethod: PaymentMethod = .unspecified
     @State private var accountId: String = AccountIDs.cashBYN
+    @State private var saveError: String?
     @FocusState private var focus: FocusField?
     @ObservedObject private var sharedBudget = SharedBudgetService.shared
 
@@ -30,6 +31,11 @@ struct EditTransactionView: View {
 
     private var sharedBudgetActive: Bool {
         sharedBudget.state?.canMutateLedger == true
+    }
+
+    /// Linked goal/debt/transfer rows must stay personal — shared has no link model (NEW-P1-16).
+    private var allowsSharedDestination: Bool {
+        sharedBudgetActive && transaction.linkKind == .none
     }
 
     private var availableCategories: [MoneyCategory] {
@@ -122,11 +128,18 @@ struct EditTransactionView: View {
 
                         VoiceAccountPicker(
                             personalAccounts: accounts,
-                            sharedActive: sharedBudgetActive,
+                            sharedActive: allowsSharedDestination,
                             sharedAccounts: sharedBudget.state?.accounts ?? [],
                             selectedId: $accountId,
                             label: L10n.string("field.account")
                         )
+
+                        if let saveError {
+                            Text(saveError)
+                                .font(.footnote)
+                                .foregroundStyle(.red)
+                                .accessibilityIdentifier("edit.saveError")
+                        }
 
                         VStack(alignment: .leading, spacing: 6) {
                             L10n.text("field.note")
@@ -206,18 +219,17 @@ struct EditTransactionView: View {
         }
 
         // Move personal → shared budget when the user picks «Общий».
-        if VoiceLedgerDestination.isSharedSelection(accountId), sharedBudgetActive {
+        if VoiceLedgerDestination.isSharedSelection(accountId), allowsSharedDestination {
             let catName = categories.first(where: { $0.id == categoryId })?.displayName()
                 ?? L10n.string("share.uncategorized")
             let to = sharedBudget.state?.currency ?? .byn
             let converted = CurrencyConverter.convert(amount, from: currency, to: to)
             let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: accountId)
-            let moveType: TransactionType = transaction.linkKind == .none ? type : transaction.type
             VoiceLedgerDestination.remember(selectionId: accountId)
             // CloudKit shared insert first — delete personal only after a non-nil id.
             let savedId = await sharedBudget.addTransaction(
                 amount: converted,
-                type: moveType,
+                type: type,
                 note: trimmedNote.isEmpty ? nil : trimmedNote,
                 categoryName: catName,
                 date: date,
@@ -225,17 +237,29 @@ struct EditTransactionView: View {
             )
             guard let savedId else {
                 Haptics.error()
+                saveError = sharedBudget.state?.lastError ?? L10n.string("store.saveFailed")
                 return
             }
             modelContext.delete(transaction)
             guard (try? modelContext.save()) != nil else {
                 await sharedBudget.deleteTransaction(id: savedId)
                 Haptics.error()
+                saveError = L10n.string("store.saveFailed")
                 return
             }
+            saveError = nil
             Haptics.saved()
             PhoneWatchSync.shared.pushSnapshot()
             dismiss()
+            return
+        }
+        // Linked rows must not land on shared even if picker state is stale.
+        if VoiceLedgerDestination.isSharedSelection(accountId), transaction.linkKind != .none {
+            Haptics.error()
+            saveError = L10n.string("edit.linkedNoShared")
+            accountId = transaction.accountId.isEmpty
+                ? AccountCatalog.primaryId(in: accounts)
+                : transaction.accountId
             return
         }
 

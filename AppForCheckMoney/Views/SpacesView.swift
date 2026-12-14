@@ -35,6 +35,7 @@ struct SpacesView: View {
     @State private var showAddAccount = false
     @State private var showAddGoal = false
     @State private var showAddTx = false
+    @State private var actionError: String?
 
     private var canMutateShared: Bool {
         shareService.state?.canMutateLedger == true
@@ -60,6 +61,18 @@ struct SpacesView: View {
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .safeAreaInset(edge: .bottom) {
+                if let actionError {
+                    Text(actionError)
+                        .font(.footnote)
+                        .foregroundStyle(.red)
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 8)
+                        .frame(maxWidth: .infinity)
+                        .background(.ultraThinMaterial)
+                        .accessibilityIdentifier("share.actionError")
+                }
+            }
             .navigationTitle(L10n.string("share.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -1058,14 +1071,20 @@ struct SpacesView: View {
         let accountId = selectedAccountId.isEmpty ? nil : selectedAccountId
         let categoryName = categories.first(where: { $0.id == selectedCategoryId })?.displayName()
             ?? L10n.string("share.uncategorized")
-        await shareService.addTransaction(
+        let savedId = await shareService.addTransaction(
             amount: amount,
             type: isExpense ? .expense : .income,
             note: noteText.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
             categoryName: categoryName,
             accountId: accountId
         )
+        guard savedId != nil else {
+            if !reduceMotion { Haptics.error() }
+            actionError = shareService.state?.lastError ?? L10n.string("store.saveFailed")
+            return
+        }
         if !reduceMotion { Haptics.saved() }
+        actionError = nil
         amountText = ""
         noteText = ""
         selectedCategoryId = ""
@@ -1083,29 +1102,42 @@ struct SpacesView: View {
     private func saveSharedAccount(existing: SharedBudgetAccount?) async {
         let name = accountName.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let opening = parsedAccountOpening() else { return }
+        let ok: Bool
         if var existing {
             existing.name = name
             existing.openingBalance = opening
             existing.symbolName = accountSymbol
-            await shareService.updateAccount(existing)
-            editingAccount = nil
+            ok = await shareService.updateAccount(existing)
+            if ok { editingAccount = nil }
         } else {
-            await shareService.createAccount(
+            ok = await shareService.createAccount(
                 name: name,
                 openingBalance: opening,
                 symbolName: accountSymbol
             )
-            showAddAccount = false
+            if ok { showAddAccount = false }
+        }
+        guard ok else {
+            if !reduceMotion { Haptics.error() }
+            actionError = shareService.state?.lastError ?? L10n.string("store.saveFailed")
+            return
         }
         if !reduceMotion { Haptics.saved() }
+        actionError = nil
         resetAccountDraft()
     }
 
     private func createSharedGoal() async {
         guard let target = parsedGoalTarget() else { return }
         let name = goalName.trimmingCharacters(in: .whitespacesAndNewlines)
-        await shareService.createGoal(name: name, targetAmount: target)
+        let ok = await shareService.createGoal(name: name, targetAmount: target)
+        guard ok else {
+            if !reduceMotion { Haptics.error() }
+            actionError = shareService.state?.lastError ?? L10n.string("store.saveFailed")
+            return
+        }
         if !reduceMotion { Haptics.saved() }
+        actionError = nil
         goalName = ""
         goalTargetText = ""
         showAddGoal = false
@@ -1117,8 +1149,14 @@ struct SpacesView: View {
 
     private func submitContribution(_ goal: SharedBudgetGoal) async {
         guard let amount = parsedContributeAmount() else { return }
-        await shareService.contribute(toGoalId: goal.id, amount: amount)
+        let ok = await shareService.contribute(toGoalId: goal.id, amount: amount)
+        guard ok else {
+            if !reduceMotion { Haptics.error() }
+            actionError = shareService.state?.lastError ?? L10n.string("store.saveFailed")
+            return
+        }
         if !reduceMotion { Haptics.saved() }
+        actionError = nil
         contributeGoal = nil
         contributeText = ""
     }

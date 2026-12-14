@@ -74,6 +74,8 @@ struct SharedBudgetTransaction: Codable, Identifiable, Hashable {
     var recordName: String?
     /// Optional link to a shared wallet (`CMSharedAccount`). Empty = unassigned.
     var accountId: String?
+    /// Optional link to a shared goal when this expense is a contribute debit (NEW-P1-3).
+    var goalId: String?
 
     var type: TransactionType {
         get { TransactionType(rawValue: typeRaw) ?? .expense }
@@ -89,7 +91,8 @@ struct SharedBudgetTransaction: Codable, Identifiable, Hashable {
         categoryName: String,
         createdByDisplay: String,
         recordName: String? = nil,
-        accountId: String? = nil
+        accountId: String? = nil,
+        goalId: String? = nil
     ) {
         self.id = id
         self.amount = amount
@@ -100,6 +103,7 @@ struct SharedBudgetTransaction: Codable, Identifiable, Hashable {
         self.createdByDisplay = createdByDisplay
         self.recordName = recordName
         self.accountId = accountId
+        self.goalId = goalId
     }
 }
 
@@ -479,6 +483,8 @@ enum SharedBudgetField {
     static let accountId = "accountId"
     static let openingBalance = "openingBalance"
     static let symbolName = "symbolName"
+    /// On `CMSharedTxn`: optional contribute → goal link (additive schema field).
+    static let linkedGoalId = "linkedGoalId"
 }
 
 /// CloudKit often returns numbers as `NSNumber` / `Int64`; bare `as? Double` drops records on pull.
