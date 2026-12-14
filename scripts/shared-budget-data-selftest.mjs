@@ -101,9 +101,9 @@ for (const loc of ["ru", "en", "be"]) {
 ok("share.account l10n ru/en/be");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "206"))) {
-  fail(`build must be 206 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 206");
+if (!(versions.length >= 8 && versions.every((v) => v === "207"))) {
+  fail(`build must be 207 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 207");
 
 // Logic mirrors
 function accountBalance(opening, transactions, accountId) {
