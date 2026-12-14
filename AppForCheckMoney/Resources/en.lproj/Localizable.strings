@@ -346,6 +346,8 @@
 "voice.batchTitle" = "Save these expenses?";
 "voice.batchSave" = "Save all";
 "voice.batchSummary" = "%@, %@";
+"voice.ledger.personal" = "Personal";
+"voice.ledger.shared" = "Shared";
 "voice.recurringTitle" = "Create recurring?";
 "voice.recurringSave" = "Create";
 "voice.recurringSaved" = "Recurring rule saved";
@@ -941,6 +943,7 @@
 "share.participant.unknownName" = "Participant";
 "share.empty.transactions" = "No shared entries yet.";
 "share.uncategorized" = "Shared";
+"share.voice.saved" = "Saved to shared budget";
 "share.privacy.title" = "Privacy";
 "share.privacy.body" = "The shared budget lives in your iCloud and is visible only to invited Apple IDs. The developer runs no servers and cannot read it. Your private book syncs separately in private iCloud and never joins the shared budget unless you add entries there yourself.";
 "share.privacy.footer" = "Shared budget is a separate account. Your private book stays private.";

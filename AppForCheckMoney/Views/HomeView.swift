@@ -61,8 +61,18 @@ struct HomeView: View {
     @State private var budgetUnderGlow = false
     /// Bound so the Home speech-language tip dismisses on the same tap that writes UserDefaults.
     @AppStorage(SpeechRecognitionLanguage.confirmedKey) private var speechLanguageConfirmed = false
+    /// Last voice destination: personal ledger vs shared budget (when active).
+    @AppStorage(VoiceLedgerDestination.prefersSharedKey) private var voicePrefersShared = false
 
     private var displayCurrency: AppCurrency { currencySettings.displayCurrency }
+
+    private var sharedBudgetActive: Bool {
+        sharedBudget.state?.isConfiguredForHome == true
+    }
+
+    private var sharedVoiceAccounts: [SharedBudgetAccount] {
+        sharedBudget.state?.accounts ?? []
+    }
 
     /// Every Home total from one pass over the ledger. `body` builds it once per update;
     /// summing through separate filtered computed properties walked all SwiftData rows
@@ -355,6 +365,8 @@ struct HomeView: View {
             accounts: accounts,
             displayCurrency: displayCurrency,
             entryCurrency: currencySettings.entryCurrency,
+            sharedActive: sharedBudgetActive,
+            sharedAccounts: sharedVoiceAccounts,
             onConfirm: { resolved in saveBatch(resolved) },
             onCancel: {
                 pendingBatch = nil
@@ -799,6 +811,10 @@ struct HomeView: View {
 
     private var quickMic: some View {
         VStack(spacing: 12) {
+            if sharedBudgetActive {
+                voiceDestinationToggle
+            }
+
             HoldToTalkMicControl(
                 session: $micSession,
                 disabled: micGestureDisabled,
@@ -952,6 +968,34 @@ struct HomeView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.speechLanguage.prompt")
+    }
+
+    private var voiceDestinationToggle: some View {
+        Picker(selection: $voicePrefersShared) {
+            L10n.text("voice.ledger.personal").tag(false)
+            L10n.text("voice.ledger.shared").tag(true)
+        } label: {
+            EmptyView()
+        }
+        .pickerStyle(.segmented)
+        .frame(maxWidth: 280)
+        .accessibilityIdentifier("home.voice.destination")
+        .accessibilityLabel(L10n.string("field.account"))
+        .onChange(of: voicePrefersShared) { _, prefersShared in
+            if prefersShared {
+                let id = VoiceLedgerDestination.resolvedSharedSelectionId(
+                    sharedAccounts: sharedVoiceAccounts
+                )
+                VoiceLedgerDestination.remember(selectionId: id)
+            } else if let remembered = VoiceLedgerDestination.rememberedSelectionId,
+                      !VoiceLedgerDestination.isSharedSelection(remembered) {
+                VoiceLedgerDestination.remember(selectionId: remembered)
+            } else {
+                VoiceLedgerDestination.remember(
+                    selectionId: AccountCatalog.primaryId(in: accounts)
+                )
+            }
+        }
     }
 
     private var micGlyphName: String {
@@ -1162,19 +1206,35 @@ struct HomeView: View {
             return
         }
 
+        let seededAccount = VoiceLedgerDestination.seedSelectionId(
+            sharedActive: sharedBudgetActive,
+            sharedAccounts: sharedVoiceAccounts,
+            personalAccounts: accounts,
+            spokenAccountId: first.accountId
+        )
         if first.isAutosaveReady, let categoryId = first.categoryId {
-            save(
-                first,
-                categoryId: categoryId,
-                accountId: first.accountId ?? AccountCatalog.primaryId(in: accounts),
-                offerUndo: true
-            )
+            if VoiceLedgerDestination.isSharedSelection(seededAccount) {
+                Task {
+                    await saveSharedVoice(
+                        first,
+                        categoryId: categoryId,
+                        selectionId: seededAccount
+                    )
+                }
+            } else {
+                save(
+                    first,
+                    categoryId: categoryId,
+                    accountId: seededAccount,
+                    offerUndo: true
+                )
+            }
             return
         }
         if first.amount != nil {
             // Keep keyword matches; empty string leaves confirm unselected (no housing / soft default).
             overrideCategoryId = first.categoryMatchedByKeyword ? first.categoryId : ""
-            overrideAccountId = first.accountId ?? AccountCatalog.primaryId(in: accounts)
+            overrideAccountId = seededAccount
             pendingDraft = first
         } else {
             flash(L10n.string("home.quickEntryNoAmount"))
@@ -1241,9 +1301,14 @@ struct HomeView: View {
         offerUndo: Bool = false
     ) {
         guard let amount = draft.amount, amount > 0, amount.isFinite else { return }
-        let resolvedAccount = resolvedAccountId(
-            draft.accountId ?? accountId
-        )
+        let requested = draft.accountId ?? accountId
+        if let requested, VoiceLedgerDestination.isSharedSelection(requested) {
+            Task {
+                await saveSharedVoice(draft, categoryId: categoryId, selectionId: requested)
+            }
+            return
+        }
+        let resolvedAccount = resolvedAccountId(requested)
         let linkKind: TransactionLinkKind = draft.goalId == nil ? .none : .goal
         let linkId = draft.goalId ?? ""
         let tx = MoneyTransaction(
@@ -1306,10 +1371,52 @@ struct HomeView: View {
 
     private func resolvedAccountId(_ preferred: String?) -> String {
         if let preferred,
+           !VoiceLedgerDestination.isSharedSelection(preferred),
            accounts.contains(where: { $0.id == preferred && !$0.isArchived }) {
             return preferred
         }
         return AccountCatalog.primaryId(in: accounts)
+    }
+
+    @MainActor
+    private func saveSharedVoice(
+        _ draft: VoiceDraft,
+        categoryId: String,
+        selectionId: String
+    ) async {
+        guard sharedBudgetActive else { return }
+        guard let amount = draft.amount, amount > 0, amount.isFinite else { return }
+        let catName = categories.first(where: { $0.id == categoryId })?.displayName()
+            ?? L10n.string("share.uncategorized")
+        let from = draft.currency ?? currencySettings.entryCurrency
+        let to = sharedBudget.state?.currency ?? .byn
+        let converted = CurrencyConverter.convert(amount, from: from, to: to)
+        let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: selectionId)
+        VoiceLedgerDestination.remember(selectionId: selectionId)
+        voicePrefersShared = true
+        await sharedBudget.addTransaction(
+            amount: converted,
+            type: draft.type ?? .expense,
+            note: draft.note.isEmpty ? nil : draft.note,
+            categoryName: catName,
+            date: draft.resolvedDate(),
+            accountId: sharedAccountId
+        )
+        rememberCategoryLearning(
+            phrase: draft.rawText,
+            note: draft.note,
+            chosenCategoryId: categoryId,
+            suggestedCategoryId: draft.categoryId
+        )
+        speech.clearTranscript()
+        pendingDraft = nil
+        overrideAccountId = nil
+        pendingBatch = nil
+        pendingBatchPhrase = ""
+        Haptics.saved()
+        undoTxId = nil
+        quietFeedback = nil
+        flashQuiet(L10n.string("share.voice.saved"))
     }
 
     /// QuietConfirm / batch: teach merchant→category locally (correction weighs more).
@@ -1349,6 +1456,17 @@ struct HomeView: View {
             return true
         }) else {
             flash(L10n.string("confirm.pickCategory"))
+            return
+        }
+        if let firstAccount = batch.compactMap(\.accountId).first,
+           VoiceLedgerDestination.isSharedSelection(firstAccount) {
+            Task {
+                for draft in batch {
+                    guard let categoryId = draft.categoryId else { continue }
+                    let selection = draft.accountId ?? firstAccount
+                    await saveSharedVoice(draft, categoryId: categoryId, selectionId: selection)
+                }
+            }
             return
         }
         let originals = pendingBatch ?? batch
@@ -1712,10 +1830,17 @@ struct HomeView: View {
                 get: {
                     overrideAccountId
                         ?? box.draft.accountId
-                        ?? AccountCatalog.primaryId(in: accounts)
+                        ?? VoiceLedgerDestination.seedSelectionId(
+                            sharedActive: sharedBudgetActive,
+                            sharedAccounts: sharedVoiceAccounts,
+                            personalAccounts: accounts,
+                            spokenAccountId: nil
+                        )
                 },
                 set: { overrideAccountId = $0 }
             ),
+            sharedActive: sharedBudgetActive,
+            sharedAccounts: sharedVoiceAccounts,
             onCancel: {
                 pendingDraft = nil
                 overrideAccountId = nil
@@ -1738,6 +1863,9 @@ struct ConfirmDraftSheet: View {
     let accounts: [MoneyAccount]
     @Binding var categoryId: String
     @Binding var accountId: String
+    var sharedActive: Bool = false
+    var sharedAccounts: [SharedBudgetAccount] = []
+    var sharedOnly: Bool = false
     var onCancel: () -> Void
     var onSave: (_ categoryId: String, _ accountId: String) -> Void
 
@@ -1781,7 +1909,13 @@ struct ConfirmDraftSheet: View {
                     .opacity(revealed || reduceMotion ? 1 : 0)
                     .offset(y: revealed || reduceMotion ? 0 : 10)
 
-                    AccountPickerField(accounts: accounts, selectedId: $accountId)
+                    VoiceAccountPicker(
+                        personalAccounts: accounts,
+                        sharedActive: sharedActive,
+                        sharedAccounts: sharedAccounts,
+                        selectedId: $accountId,
+                        sharedOnly: sharedOnly
+                    )
                         .opacity(revealed || reduceMotion ? 1 : 0)
 
                     QuietSectionLabel(text: L10n.string("field.category"))

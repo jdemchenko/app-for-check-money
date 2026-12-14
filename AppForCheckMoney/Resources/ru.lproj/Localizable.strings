@@ -346,6 +346,8 @@
 "voice.batchTitle" = "Сохранить эти расходы?";
 "voice.batchSave" = "Сохранить все";
 "voice.batchSummary" = "%@, %@";
+"voice.ledger.personal" = "Личный";
+"voice.ledger.shared" = "Общий";
 "voice.recurringTitle" = "Создать повтор?";
 "voice.recurringSave" = "Создать";
 "voice.recurringSaved" = "Повтор сохранен";
@@ -939,6 +941,7 @@
 "share.participant.unknownName" = "Участник";
 "share.empty.transactions" = "Пока нет общих операций.";
 "share.uncategorized" = "Общее";
+"share.voice.saved" = "В общий бюджет";
 "share.privacy.title" = "Приватность";
 "share.privacy.body" = "Общий бюджет хранится в вашем iCloud и виден только приглашенным Apple ID. Разработчик серверов не держит и данные не читает. Личная книга синхронизируется отдельно в частном iCloud и в общий бюджет не попадает, пока вы сами туда ничего не добавите.";
 "share.privacy.footer" = "Общий бюджет - отдельный счет. Личная книга остается частной.";

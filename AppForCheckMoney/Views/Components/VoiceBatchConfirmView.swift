@@ -12,6 +12,9 @@ struct VoiceBatchConfirmView: View {
     let accounts: [MoneyAccount]
     let displayCurrency: AppCurrency
     let entryCurrency: AppCurrency
+    var sharedActive: Bool = false
+    var sharedAccounts: [SharedBudgetAccount] = []
+    var sharedOnly: Bool = false
     let onConfirm: ([VoiceDraft]) -> Void
     let onCancel: () -> Void
 
@@ -26,8 +29,20 @@ struct VoiceBatchConfirmView: View {
     @State private var selectedAccountId: String = AccountIDs.cashBYN
 
     private var wallet: MoneyAccount? {
-        accounts.first(where: { $0.id == selectedAccountId && !$0.isArchived })
+        guard !VoiceLedgerDestination.isSharedSelection(selectedAccountId) else { return nil }
+        return accounts.first(where: { $0.id == selectedAccountId && !$0.isArchived })
             ?? AccountCatalog.primary(in: accounts)
+    }
+
+    private var walletTitle: String {
+        if VoiceLedgerDestination.isSharedSelection(selectedAccountId) {
+            if let sharedId = VoiceLedgerDestination.sharedAccountId(from: selectedAccountId),
+               let named = sharedAccounts.first(where: { $0.id == sharedId }) {
+                return named.name
+            }
+            return L10n.string("voice.ledger.shared")
+        }
+        return wallet?.name ?? L10n.string("field.account")
     }
 
     private var canSave: Bool {
@@ -202,12 +217,18 @@ struct VoiceBatchConfirmView: View {
     }
 
     private func seedAccountSelection() {
-        if let spoken = drafts.compactMap(\.accountId).first,
-           accounts.contains(where: { $0.id == spoken && !$0.isArchived }) {
-            selectedAccountId = spoken
-        } else {
-            selectedAccountId = AccountCatalog.primaryId(in: accounts)
+        if sharedOnly {
+            selectedAccountId = VoiceLedgerDestination.resolvedSharedSelectionId(
+                sharedAccounts: sharedAccounts
+            )
+            return
         }
+        selectedAccountId = VoiceLedgerDestination.seedSelectionId(
+            sharedActive: sharedActive,
+            sharedAccounts: sharedAccounts,
+            personalAccounts: accounts,
+            spokenAccountId: drafts.compactMap(\.accountId).first
+        )
     }
 
     private func rowVisible(_ index: Int) -> Bool {
@@ -217,10 +238,13 @@ struct VoiceBatchConfirmView: View {
     // MARK: - Pieces
 
     private var walletChip: some View {
-        AccountPickerField(
-            accounts: accounts,
+        VoiceAccountPicker(
+            personalAccounts: accounts,
+            sharedActive: sharedActive,
+            sharedAccounts: sharedAccounts,
             selectedId: $selectedAccountId,
-            label: L10n.string("field.account")
+            label: L10n.string("field.account"),
+            sharedOnly: sharedOnly
         )
         .padding(.horizontal, 4)
         .padding(.vertical, 2)
@@ -309,11 +333,19 @@ struct VoiceBatchConfirmView: View {
                     parts.append(draft.frequency?.title ?? L10n.string("recurring.monthly"))
                 }
             }
-            if let accountId = draft.accountId,
-               let named = accounts.first(where: { $0.id == accountId }) {
-                parts.append(named.name)
-            } else if let account = wallet {
-                parts.append(account.name)
+            if let accountId = draft.accountId {
+                if VoiceLedgerDestination.isSharedSelection(accountId) {
+                    if let sharedId = VoiceLedgerDestination.sharedAccountId(from: accountId),
+                       let named = sharedAccounts.first(where: { $0.id == sharedId }) {
+                        parts.append(named.name)
+                    } else {
+                        parts.append(L10n.string("voice.ledger.shared"))
+                    }
+                } else if let named = accounts.first(where: { $0.id == accountId }) {
+                    parts.append(named.name)
+                }
+            } else {
+                parts.append(walletTitle)
             }
             return parts.joined(separator: " · ")
         }()

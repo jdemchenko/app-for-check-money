@@ -189,6 +189,9 @@
 		SF00000000000000000013 /* CloudSharingController.swift in Sources */ = {isa = PBXBuildFile; fileRef = SF00000000000000000003 /* CloudSharingController.swift */; };
 		SF00000000000000000014 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = SF00000000000000000004 /* AppDelegate.swift */; };
 		SF00000000000000000016 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = SF00000000000000000006 /* SceneDelegate.swift */; };
+		SF00000000000000000017 /* VoiceLedgerDestination.swift in Sources */ = {isa = PBXBuildFile; fileRef = SF00000000000000000007 /* VoiceLedgerDestination.swift */; };
+		SF00000000000000000018 /* VoiceAccountPicker.swift in Sources */ = {isa = PBXBuildFile; fileRef = SF00000000000000000008 /* VoiceAccountPicker.swift */; };
+		SF00000000000000000019 /* SharedBudgetVoiceEntryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = SF00000000000000000009 /* SharedBudgetVoiceEntryView.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -417,6 +420,9 @@
 		SF00000000000000000003 /* CloudSharingController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CloudSharingController.swift; sourceTree = "<group>"; };
 		SF00000000000000000004 /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		SF00000000000000000006 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		SF00000000000000000007 /* VoiceLedgerDestination.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceLedgerDestination.swift; sourceTree = "<group>"; };
+		SF00000000000000000008 /* VoiceAccountPicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = VoiceAccountPicker.swift; sourceTree = "<group>"; };
+		SF00000000000000000009 /* SharedBudgetVoiceEntryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SharedBudgetVoiceEntryView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -555,6 +561,7 @@
 				SF00000000000000000002 /* SharedBudgetService.swift */,
 				SF00000000000000000005 /* SharedCloudKitError.swift */,
 				SB00000000000000000005 /* SharedBudgetCloudKit.swift */,
+				SF00000000000000000007 /* VoiceLedgerDestination.swift */,
 				CK00000000000000000002 /* LedgerDeduper.swift */,
 				CK00000000000000000003 /* UbiquitousSettingsMirror.swift */,
 				MR00000000000000000001 /* MerchantCategoryRules.swift */,
@@ -613,6 +620,8 @@
 				B10000000000000000000049 /* HoldToTalkMicControl.swift */,
 				SF00000000000000000003 /* CloudSharingController.swift */,
 				B10000000000000000000024 /* VoiceBatchConfirmView.swift */,
+				SF00000000000000000008 /* VoiceAccountPicker.swift */,
+				SF00000000000000000009 /* SharedBudgetVoiceEntryView.swift */,
 				B10000000000000000000025 /* LaunchWowOverlay.swift */,
 				B10000000000000000000027 /* ExpandableText.swift */,
 				B10000000000000000000028 /* AccountPickerField.swift */,
@@ -972,6 +981,9 @@
 				SF00000000000000000012 /* SharedBudgetService.swift in Sources */,
 				SF00000000000000000015 /* SharedCloudKitError.swift in Sources */,
 				SB00000000000000000015 /* SharedBudgetCloudKit.swift in Sources */,
+				SF00000000000000000017 /* VoiceLedgerDestination.swift in Sources */,
+				SF00000000000000000018 /* VoiceAccountPicker.swift in Sources */,
+				SF00000000000000000019 /* SharedBudgetVoiceEntryView.swift in Sources */,
 				SF00000000000000000013 /* CloudSharingController.swift in Sources */,
 				SF00000000000000000014 /* AppDelegate.swift in Sources */,
 				SF00000000000000000016 /* SceneDelegate.swift in Sources */,
@@ -1211,7 +1223,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 207;
+				CURRENT_PROJECT_VERSION = 208;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1246,7 +1258,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 207;
+				CURRENT_PROJECT_VERSION = 208;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = AppForCheckMoney/Resources/Info.plist;
@@ -1279,7 +1291,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 207;
+				CURRENT_PROJECT_VERSION = 208;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
@@ -1317,7 +1329,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 207;
+				CURRENT_PROJECT_VERSION = 208;
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
@@ -1355,7 +1367,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 207;
+				CURRENT_PROJECT_VERSION = 208;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
@@ -1387,7 +1399,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 207;
+				CURRENT_PROJECT_VERSION = 208;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_EXPAND_BUILD_SETTINGS = YES;
 				INFOPLIST_FILE = CheckMoneyWatchWidgets/Info.plist;
@@ -1420,7 +1432,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 207;
+				CURRENT_PROJECT_VERSION = 208;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
@@ -1452,7 +1464,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = 3G9UZZBWW9;
-				CURRENT_PROJECT_VERSION = 207;
+				CURRENT_PROJECT_VERSION = 208;
 				GENERATE_INFOPLIST_FILE = NO;
 				INFOPLIST_FILE = CheckMoneyPhoneWidgets/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = CheckMoney;
