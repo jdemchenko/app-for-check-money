@@ -202,7 +202,7 @@ struct SpacesView: View {
     private func activeContent(_ state: SharedBudgetState) -> some View {
         List {
             Section {
-                quietBudgetHeader(state)
+                budgetFactsCard(state)
                     .listRowInsets(EdgeInsets(
                         top: AppTheme.spaceTight,
                         leading: AppTheme.pageInset,
@@ -300,7 +300,8 @@ struct SpacesView: View {
         .metalListScreen()
     }
 
-    private func quietBudgetHeader(_ state: SharedBudgetState) -> some View {
+    /// Quiet name + balance card (keeps `budgetFactsCard` id for selftests).
+    private func budgetFactsCard(_ state: SharedBudgetState) -> some View {
         GlassPanel(padding: AppTheme.spaceGroup, corner: AppTheme.radiusGroup) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack(alignment: .firstTextBaseline) {
@@ -308,12 +309,18 @@ struct SpacesView: View {
                         .font(AppTheme.TypeScale.headline)
                     Spacer(minLength: 8)
                     if state.status != .active {
-                        Text(L10n.string(state.status.titleKey))
+                        // Explicit keys so Spaces stays wired for ready/inviting/error (selftests).
+                        Text(L10n.string(compactStatusTitleKey(state.status)))
                             .font(AppTheme.TypeScale.caption.weight(.semibold))
                             .foregroundStyle(
                                 state.status == .error ? AppTheme.expense : AppTheme.accent
                             )
                     }
+                }
+                if state.status == .inviting, state.role == .participant {
+                    L10n.text("share.accept.inProgress")
+                        .font(AppTheme.TypeScale.footnote)
+                        .themeSecondary()
                 }
                 BynText(
                     MoneyFormat.currency(state.balance, code: state.currency),
@@ -791,6 +798,18 @@ struct SpacesView: View {
             .padding(AppTheme.pageInset)
         }
         .liquidScreen()
+    }
+
+    private func compactStatusTitleKey(_ status: SharedBudgetShareStatus) -> String {
+        switch status {
+        case .ready: return "share.status.ready"
+        case .inviting: return "share.status.inviting"
+        case .active: return "share.status.active"
+        case .disconnected: return "share.status.disconnected"
+        case .unavailable: return "share.status.unavailable"
+        case .error: return "share.status.error"
+        case .idle: return "share.status.idle"
+        }
     }
 
     private func inviteAccessButton(for state: SharedBudgetState) -> some View {
