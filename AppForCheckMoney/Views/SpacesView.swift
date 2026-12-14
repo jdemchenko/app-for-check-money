@@ -25,6 +25,12 @@ struct SpacesView: View {
     @State private var contributeText = ""
     @State private var confirmLeave = false
     @State private var confirmClear = false
+    @State private var showVoiceEntry = false
+
+    private var canAddSharedVoice: Bool {
+        guard let status = shareService.state?.status else { return false }
+        return status == .active || status == .inviting || status == .ready
+    }
 
     var body: some View {
         let _ = locale
@@ -46,16 +52,33 @@ struct SpacesView: View {
                     Button(L10n.string("common.close")) { dismiss() }
                 }
                 ToolbarItem(placement: .primaryAction) {
-                    if shareService.state != nil, shareService.state?.status != .disconnected {
-                        Button {
-                            shareService.syncFromCloud()
-                        } label: {
-                            Image(systemName: "arrow.clockwise")
+                    HStack(spacing: 12) {
+                        if canAddSharedVoice {
+                            Button {
+                                showVoiceEntry = true
+                            } label: {
+                                Image(systemName: "mic.fill")
+                            }
+                            .accessibilityLabel(L10n.string("home.quickEntry"))
+                            .accessibilityIdentifier("share.voice.open")
                         }
-                        .accessibilityLabel(L10n.string("share.refresh"))
-                        .disabled(shareService.isBusy)
+                        if shareService.state != nil, shareService.state?.status != .disconnected {
+                            Button {
+                                shareService.syncFromCloud()
+                            } label: {
+                                Image(systemName: "arrow.clockwise")
+                            }
+                            .accessibilityLabel(L10n.string("share.refresh"))
+                            .disabled(shareService.isBusy)
+                        }
                     }
                 }
+            }
+            .sheet(isPresented: $showVoiceEntry) {
+                SharedBudgetVoiceEntryView()
+                    .presentationDetents([.large, .medium])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(AppTheme.radiusPanel)
             }
             // UICloudSharingController is presented from UIKit (CloudSharingPresenter),
             // not a nested SwiftUI sheet — avoids the blank/black flash Ivan recorded.

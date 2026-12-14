@@ -342,6 +342,8 @@
 "voice.batchTitle" = "Захаваць гэтыя выдаткі?";
 "voice.batchSave" = "Захаваць усе";
 "voice.batchSummary" = "%@, %@";
+"voice.ledger.personal" = "Асабісты";
+"voice.ledger.shared" = "Агульны";
 "voice.recurringTitle" = "Стварыць паўтор?";
 "voice.recurringSave" = "Стварыць";
 "voice.recurringSaved" = "Паўтор захаваны";
@@ -940,6 +942,7 @@
 "share.participant.unknownName" = "Удзельнік";
 "share.empty.transactions" = "Пакуль няма агульных аперацый.";
 "share.uncategorized" = "Агульнае";
+"share.voice.saved" = "У агульны бюджет";
 "share.privacy.title" = "Прыватнасць";
 "share.privacy.body" = "Агульны бюджэт захоўваецца ў вашым iCloud і бачны толькі запрошаным Apple ID. Распрацоўнік сервераў не трымае і даныя не чытае. Асабістая кніга сінхранізуецца асобна ў прыватным iCloud і ў агульны бюджэт не трапляе, пакуль вы самі туды нічога не дадасце.";
 "share.privacy.footer" = "Агульны бюджэт - асобны рахунак. Асабістая кніга застаецца прыватнай.";

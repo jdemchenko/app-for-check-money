@@ -974,11 +974,6 @@ struct SettingsView: View {
                 }
             }
             .accessibilityIdentifier("settings.share.open")
-            .accessibilityHint(L10n.string("share.create.hint"))
-        } header: {
-            L10n.text("share.section.budget")
-        } footer: {
-            L10n.text("share.settings.footer")
         }
     }
 
