@@ -1,6 +1,15 @@
 import Foundation
 import Security
 
+/// One recent expense row for Home large (and paper medium category dots).
+struct SharedWidgetRecentExpense: Codable, Hashable {
+    var title: String
+    var amount: Double
+    /// RGB hex without `#` (e.g. `C47A4A`).
+    var colorHex: String
+    var symbolName: String
+}
+
 /// Codable payload shared between the iPhone app and the phone widget extension.
 struct SharedWidgetSnapshot: Codable, Hashable {
     var updatedAt: Date
@@ -19,10 +28,17 @@ struct SharedWidgetSnapshot: Codable, Hashable {
     var budgetSpent: Double
     /// Last N calendar days of expense totals (display currency), oldest → newest. Empty on legacy snapshots.
     var recentDailyExpenses: [Double]
+    /// Newest first, up to 3 ordinary expenses for large-widget list.
+    var recentExpenses: [SharedWidgetRecentExpense]
     /// App appearance raw value: `system` / `light` / `dark` (widget applies colors manually).
     var appearanceRaw: String
     /// App language raw value: `ru` / `en` / `be`.
     var languageCode: String
+
+    var budgetProgress: Double {
+        guard budgetEnabled, budgetAmount > 0 else { return 0 }
+        return min(1, max(0, budgetSpent / budgetAmount))
+    }
 
     static var empty: SharedWidgetSnapshot {
         .init(
@@ -37,6 +53,7 @@ struct SharedWidgetSnapshot: Codable, Hashable {
             budgetAmount: 0,
             budgetSpent: 0,
             recentDailyExpenses: Array(repeating: 0, count: 7),
+            recentExpenses: [],
             appearanceRaw: "system",
             languageCode: "ru"
         )
@@ -54,6 +71,7 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         budgetAmount: Double,
         budgetSpent: Double,
         recentDailyExpenses: [Double] = [],
+        recentExpenses: [SharedWidgetRecentExpense] = [],
         appearanceRaw: String = "system",
         languageCode: String = "ru"
     ) {
@@ -68,6 +86,7 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         self.budgetAmount = budgetAmount
         self.budgetSpent = budgetSpent
         self.recentDailyExpenses = recentDailyExpenses
+        self.recentExpenses = recentExpenses
         self.appearanceRaw = appearanceRaw
         self.languageCode = languageCode
     }
@@ -75,7 +94,7 @@ struct SharedWidgetSnapshot: Codable, Hashable {
     enum CodingKeys: String, CodingKey {
         case updatedAt, todayExpense, totalBalance, monthBalance, monthExpense
         case currencySymbol, currencyCode, budgetEnabled, budgetAmount, budgetSpent
-        case recentDailyExpenses, appearanceRaw, languageCode
+        case recentDailyExpenses, recentExpenses, appearanceRaw, languageCode
     }
 
     init(from decoder: Decoder) throws {
@@ -93,6 +112,7 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         budgetAmount = try c.decode(Double.self, forKey: .budgetAmount)
         budgetSpent = try c.decode(Double.self, forKey: .budgetSpent)
         recentDailyExpenses = try c.decodeIfPresent([Double].self, forKey: .recentDailyExpenses) ?? []
+        recentExpenses = try c.decodeIfPresent([SharedWidgetRecentExpense].self, forKey: .recentExpenses) ?? []
         appearanceRaw = try c.decodeIfPresent(String.self, forKey: .appearanceRaw) ?? "system"
         languageCode = try c.decodeIfPresent(String.self, forKey: .languageCode) ?? "ru"
     }
@@ -110,8 +130,35 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         try c.encode(budgetAmount, forKey: .budgetAmount)
         try c.encode(budgetSpent, forKey: .budgetSpent)
         try c.encode(recentDailyExpenses, forKey: .recentDailyExpenses)
+        try c.encode(recentExpenses, forKey: .recentExpenses)
         try c.encode(appearanceRaw, forKey: .appearanceRaw)
         try c.encode(languageCode, forKey: .languageCode)
+    }
+}
+
+/// Accent colors for widget category chrome (seed defaults are gray in the ledger).
+enum WidgetCategoryChrome {
+    static func colorHex(forCategoryId id: String) -> String {
+        switch id {
+        case "food": return "C47A4A"
+        case "transport": return "4A7EC4"
+        case "shopping": return "8B6BB5"
+        case "entertainment": return "C47A4A"
+        case "housing": return "6AA3A3"
+        case "health": return "E05A5A"
+        case "telecom": return "4A7EC4"
+        case "gifts": return "C47A9A"
+        case "pets": return "4AA87A"
+        case "education": return "4A7EC4"
+        case "subscriptions": return "8B6BB5"
+        case "beauty": return "C47A9A"
+        case "savings": return "4AA87A"
+        default: return "539999"
+        }
+    }
+
+    static func symbolName(forCategoryId id: String) -> String {
+        SharedCategoryLocalization.catalog[id]?.symbolName ?? "circle.fill"
     }
 }
 

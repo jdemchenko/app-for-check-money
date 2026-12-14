@@ -62,58 +62,83 @@ private extension SharedWidgetSnapshot {
             budgetAmount: 1000,
             budgetSpent: 420,
             recentDailyExpenses: [12, 28, 8, 45, 22, 35, 42],
+            recentExpenses: [
+                .init(title: "Кофе", amount: 8.5, colorHex: "C47A4A", symbolName: "cup.and.saucer.fill"),
+                .init(title: "Такси", amount: 12, colorHex: "4A7EC4", symbolName: "car.fill"),
+                .init(title: "Продукты", amount: 21.5, colorHex: "4AA87A", symbolName: "bag.fill"),
+            ],
             appearanceRaw: "system",
             languageCode: "ru"
         )
     }
 }
 
-// MARK: - Home theme (manual Light/Dark from snapshot; System follows environment)
+// MARK: - Themes (Cinema Void ↔ Paper Editorial via colorScheme / appearanceRaw)
+
+private enum WidgetLook {
+    case cinema
+    case paper
+
+    static func resolve(appearanceRaw: String, systemScheme: ColorScheme) -> WidgetLook {
+        switch appearanceRaw {
+        case "light": return .paper
+        case "dark": return .cinema
+        default: return systemScheme == .dark ? .cinema : .paper
+        }
+    }
+}
 
 private struct WidgetPalette {
+    let look: WidgetLook
     let canvas: Color
     let primary: Color
     let secondary: Color
     let tertiary: Color
     let accent: Color
+    let spend: Color
     let buttonFill: Color
     let buttonStroke: Color
+    let track: Color
+    let stampFill: Color
 
     static func resolve(appearanceRaw: String, systemScheme: ColorScheme) -> WidgetPalette {
-        let dark: Bool = {
-            switch appearanceRaw {
-            case "light": return false
-            case "dark": return true
-            default: return systemScheme == .dark
-            }
-        }()
-        // Brand teal #539999 — same as AppTheme.accent / AccentColor / mic.
-        let accent = Color(red: 83 / 255, green: 153 / 255, blue: 153 / 255)
-        if dark {
+        let look = WidgetLook.resolve(appearanceRaw: appearanceRaw, systemScheme: systemScheme)
+        let teal = Color(red: 83 / 255, green: 153 / 255, blue: 153 / 255)
+        switch look {
+        case .cinema:
             return WidgetPalette(
-                canvas: Color(red: 0.11, green: 0.13, blue: 0.14),
-                primary: Color(red: 0.93, green: 0.95, blue: 0.94),
-                secondary: Color(red: 0.72, green: 0.78, blue: 0.76),
-                tertiary: Color(red: 0.52, green: 0.58, blue: 0.56),
-                accent: accent,
-                buttonFill: Color.white.opacity(0.10),
-                buttonStroke: Color.white.opacity(0.14)
+                look: .cinema,
+                canvas: Color(red: 12 / 255, green: 16 / 255, blue: 18 / 255),
+                primary: Color(red: 241 / 255, green: 245 / 255, blue: 244 / 255),
+                secondary: Color(red: 138 / 255, green: 150 / 255, blue: 146 / 255),
+                tertiary: Color(red: 138 / 255, green: 150 / 255, blue: 146 / 255),
+                accent: teal,
+                spend: Color(red: 1, green: 122 / 255, blue: 122 / 255),
+                buttonFill: teal.opacity(0.20),
+                buttonStroke: teal.opacity(0.40),
+                track: Color.white.opacity(0.10),
+                stampFill: Color.white.opacity(0.06)
+            )
+        case .paper:
+            let paperAccent = Color(red: 63 / 255, green: 122 / 255, blue: 122 / 255)
+            return WidgetPalette(
+                look: .paper,
+                canvas: Color(red: 255 / 255, green: 254 / 255, blue: 251 / 255),
+                primary: Color(red: 20 / 255, green: 28 / 255, blue: 26 / 255),
+                secondary: Color(red: 106 / 255, green: 118 / 255, blue: 114 / 255),
+                tertiary: Color(red: 106 / 255, green: 118 / 255, blue: 114 / 255),
+                accent: paperAccent,
+                spend: Color(red: 139 / 255, green: 46 / 255, blue: 40 / 255),
+                buttonFill: Color(red: 232 / 255, green: 238 / 255, blue: 235 / 255),
+                buttonStroke: Color.black.opacity(0.06),
+                track: Color(red: 213 / 255, green: 222 / 255, blue: 220 / 255),
+                stampFill: Color(red: 243 / 255, green: 240 / 255, blue: 232 / 255)
             )
         }
-        return WidgetPalette(
-            canvas: Color(red: 0.96, green: 0.97, blue: 0.96),
-            primary: Color(red: 0.14, green: 0.18, blue: 0.17),
-            secondary: Color(red: 0.35, green: 0.42, blue: 0.40),
-            tertiary: Color(red: 0.52, green: 0.58, blue: 0.56),
-            accent: accent,
-            buttonFill: Color.white.opacity(0.55),
-            buttonStroke: Color.black.opacity(0.06)
-        )
     }
 }
 
 private enum WidgetCopy {
-    /// Preferred UI language: phone in-app language from widget snapshot, else system.
     static var preferredLanguage: String {
         if let code = SharedWidgetSnapshotStore.load()?.languageCode {
             let short = code.lowercased()
@@ -142,13 +167,12 @@ private enum WidgetCopy {
 
     static func thisMonth(_ lang: String) -> String {
         switch lang {
-        case "en": return "This month"
-        case "be": return "У гэтым месяцы"
-        default: return "В этом месяце"
+        case "en": return "Month"
+        case "be": return "Месяц"
+        default: return "Месяц"
         }
     }
 
-    /// Primary CTA: Control Center, Lock mic, Home widget button.
     static func voice(_ lang: String) -> String {
         switch lang {
         case "en": return "Record expense"
@@ -159,9 +183,17 @@ private enum WidgetCopy {
 
     static func voiceShort(_ lang: String) -> String {
         switch lang {
-        case "en": return "Record"
-        case "be": return "Запіс"
-        default: return "Запись"
+        case "en": return "Voice"
+        case "be": return "Голас"
+        default: return "Голос"
+        }
+    }
+
+    static func voiceCTA(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Record by voice →"
+        case "be": return "Запісаць голасам →"
+        default: return "Записать голосом →"
         }
     }
 
@@ -175,17 +207,17 @@ private enum WidgetCopy {
 
     static func homeWidgetDescription(_ lang: String) -> String {
         switch lang {
-        case "en": return "Balance with Record expense and text actions"
-        case "be": return "Баланс з кнопкамі «Запісаць выдатак» і тэкст"
-        default: return "Баланс с кнопками «Записать расход» и текст"
+        case "en": return "Balance, week spark, recent spend, voice"
+        case "be": return "Баланс, тыдзень, апошнія траты, голас"
+        default: return "Баланс, неделя, последние траты, голос"
         }
     }
 
     static func lockMicDescription(_ lang: String) -> String {
         switch lang {
-        case "en": return "Mic on Lock Screen - unlocks then opens voice entry"
-        case "be": return "Мікрафон на экране блакіроўкі - пасля разблакіроўкі галасавы ўвод"
-        default: return "Микрофон на экране блокировки - после разблокировки голосовой ввод"
+        case "en": return "Mic on Lock Screen"
+        case "be": return "Мікрафон на экране блакіроўкі"
+        default: return "Микрофон на экране блокировки"
         }
     }
 
@@ -213,11 +245,27 @@ private enum WidgetCopy {
         }
     }
 
+    static func todayLower(_ lang: String) -> String {
+        switch lang {
+        case "en": return "today"
+        case "be": return "сёння"
+        default: return "сегодня"
+        }
+    }
+
     static func lastSevenDays(_ lang: String) -> String {
         switch lang {
         case "en": return "7 days"
         case "be": return "7 дзён"
         default: return "7 дней"
+        }
+    }
+
+    static func week(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Week"
+        case "be": return "Тыдзень"
+        default: return "Неделя"
         }
     }
 }
@@ -240,6 +288,152 @@ private enum WidgetFormat {
             systemSafe: systemSafe
         )
     }
+
+    static func paddedDays(_ values: [Double], count: Int) -> [Double] {
+        if values.count >= count {
+            return Array(values.suffix(count))
+        }
+        return Array(repeating: 0, count: count - values.count) + values
+    }
+
+    static func color(hex: String) -> Color {
+        var raw = hex.trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+        if raw.hasPrefix("#") { raw.removeFirst() }
+        guard raw.count == 6, let value = UInt64(raw, radix: 16) else {
+            return Color(red: 83 / 255, green: 153 / 255, blue: 153 / 255)
+        }
+        return Color(
+            red: Double((value >> 16) & 0xFF) / 255,
+            green: Double((value >> 8) & 0xFF) / 255,
+            blue: Double(value & 0xFF) / 255
+        )
+    }
+}
+
+// MARK: - Shared chrome
+
+private struct BudgetRing: View {
+    let progress: Double
+    let lineWidth: CGFloat
+    let track: Color
+    let accent: Color
+    var glow: Bool = false
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(track, lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: CGFloat(min(1, max(0, progress))))
+                .stroke(
+                    AngularGradient(
+                        colors: glow
+                            ? [accent.opacity(0.85), accent, accent.opacity(0.65)]
+                            : [accent, accent],
+                        center: .center
+                    ),
+                    style: StrokeStyle(lineWidth: lineWidth, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+        }
+    }
+}
+
+private struct WidgetSparkline: View {
+    let values: [Double]
+    let stroke: Color
+    var markLast: Bool = true
+
+    var body: some View {
+        GeometryReader { geo in
+            let pts = points(in: geo.size)
+            ZStack {
+                if pts.count > 1 {
+                    Path { path in
+                        path.move(to: CGPoint(x: pts[0].x, y: geo.size.height))
+                        for p in pts { path.addLine(to: p) }
+                        path.addLine(to: CGPoint(x: pts.last!.x, y: geo.size.height))
+                        path.closeSubpath()
+                    }
+                    .fill(stroke.opacity(0.18))
+
+                    Path { path in
+                        path.move(to: pts[0])
+                        for p in pts.dropFirst() { path.addLine(to: p) }
+                    }
+                    .stroke(stroke, style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
+
+                    if markLast, let last = pts.last {
+                        Circle()
+                            .fill(stroke)
+                            .frame(width: 6, height: 6)
+                            .position(last)
+                        Circle()
+                            .stroke(stroke.opacity(0.35), lineWidth: 1)
+                            .frame(width: 12, height: 12)
+                            .position(last)
+                    }
+                }
+            }
+        }
+    }
+
+    private func points(in size: CGSize) -> [CGPoint] {
+        guard !values.isEmpty else { return [] }
+        let maxV = max(values.max() ?? 1, 1)
+        let minV = min(values.min() ?? 0, 0)
+        let span = max(maxV - minV, 1)
+        return values.enumerated().map { index, value in
+            let x = values.count == 1
+                ? size.width / 2
+                : CGFloat(index) / CGFloat(values.count - 1) * max(size.width - 4, 1) + 2
+            let y = size.height - 4 - CGFloat((value - minV) / span) * max(size.height - 10, 1)
+            return CGPoint(x: x, y: y)
+        }
+    }
+}
+
+private struct WeekBarsChart: View {
+    let values: [Double]
+    let dim: Color
+    let hot: Color
+
+    var body: some View {
+        GeometryReader { geo in
+            let maxV = max(values.max() ?? 1, 1)
+            let gap: CGFloat = 4
+            let count = max(values.count, 1)
+            let barW = max(3, (geo.size.width - gap * CGFloat(count - 1)) / CGFloat(count))
+            HStack(alignment: .bottom, spacing: gap) {
+                ForEach(Array(values.enumerated()), id: \.offset) { index, value in
+                    RoundedRectangle(cornerRadius: 2.2, style: .continuous)
+                        .fill(index == values.count - 1 ? hot : dim)
+                        .frame(
+                            width: barW,
+                            height: max(3, CGFloat(value / maxV) * geo.size.height)
+                        )
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+        }
+    }
+}
+
+private struct WaveformMarks: View {
+    let color: Color
+    var barCount: Int = 11
+
+    private let heights: [CGFloat] = [4, 8, 14, 22, 16, 26, 18, 12, 20, 10, 6, 14, 8]
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 2) {
+            ForEach(0..<min(barCount, heights.count), id: \.self) { i in
+                Capsule()
+                    .fill(color.opacity(0.45 + Double(i % 5) * 0.1))
+                    .frame(width: 2.2, height: heights[i] * 0.55)
+            }
+        }
+    }
 }
 
 // MARK: - Home Screen views
@@ -254,6 +448,7 @@ struct CheckMoneyWidgetView: View {
     }
 
     private var lang: String { entry.snapshot.languageCode }
+    private var snap: SharedWidgetSnapshot { entry.snapshot }
 
     var body: some View {
         Group {
@@ -261,7 +456,7 @@ struct CheckMoneyWidgetView: View {
             case .systemLarge:
                 largeLayout
             case .systemMedium:
-                homeMediumLayout
+                mediumLayout
             case .accessoryCircular:
                 accessoryCircular
             case .accessoryRectangular:
@@ -269,7 +464,7 @@ struct CheckMoneyWidgetView: View {
             case .accessoryInline:
                 accessoryInline
             default:
-                homeSmallLayout
+                smallLayout
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -283,98 +478,305 @@ struct CheckMoneyWidgetView: View {
         }
     }
 
-    // MARK: Small — title / amount / buttons (no logo)
+    // MARK: Small
 
-    private var homeSmallLayout: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(WidgetCopy.balance(lang))
-                .font(.system(size: 11, weight: .semibold))
-                .foregroundStyle(palette.tertiary)
-                .textCase(.uppercase)
-                .tracking(0.3)
-                .lineLimit(1)
-                .minimumScaleFactor(0.8)
-            Spacer(minLength: 2)
-            balanceAmount(size: 24)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            labeledSpend(title: WidgetCopy.today(lang), value: entry.snapshot.todayExpense)
-            Spacer(minLength: 2)
-            actionRow(showLabels: false)
+    @ViewBuilder
+    private var smallLayout: some View {
+        switch palette.look {
+        case .cinema:
+            cinemaSmall
+        case .paper:
+            paperSmall
         }
+    }
+
+    private var cinemaSmall: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(alignment: .top) {
+                Text(WidgetCopy.balance(lang))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(palette.tertiary)
+                    .textCase(.uppercase)
+                    .tracking(0.4)
+                Spacer(minLength: 4)
+                BudgetRing(
+                    progress: snap.budgetProgress,
+                    lineWidth: 3,
+                    track: palette.track,
+                    accent: palette.accent,
+                    glow: true
+                )
+                .frame(width: 36, height: 36)
+            }
+            heroMoney(size: 24, compact: true)
+            HStack(spacing: 6) {
+                Text(WidgetCopy.today(lang))
+                    .font(.caption2)
+                    .foregroundStyle(palette.tertiary)
+                spendText(snap.todayExpense, style: .caption)
+            }
+            HStack(spacing: 8) {
+                iconAction(intent: WidgetOpenVoiceIntent(), systemImage: "mic.fill", filled: true)
+                iconAction(intent: WidgetOpenTextIntent(), systemImage: "waveform", filled: false)
+                Spacer(minLength: 0)
+            }
+        }
+        .padding(2)
+    }
+
+    private var paperSmall: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack {
+                Text(WidgetCopy.balance(lang))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(palette.tertiary)
+                    .textCase(.uppercase)
+                    .tracking(0.7)
+                Spacer()
+                Circle()
+                    .fill(palette.accent)
+                    .frame(width: 8, height: 8)
+            }
+            paperGiantAmount(large: false)
+                .padding(.top, 6)
+            Rectangle()
+                .fill(Color.black.opacity(0.12))
+                .frame(height: 1)
+                .padding(.vertical, 8)
+            HStack(spacing: 4) {
+                Text(WidgetCopy.todayLower(lang))
+                    .font(.caption2)
+                    .foregroundStyle(palette.tertiary)
+                spendText(snap.todayExpense, style: .caption2, weight: .semibold)
+            }
+            Spacer(minLength: 4)
+            Button(intent: WidgetOpenVoiceIntent()) {
+                HStack(spacing: 5) {
+                    Image(systemName: "mic.fill")
+                        .font(.system(size: 12, weight: .semibold))
+                    Text(WidgetCopy.voiceShort(lang))
+                        .font(.caption.weight(.semibold))
+                }
+                .foregroundStyle(palette.accent)
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(WidgetCopy.voice(lang))
+        }
+        .padding(2)
     }
 
     // MARK: Medium
 
-    private var homeMediumLayout: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(WidgetCopy.balance(lang))
-                .font(.system(size: 12, weight: .semibold))
-                .foregroundStyle(palette.tertiary)
-                .textCase(.uppercase)
-                .tracking(0.4)
-                .lineLimit(1)
-            Spacer(minLength: 4)
-            balanceAmount(size: 32)
-                .frame(maxWidth: .infinity, alignment: .leading)
-            HStack(spacing: 14) {
-                labeledSpend(title: WidgetCopy.today(lang), value: entry.snapshot.todayExpense)
-                labeledSpend(title: WidgetCopy.thisMonth(lang), value: entry.snapshot.monthExpense)
-            }
-            Spacer(minLength: 4)
-            actionRow(showLabels: true)
+    @ViewBuilder
+    private var mediumLayout: some View {
+        switch palette.look {
+        case .cinema:
+            cinemaMedium
+        case .paper:
+            paperMedium
         }
+    }
+
+    private var cinemaMedium: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(WidgetCopy.balance(lang))
+                    .font(.system(size: 11, weight: .semibold))
+                    .foregroundStyle(palette.tertiary)
+                    .textCase(.uppercase)
+                    .tracking(0.4)
+                heroMoney(size: 28, compact: false)
+                HStack(spacing: 6) {
+                    Text(WidgetCopy.today(lang))
+                        .font(.caption2)
+                        .foregroundStyle(palette.tertiary)
+                    spendText(snap.todayExpense, style: .caption)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(WidgetCopy.lastSevenDays(lang))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(palette.tertiary)
+                WidgetSparkline(
+                    values: WidgetFormat.paddedDays(snap.recentDailyExpenses, count: 7),
+                    stroke: palette.accent
+                )
+                .frame(height: 54)
+                Text("\(WidgetCopy.todayLower(lang)) · \(shortNum(snap.todayExpense))")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(palette.accent)
+            }
+            .frame(width: 120)
+        }
+        .padding(2)
+    }
+
+    private var paperMedium: some View {
+        HStack(alignment: .center, spacing: 12) {
+            VStack(alignment: .leading, spacing: 6) {
+                Text(WidgetCopy.today(lang))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(palette.tertiary)
+                    .textCase(.uppercase)
+                    .tracking(0.7)
+                spendText(snap.todayExpense, size: 30, weight: .bold)
+                HStack(spacing: 4) {
+                    Text(WidgetCopy.balance(lang))
+                        .font(.caption)
+                        .foregroundStyle(palette.tertiary)
+                    balanceText(size: 14, weight: .semibold)
+                }
+                categoryDots
+                    .padding(.top, 4)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+
+            VStack(alignment: .trailing, spacing: 4) {
+                Text(WidgetCopy.week(lang))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(palette.tertiary)
+                    .textCase(.uppercase)
+                    .tracking(0.7)
+                WeekBarsChart(
+                    values: WidgetFormat.paddedDays(snap.recentDailyExpenses, count: 7),
+                    dim: Color(red: 197 / 255, green: 210 / 255, blue: 208 / 255),
+                    hot: palette.accent
+                )
+                .frame(height: 72)
+                spendText(weekTotal, style: .caption, weight: .semibold)
+            }
+            .frame(width: 118)
+        }
+        .padding(2)
     }
 
     // MARK: Large
 
+    @ViewBuilder
     private var largeLayout: some View {
-        HStack(alignment: .center, spacing: 16) {
-            VStack(alignment: .leading, spacing: 10) {
-                Text(WidgetCopy.appName(lang))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(palette.accent.opacity(0.9))
-
-                Text(WidgetCopy.balance(lang))
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(palette.tertiary)
-                    .textCase(.uppercase)
-
-                BynText(
-                    WidgetFormat.balanceLabel(
-                        symbol: entry.snapshot.currencySymbol,
-                        value: entry.snapshot.totalBalance
-                    ),
-                    size: 34,
-                    weight: .semibold,
-                    design: .rounded,
-                    monospacedDigit: true
-                )
-                .foregroundStyle(palette.primary)
-                .minimumScaleFactor(0.65)
-                .lineLimit(1)
-                .privacySensitive()
-
-                VStack(alignment: .leading, spacing: 4) {
-                    labeledSpend(title: WidgetCopy.thisMonth(lang), value: entry.snapshot.monthExpense)
-                    labeledSpend(title: WidgetCopy.today(lang), value: entry.snapshot.todayExpense)
-                }
-
-                actionRow(showLabels: false)
-                Spacer(minLength: 0)
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-
-            weekBars
-                .frame(width: 118)
+        switch palette.look {
+        case .cinema:
+            cinemaLarge
+        case .paper:
+            paperLarge
         }
     }
 
-    // MARK: Lock Screen accessories (system rendering / accent)
+    private var cinemaLarge: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .top, spacing: 12) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(WidgetCopy.appName(lang))
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(palette.accent)
+                    heroMoney(size: 30, compact: false)
+                    HStack(spacing: 6) {
+                        Text(WidgetCopy.thisMonth(lang))
+                            .font(.caption2)
+                            .foregroundStyle(palette.tertiary)
+                        spendText(snap.monthExpense, style: .caption)
+                    }
+                }
+                Spacer(minLength: 4)
+                WidgetSparkline(
+                    values: WidgetFormat.paddedDays(snap.recentDailyExpenses, count: 7),
+                    stroke: palette.accent
+                )
+                .frame(width: 100, height: 48)
+                .padding(.top, 18)
+            }
+
+            recentList(cinema: true)
+
+            Button(intent: WidgetOpenVoiceIntent()) {
+                HStack(spacing: 10) {
+                    Image(systemName: "mic.fill")
+                        .font(.system(size: 14, weight: .semibold))
+                    Text(WidgetCopy.voice(lang))
+                        .font(.caption.weight(.semibold))
+                    Spacer(minLength: 4)
+                    WaveformMarks(color: palette.accent, barCount: 13)
+                }
+                .foregroundStyle(palette.primary)
+                .padding(.horizontal, 14)
+                .frame(height: 40)
+                .background {
+                    Capsule(style: .continuous)
+                        .fill(palette.buttonFill)
+                        .overlay {
+                            Capsule(style: .continuous)
+                                .strokeBorder(palette.buttonStroke, lineWidth: 1)
+                        }
+                }
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(WidgetCopy.voice(lang))
+        }
+        .padding(4)
+    }
+
+    private var paperLarge: some View {
+        ZStack(alignment: .topTrailing) {
+            Text(CurrencyAmountFormat.systemSafeSymbol(snap.currencySymbol))
+                .font(.system(size: 120, weight: .bold))
+                .foregroundStyle(palette.accent.opacity(0.07))
+                .offset(x: 18, y: -20)
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 10) {
+                Text("\(WidgetCopy.appName(lang)) · \(WidgetCopy.balance(lang).lowercased())")
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(palette.tertiary)
+                    .textCase(.uppercase)
+                    .tracking(0.6)
+
+                paperGiantAmount(large: true)
+
+                HStack(spacing: 16) {
+                    metaSpend(title: WidgetCopy.thisMonth(lang).lowercased(), value: snap.monthExpense)
+                    metaSpend(title: WidgetCopy.todayLower(lang), value: snap.todayExpense)
+                }
+
+                Rectangle()
+                    .fill(Color.black.opacity(0.14))
+                    .frame(height: 1.5)
+                    .padding(.vertical, 2)
+
+                recentList(cinema: false)
+
+                Spacer(minLength: 0)
+
+                Button(intent: WidgetOpenVoiceIntent()) {
+                    Text(WidgetCopy.voiceCTA(lang))
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(palette.accent)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(WidgetCopy.voice(lang))
+            }
+        }
+        .padding(4)
+    }
+
+    // MARK: Lock Screen (no heavy gradients; accentable / vibrant)
 
     private var accessoryCircular: some View {
         Button(intent: WidgetOpenVoiceIntent()) {
             ZStack {
                 AccessoryWidgetBackground()
+                if palette.look == .cinema {
+                    BudgetRing(
+                        progress: 0.82,
+                        lineWidth: 3,
+                        track: Color.primary.opacity(0.12),
+                        accent: Color.primary.opacity(0.55),
+                        glow: false
+                    )
+                    .padding(3)
+                }
                 Image(systemName: "mic.fill")
                     .font(.system(size: 18, weight: .semibold))
                     .widgetAccentable()
@@ -385,38 +787,73 @@ struct CheckMoneyWidgetView: View {
     }
 
     private var accessoryRectangular: some View {
-        VStack(alignment: .leading, spacing: 2) {
-            Text(WidgetCopy.balance(lang))
-                .font(.caption2.weight(.semibold))
-                .widgetAccentable()
-            // Lock Screen may not load CheckMoneyBYN — use system-safe "Br" for BYN.
-            Text(
-                WidgetFormat.balanceLabel(
-                    symbol: entry.snapshot.currencySymbol,
-                    value: entry.snapshot.totalBalance,
-                    systemSafe: true
-                )
-            )
-            .font(.headline.weight(.semibold).monospacedDigit())
-            .privacySensitive()
-            .minimumScaleFactor(0.7)
-            .lineLimit(1)
+        Group {
+            if palette.look == .paper {
+                VStack(alignment: .leading, spacing: 3) {
+                    HStack(spacing: 6) {
+                        Text(WidgetCopy.balance(lang))
+                            .font(.caption2.weight(.bold))
+                            .textCase(.uppercase)
+                            .tracking(1.2)
+                            .widgetAccentable()
+                        Rectangle()
+                            .fill(Color.primary.opacity(0.25))
+                            .frame(height: 1)
+                            .frame(maxWidth: .infinity)
+                    }
+                    Text(
+                        WidgetFormat.balanceLabel(
+                            symbol: snap.currencySymbol,
+                            value: snap.totalBalance,
+                            systemSafe: true
+                        )
+                    )
+                    .font(.headline.weight(.bold).monospacedDigit())
+                    .privacySensitive()
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                    ProgressView(value: snap.budgetProgress)
+                        .tint(.primary)
+                    Text("\(WidgetCopy.todayLower(lang)) \(WidgetFormat.spendLabel(symbol: snap.currencySymbol, value: snap.todayExpense, systemSafe: true))")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                        .privacySensitive()
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.8)
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(WidgetCopy.balance(lang))
+                        .font(.caption2.weight(.semibold))
+                        .widgetAccentable()
+                    Text(
+                        WidgetFormat.balanceLabel(
+                            symbol: snap.currencySymbol,
+                            value: snap.totalBalance,
+                            systemSafe: true
+                        )
+                    )
+                    .font(.headline.weight(.semibold).monospacedDigit())
+                    .privacySensitive()
+                    .minimumScaleFactor(0.7)
+                    .lineLimit(1)
+                    ProgressView(value: snap.budgetProgress)
+                        .tint(.primary)
+                }
+            }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
         .accessibilityLabel(WidgetCopy.balance(lang))
         .accessibilityValue(
-            CurrencyAmountFormat.plainFormat(
-                entry.snapshot.totalBalance,
-                code: entry.snapshot.currencyCode
-            )
+            CurrencyAmountFormat.plainFormat(snap.totalBalance, code: snap.currencyCode)
         )
     }
 
     private var accessoryInline: some View {
         Text(
             WidgetFormat.balanceLabel(
-                symbol: entry.snapshot.currencySymbol,
-                value: entry.snapshot.totalBalance,
+                symbol: snap.currencySymbol,
+                value: snap.totalBalance,
                 systemSafe: true
             )
         )
@@ -424,169 +861,196 @@ struct CheckMoneyWidgetView: View {
         .privacySensitive()
         .accessibilityLabel(WidgetCopy.balance(lang))
         .accessibilityValue(
-            CurrencyAmountFormat.plainFormat(
-                entry.snapshot.totalBalance,
-                code: entry.snapshot.currencyCode
-            )
+            CurrencyAmountFormat.plainFormat(snap.totalBalance, code: snap.currencyCode)
         )
     }
 
-    private func balanceAmount(size: CGFloat) -> some View {
-        ViewThatFits(in: .horizontal) {
-            BynText(
-                WidgetFormat.balanceLabel(
-                    symbol: entry.snapshot.currencySymbol,
-                    value: entry.snapshot.totalBalance
-                ),
-                size: size,
-                weight: .semibold,
-                design: .rounded,
-                monospacedDigit: true
-            )
-            BynText(
-                WidgetFormat.balanceLabel(
-                    symbol: entry.snapshot.currencySymbol,
-                    value: entry.snapshot.totalBalance
-                ),
-                size: max(16, size - 6),
-                weight: .semibold,
-                design: .rounded,
-                monospacedDigit: true
-            )
-        }
-        .foregroundStyle(palette.primary)
-        .contentTransition(.numericText(value: entry.snapshot.totalBalance))
-        .minimumScaleFactor(0.55)
-        .lineLimit(1)
-        .privacySensitive()
-        .accessibilityLabel(WidgetCopy.balance(lang))
-        .accessibilityValue(
-            CurrencyAmountFormat.plainFormat(
-                entry.snapshot.totalBalance,
-                code: entry.snapshot.currencyCode
-            )
-        )
+    // MARK: Pieces
+
+    private var weekTotal: Double {
+        WidgetFormat.paddedDays(snap.recentDailyExpenses, count: 7).reduce(0, +)
     }
 
-    private func actionRow(showLabels: Bool) -> some View {
-        HStack(spacing: 8) {
-            actionButton(
-                intent: WidgetOpenVoiceIntent(),
-                systemImage: "mic.fill",
-                title: showLabels ? WidgetCopy.voiceShort(lang) : WidgetCopy.voice(lang),
-                accessibilityTitle: WidgetCopy.voice(lang),
-                accessibilityHint: WidgetCopy.voiceControlDescription(lang),
-                showLabel: showLabels
-            )
-            actionButton(
-                intent: WidgetOpenTextIntent(),
-                systemImage: "keyboard",
-                title: WidgetCopy.text(lang),
-                accessibilityTitle: WidgetCopy.text(lang),
-                accessibilityHint: WidgetCopy.homeWidgetDescription(lang),
-                showLabel: showLabels
-            )
-            Spacer(minLength: 0)
+    private var categoryDots: some View {
+        let colors = snap.recentExpenses.map(\.colorHex)
+        let fallback = ["C47A4A", "4A7EC4", "4AA87A", "8B6BB5"]
+        let hexes = colors.isEmpty ? fallback : Array((colors + fallback).prefix(4))
+        return HStack(spacing: 5) {
+            ForEach(Array(hexes.enumerated()), id: \.offset) { _, hex in
+                Circle()
+                    .fill(WidgetFormat.color(hex: hex))
+                    .frame(width: 10, height: 10)
+            }
         }
     }
 
-    private func actionButton<I: AppIntent>(
-        intent: I,
-        systemImage: String,
-        title: String,
-        accessibilityTitle: String,
-        accessibilityHint: String,
-        showLabel: Bool
-    ) -> some View {
-        Button(intent: intent) {
-            HStack(spacing: 5) {
-                Image(systemName: systemImage)
-                    .font(.system(size: 13, weight: .semibold))
-                if showLabel {
-                    Text(title)
-                        .font(.caption2.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+    private func paperGiantAmount(large: Bool) -> some View {
+        let parts = splitAmount(snap.totalBalance)
+        let sym = CurrencyAmountFormat.systemSafeSymbol(snap.currencySymbol)
+        return VStack(alignment: .leading, spacing: large ? 2 : 0) {
+            if !large {
+                Text(sym)
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(palette.accent)
+            }
+            HStack(alignment: .firstTextBaseline, spacing: 0) {
+                BynText(parts.int, size: large ? 42 : 34, weight: .bold, monospacedDigit: true)
+                if !parts.dec.isEmpty {
+                    BynText(parts.dec, size: large ? 24 : 18, weight: .semibold, monospacedDigit: true)
+                        .foregroundStyle(palette.secondary)
                 }
             }
-            .foregroundStyle(palette.primary)
-            .frame(minWidth: 44, minHeight: 36)
-            .padding(.horizontal, showLabel ? 10 : 0)
-            .background {
-                Capsule(style: .continuous)
-                    .fill(palette.buttonFill)
-                    .overlay {
-                        Capsule(style: .continuous)
-                            .strokeBorder(palette.buttonStroke, lineWidth: 1)
-                    }
-            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel(accessibilityTitle)
-        .accessibilityHint(accessibilityHint)
+        .foregroundStyle(palette.primary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.55)
+        .privacySensitive()
+        .accessibilityLabel(WidgetCopy.balance(lang))
+        .accessibilityValue(CurrencyAmountFormat.plainFormat(snap.totalBalance, code: snap.currencyCode))
     }
 
-    private func labeledSpend(title: String, value: Double) -> some View {
-        HStack(spacing: 6) {
+    private func heroMoney(size: CGFloat, compact: Bool) -> some View {
+        BynText(
+            WidgetFormat.balanceLabel(symbol: snap.currencySymbol, value: snap.totalBalance),
+            size: size,
+            weight: .bold,
+            monospacedDigit: true
+        )
+        .foregroundStyle(palette.primary)
+        .lineLimit(1)
+        .minimumScaleFactor(compact ? 0.55 : 0.65)
+        .privacySensitive()
+        .accessibilityLabel(WidgetCopy.balance(lang))
+        .accessibilityValue(CurrencyAmountFormat.plainFormat(snap.totalBalance, code: snap.currencyCode))
+    }
+
+    private func balanceText(size: CGFloat, weight: Font.Weight) -> some View {
+        BynText(
+            WidgetFormat.balanceLabel(symbol: snap.currencySymbol, value: snap.totalBalance),
+            size: size,
+            weight: weight,
+            monospacedDigit: true
+        )
+        .foregroundStyle(palette.primary)
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+        .privacySensitive()
+    }
+
+    @ViewBuilder
+    private func spendText(
+        _ value: Double,
+        style: Font.TextStyle = .caption,
+        weight: Font.Weight = .medium,
+        size: CGFloat? = nil
+    ) -> some View {
+        Group {
+            if let size {
+                BynText(
+                    WidgetFormat.spendLabel(symbol: snap.currencySymbol, value: value),
+                    size: size,
+                    weight: weight,
+                    monospacedDigit: true
+                )
+            } else {
+                BynText(
+                    WidgetFormat.spendLabel(symbol: snap.currencySymbol, value: value),
+                    style: style,
+                    weight: weight,
+                    monospacedDigit: true
+                )
+            }
+        }
+        .foregroundStyle(palette.spend)
+        .lineLimit(1)
+        .minimumScaleFactor(0.75)
+        .privacySensitive()
+    }
+
+    private func metaSpend(title: String, value: Double) -> some View {
+        HStack(spacing: 4) {
             Text(title)
                 .font(.caption2)
                 .foregroundStyle(palette.tertiary)
-            BynText(
-                WidgetFormat.spendLabel(symbol: entry.snapshot.currencySymbol, value: value),
-                style: .caption,
-                weight: .medium,
-                monospacedDigit: true
-            )
-            .foregroundStyle(palette.secondary)
-            .contentTransition(.numericText(value: value))
-            .privacySensitive()
-            .lineLimit(1)
-            .minimumScaleFactor(0.8)
+            spendText(value, style: .caption2, weight: .semibold)
         }
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(title)
-        .accessibilityValue(
-            CurrencyAmountFormat.plainFormat(value, code: entry.snapshot.currencyCode)
-        )
     }
 
-    private var weekBars: some View {
-        let days = paddedDays(entry.snapshot.recentDailyExpenses, count: 7)
-        let maxValue = max(days.max() ?? 0, 1)
-        let weekTotal = days.reduce(0, +)
-
-        return VStack(alignment: .trailing, spacing: 8) {
-            Text(WidgetCopy.lastSevenDays(lang))
-                .font(.caption2.weight(.semibold))
-                .foregroundStyle(palette.secondary)
-            HStack(alignment: .bottom, spacing: 5) {
-                ForEach(Array(days.enumerated()), id: \.offset) { index, value in
-                    RoundedRectangle(cornerRadius: 3, style: .continuous)
-                        .fill(palette.accent.opacity(index == days.count - 1 ? 0.72 : 0.28))
-                        .frame(
-                            width: 10,
-                            height: max(4, CGFloat(value / maxValue) * 72)
-                        )
+    private func recentList(cinema: Bool) -> some View {
+        let rows = snap.recentExpenses
+        return VStack(alignment: .leading, spacing: cinema ? 8 : 10) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: cinema ? 10 : 10) {
+                    if cinema {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 8, style: .continuous)
+                                .fill(WidgetFormat.color(hex: row.colorHex).opacity(0.18))
+                            Image(systemName: row.symbolName)
+                                .font(.system(size: 12, weight: .semibold))
+                                .foregroundStyle(WidgetFormat.color(hex: row.colorHex))
+                        }
+                        .frame(width: 28, height: 28)
+                    } else {
+                        Circle()
+                            .fill(WidgetFormat.color(hex: row.colorHex))
+                            .frame(width: 8, height: 8)
+                    }
+                    Text(row.title)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(palette.primary)
+                        .lineLimit(1)
+                    Spacer(minLength: 4)
+                    BynText(
+                        WidgetFormat.spendLabel(symbol: snap.currencySymbol, value: row.amount),
+                        style: .caption,
+                        weight: .semibold,
+                        monospacedDigit: true
+                    )
+                    .foregroundStyle(palette.spend)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                    .privacySensitive()
                 }
             }
-            .frame(height: 76, alignment: .bottom)
-            BynText(
-                WidgetFormat.spendLabel(symbol: entry.snapshot.currencySymbol, value: weekTotal),
-                style: .caption,
-                weight: .semibold,
-                monospacedDigit: true
-            )
-            .foregroundStyle(palette.secondary)
-            .lineLimit(1)
-            .minimumScaleFactor(0.75)
         }
     }
 
-    private func paddedDays(_ values: [Double], count: Int) -> [Double] {
-        if values.count >= count {
-            return Array(values.suffix(count))
+    private func iconAction<I: AppIntent>(intent: I, systemImage: String, filled: Bool) -> some View {
+        Button(intent: intent) {
+            Image(systemName: systemImage)
+                .font(.system(size: 14, weight: .semibold))
+                .foregroundStyle(palette.primary)
+                .frame(width: 34, height: 34)
+                .background {
+                    RoundedRectangle(cornerRadius: 12, style: .continuous)
+                        .fill(filled ? palette.buttonFill : palette.stampFill)
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                .strokeBorder(
+                                    filled ? palette.buttonStroke : Color.white.opacity(0.10),
+                                    lineWidth: 1
+                                )
+                        }
+                }
         }
-        return Array(repeating: 0, count: count - values.count) + values
+        .buttonStyle(.plain)
+        .accessibilityLabel(systemImage == "mic.fill" ? WidgetCopy.voice(lang) : WidgetCopy.text(lang))
+    }
+
+    private func shortNum(_ value: Double) -> String {
+        if value >= 1000 { return String(format: "%.1fk", value / 1000) }
+        if value == floor(value) { return String(Int(value)) }
+        return String(format: "%.0f", value.rounded())
+    }
+
+    private func splitAmount(_ value: Double) -> (int: String, dec: String) {
+        let number = CurrencyAmountFormat.formattedNumber(value)
+        if let idx = number.lastIndex(where: { $0 == "," || $0 == "." }) {
+            let intPart = String(number[..<idx])
+            let decPart = String(number[idx...])
+            return (intPart, decPart)
+        }
+        return (number, "")
     }
 }
 
@@ -606,7 +1070,6 @@ struct CheckMoneyPhoneWidgets: Widget {
     }
 }
 
-/// Lock Screen / StandBy circular mic — opens app into voice mode after unlock.
 struct CheckMoneyLockMicWidget: Widget {
     let kind = "CheckMoneyLockMicWidget"
     private var lang: String { WidgetCopy.preferredLanguage }
@@ -622,7 +1085,6 @@ struct CheckMoneyLockMicWidget: Widget {
     }
 }
 
-/// Lock Screen rectangular / inline total balance (privacySensitive).
 struct CheckMoneyLockSpendWidget: Widget {
     let kind = "CheckMoneyLockSpendWidget"
     private var lang: String { WidgetCopy.preferredLanguage }
@@ -637,9 +1099,6 @@ struct CheckMoneyLockSpendWidget: Widget {
         .supportedFamilies([.accessoryRectangular, .accessoryInline])
     }
 }
-
-// MARK: - Control Center (iOS 18+; project deployment is 18.0)
-// Also assignable to Action Button via Settings → Action Button → Controls.
 
 struct CheckMoneyVoiceControl: ControlWidget {
     static let kind = "com.jdemchenko.CheckMoney.voiceControl"
