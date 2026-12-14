@@ -719,8 +719,11 @@ struct CheckMoneyWidgetView: View {
 
     private var paperLarge: some View {
         ZStack(alignment: .topTrailing) {
-            Text(CurrencyAmountFormat.systemSafeSymbol(snap.currencySymbol))
-                .font(.system(size: 120, weight: .bold))
+            BynText(
+                CurrencyAmountFormat.systemSafeSymbol(snap.currencySymbol),
+                size: 120,
+                weight: .bold
+            )
                 .foregroundStyle(palette.accent.opacity(0.07))
                 .offset(x: 18, y: -20)
                 .accessibilityHidden(true)
