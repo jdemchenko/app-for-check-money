@@ -103,6 +103,13 @@ enum WidgetSnapshotStore {
         }
 
         let monthCashflow = monthIncome - monthExpense
+        let lang = resolvedLanguageCode(settings.preferredLanguage)
+        let recentExpenses = recentExpenseRows(
+            transactions: transactions,
+            displayCurrency: displayCurrency,
+            languageCode: lang,
+            limit: 3
+        )
 
         save(
             Snapshot(
@@ -117,8 +124,9 @@ enum WidgetSnapshotStore {
                 budgetAmount: settings.budgetAmount,
                 budgetSpent: settings.budgetEnabled ? budgetSpent : 0,
                 recentDailyExpenses: recentDaily,
+                recentExpenses: recentExpenses,
                 appearanceRaw: settings.appearance.rawValue,
-                languageCode: resolvedLanguageCode(settings.preferredLanguage)
+                languageCode: lang
             )
         )
 
@@ -136,6 +144,43 @@ enum WidgetSnapshotStore {
     private static func resolvedLanguageCode(_ language: AppLanguage) -> String {
         if let code = language.localizationCode { return code }
         return Locale.autoupdatingCurrent.language.languageCode?.identifier ?? "ru"
+    }
+
+    /// Newest ordinary expenses for the large Home widget list.
+    private static func recentExpenseRows(
+        transactions: [MoneyTransaction],
+        displayCurrency: AppCurrency,
+        languageCode: String,
+        limit: Int
+    ) -> [SharedWidgetRecentExpense] {
+        guard limit > 0 else { return [] }
+        let rows = transactions
+            .filter { $0.type == .expense && !$0.isLedgerTransfer }
+            .sorted { $0.date > $1.date }
+            .prefix(limit)
+        return rows.map { tx in
+            let note = tx.note?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let title: String = {
+                if !note.isEmpty { return note }
+                if let seed = SharedCategoryLocalization.name(
+                    seedKey: tx.categoryId,
+                    languageCode: languageCode
+                ) {
+                    return seed
+                }
+                switch SharedCategoryLocalization.normalizeLanguageCode(languageCode) {
+                case "en": return "Expense"
+                case "be": return "Выдатак"
+                default: return "Расход"
+                }
+            }()
+            return SharedWidgetRecentExpense(
+                title: title,
+                amount: tx.amountIn(displayCurrency),
+                colorHex: WidgetCategoryChrome.colorHex(forCategoryId: tx.categoryId),
+                symbolName: WidgetCategoryChrome.symbolName(forCategoryId: tx.categoryId)
+            )
+        }
     }
 
     /// Expense totals per calendar day for the last `dayCount` days (oldest → newest).

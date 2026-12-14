@@ -2,61 +2,65 @@ import ActivityKit
 import SwiftUI
 import WidgetKit
 
-// MARK: - Theme tokens (mirror AppTheme.metalMoneyInk / accent — widget target has no Theme.swift)
+// MARK: - Theme (Cinema Void dark / Paper Editorial light)
+
+private enum LiveActivityLook {
+    case cinema
+    case paper
+
+    static func resolve(_ scheme: ColorScheme) -> LiveActivityLook {
+        scheme == .dark ? .cinema : .paper
+    }
+}
 
 private enum LiveActivityTheme {
     static let accent = Color(red: 83 / 255, green: 153 / 255, blue: 153 / 255)
+    static let paperAccent = Color(red: 63 / 255, green: 122 / 255, blue: 122 / 255)
 
-    static func metalPrimary(scheme: ColorScheme, increased: Bool) -> Color {
+    static func accent(for look: LiveActivityLook) -> Color {
+        look == .cinema ? accent : paperAccent
+    }
+
+    static func primary(scheme: ColorScheme, increased: Bool) -> Color {
         if increased {
             return scheme == .dark ? Color.white : Color(red: 10 / 255, green: 12 / 255, blue: 14 / 255)
         }
-        return scheme == .dark ? .white : Color(red: 17 / 255, green: 20 / 255, blue: 23 / 255)
+        return scheme == .dark
+            ? Color(red: 241 / 255, green: 245 / 255, blue: 244 / 255)
+            : Color(red: 20 / 255, green: 28 / 255, blue: 26 / 255)
     }
 
-    static func metalSecondary(scheme: ColorScheme, increased: Bool) -> Color {
+    static func secondary(scheme: ColorScheme, increased: Bool) -> Color {
         if increased {
             return scheme == .dark
                 ? Color(red: 242 / 255, green: 245 / 255, blue: 247 / 255)
                 : Color(red: 42 / 255, green: 49 / 255, blue: 55 / 255)
         }
         return scheme == .dark
-            ? Color(red: 221 / 255, green: 227 / 255, blue: 232 / 255)
-            : Color(red: 63 / 255, green: 71 / 255, blue: 78 / 255)
+            ? Color(red: 138 / 255, green: 150 / 255, blue: 146 / 255)
+            : Color(red: 106 / 255, green: 118 / 255, blue: 114 / 255)
     }
 
-    /// Same hex family as `AppTheme.metalExpense` / `metalIncome`.
-    static func metalMoneyInk(
-        isExpense: Bool,
+    static func spend(
         scheme: ColorScheme,
         differentiateWithoutColor: Bool,
         increased: Bool
     ) -> Color {
         if differentiateWithoutColor {
-            return metalPrimary(scheme: scheme, increased: increased)
-        }
-        if isExpense {
-            if scheme == .dark {
-                return increased
-                    ? Color(red: 1, green: 128 / 255, blue: 128 / 255)
-                    : Color(red: 1, green: 107 / 255, blue: 107 / 255)
-            }
-            return increased
-                ? Color(red: 104 / 255, green: 31 / 255, blue: 31 / 255)
-                : Color(red: 155 / 255, green: 28 / 255, blue: 20 / 255)
+            return primary(scheme: scheme, increased: increased)
         }
         if scheme == .dark {
             return increased
-                ? Color(red: 111 / 255, green: 224 / 255, blue: 160 / 255)
-                : Color(red: 90 / 255, green: 224 / 255, blue: 138 / 255)
+                ? Color(red: 1, green: 128 / 255, blue: 128 / 255)
+                : Color(red: 1, green: 122 / 255, blue: 122 / 255)
         }
         return increased
-            ? Color(red: 15 / 255, green: 72 / 255, blue: 40 / 255)
-            : Color(red: 20 / 255, green: 90 / 255, blue: 50 / 255)
+            ? Color(red: 104 / 255, green: 31 / 255, blue: 31 / 255)
+            : Color(red: 139 / 255, green: 46 / 255, blue: 40 / 255)
     }
 
-    static func trackFill(scheme: ColorScheme) -> Color {
-        scheme == .dark ? Color.white.opacity(0.12) : Color.black.opacity(0.08)
+    static func track(scheme: ColorScheme) -> Color {
+        scheme == .dark ? Color.white.opacity(0.12) : Color(red: 216 / 255, green: 226 / 255, blue: 224 / 255)
     }
 }
 
@@ -66,6 +70,14 @@ private enum LiveActivityCopy {
         case "en": return "Today"
         case "be": return "Сёння"
         default: return "Сегодня"
+        }
+    }
+
+    static func dayLimit(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Day limit"
+        case "be": return "Ліміт дня"
+        default: return "Лимит дня"
         }
     }
 
@@ -98,6 +110,14 @@ private enum LiveActivityCopy {
         case "en": return "Week over"
         case "be": return "Тыдзень звыш"
         default: return "Неделя сверх"
+        }
+    }
+
+    static func spent(_ lang: String) -> String {
+        switch lang {
+        case "en": return "spent"
+        case "be": return "патрачана"
+        default: return "потрачено"
         }
     }
 
@@ -146,6 +166,31 @@ private enum LiveActivityFormat {
     static func spend(_ value: Double, code: String) -> String {
         "−" + amount(value, code: code)
     }
+
+    static func widgetSpend(_ value: Double, code: String) -> String {
+        CurrencyAmountFormat.widgetLabel(
+            symbol: CurrencyAmountFormat.plainSymbol(code: code),
+            value: value,
+            spendMinus: true,
+            systemSafe: true
+        )
+    }
+
+    static func widgetAmount(_ value: Double, code: String) -> String {
+        CurrencyAmountFormat.widgetLabel(
+            symbol: CurrencyAmountFormat.plainSymbol(code: code),
+            value: value,
+            spendMinus: false,
+            systemSafe: true
+        )
+    }
+
+    static func short(_ value: Double) -> String {
+        let n = abs(value)
+        if n >= 1000 { return String(format: "%.1fk", n / 1000) }
+        if n == floor(n) { return String(format: "%.0f", n) }
+        return String(format: "%.0f", n.rounded())
+    }
 }
 
 // MARK: - Lock Screen / banner
@@ -158,71 +203,116 @@ struct BudgetLimitLockScreenView: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private var look: LiveActivityLook { .resolve(colorScheme) }
     private var increased: Bool { contrast == .increased }
     private var lang: String { state.languageCode }
-    private var primary: Color { LiveActivityTheme.metalPrimary(scheme: colorScheme, increased: increased) }
-    private var secondary: Color { LiveActivityTheme.metalSecondary(scheme: colorScheme, increased: increased) }
+    private var primary: Color { LiveActivityTheme.primary(scheme: colorScheme, increased: increased) }
+    private var secondary: Color { LiveActivityTheme.secondary(scheme: colorScheme, increased: increased) }
+    private var accent: Color { LiveActivityTheme.accent(for: look) }
+    private var spend: Color {
+        LiveActivityTheme.spend(
+            scheme: colorScheme,
+            differentiateWithoutColor: differentiateWithoutColor,
+            increased: increased
+        )
+    }
 
     var body: some View {
+        Group {
+            switch look {
+            case .cinema:
+                cinemaBanner
+            case .paper:
+                paperBanner
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(a11yLabel)
+    }
+
+    private var cinemaBanner: some View {
         VStack(alignment: .leading, spacing: 10) {
-            HStack(alignment: .firstTextBaseline, spacing: 8) {
-                Image(systemName: "arrow.up.right")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(expenseInk)
-                    .accessibilityHidden(true)
-                Text(LiveActivityCopy.today(lang))
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(secondary)
-                Spacer(minLength: 8)
-                Text(LiveActivityFormat.spend(state.todaySpent, code: state.currencyCode))
-                    .font(.headline.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(expenseInk)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-                    .modifier(NumericMotion(enabled: !reduceMotion, value: state.todaySpent))
+            HStack(alignment: .center, spacing: 12) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(LiveActivityCopy.today(lang))
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(secondary)
+                        .textCase(.uppercase)
+                        .tracking(0.4)
+                    Text(LiveActivityFormat.widgetSpend(state.todaySpent, code: state.currencyCode))
+                        .font(.title3.monospacedDigit().weight(.bold))
+                        .foregroundStyle(spend)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .modifier(NumericMotion(enabled: !reduceMotion, value: state.todaySpent))
+                    if state.budgetEnabled {
+                        Text("\(LiveActivityCopy.dayLeft(lang)) \(LiveActivityFormat.widgetAmount(state.dailyRemaining, code: state.currencyCode))")
+                            .font(.caption2.weight(.medium))
+                            .foregroundStyle(secondary)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                    }
+                }
+
+                Spacer(minLength: 4)
+
+                dayRing(progress: state.dailyProgress, label: LiveActivityFormat.short(state.dailyRemaining), glow: true)
+                    .frame(width: 52, height: 52)
             }
 
             if state.budgetEnabled {
-                paceRow(
-                    title: state.isDailyOver ? LiveActivityCopy.dayOver(lang) : LiveActivityCopy.dayLeft(lang),
-                    remaining: state.dailyRemaining,
-                    progress: state.dailyProgress,
-                    over: state.isDailyOver
-                )
-                paceRow(
-                    title: state.isWeeklyOver ? LiveActivityCopy.weekOver(lang) : LiveActivityCopy.weekLeft(lang),
-                    remaining: state.weeklyRemaining,
-                    progress: state.weeklyProgress,
-                    over: state.isWeeklyOver
-                )
+                HStack {
+                    Text(LiveActivityCopy.dayLimit(lang))
+                        .font(.caption2)
+                        .foregroundStyle(secondary)
+                    Spacer()
+                    Text("\(LiveActivityCopy.weekLeft(lang)) \(LiveActivityFormat.widgetAmount(state.weeklyRemaining, code: state.currencyCode))")
+                        .font(.caption2.weight(.medium))
+                        .foregroundStyle(secondary)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.75)
+                }
             } else {
                 Text(LiveActivityCopy.noBudget(lang))
                     .font(.caption2)
                     .foregroundStyle(secondary)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 14)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(a11yLabel)
     }
 
-    private var expenseInk: Color {
-        LiveActivityTheme.metalMoneyInk(
-            isExpense: true,
-            scheme: colorScheme,
-            differentiateWithoutColor: differentiateWithoutColor,
-            increased: increased
-        )
-    }
+    private var paperBanner: some View {
+        HStack(alignment: .center, spacing: 14) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(LiveActivityCopy.dayLimit(lang))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(secondary)
+                    .textCase(.uppercase)
+                    .tracking(0.7)
+                Text(LiveActivityFormat.widgetAmount(state.dailyRemaining, code: state.currencyCode))
+                    .font(.title2.monospacedDigit().weight(.bold))
+                    .foregroundStyle(primary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .modifier(NumericMotion(enabled: !reduceMotion, value: state.dailyRemaining))
+                Text("\(LiveActivityCopy.spent(lang)) \(LiveActivityFormat.widgetSpend(state.todaySpent, code: state.currencyCode))")
+                    .font(.caption)
+                    .foregroundStyle(secondary)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.8)
+            }
 
-    private var okInk: Color {
-        LiveActivityTheme.metalMoneyInk(
-            isExpense: false,
-            scheme: colorScheme,
-            differentiateWithoutColor: differentiateWithoutColor,
-            increased: increased
-        )
+            Spacer(minLength: 4)
+
+            ZStack {
+                dayRing(progress: state.dailyProgress, label: nil, glow: false)
+                Text("\(Int((state.dailyProgress * 100).rounded()))")
+                    .font(.caption.monospacedDigit().weight(.bold))
+                    .foregroundStyle(primary)
+            }
+            .frame(width: 58, height: 58)
+        }
     }
 
     private var a11yLabel: String {
@@ -237,35 +327,24 @@ struct BudgetLimitLockScreenView: View {
         )
     }
 
-    private func paceRow(title: String, remaining: Double, progress: Double, over: Bool) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(title)
-                    .font(.caption2.weight(.medium))
-                    .foregroundStyle(secondary)
-                Spacer(minLength: 8)
-                Text(LiveActivityFormat.amount(remaining, code: state.currencyCode))
-                    .font(.caption.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(over ? expenseInk : primary)
+    private func dayRing(progress: Double, label: String?, glow: Bool) -> some View {
+        ZStack {
+            Circle()
+                .stroke(LiveActivityTheme.track(scheme: colorScheme), lineWidth: glow ? 4.5 : 5)
+            Circle()
+                .trim(from: 0, to: CGFloat(min(1, max(0, progress))))
+                .stroke(
+                    accent,
+                    style: StrokeStyle(lineWidth: glow ? 4.5 : 5, lineCap: .round)
+                )
+                .rotationEffect(.degrees(-90))
+            if let label {
+                Text(label)
+                    .font(.caption.monospacedDigit().weight(.bold))
+                    .foregroundStyle(primary)
+                    .minimumScaleFactor(0.6)
                     .lineLimit(1)
-                    .minimumScaleFactor(0.75)
             }
-            GeometryReader { geo in
-                ZStack(alignment: .leading) {
-                    Capsule(style: .continuous)
-                        .fill(LiveActivityTheme.trackFill(scheme: colorScheme))
-                    Capsule(style: .continuous)
-                        .fill(over ? expenseInk : LiveActivityTheme.accent.opacity(increased ? 0.95 : 0.75))
-                        .frame(width: max(increased ? 6 : 4, geo.size.width * progress))
-                    if over, differentiateWithoutColor {
-                        Capsule(style: .continuous)
-                            .strokeBorder(primary.opacity(0.55), style: StrokeStyle(lineWidth: 1, dash: [2, 2]))
-                            .frame(width: max(6, geo.size.width * progress))
-                    }
-                }
-            }
-            .frame(height: increased ? 5 : 4)
-            .accessibilityHidden(true)
         }
     }
 }
@@ -283,114 +362,56 @@ private struct NumericMotion: ViewModifier {
     }
 }
 
-// MARK: - Dynamic Island pieces
+// MARK: - Dynamic Island
 
 private struct IslandCompactLeading: View {
     let state: BudgetLimitAttributes.ContentState
-    @Environment(\.accessibilityDifferentiateWithoutColor) private var dwc
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        HStack(spacing: 3) {
-            Image(systemName: "arrow.up.right")
+        HStack(spacing: 4) {
+            Image(systemName: "mic.fill")
                 .font(.caption2.weight(.bold))
-            Text(compactAmount(state.todaySpent))
-                .font(.caption2.monospacedDigit().weight(.semibold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
+            ProgressView(value: state.budgetEnabled ? state.dailyProgress : 0)
+                .tint(LiveActivityTheme.accent)
+                .frame(width: 36)
         }
-        .foregroundStyle(
-            LiveActivityTheme.metalMoneyInk(
-                isExpense: true,
-                scheme: scheme,
-                differentiateWithoutColor: dwc,
-                increased: contrast == .increased
-            )
-        )
         .accessibilityLabel(LiveActivityCopy.today(state.languageCode))
         .accessibilityValue(LiveActivityFormat.amount(state.todaySpent, code: state.currencyCode))
-    }
-
-    private func compactAmount(_ value: Double) -> String {
-        let n = abs(value)
-        if n >= 1000 {
-            return String(format: "%.1fk", n / 1000)
-        }
-        if n == floor(n) {
-            return String(format: "%.0f", n)
-        }
-        return String(format: "%.0f", n.rounded())
     }
 }
 
 private struct IslandCompactTrailing: View {
     let state: BudgetLimitAttributes.ContentState
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
-    @Environment(\.accessibilityDifferentiateWithoutColor) private var dwc
 
     var body: some View {
-        Group {
-            if state.budgetEnabled {
-                Text(compactRemaining)
-                    .font(.caption2.monospacedDigit().weight(.semibold))
-                    .foregroundStyle(
-                        state.isDailyOver
-                            ? LiveActivityTheme.metalMoneyInk(
-                                isExpense: true,
-                                scheme: scheme,
-                                differentiateWithoutColor: dwc,
-                                increased: contrast == .increased
-                            )
-                            : LiveActivityTheme.accent
-                    )
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.6)
-            } else {
-                Image(systemName: "chart.bar.fill")
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(LiveActivityTheme.accent)
-            }
-        }
-        .accessibilityLabel(
-            state.budgetEnabled
-                ? (state.isDailyOver
-                    ? LiveActivityCopy.dayOver(state.languageCode)
-                    : LiveActivityCopy.dayLeft(state.languageCode))
-                : LiveActivityCopy.noBudget(state.languageCode)
-        )
-        .accessibilityValue(
-            state.budgetEnabled
-                ? LiveActivityFormat.amount(state.dailyRemaining, code: state.currencyCode)
-                : ""
-        )
-    }
-
-    private var compactRemaining: String {
-        let n = state.dailyRemaining
-        if n >= 1000 { return String(format: "%.1fk", n / 1000) }
-        return String(format: "%.0f", n.rounded())
+        Text(LiveActivityFormat.short(state.budgetEnabled ? state.dailyRemaining : state.todaySpent))
+            .font(.caption2.monospacedDigit().weight(.bold))
+            .foregroundStyle(LiveActivityTheme.accent)
+            .lineLimit(1)
+            .minimumScaleFactor(0.6)
+            .accessibilityLabel(
+                state.budgetEnabled
+                    ? (state.isDailyOver
+                        ? LiveActivityCopy.dayOver(state.languageCode)
+                        : LiveActivityCopy.dayLeft(state.languageCode))
+                    : LiveActivityCopy.today(state.languageCode)
+            )
+            .accessibilityValue(
+                LiveActivityFormat.amount(
+                    state.budgetEnabled ? state.dailyRemaining : state.todaySpent,
+                    code: state.currencyCode
+                )
+            )
     }
 }
 
 private struct IslandMinimal: View {
     let state: BudgetLimitAttributes.ContentState
-    @Environment(\.accessibilityDifferentiateWithoutColor) private var dwc
-    @Environment(\.colorScheme) private var scheme
-    @Environment(\.colorSchemeContrast) private var contrast
 
     var body: some View {
-        Image(systemName: state.isDailyOver ? "exclamationmark" : "arrow.up.right")
+        Image(systemName: state.isDailyOver ? "exclamationmark" : "mic.fill")
             .font(.caption2.weight(.bold))
-            .foregroundStyle(
-                LiveActivityTheme.metalMoneyInk(
-                    isExpense: true,
-                    scheme: scheme,
-                    differentiateWithoutColor: dwc,
-                    increased: contrast == .increased
-                )
-            )
+            .foregroundStyle(LiveActivityTheme.accent)
             .accessibilityLabel(LiveActivityCopy.today(state.languageCode))
             .accessibilityValue(LiveActivityFormat.amount(state.todaySpent, code: state.currencyCode))
     }
@@ -416,15 +437,15 @@ struct BudgetLimitLiveActivity: Widget {
         } dynamicIsland: { context in
             DynamicIsland {
                 DynamicIslandExpandedRegion(.leading) {
-                    Image(systemName: "arrow.up.right")
+                    Image(systemName: "mic.fill")
                         .font(.title3.weight(.semibold))
                         .foregroundStyle(LiveActivityTheme.accent)
                         .padding(.leading, 4)
                         .accessibilityHidden(true)
                 }
                 DynamicIslandExpandedRegion(.trailing) {
-                    Text("CheckMoney")
-                        .font(.caption.weight(.semibold))
+                    Text(LiveActivityFormat.short(context.state.dailyRemaining))
+                        .font(.caption.monospacedDigit().weight(.bold))
                         .foregroundStyle(.secondary)
                         .padding(.trailing, 4)
                 }

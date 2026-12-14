@@ -96,6 +96,12 @@ enum WatchWidgetCopy {
         return "Остаток"
     }
 
+    static func remainingDay(_ code: String) -> String {
+        if code.hasPrefix("en") { return "Day left" }
+        if code.hasPrefix("be") { return "Рэшта дня" }
+        return "Остаток дня"
+    }
+
     static func spent(_ code: String) -> String {
         if code.hasPrefix("en") { return "Spent" }
         if code.hasPrefix("be") { return "Патрачана" }
@@ -124,7 +130,6 @@ enum WatchWidgetCopy {
         if let glance = SharedWatchGlanceStore.load(), !glance.languageCode.isEmpty {
             return glance.languageCode
         }
-        // Same key as WatchL10n.syncedLanguageDefaultsKey (Watch app writes it).
         if let synced = UserDefaults.standard.string(forKey: "watch.ui.languageCode"),
            !synced.isEmpty {
             return synced
@@ -150,7 +155,6 @@ private enum WatchWidgetFormat {
 }
 
 private enum WatchWidgetTimeline {
-    /// Refresh soon and again at local midnight so "today" resets without the app open.
     static func policy(from now: Date = .now, calendar: Calendar = .current) -> TimelineReloadPolicy {
         let soon = calendar.date(byAdding: .minute, value: 15, to: now) ?? now
         let startOfTomorrow = calendar.startOfDay(for: calendar.date(byAdding: .day, value: 1, to: now) ?? now)
@@ -182,11 +186,43 @@ private struct WatchGlanceProvider: TimelineProvider {
         if let glance = SharedWatchGlanceStore.load() {
             return WatchGlanceEntry.fromGlance(glance)
         }
-        // Legacy fallback: Documents (same process only - usually nil in the widget sandbox).
         if let snap = LocalSyncStore.readSnapshot() {
             return WatchGlanceEntry.fromGlance(SharedWatchGlanceSnapshot(from: snap, seeded: true))
         }
         return .emptyUnseeded
+    }
+}
+
+/// Lightweight ring — no glow / gradients (accessory monochrome / vibrant).
+private struct WatchAccessoryRing: View {
+    let progress: Double
+    var lineWidth: CGFloat = 3.5
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(Color.primary.opacity(0.14), lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: CGFloat(min(1, max(0, progress))))
+                .stroke(Color.primary.opacity(0.85), style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .widgetAccentable()
+        }
+    }
+}
+
+private struct WatchWaveMarks: View {
+    private let heights: [CGFloat] = [5, 10, 16, 12, 18, 11, 8, 14, 9]
+
+    var body: some View {
+        HStack(alignment: .center, spacing: 2) {
+            ForEach(Array(heights.enumerated()), id: \.offset) { _, h in
+                Capsule()
+                    .fill(Color.primary.opacity(0.75))
+                    .frame(width: 2, height: h * 0.7)
+                    .widgetAccentable()
+            }
+        }
     }
 }
 
@@ -208,42 +244,45 @@ struct TodaySpendWidgetView: View {
                     "−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))",
                     style: .body
                 )
+                .privacySensitive()
             case .accessoryCircular:
                 ZStack {
                     AccessoryWidgetBackground()
                     if entry.budgetEnabled, entry.dailyAllotment > 0 {
-                        Gauge(value: min(1, max(0, entry.todayExpenseBudget / entry.dailyAllotment))) {
-                            Text("↓")
-                        } currentValueLabel: {
-                            Text(WatchWidgetFormat.shortAmount(entry.todayExpense))
-                                .font(.caption.weight(.semibold).monospacedDigit())
-                                .minimumScaleFactor(0.5)
-                        }
-                        .gaugeStyle(.accessoryCircularCapacity)
-                    } else {
-                        VStack(spacing: 1) {
-                            Text("↓")
-                                .font(.caption2)
-                            Text(WatchWidgetFormat.shortAmount(entry.todayExpense))
-                                .font(.caption.weight(.semibold).monospacedDigit())
-                                .minimumScaleFactor(0.5)
-                        }
+                        WatchAccessoryRing(
+                            progress: min(1, max(0, entry.todayExpenseBudget / entry.dailyAllotment))
+                        )
+                        .padding(4)
+                    }
+                    VStack(spacing: 1) {
+                        Text("↓")
+                            .font(.caption2.weight(.semibold))
+                            .widgetAccentable()
+                        Text(WatchWidgetFormat.shortAmount(entry.todayExpense))
+                            .font(.caption.weight(.bold).monospacedDigit())
+                            .minimumScaleFactor(0.5)
+                            .privacySensitive()
                     }
                 }
             default:
-                VStack(alignment: .leading, spacing: 4) {
+                VStack(alignment: .leading, spacing: 3) {
                     Text(WatchWidgetCopy.today(lang))
-                        .font(.caption2)
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
+                        .textCase(.uppercase)
+                        .tracking(0.4)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                        .widgetAccentable()
                     BynText(
                         "−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))",
                         style: .headline,
+                        weight: .bold,
                         monospacedDigit: true
                     )
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    .privacySensitive()
                     BynText(
                         SharedMoneyFormat.currency(entry.balance, code: entry.currency),
                         style: .caption2
@@ -251,6 +290,7 @@ struct TodaySpendWidgetView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .privacySensitive()
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(WatchWidgetCopy.spent(lang))
@@ -271,6 +311,7 @@ struct TodaySpendWidgetView: View {
                     AccessoryWidgetBackground()
                     Image(systemName: "iphone")
                         .font(.system(size: 16, weight: .semibold))
+                        .widgetAccentable()
                 }
             default:
                 VStack(alignment: .leading, spacing: 4) {
@@ -331,6 +372,13 @@ struct DailyRemainingWidgetView: View {
         return WatchWidgetCopy.limitOff(lang)
     }
 
+    private var dayLabel: String {
+        if entry.dailyRemaining != nil {
+            return WatchWidgetCopy.remainingDay(lang)
+        }
+        return label
+    }
+
     var body: some View {
         if !entry.isSeeded {
             Group {
@@ -342,6 +390,7 @@ struct DailyRemainingWidgetView: View {
                         AccessoryWidgetBackground()
                         Image(systemName: "iphone")
                             .font(.system(size: 16, weight: .semibold))
+                            .widgetAccentable()
                     }
                 default:
                     Text(WatchWidgetCopy.waitingPhone(lang))
@@ -360,36 +409,42 @@ struct DailyRemainingWidgetView: View {
                     style: .body,
                     monospacedDigit: true
                 )
+                .privacySensitive()
             case .accessoryCircular:
                 ZStack {
                     AccessoryWidgetBackground()
-                    Gauge(value: entry.budgetEnabled ? entry.todayProgress : 0) {
-                        Text(WatchWidgetCopy.remaining(lang))
-                    } currentValueLabel: {
-                        Text(WatchWidgetFormat.shortAmount(amount))
-                            .font(.caption.weight(.semibold).monospacedDigit())
-                            .minimumScaleFactor(0.5)
-                    }
-                    .gaugeStyle(.accessoryCircularCapacity)
+                    WatchAccessoryRing(progress: entry.budgetEnabled ? entry.todayProgress : 0)
+                        .padding(4)
+                    Text(WatchWidgetFormat.shortAmount(amount))
+                        .font(.caption.weight(.bold).monospacedDigit())
+                        .minimumScaleFactor(0.5)
+                        .privacySensitive()
                 }
                 .accessibilityLabel(label)
                 .accessibilityValue(
                     CurrencyAmountFormat.plainFormat(amount, code: amountCurrency.code)
                 )
             default:
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(label)
-                        .font(.caption2)
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(dayLabel)
+                        .font(.caption2.weight(.semibold))
                         .foregroundStyle(.secondary)
+                        .textCase(.uppercase)
+                        .tracking(0.4)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
+                        .widgetAccentable()
                     BynText(
                         SharedMoneyFormat.currency(amount, code: amountCurrency),
                         style: .headline,
+                        weight: .bold,
                         monospacedDigit: true
                     )
                     .lineLimit(1)
                     .minimumScaleFactor(0.7)
+                    .privacySensitive()
+                    ProgressView(value: entry.budgetEnabled ? max(0, 1 - entry.todayProgress) : 0)
+                        .tint(.primary)
                     BynText(
                         "−\(SharedMoneyFormat.currency(entry.todayExpense, code: entry.currency))",
                         style: .caption2
@@ -397,6 +452,7 @@ struct DailyRemainingWidgetView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .minimumScaleFactor(0.8)
+                    .privacySensitive()
                 }
                 .accessibilityElement(children: .combine)
                 .accessibilityLabel(label)
@@ -439,14 +495,23 @@ struct DictateComplicationView: View {
         Button(intent: WatchOpenDictateIntent()) {
             switch family {
             case .accessoryRectangular:
-                HStack(spacing: 6) {
-                    Image(systemName: "mic.fill")
-                        .font(.title3.weight(.semibold))
-                        .widgetAccentable()
-                    Text(WatchWidgetCopy.dictate(lang))
-                        .font(.headline.weight(.semibold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.8)
+                HStack(spacing: 8) {
+                    ZStack {
+                        Circle()
+                            .fill(Color.primary.opacity(0.12))
+                            .frame(width: 34, height: 34)
+                        Image(systemName: "mic.fill")
+                            .font(.body.weight(.semibold))
+                            .widgetAccentable()
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(WatchWidgetCopy.dictate(lang))
+                            .font(.headline.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.8)
+                        WatchWaveMarks()
+                    }
+                    Spacer(minLength: 0)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
             case .accessoryInline:
@@ -454,9 +519,7 @@ struct DictateComplicationView: View {
             default:
                 ZStack {
                     AccessoryWidgetBackground()
-                    Image(systemName: "mic.fill")
-                        .font(.system(size: 18, weight: .semibold))
-                        .widgetAccentable()
+                    WatchWaveMarks()
                 }
             }
         }
