@@ -443,8 +443,16 @@ struct SpacesView: View {
                     .listRowBackground(Color.clear)
                     .listRowSeparator(.hidden)
                 } footer: {
-                    Text(state.lastError ?? L10n.string("share.error.generic"))
-                        .accessibilityIdentifier("share.error")
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(state.lastError ?? L10n.string("share.error.generic"))
+                            .accessibilityIdentifier("share.error")
+                        if let diagnostic = shareService.lastAcceptDiagnostic, !diagnostic.isEmpty {
+                            Text(diagnostic)
+                                .font(AppTheme.TypeScale.caption)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("share.accept.diagnostic")
+                        }
+                    }
                 }
             }
 
@@ -724,6 +732,9 @@ struct SpacesView: View {
         case .ready:
             return L10n.string("share.status.ready.detail")
         case .inviting:
+            if state.role == .participant {
+                return L10n.string("share.accept.inProgress")
+            }
             return L10n.string("share.status.inviting.detail")
         case .active:
             return L10n.string("share.status.active.detail")

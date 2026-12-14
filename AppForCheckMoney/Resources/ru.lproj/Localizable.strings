@@ -965,6 +965,9 @@
 "share.error.schema" = "Общий бюджет в iCloud для этой сборки еще не готов. Нужен Deploy Schema to Production в CloudKit Console.";
 "share.error.shareConflict" = "Этот общий бюджет уже связан иначе. Отключите доступ и создайте новый.";
 "share.error.invite" = "Не удалось отправить приглашение. Откройте Поделиться доступом и попробуйте снова.";
+"share.error.acceptFailed" = "Не удалось принять общий бюджет: %@";
+"share.error.acceptMissingRoot" = "Приглашение неполное (нет корневой записи бюджета). Попросите владельца отправить новое.";
+"share.accept.inProgress" = "Подключаемся к общему бюджету через iCloud...";
 
 /* Spaces shell - aligned with live share */
 

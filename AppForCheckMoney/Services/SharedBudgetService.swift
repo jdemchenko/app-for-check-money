@@ -16,6 +16,8 @@ final class SharedBudgetService: ObservableObject {
     @Published private(set) var isPresentingShareUI = false
     /// Kept for older call sites; invite UI no longer uses a SwiftUI sheet host.
     @Published var showSharingSheet = false
+    /// Last CKShare accept attempt (source + outcome) for the Shared Budget screen.
+    @Published private(set) var lastAcceptDiagnostic: String?
 
     /// Same container the custom `CMShare-*` zone and CKShare live in.
     var cloudKitContainer: CKContainer { cloud.ckContainer }
@@ -23,6 +25,8 @@ final class SharedBudgetService: ObservableObject {
     private let cloud: SharedBudgetCloudKit
     private let cacheURL: URL
     private var userDisplayName = "Me"
+    /// Dedupes AppDelegate + SceneDelegate both receiving the same cold-start metadata.
+    private var acceptingShareRecordNames = Set<String>()
 
     private init() {
         cloud = SharedBudgetCloudKit(containerID: DataStore.cloudKitContainerID)
@@ -61,6 +65,9 @@ final class SharedBudgetService: ObservableObject {
                     || snap.status == .error
                     || snap.status == .unavailable
             else { return }
+            if snap.role == .participant {
+                await cloud.ensureSharedDatabaseSubscription()
+            }
             await validateCachedZoneOrSync()
         }
     }
@@ -118,6 +125,7 @@ final class SharedBudgetService: ObservableObject {
         let share = CKShare(rootRecord: root)
         share[CKShare.SystemFieldKey.title] = snap.name as CKRecordValue
         // Private invite link (Copy Link still needs share.url after server save).
+        // Participants get readWrite via UICloudSharingController (.allowReadWrite).
         share.publicPermission = .none
 
         do {
@@ -435,8 +443,8 @@ final class SharedBudgetService: ObservableObject {
         Task { await pullFromCloud() }
     }
 
-    func acceptShare(metadata: CKShare.Metadata) {
-        Task { await acceptShareAsync(metadata: metadata) }
+    func acceptShare(metadata: CKShare.Metadata, source: String = "unknown") {
+        Task { await acceptShareAsync(metadata: metadata, source: source) }
     }
 
     func leaveOrStopSharing() async {
@@ -498,22 +506,70 @@ final class SharedBudgetService: ObservableObject {
 
     // MARK: - Accept / leave
 
-    private func acceptShareAsync(metadata: CKShare.Metadata) async {
+    private func acceptShareAsync(metadata: CKShare.Metadata, source: String) async {
+        let shareKey = metadata.share.recordID.recordName
+        if acceptingShareRecordNames.contains(shareKey) {
+            lastAcceptDiagnostic = "\(source): skipped duplicate accept for \(shareKey)"
+            return
+        }
+        // Already joined this share as participant — refresh instead of re-accept.
+        if let snap = state,
+           snap.role == .participant,
+           snap.shareRecordName == shareKey,
+           snap.status == .active || snap.status == .error
+        {
+            lastAcceptDiagnostic = "\(source): already joined \(shareKey); refreshing"
+            await cloud.ensureSharedDatabaseSubscription()
+            await pullFromCloud()
+            return
+        }
+
+        acceptingShareRecordNames.insert(shareKey)
         isBusy = true
-        defer { isBusy = false }
+        lastAcceptDiagnostic = "\(source): accepting \(shareKey)…"
+        defer {
+            acceptingShareRecordNames.remove(shareKey)
+            isBusy = false
+        }
+
+        // Show in-progress on the Shared Budget screen (not silent idle).
+        mutateState {
+            if $0 == nil {
+                var snap = SharedBudgetState.empty(name: L10n.string("share.defaultName"), currency: .byn)
+                snap.role = .participant
+                snap.status = .inviting
+                snap.lastError = nil
+                $0 = snap
+            } else if $0?.role != .owner {
+                $0?.role = .participant
+                $0?.status = .inviting
+                $0?.lastError = nil
+            }
+        }
+
         do {
+            // Hierarchical shares (CKShare(rootRecord:)) expose the budget root here.
+            guard let root = metadata.hierarchicalRootRecordID else {
+                throw NSError(
+                    domain: "SharedBudget",
+                    code: 422,
+                    userInfo: [NSLocalizedDescriptionKey: L10n.string("share.error.acceptMissingRoot")]
+                )
+            }
+
             try await cloud.accept(metadata)
-            let root = metadata.hierarchicalRootRecordID
+            await cloud.ensureSharedDatabaseSubscription()
+
             let share = metadata.share
             var snap = SharedBudgetState.empty(
                 name: (share[CKShare.SystemFieldKey.title] as? String) ?? L10n.string("share.defaultName"),
                 currency: .byn
             )
-            snap.budgetId = root?.recordName.replacingOccurrences(of: "budget-", with: "") ?? UUID().uuidString
+            snap.budgetId = root.recordName.replacingOccurrences(of: "budget-", with: "")
             snap.role = .participant
             snap.status = .active
-            snap.zoneName = root?.zoneID.zoneName
-            snap.rootRecordName = root?.recordName
+            snap.zoneName = root.zoneID.zoneName
+            snap.rootRecordName = root.recordName
             snap.shareRecordName = share.recordID.recordName
             snap.shareURLString = share.url?.absoluteString
             snap.participants = SharedBudgetStatusResolver.participantInfos(from: share)
@@ -523,17 +579,23 @@ final class SharedBudgetService: ObservableObject {
             snap.lastError = nil
             state = snap
             persist()
+            lastAcceptDiagnostic = "\(source): accepted \(shareKey) as participant"
             await pullFromCloud()
         } catch {
+            let reason = SharedCloudKitError.userMessage(for: error)
+            let detail = String(format: L10n.string("share.error.acceptFailed"), reason)
+            lastAcceptDiagnostic = "\(source): failed \(shareKey): \(reason)"
             mutateState {
                 if $0 == nil {
                     var snap = SharedBudgetState.empty(name: L10n.string("share.defaultName"), currency: .byn)
+                    snap.role = .participant
                     snap.status = .error
-                    snap.lastError = SharedCloudKitError.userMessage(for: error)
+                    snap.lastError = detail
                     $0 = snap
                 } else {
+                    $0?.role = .participant
                     $0?.status = .error
-                    $0?.lastError = SharedCloudKitError.userMessage(for: error)
+                    $0?.lastError = detail
                 }
             }
             persist()
