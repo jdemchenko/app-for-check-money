@@ -353,6 +353,7 @@
 "voice.moveToShared" = "В общий";
 "voice.moveToPersonal" = "В личный";
 "goals.sharedBadge" = "Общая";
+"goals.addShared" = "Общая цель";
 "share.account.icon" = "Иконка";
 "share.account.deleteConfirm" = "Удалить счет «%@»?";
 "common.add" = "Добавить";
@@ -907,6 +908,7 @@
 "share.field.type" = "Тип";
 "share.field.amount" = "Сумма";
 "share.field.note" = "Заметка";
+"share.field.category" = "Категория";
 "share.role.owner" = "Владелец";
 "share.role.participant" = "Участник";
 "share.action.invite" = "Пригласить";
@@ -949,7 +951,7 @@
 "share.participant.unknownName" = "Участник";
 "share.empty.transactions" = "Пока нет общих операций.";
 "share.uncategorized" = "Общее";
-"share.voice.saved" = "В общий бюджет";
+"share.voice.saved" = "Сохранено в общий";
 "share.privacy.title" = "Приватность";
 "share.privacy.body" = "Общий бюджет хранится в вашем iCloud и виден только приглашенным Apple ID. Разработчик серверов не держит и данные не читает. Личная книга синхронизируется отдельно в частном iCloud и в общий бюджет не попадает, пока вы сами туда ничего не добавите.";
 "share.privacy.footer" = "Общий бюджет - отдельный счет. Личная книга остается частной.";
@@ -974,6 +976,9 @@
 "share.account.create" = "Создать общий счет";
 "share.account.picker" = "Счет";
 "share.account.none" = "Без счета";
+"share.account.unassigned" = "Не на счетах";
+"share.account.unassignedFormat" = "Не на счетах: %@";
+"share.goal.deleteConfirm" = "Удалить цель «%@»?";
 "share.error.missingShare" = "Не удалось открыть общий доступ iCloud. Попробуйте еще раз.";
 "share.error.missingZone" = "Общий бюджет недоступен в iCloud. Создайте заново или примите приглашение еще раз.";
 "share.error.missingURL" = "Ссылка-приглашение еще не готова. Проверьте iCloud и снова нажмите Поделиться доступом.";
@@ -982,6 +987,7 @@
 "share.error.quota" = "Место в iCloud закончилось. Освободите место и повторите.";
 "share.error.schema" = "Общий бюджет в iCloud для этой сборки еще не готов. Нужен Deploy Schema to Production в CloudKit Console.";
 "share.error.shareConflict" = "Этот общий бюджет уже связан иначе. Отключите доступ и создайте новый.";
+"share.error.alreadyOwner" = "Сначала остановите свой общий бюджет, затем примите другое приглашение.";
 "share.error.invite" = "Не удалось отправить приглашение. Откройте Поделиться доступом и попробуйте снова.";
 "share.error.acceptFailed" = "Не удалось принять общий бюджет: %@";
 "share.error.acceptMissingRoot" = "Приглашение неполное (нет корневой записи бюджета). Попросите владельца отправить новое.";

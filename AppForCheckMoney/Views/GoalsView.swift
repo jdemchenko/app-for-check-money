@@ -25,12 +25,19 @@ struct GoalsView: View {
     @State private var pendingDelete: MoneyGoal?
     @State private var saveError: String?
     @State private var showCreate = false
+    @State private var showCreateShared = false
+    @State private var sharedGoalName = ""
+    @State private var sharedGoalTargetText = ""
     @FocusState private var createFocus: CreateFocus?
 
     private let createFields: [CreateFocus] = [.name, .amount]
 
+    private var canCreateSharedGoal: Bool {
+        shareService.state?.canMutateLedger == true
+    }
+
     private var sharedGoals: [SharedBudgetGoal] {
-        guard shareService.state?.isConfiguredForHome == true else { return [] }
+        guard canCreateSharedGoal else { return [] }
         return shareService.state?.goals ?? []
     }
 
@@ -71,15 +78,38 @@ struct GoalsView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .topBarTrailing) {
-                    Button {
-                        name = ""
-                        targetText = ""
-                        accountId = AccountCatalog.primaryId(in: accounts)
-                        showCreate = true
-                    } label: {
-                        Image(systemName: "plus")
+                    if canCreateSharedGoal {
+                        Menu {
+                            Button {
+                                name = ""
+                                targetText = ""
+                                accountId = AccountCatalog.primaryId(in: accounts)
+                                showCreate = true
+                            } label: {
+                                Label(L10n.string("goals.add"), systemImage: "target")
+                            }
+                            Button {
+                                sharedGoalName = ""
+                                sharedGoalTargetText = ""
+                                showCreateShared = true
+                            } label: {
+                                Label(L10n.string("goals.addShared"), systemImage: "person.2")
+                            }
+                        } label: {
+                            Image(systemName: "plus")
+                        }
+                        .accessibilityLabel(L10n.string("goals.add"))
+                    } else {
+                        Button {
+                            name = ""
+                            targetText = ""
+                            accountId = AccountCatalog.primaryId(in: accounts)
+                            showCreate = true
+                        } label: {
+                            Image(systemName: "plus")
+                        }
+                        .accessibilityLabel(L10n.string("goals.add"))
                     }
-                    .accessibilityLabel(L10n.string("goals.add"))
                 }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.close")) { dismiss() }
@@ -105,6 +135,9 @@ struct GoalsView: View {
             .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
             .sheet(isPresented: $showCreate) {
                 goalCreateSheet
+            }
+            .sheet(isPresented: $showCreateShared) {
+                sharedGoalCreateSheet
             }
             .sheet(isPresented: Binding(
                 get: { topUpGoal != nil },
@@ -178,6 +211,49 @@ struct GoalsView: View {
         .presentationDragIndicator(.visible)
     }
 
+    private var sharedGoalCreateSheet: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(L10n.string("share.goal.name"), text: $sharedGoalName)
+                        .textInputAutocapitalization(.sentences)
+                    TextField(L10n.string("share.goal.target"), text: $sharedGoalTargetText)
+                        .keyboardType(.decimalPad)
+                }
+            }
+            .metalListScreen()
+            .navigationTitle(L10n.string("goals.addShared"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) { showCreateShared = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) {
+                        Task { await createSharedGoalFromGoalsView() }
+                    }
+                    .disabled(
+                        sharedGoalName.trimmingCharacters(in: .whitespaces).isEmpty
+                            || (Double(sharedGoalTargetText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
+                            || shareService.isBusy
+                    )
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func createSharedGoalFromGoalsView() async {
+        let target = Double(sharedGoalTargetText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        let trimmed = sharedGoalName.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard target > 0, !trimmed.isEmpty else { return }
+        await shareService.createGoal(name: trimmed, targetAmount: target)
+        showCreateShared = false
+        sharedGoalName = ""
+        sharedGoalTargetText = ""
+    }
+
     private func sharedGoalCard(_ goal: SharedBudgetGoal) -> some View {
         let currency = shareService.state?.currency ?? .byn
         return VStack(alignment: .leading, spacing: 8) {
@@ -233,6 +309,10 @@ struct GoalsView: View {
                     }
                     .font(.caption.weight(.semibold))
                 }
+                Button(L10n.string("common.delete"), role: .destructive) {
+                    Task { await shareService.deleteGoal(id: goal.id) }
+                }
+                .font(.caption.weight(.semibold))
             }
         }
         .accessibilityElement(children: .contain)

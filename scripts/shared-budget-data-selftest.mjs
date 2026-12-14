@@ -47,6 +47,9 @@ if (!models.includes("var accounts: [SharedBudgetAccount]")) {
 if (!models.includes("isConfiguredForHome")) fail("isConfiguredForHome missing");
 else ok("isConfiguredForHome");
 
+if (!models.includes("canMutateLedger")) fail("canMutateLedger missing");
+else ok("canMutateLedger");
+
 if (!models.includes("enum SharedBudgetCKValue")) fail("SharedBudgetCKValue missing");
 else ok("SharedBudgetCKValue");
 
@@ -66,6 +69,21 @@ if (!cloud.includes("savePolicy = .allKeys")) {
   fail("CloudKit save must use .allKeys so parent is persisted");
 } else ok("CKModifyRecordsOperation.savePolicy = .allKeys");
 
+if (!cloud.includes("enum ParticipantZoneLookup") || !cloud.includes("case indeterminate")) {
+  fail("participant zone lookup must distinguish network blips");
+} else ok("participant zone lookup found/missing/indeterminate");
+
+if (!service.includes("lookupParticipantZone") || !service.includes("case .indeterminate:")) {
+  fail("service must not disconnect participant on indeterminate zone lookup");
+} else ok("participant indeterminate keeps share");
+
+if (!service.includes("func deleteGoal(")) fail("deleteGoal API missing");
+else ok("deleteGoal API");
+
+if (!service.includes("share.error.alreadyOwner")) {
+  fail("accept must block clobbering an existing owner budget");
+} else ok("accept already-owner guard");
+
 if (!service.includes("record.setParent(") && !service.includes("setParent(rootID)")) {
   fail("setParent must attach children to budget root");
 } else ok("setParent on child records");
@@ -77,6 +95,19 @@ if (!docs.includes("parent") || !docs.includes("CMSharedAccount")) {
 if (!spaces.includes("sharedAccountsSection") || !spaces.includes("createSharedAccount")) {
   fail("SpacesView must expose shared accounts");
 } else ok("SpacesView accounts UI");
+
+if (!spaces.includes("share.tx.category") || !spaces.includes("selectedCategoryId")) {
+  fail("SpacesView manual txn must pick a category");
+} else ok("SpacesView category picker");
+
+if (!spaces.includes("MoneyFormat.signed") || !spaces.includes("deleteTransaction")) {
+  fail("SpacesView txn row must show signed amount and allow delete");
+} else ok("SpacesView signed txn + delete");
+
+const voiceEntry = read("AppForCheckMoney/Views/Components/SharedBudgetVoiceEntryView.swift");
+if (voiceEntry.includes("VoiceLedgerDestination.prefersShared = true")) {
+  fail("Spaces mic must not flip Settings prefersShared");
+} else ok("Spaces mic does not flip prefersShared");
 
 if (!home.includes("isConfiguredForHome") || !home.includes("home.sharedBudget")) {
   fail("Home must show active shared budget only");
@@ -101,9 +132,26 @@ for (const loc of ["ru", "en", "be"]) {
 ok("share.account l10n ru/en/be");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "210"))) {
-  fail(`build must be 210 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 210");
+if (!(versions.length >= 8 && versions.every((v) => v === "211"))) {
+  fail(`build must be 211 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 211");
+
+for (const loc of ["ru", "en", "be"]) {
+  const text = read(`AppForCheckMoney/Resources/${loc}.lproj/Localizable.strings`);
+  for (const key of [
+    "share.field.category",
+    "share.account.unassigned",
+    "share.account.unassignedFormat",
+    "share.goal.deleteConfirm",
+    "share.error.alreadyOwner",
+    "goals.addShared",
+  ]) {
+    if (!text.includes(`"${key}"`)) fail(`${loc} missing ${key}`);
+  }
+  const missingZoneHits = text.split("\n").filter((l) => l.includes('"share.error.missingZone"')).length;
+  if (missingZoneHits !== 1) fail(`${loc} share.error.missingZone should appear once (got ${missingZoneHits})`);
+}
+ok("share polish l10n ru/en/be");
 
 if (!models.includes("symbolName") || !models.includes("static let symbolName")) {
   fail("SharedBudgetAccount.symbolName / SharedBudgetField.symbolName missing");

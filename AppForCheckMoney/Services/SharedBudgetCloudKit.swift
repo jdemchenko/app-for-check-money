@@ -145,13 +145,34 @@ actor SharedBudgetCloudKit {
         }
     }
 
-    func resolveParticipantZoneID(zoneName: String) async -> CKRecordZone.ID? {
+    /// Participant shared-DB zone lookup. Network failures must not look like "zone gone".
+    enum ParticipantZoneLookup: Equatable {
+        case found(CKRecordZone.ID)
+        case missing
+        case indeterminate
+    }
+
+    func lookupParticipantZone(zoneName: String) async -> ParticipantZoneLookup {
         do {
             let zones = try await container.sharedCloudDatabase.allRecordZones()
-            return zones.first(where: { $0.zoneID.zoneName == zoneName })?.zoneID
+            if let match = zones.first(where: { $0.zoneID.zoneName == zoneName }) {
+                return .found(match.zoneID)
+            }
+            return .missing
         } catch {
-            return nil
+            if SharedCloudKitError.isMissingZone(error) {
+                return .missing
+            }
+            SharedCloudKitError.logCloudKit(error)
+            return .indeterminate
         }
+    }
+
+    func resolveParticipantZoneID(zoneName: String) async -> CKRecordZone.ID? {
+        if case .found(let zoneID) = await lookupParticipantZone(zoneName: zoneName) {
+            return zoneID
+        }
+        return nil
     }
 
     func fetchAllRecords(in zoneID: CKRecordZone.ID, database: CKDatabase) async throws -> [CKRecord] {

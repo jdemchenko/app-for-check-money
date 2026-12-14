@@ -812,24 +812,26 @@ struct SettingsView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 
-            Picker(selection: $voicePrefersShared) {
-                L10n.text("voice.ledger.personal").tag(false)
-                L10n.text("voice.ledger.shared").tag(true)
-            } label: {
-                L10n.text("voice.ledger.destination")
-            }
-            .accessibilityIdentifier("settings.voice.destination")
-            .onChange(of: voicePrefersShared) { _, prefersShared in
-                if prefersShared {
-                    let id = VoiceLedgerDestination.resolvedSharedSelectionId(
-                        sharedAccounts: sharedBudget.state?.accounts ?? []
-                    )
-                    VoiceLedgerDestination.remember(selectionId: id)
-                } else if let remembered = VoiceLedgerDestination.rememberedSelectionId,
-                          !VoiceLedgerDestination.isSharedSelection(remembered) {
-                    VoiceLedgerDestination.remember(selectionId: remembered)
-                } else {
-                    VoiceLedgerDestination.prefersShared = false
+            if sharedBudget.state?.canMutateLedger == true {
+                Picker(selection: $voicePrefersShared) {
+                    L10n.text("voice.ledger.personal").tag(false)
+                    L10n.text("voice.ledger.shared").tag(true)
+                } label: {
+                    L10n.text("voice.ledger.destination")
+                }
+                .accessibilityIdentifier("settings.voice.destination")
+                .onChange(of: voicePrefersShared) { _, prefersShared in
+                    if prefersShared {
+                        let id = VoiceLedgerDestination.resolvedSharedSelectionId(
+                            sharedAccounts: sharedBudget.state?.accounts ?? []
+                        )
+                        VoiceLedgerDestination.remember(selectionId: id)
+                    } else if let remembered = VoiceLedgerDestination.rememberedSelectionId,
+                              !VoiceLedgerDestination.isSharedSelection(remembered) {
+                        VoiceLedgerDestination.remember(selectionId: remembered)
+                    } else {
+                        VoiceLedgerDestination.prefersShared = false
+                    }
                 }
             }
         } header: {

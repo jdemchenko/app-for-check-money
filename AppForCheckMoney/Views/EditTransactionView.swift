@@ -29,7 +29,7 @@ struct EditTransactionView: View {
     private let fields: [FocusField] = [.amount, .note]
 
     private var sharedBudgetActive: Bool {
-        sharedBudget.state?.isConfiguredForHome == true
+        sharedBudget.state?.canMutateLedger == true
     }
 
     private var availableCategories: [MoneyCategory] {
