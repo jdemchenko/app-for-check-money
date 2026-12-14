@@ -1378,7 +1378,8 @@ struct QuietSectionLabel: View {
     }
 }
 
-/// Shared sheet toolbar actions: plain Close/Cancel, semibold Save, bordered Reset.
+/// Shared sheet toolbar actions: plain Close/Cancel (accent tint), semibold Save,
+/// bordered quiet chip (prefer `.cancel` + `disabled` for Reset so it matches Close).
 struct AppSheetToolbarButton: View {
     enum Role {
         case cancel
@@ -1409,7 +1410,7 @@ struct AppSheetToolbarButton: View {
                 .font(role == .confirm ? .body.weight(.semibold) : .body)
         }
         .disabled(disabled)
-        .opacity(disabled ? 0.45 : 1)
+        .opacity(disabled ? 0.4 : 1)
         .modifier(AppSheetToolbarChrome(role: role))
     }
 }

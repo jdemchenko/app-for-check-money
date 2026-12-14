@@ -320,8 +320,10 @@ enum LedgerBackup {
     }
 
     static func writeTempFile(_ payload: Payload, name: String = fileName) throws -> URL {
+        let safeName = ExportFileNames.sanitizeComponent(name)
         let data = try encode(payload)
-        let url = FileManager.default.temporaryDirectory.appendingPathComponent(name)
+        let url = FileManager.default.temporaryDirectory
+            .appendingPathComponent(safeName, isDirectory: false)
         try data.write(to: url, options: .atomic)
         return url
     }

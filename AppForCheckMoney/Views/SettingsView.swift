@@ -151,8 +151,9 @@ struct SettingsView: View {
     @State private var learnedMemoryPicker: LearnedMemoryKind?
     @FocusState private var budgetFocused: Bool
 
-    @State private var exportURL: URL?
-    @State private var showShare = false
+    @State private var shareItem: ExportSharePayload?
+    @State private var isPreparingExport = false
+    @State private var showExportSpinner = false
     @State private var exportError: String?
     @State private var importMessage: String?
     @State private var showImporter = false
@@ -161,6 +162,7 @@ struct SettingsView: View {
     @State private var showImportModePicker = false
     @State private var showSharedBudget = false
     @ObservedObject private var sharedBudget = SharedBudgetService.shared
+    @State private var exportSpinnerTask: Task<Void, Never>?
 
     var body: some View {
         // Presentations/overlays attach to the NavigationStack so they stay above
@@ -319,9 +321,15 @@ struct SettingsView: View {
         } message: {
             Text(importMessage ?? "")
         }
-        .sheet(isPresented: $showShare) {
-            if let exportURL {
-                ShareSheet(items: [exportURL])
+        .sheet(item: $shareItem) { item in
+            ShareSheet(items: [item.url])
+        }
+        .overlay {
+            if showExportSpinner {
+                ProgressView()
+                    .padding(20)
+                    .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                    .accessibilityLabel(L10n.string("export.share"))
             }
         }
         .fileImporter(
@@ -1284,11 +1292,9 @@ struct SettingsView: View {
             from: nil,
             to: nil
         )
-        do {
-            exportURL = try CSVExport.writeTempFile(csv: csv)
-            showShare = true
-        } catch {
-            exportError = L10n.string("export.failed")
+        let name = ExportFileNames.suggestedName(periodRaw: "operations", date: .now, ext: "csv")
+        presentShareAfterBuilding {
+            try CSVExport.writeTempFile(csv: csv, name: name)
         }
     }
 
@@ -1301,11 +1307,42 @@ struct SettingsView: View {
             goals: goals,
             recurring: recurringRules
         )
-        do {
-            exportURL = try LedgerBackup.writeTempFile(payload)
-            showShare = true
-        } catch {
-            exportError = L10n.string("export.failed")
+        let name = ExportFileNames.suggestedName(periodRaw: "backup", date: .now, ext: "json")
+        presentShareAfterBuilding {
+            try LedgerBackup.writeTempFile(payload, name: name)
+        }
+    }
+
+    /// Build the file first, then open `.sheet(item:)`. Spinner only if work is slow.
+    private func presentShareAfterBuilding(_ build: @escaping () throws -> URL) {
+        guard !isPreparingExport else { return }
+        isPreparingExport = true
+        showExportSpinner = false
+        exportSpinnerTask?.cancel()
+        exportSpinnerTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            guard !Task.isCancelled, isPreparingExport else { return }
+            showExportSpinner = true
+        }
+        Task { @MainActor in
+            defer {
+                exportSpinnerTask?.cancel()
+                exportSpinnerTask = nil
+                isPreparingExport = false
+                showExportSpinner = false
+            }
+            do {
+                let url = try build()
+                let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
+                let size = (attrs[.size] as? NSNumber)?.intValue ?? 0
+                guard size > 0 else {
+                    exportError = L10n.string("export.failed")
+                    return
+                }
+                shareItem = ExportSharePayload(url: url)
+            } catch {
+                exportError = L10n.string("export.failed")
+            }
         }
     }
 

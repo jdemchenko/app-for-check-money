@@ -5,10 +5,10 @@ import UIKit
 
 /// PNG export of the quiet period-summary card.
 ///
-/// Prefer presenting `UIImage` via `ShareSheet` / `UIActivityViewController`
-/// (same path as Settings CSV). `ShareLink` + off-screen `Transferable` often
-/// opens an empty sheet when `ImageRenderer` yields a blank bitmap or the temp
-/// file is not yet readable by the share extension process.
+/// Share only a **ready file URL** via `ShareSheet` / `UIActivityViewController`.
+/// Passing `UIImage` + URL produces two Telegram previews and a blank sheet while
+/// the system lazily re-encodes a multi‑MB PNG. `ShareLink` + off-screen
+/// `Transferable` has the same empty-sheet failure mode.
 struct MonthSummaryShareImage: Transferable {
     let image: UIImage
     let fileURL: URL
@@ -52,22 +52,23 @@ enum MonthSummaryShareRenderFailure: String, Sendable {
 
 @MainActor
 enum MonthSummaryShare {
-    /// Logical share canvas (portrait card). Retina scale applied by `ImageRenderer`.
-    static let canvasSize = CGSize(width: 720, height: 960)
+    /// Logical width of the share card (matches on-screen export preview density).
+    static let shareCanvasWidth: CGFloat = 390
+    /// @3x for crisp Telegram / Photos previews.
+    static let shareScale: CGFloat = 3
+
+    /// Legacy alias — width only; height is measured from content.
+    static var canvasSize: CGSize { CGSize(width: shareCanvasWidth, height: 0) }
 
     private static let log = Logger(subsystem: "com.jdemchenko.CheckMoney", category: "MonthSummaryShare")
 
     /// Last failure from `makeImage` (nil after success). Useful for sheet UI / tests.
     private(set) static var lastRenderFailure: MonthSummaryShareRenderFailure?
 
-    /// Renders a PNG into a unique temp file. Returns `nil` if rendering fails.
+    /// Renders a content-height PNG into a unique temp file. Returns `nil` if rendering fails.
     ///
-    /// Call from a presented sheet (or after the first layout pass). Share-layout
-    /// cards must avoid `GeometryReader` and `BrandMark.drawingGroup` — ImageRenderer
-    /// historically produced empty / broken share sheets with those.
-    ///
-    /// Tries `ImageRenderer` first, then a short-lived `UIWindow` + hosting snapshot
-    /// when a foreground scene is available.
+    /// Call after a live window scene exists (export sheet on-screen). Share cards must
+    /// avoid `GeometryReader` and `BrandMark.drawingGroup` in the bitmap path.
     static func makeImage(
         snapshot: StatsSnapshot,
         colorScheme: ColorScheme,
@@ -81,15 +82,16 @@ enum MonthSummaryShare {
             referenceDate: referenceDate,
             periodTitle: periodTitle
         )
+        let fitted = fittedShareSize(for: content)
 
-        if let image = renderWithImageRenderer(content) {
+        if let image = renderWithImageRenderer(content, size: fitted) {
             return package(image: image, snapshot: snapshot, referenceDate: referenceDate)
         }
 
         let primary = lastRenderFailure
         log.error("ImageRenderer path failed (\(primary?.rawValue ?? "unknown")); trying window snapshot")
 
-        if let image = renderWithHostingWindow(content) {
+        if let image = renderWithHostingWindow(content, size: fitted) {
             log.info("Share PNG recovered via UIWindow hosting snapshot")
             return package(image: image, snapshot: snapshot, referenceDate: referenceDate)
         }
@@ -164,15 +166,28 @@ enum MonthSummaryShare {
         .environment(\.colorScheme, colorScheme)
         .environment(\.locale, L10n.uiLocale)
         .environment(\.dynamicTypeSize, .large)
-        .frame(width: canvasSize.width, height: canvasSize.height)
+        .frame(width: shareCanvasWidth, alignment: .topLeading)
+        .fixedSize(horizontal: false, vertical: true)
     }
 
-    private static func renderWithImageRenderer<V: View>(_ content: V) -> UIImage? {
-        let renderer = ImageRenderer(content: content)
-        // Scale 2 keeps memory modest while staying sharp enough for share sheets.
-        renderer.scale = 2
+    private static func fittedShareSize<V: View>(for content: V) -> CGSize {
+        let host = UIHostingController(rootView: content)
+        host.safeAreaRegions = []
+        host.view.backgroundColor = .clear
+        let fitting = host.sizeThatFits(
+            in: CGSize(width: shareCanvasWidth, height: UIView.layoutFittingExpandedSize.height)
+        )
+        let height = max(ceil(fitting.height), 1)
+        return CGSize(width: shareCanvasWidth, height: height)
+    }
+
+    private static func renderWithImageRenderer<V: View>(_ content: V, size: CGSize) -> UIImage? {
+        let renderer = ImageRenderer(
+            content: content.frame(width: size.width, height: size.height, alignment: .topLeading)
+        )
+        renderer.scale = shareScale
         renderer.isOpaque = true
-        renderer.proposedSize = ProposedViewSize(width: canvasSize.width, height: canvasSize.height)
+        renderer.proposedSize = ProposedViewSize(width: size.width, height: size.height)
         guard let image = renderer.uiImage else {
             lastRenderFailure = .rendererReturnedNil
             log.error("ImageRenderer.uiImage is nil")
@@ -183,15 +198,16 @@ enum MonthSummaryShare {
 
     /// Off-screen window attached to the active scene — recovers when ImageRenderer
     /// returns nil / blank (Metal flatten / missing scene quirks).
-    private static func renderWithHostingWindow<V: View>(_ content: V) -> UIImage? {
+    private static func renderWithHostingWindow<V: View>(_ content: V, size: CGSize) -> UIImage? {
         guard let scene = activeWindowScene() else {
             lastRenderFailure = .noWindowScene
             log.error("No UIWindowScene for hosting snapshot")
             return nil
         }
 
-        let size = canvasSize
-        let host = UIHostingController(rootView: content)
+        let host = UIHostingController(
+            rootView: content.frame(width: size.width, height: size.height, alignment: .topLeading)
+        )
         host.view.bounds = CGRect(origin: .zero, size: size)
         host.view.backgroundColor = .clear
         host.safeAreaRegions = []
@@ -211,7 +227,7 @@ enum MonthSummaryShare {
         host.view.layoutIfNeeded()
 
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 2
+        format.scale = shareScale
         format.opaque = true
         let uiRenderer = UIGraphicsImageRenderer(size: size, format: format)
         let image = uiRenderer.image { _ in

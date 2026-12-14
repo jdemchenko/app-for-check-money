@@ -121,16 +121,43 @@ ok("Month card quietInApp flag", card.includes("quietInApp"));
 ok("Month card hides totals when quiet", card.includes("showsTotals"));
 ok("Share layout avoids GeometryReader for bars", card.includes("shareBarTrackWidth") && card.includes("if shareLayout"));
 ok("Card accepts periodTitle", card.includes("periodTitle"));
-ok("Card passes exportSafe BrandMark for share", card.includes("exportSafe: shareLayout"));
-
 ok("BrandMark has exportSafe mode", theme.includes("var exportSafe: Bool = false"));
 ok(
   "BrandMark exportSafe skips drawingGroup",
   /if exportSafe \{[\s\S]*?\} else \{[\s\S]*?\.drawingGroup\(\)/.test(theme)
 );
+ok(
+  "Share card omits BrandMark (quiet CheckMoney footer instead)",
+  /if !shareLayout \{[\s\S]*?BrandMark\(size: 22\)/.test(card)
+    && card.includes("brandFooter")
+    && !card.includes("stats.shareMonthFooter")
+);
+ok(
+  "Share card is content-height (no bottom Spacer filler)",
+  !card.includes("Spacer(minLength: 0)\n                brandFooter")
+    && !/if shareLayout \{\s*Spacer\(minLength: 0\)/.test(card)
+    && card.includes("fixedSize(horizontal: false, vertical: shareLayout)")
+);
+ok(
+  "Share uses compact canvas width + @3x scale",
+  share.includes("shareCanvasWidth")
+    && share.includes("shareScale")
+    && share.includes("shareScale: CGFloat = 3")
+    && share.includes("fittedShareSize")
+    && !share.includes("height: 960")
+);
 
-ok("Preview sheet uses ShareSheet UIImage path", preview.includes("ShareSheet(items:") && preview.includes("payload.image"));
+ok(
+  "Preview shares one ready file URL (no UIImage duplicate)",
+  preview.includes("ShareSheet(items: [item.url])")
+    && preview.includes("ExportSharePayload(url: payload.fileURL)")
+    && !preview.includes("payload.image")
+    && !preview.includes("activityItems = [payload.image")
+);
+ok("Preview sheet uses sheet(item:) for share", preview.includes(".sheet(item: $shareItem)"));
+ok("Preview Share button loads while rendering", preview.includes("isRendering") && preview.includes("stats.exportPreparing"));
 ok("Preview sheet offers CSV export", preview.includes("CSVExport.makeCSV") && preview.includes("export.csv"));
+ok("Preview CSV also uses ExportSharePayload", preview.includes("ExportSharePayload(url: url)"));
 ok("Preview sheet empty state", preview.includes("stats.exportEmptyTitle"));
 ok("Preview sheet renders after present", preview.includes("renderShareImage"));
 ok("Preview sheet logs nil payload reason", preview.includes("lastRenderFailure") && preview.includes("Stats export PNG failed"));

@@ -22,7 +22,7 @@ function check(cond, msg) {
 }
 
 const pbx = read("AppForCheckMoney.xcodeproj/project.pbxproj");
-check(/CURRENT_PROJECT_VERSION = 203;/.test(pbx), "build number is 203");
+check(/CURRENT_PROJECT_VERSION = 204;/.test(pbx), "build number is 204");
 
 const info = read("AppForCheckMoney/Resources/Info.plist");
 check(info.includes("LaunchBackground"), "UILaunchScreen uses LaunchBackground");
@@ -85,7 +85,12 @@ check(add.includes("AppSheetSegmentedPicker"), "Add uses shared segmented picker
 
 const history = read("AppForCheckMoney/Views/HistoryView.swift");
 check(history.includes("AppSheetToolbarButton"), "History filters use shared toolbar");
-check(history.includes("role: .bordered"), "History Reset is bordered");
+check(
+  history.includes('L10n.string("history.reset")')
+    && history.includes("disabled: !hasFilterSelection")
+    && /history\.reset[\s\S]{0,120}role: \.cancel/.test(history),
+  "History Reset matches Close accent and disables when idle"
+);
 
 const quiet = read("AppForCheckMoney/Views/Components/QuietConfirmPanel.swift");
 check(quiet.includes("typealias AppConfirmationDialog"), "AppConfirmationDialog alias defined");
