@@ -28,6 +28,7 @@ struct DebtsView: View {
     @State private var editingDebt: MoneyDebt?
     @State private var pendingDelete: MoneyDebt?
     @State private var saveError: String?
+    @State private var showCreate = false
     @FocusState private var createFocus: CreateFocus?
 
     private let createFields: [CreateFocus] = [.person, .amount, .note]
@@ -84,53 +85,6 @@ struct DebtsView: View {
                     }
                 }
 
-                Section {
-                    TextField(L10n.string("debt.person"), text: $person)
-                        .textInputAutocapitalization(.words)
-                        .submitLabel(.next)
-                        .focused($createFocus, equals: .person)
-                        .onSubmit {
-                            CheckMoneyKeyboard.submitMoveNext(
-                                current: createFocus,
-                                orderedFields: createFields,
-                                set: { createFocus = $0 }
-                            )
-                        }
-                    TextField(L10n.string("debt.amount"), text: $amountText)
-                        .keyboardType(.decimalPad)
-                        .focused($createFocus, equals: .amount)
-                    Picker(selection: $direction) {
-                        ForEach(DebtDirection.allCases) { d in
-                            Text(verbatim: d.title).tag(d)
-                        }
-                    } label: {
-                        L10n.text("debt.direction")
-                    }
-                    .pickerStyle(.segmented)
-                    Picker(selection: $currency) {
-                        ForEach(enabledCurrencies.pickerCurrencies) { code in
-                            Text(verbatim: code.code).tag(code)
-                        }
-                    } label: {
-                        L10n.text("field.currency")
-                    }
-                    AccountPickerField(accounts: accounts, selectedId: $accountId)
-                    TextField(L10n.string("field.note"), text: $note)
-                        .submitLabel(.done)
-                        .focused($createFocus, equals: .note)
-                        .onSubmit {
-                            createFocus = nil
-                            CheckMoneyKeyboard.dismiss()
-                        }
-                    Button(L10n.string("debt.create")) { createDebt() }
-                        .disabled(
-                            person.trimmingCharacters(in: .whitespaces).isEmpty
-                                || (Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
-                        )
-                } header: {
-                    L10n.text("debt.add")
-                }
-
                 if let saveError {
                     Section {
                         Text(saveError).foregroundStyle(AppTheme.expense)
@@ -138,13 +92,29 @@ struct DebtsView: View {
                 }
             }
             .metalListScreen()
-            .checkMoneyFormKeyboard(focus: $createFocus, orderedFields: createFields)
             .navigationTitle(L10n.string("debt.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        person = ""
+                        amountText = ""
+                        note = ""
+                        direction = .iOwe
+                        currency = .byn
+                        accountId = AccountCatalog.primaryId(in: accounts)
+                        showCreate = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(L10n.string("debt.add"))
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.close")) { dismiss() }
                 }
+            }
+            .sheet(isPresented: $showCreate) {
+                debtCreateSheet
             }
             .overlay {
                 if pendingDelete != nil {
@@ -330,6 +300,76 @@ struct DebtsView: View {
             parts.append(note)
         }
         return CurrencyAmountFormat.plainifying(parts.joined(separator: ", "))
+    }
+
+    private var debtCreateSheet: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(L10n.string("debt.person"), text: $person)
+                        .textInputAutocapitalization(.words)
+                        .submitLabel(.next)
+                        .focused($createFocus, equals: .person)
+                        .onSubmit {
+                            CheckMoneyKeyboard.submitMoveNext(
+                                current: createFocus,
+                                orderedFields: createFields,
+                                set: { createFocus = $0 }
+                            )
+                        }
+                    TextField(L10n.string("debt.amount"), text: $amountText)
+                        .keyboardType(.decimalPad)
+                        .focused($createFocus, equals: .amount)
+                    Picker(selection: $direction) {
+                        ForEach(DebtDirection.allCases) { d in
+                            Text(verbatim: d.title).tag(d)
+                        }
+                    } label: {
+                        L10n.text("debt.direction")
+                    }
+                    .pickerStyle(.segmented)
+                    Picker(selection: $currency) {
+                        ForEach(enabledCurrencies.pickerCurrencies) { code in
+                            Text(verbatim: code.code).tag(code)
+                        }
+                    } label: {
+                        L10n.text("field.currency")
+                    }
+                    AccountPickerField(accounts: accounts, selectedId: $accountId)
+                    TextField(L10n.string("field.note"), text: $note)
+                        .submitLabel(.done)
+                        .focused($createFocus, equals: .note)
+                        .onSubmit {
+                            createFocus = nil
+                            CheckMoneyKeyboard.dismiss()
+                        }
+                }
+            }
+            .metalListScreen()
+            .checkMoneyFormKeyboard(focus: $createFocus, orderedFields: createFields)
+            .navigationTitle(L10n.string("debt.add"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) { showCreate = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) {
+                        createDebt()
+                        if saveError == nil {
+                            showCreate = false
+                        }
+                    }
+                    .disabled(
+                        person.trimmingCharacters(in: .whitespaces).isEmpty
+                            || (Double(amountText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
+                    )
+                }
+            }
+            .onAppear { createFocus = .person }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
     }
 
     private func createDebt() {

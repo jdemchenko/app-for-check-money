@@ -344,6 +344,14 @@
 "voice.batchSummary" = "%@, %@";
 "voice.ledger.personal" = "Асабісты";
 "voice.ledger.shared" = "Агульны";
+"voice.ledger.destination" = "Голасам запісваць у";
+
+"voice.moveToShared" = "У агульны";
+"voice.moveToPersonal" = "У асабісты";
+"goals.sharedBadge" = "Агульная";
+"share.account.icon" = "Іконка";
+"share.account.deleteConfirm" = "Выдаліць рахунак «%@»?";
+"common.add" = "Дадаць";
 "voice.recurringTitle" = "Стварыць паўтор?";
 "voice.recurringSave" = "Стварыць";
 "voice.recurringSaved" = "Паўтор захаваны";

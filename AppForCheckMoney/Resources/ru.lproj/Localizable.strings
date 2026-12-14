@@ -348,6 +348,14 @@
 "voice.batchSummary" = "%@, %@";
 "voice.ledger.personal" = "Личный";
 "voice.ledger.shared" = "Общий";
+"voice.ledger.destination" = "Голосом записывать в";
+
+"voice.moveToShared" = "В общий";
+"voice.moveToPersonal" = "В личный";
+"goals.sharedBadge" = "Общая";
+"share.account.icon" = "Иконка";
+"share.account.deleteConfirm" = "Удалить счет «%@»?";
+"common.add" = "Добавить";
 "voice.recurringTitle" = "Создать повтор?";
 "voice.recurringSave" = "Создать";
 "voice.recurringSaved" = "Повтор сохранен";

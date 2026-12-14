@@ -12,24 +12,37 @@ struct GoalsView: View {
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
     @Query private var transactions: [MoneyTransaction]
     @EnvironmentObject private var settings: AppSettingsStore
+    @ObservedObject private var shareService = SharedBudgetService.shared
 
     @State private var name = ""
     @State private var targetText = ""
     @State private var accountId: String = AccountIDs.cashBYN
     @State private var topUpGoal: MoneyGoal?
     @State private var topUpText = ""
+    @State private var contributeSharedGoal: SharedBudgetGoal?
+    @State private var contributeText = ""
     @State private var editingGoal: MoneyGoal?
     @State private var pendingDelete: MoneyGoal?
     @State private var saveError: String?
+    @State private var showCreate = false
     @FocusState private var createFocus: CreateFocus?
 
     private let createFields: [CreateFocus] = [.name, .amount]
+
+    private var sharedGoals: [SharedBudgetGoal] {
+        guard shareService.state?.isConfiguredForHome == true else { return [] }
+        return shareService.state?.goals ?? []
+    }
+
+    private var listIsEmpty: Bool {
+        goals.isEmpty && sharedGoals.isEmpty
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 Section {
-                    if goals.isEmpty {
+                    if listIsEmpty {
                         ContentUnavailableView(
                             L10n.string("goals.empty"),
                             systemImage: "target",
@@ -38,39 +51,13 @@ struct GoalsView: View {
                         .frame(maxWidth: .infinity)
                         .listRowBackground(Color.clear)
                     } else {
+                        ForEach(sharedGoals) { goal in
+                            sharedGoalCard(goal)
+                        }
                         ForEach(goals, id: \.persistentModelID) { goal in
                             goalCard(goal)
                         }
                     }
-                }
-
-                Section {
-                    TextField(L10n.string("goals.name"), text: $name)
-                        .textInputAutocapitalization(.sentences)
-                        .submitLabel(.next)
-                        .focused($createFocus, equals: .name)
-                        .onSubmit {
-                            CheckMoneyKeyboard.submitMoveNext(
-                                current: createFocus,
-                                orderedFields: createFields,
-                                set: { createFocus = $0 }
-                            )
-                        }
-                    TextField(L10n.string("goals.target"), text: $targetText)
-                        .keyboardType(.decimalPad)
-                        .focused($createFocus, equals: .amount)
-                    AccountPickerField(
-                        accounts: accounts,
-                        selectedId: $accountId,
-                        label: L10n.string("goals.sourceAccount")
-                    )
-                    Button(L10n.string("goals.create")) { createGoal() }
-                        .disabled(
-                            name.trimmingCharacters(in: .whitespaces).isEmpty
-                                || (Double(targetText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
-                        )
-                } header: {
-                    L10n.text("goals.add")
                 }
 
                 if let saveError {
@@ -80,10 +67,20 @@ struct GoalsView: View {
                 }
             }
             .metalListScreen()
-            .checkMoneyFormKeyboard(focus: $createFocus, orderedFields: createFields)
             .navigationTitle(L10n.string("goals.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        name = ""
+                        targetText = ""
+                        accountId = AccountCatalog.primaryId(in: accounts)
+                        showCreate = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(L10n.string("goals.add"))
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.close")) { dismiss() }
                 }
@@ -106,11 +103,8 @@ struct GoalsView: View {
                 }
             }
             .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
-            .onAppear {
-                accountId = AccountCatalog.primaryId(in: accounts)
-                if createFocus == nil {
-                    createFocus = .name
-                }
+            .sheet(isPresented: $showCreate) {
+                goalCreateSheet
             }
             .sheet(isPresented: Binding(
                 get: { topUpGoal != nil },
@@ -120,6 +114,9 @@ struct GoalsView: View {
                     topUpSheet(goal)
                 }
             }
+            .sheet(item: $contributeSharedGoal) { goal in
+                sharedContributeSheet(goal)
+            }
             .sheet(isPresented: Binding(
                 get: { editingGoal != nil },
                 set: { if !$0 { editingGoal = nil } }
@@ -128,6 +125,129 @@ struct GoalsView: View {
                     GoalEditSheet(goal: goal, accounts: accounts)
                 }
             }
+        }
+    }
+
+    private var goalCreateSheet: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(L10n.string("goals.name"), text: $name)
+                        .textInputAutocapitalization(.sentences)
+                        .submitLabel(.next)
+                        .focused($createFocus, equals: .name)
+                        .onSubmit {
+                            CheckMoneyKeyboard.submitMoveNext(
+                                current: createFocus,
+                                orderedFields: createFields,
+                                set: { createFocus = $0 }
+                            )
+                        }
+                    TextField(L10n.string("goals.target"), text: $targetText)
+                        .keyboardType(.decimalPad)
+                        .focused($createFocus, equals: .amount)
+                    AccountPickerField(
+                        accounts: accounts,
+                        selectedId: $accountId,
+                        label: L10n.string("goals.sourceAccount")
+                    )
+                }
+            }
+            .metalListScreen()
+            .checkMoneyFormKeyboard(focus: $createFocus, orderedFields: createFields)
+            .navigationTitle(L10n.string("goals.add"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) { showCreate = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) {
+                        createGoal()
+                        showCreate = false
+                    }
+                    .disabled(
+                        name.trimmingCharacters(in: .whitespaces).isEmpty
+                            || (Double(targetText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
+                    )
+                }
+            }
+            .onAppear { createFocus = .name }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func sharedGoalCard(_ goal: SharedBudgetGoal) -> some View {
+        let currency = shareService.state?.currency ?? .byn
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
+                Text(goal.name).font(.subheadline.weight(.semibold))
+                Text(L10n.string("goals.sharedBadge"))
+                    .font(.caption2.weight(.semibold))
+                    .foregroundStyle(AppTheme.accent)
+                    .padding(.horizontal, 6)
+                    .padding(.vertical, 2)
+                    .background {
+                        Capsule().fill(AppTheme.accent.opacity(0.12))
+                    }
+                    .accessibilityLabel(L10n.string("goals.sharedBadge"))
+                Spacer()
+                if goal.isCompleted {
+                    Image(systemName: "checkmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+            }
+            ProgressView(value: goal.progressRatio)
+                .tint(AppTheme.accent)
+            HStack {
+                BynText(
+                    MoneyFormat.currency(goal.currentAmount, code: currency),
+                    style: .caption,
+                    monospacedDigit: true
+                )
+                Text("/")
+                BynText(
+                    MoneyFormat.currency(goal.targetAmount, code: currency),
+                    style: .caption,
+                    monospacedDigit: true
+                )
+                Spacer()
+                Text("\(Int((goal.progressRatio * 100).rounded()))%")
+                    .font(.caption)
+                    .themeTertiary()
+            }
+            .foregroundStyle(.secondary)
+
+            HStack(spacing: 12) {
+                Button(L10n.string("share.goal.contribute")) {
+                    contributeSharedGoal = goal
+                    contributeText = ""
+                }
+                .font(.caption.weight(.semibold))
+                .disabled(goal.isCompleted)
+                Spacer()
+                if !goal.isCompleted, goal.progressRatio >= 1 {
+                    Button(L10n.string("share.goal.markDone")) {
+                        Task { await shareService.markGoalCompleted(goal.id) }
+                    }
+                    .font(.caption.weight(.semibold))
+                }
+            }
+        }
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(
+            [
+                goal.name,
+                L10n.string("goals.sharedBadge"),
+                MoneyFormat.spoken(goal.currentAmount, code: currency),
+                MoneyFormat.spoken(goal.targetAmount, code: currency),
+            ].joined(separator: ", ")
+        )
+        .accessibilityAction(named: L10n.string("share.goal.contribute")) {
+            guard !goal.isCompleted else { return }
+            contributeSharedGoal = goal
+            contributeText = ""
         }
     }
 
@@ -224,21 +344,6 @@ struct GoalsView: View {
             .accessibilityAction(named: L10n.string("common.delete")) {
                 pendingDelete = goal
             }
-            .accessibilityAction(named: L10n.string("goals.markDone")) {
-                guard !goal.isCompleted, progress.ratio >= 1 else { return }
-                goal.isCompleted = true
-                do {
-                    try modelContext.save()
-                    saveError = nil
-                    QuietMilestoneService.noteGoalAchieved(
-                        goalId: goal.id,
-                        goalName: goal.name
-                    )
-                } catch {
-                    goal.isCompleted = false
-                    saveError = L10n.string("store.saveFailed")
-                }
-            }
         }
     }
 
@@ -273,6 +378,48 @@ struct GoalsView: View {
         )
     }
 
+    private func sharedContributeSheet(_ goal: SharedBudgetGoal) -> some View {
+        NavigationStack {
+            Form {
+                Section {
+                    BynText(
+                        MoneyFormat.currency(goal.currentAmount, code: shareService.state?.currency ?? .byn)
+                            + " / "
+                            + MoneyFormat.currency(goal.targetAmount, code: shareService.state?.currency ?? .byn),
+                        style: .body,
+                        weight: .semibold,
+                        monospacedDigit: true
+                    )
+                    TextField(L10n.string("share.goal.contributeAmount"), text: $contributeText)
+                        .keyboardType(.decimalPad)
+                } header: {
+                    Text(goal.name)
+                }
+            }
+            .metalListScreen()
+            .navigationTitle(L10n.string("share.goal.contribute"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) {
+                        contributeSharedGoal = nil
+                        contributeText = ""
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("share.goal.contribute")) {
+                        Task { await submitSharedContribution(goal) }
+                    }
+                    .disabled(
+                        shareService.isBusy
+                            || (Double(contributeText.replacingOccurrences(of: ",", with: ".")) ?? 0) <= 0
+                    )
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
     private func createGoal() {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let target = Double(targetText.replacingOccurrences(of: ",", with: ".")), target > 0,
@@ -297,13 +444,11 @@ struct GoalsView: View {
         Haptics.saved()
         name = ""
         targetText = ""
-        createFocus = .name
     }
 
     private func confirmTopUp(_ goal: MoneyGoal) {
         let amount = Double(topUpText.replacingOccurrences(of: ",", with: ".")) ?? 0
         guard amount > 0 else { return }
-        // Retarget if the linked account was deleted/archived.
         let liveAccountId = accounts.first(where: { $0.id == goal.accountId && !$0.isArchived })?.id
             ?? AccountCatalog.primaryId(in: accounts)
         if goal.accountId != liveAccountId {
@@ -340,8 +485,16 @@ struct GoalsView: View {
         topUpText = ""
     }
 
+    private func submitSharedContribution(_ goal: SharedBudgetGoal) async {
+        let amount = Double(contributeText.replacingOccurrences(of: ",", with: ".")) ?? 0
+        guard amount > 0 else { return }
+        await shareService.contribute(toGoalId: goal.id, amount: amount)
+        Haptics.saved()
+        contributeSharedGoal = nil
+        contributeText = ""
+    }
+
     private func deleteGoal(_ goal: MoneyGoal) {
-        // Keep History rows; clear links so progress no longer attaches.
         for tx in transactions where tx.linkKind == .goal && tx.linkId == goal.id {
             tx.linkKind = .none
             tx.linkId = ""

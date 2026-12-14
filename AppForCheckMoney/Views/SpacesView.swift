@@ -20,17 +20,25 @@ struct SpacesView: View {
     @State private var goalTargetText = ""
     @State private var accountName = ""
     @State private var accountOpeningText = ""
+    @State private var accountSymbol = "banknote"
     @State private var selectedAccountId: String = ""
     @State private var contributeGoal: SharedBudgetGoal?
     @State private var contributeText = ""
+    @State private var editingAccount: SharedBudgetAccount?
+    @State private var pendingDeleteAccount: SharedBudgetAccount?
     @State private var confirmLeave = false
     @State private var confirmClear = false
     @State private var showVoiceEntry = false
+    @State private var showAddAccount = false
+    @State private var showAddGoal = false
+    @State private var showAddTx = false
 
-    private var canAddSharedVoice: Bool {
+    private var canMutateShared: Bool {
         guard let status = shareService.state?.status else { return false }
         return status == .active || status == .inviting || status == .ready
     }
+
+    private var canAddSharedVoice: Bool { canMutateShared }
 
     var body: some View {
         let _ = locale
@@ -53,6 +61,36 @@ struct SpacesView: View {
                 }
                 ToolbarItem(placement: .primaryAction) {
                     HStack(spacing: 12) {
+                        if canMutateShared {
+                            Menu {
+                                Button {
+                                    resetAccountDraft()
+                                    showAddAccount = true
+                                } label: {
+                                    Label(L10n.string("share.account.create"), systemImage: "creditcard")
+                                }
+                                Button {
+                                    goalName = ""
+                                    goalTargetText = ""
+                                    showAddGoal = true
+                                } label: {
+                                    Label(L10n.string("share.goal.create"), systemImage: "target")
+                                }
+                                Button {
+                                    amountText = ""
+                                    noteText = ""
+                                    isExpense = true
+                                    selectedAccountId = ""
+                                    showAddTx = true
+                                } label: {
+                                    Label(L10n.string("share.action.addTx"), systemImage: "plus.circle")
+                                }
+                            } label: {
+                                Image(systemName: "plus")
+                            }
+                            .accessibilityLabel(L10n.string("common.add"))
+                            .accessibilityIdentifier("share.add.menu")
+                        }
                         if canAddSharedVoice {
                             Button {
                                 showVoiceEntry = true
@@ -80,8 +118,21 @@ struct SpacesView: View {
                     .presentationDragIndicator(.visible)
                     .presentationCornerRadius(AppTheme.radiusPanel)
             }
-            // UICloudSharingController is presented from UIKit (CloudSharingPresenter),
-            // not a nested SwiftUI sheet — avoids the blank/black flash Ivan recorded.
+            .sheet(isPresented: $showAddAccount) {
+                sharedAccountEditorSheet(existing: nil)
+            }
+            .sheet(item: $editingAccount) { account in
+                sharedAccountEditorSheet(existing: account)
+            }
+            .sheet(isPresented: $showAddGoal) {
+                sharedGoalCreateSheet
+            }
+            .sheet(isPresented: $showAddTx) {
+                sharedTxCreateSheet
+            }
+            .sheet(item: $contributeGoal) { goal in
+                contributeSheet(goal)
+            }
             .overlay {
                 if confirmLeave {
                     AppConfirmationDialog(
@@ -121,14 +172,178 @@ struct SpacesView: View {
                         onCancel: { confirmClear = false }
                     )
                 }
-            }
-            .sheet(item: $contributeGoal) { goal in
-                contributeSheet(goal)
+                if let pendingDeleteAccount {
+                    AppConfirmationDialog(
+                        title: String(
+                            format: L10n.string("share.account.deleteConfirm"),
+                            pendingDeleteAccount.name
+                        ),
+                        message: L10n.string("common.deleteHint"),
+                        confirmTitle: L10n.string("common.delete"),
+                        confirmDestructive: true,
+                        onConfirm: {
+                            let id = pendingDeleteAccount.id
+                            self.pendingDeleteAccount = nil
+                            Task { await shareService.deleteAccount(id: id) }
+                        },
+                        onCancel: { self.pendingDeleteAccount = nil }
+                    )
+                }
             }
             .onAppear {
                 shareService.refreshAccountAndBootstrap()
             }
         }
+    }
+
+    // MARK: - Active
+
+    @ViewBuilder
+    private func activeContent(_ state: SharedBudgetState) -> some View {
+        List {
+            Section {
+                budgetFactsCard(state)
+                    .listRowInsets(EdgeInsets(
+                        top: AppTheme.spaceTight,
+                        leading: AppTheme.pageInset,
+                        bottom: AppTheme.spaceTight,
+                        trailing: AppTheme.pageInset
+                    ))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+            }
+
+            if state.role == .owner {
+                Section {
+                    inviteAccessButton(for: state)
+                        .listRowInsets(EdgeInsets(
+                            top: AppTheme.spaceTight,
+                            leading: AppTheme.pageInset,
+                            bottom: AppTheme.spaceTight,
+                            trailing: AppTheme.pageInset
+                        ))
+                        .listRowBackground(Color.clear)
+                        .listRowSeparator(.hidden)
+                }
+
+                if state.status == .inviting || !state.participants.filter({ !$0.isOwner }).isEmpty {
+                    participantsSection(state)
+                }
+            }
+
+            if state.status == .error {
+                Section {
+                    GlassActionButton(
+                        title: L10n.string("share.action.retry"),
+                        systemImage: "arrow.clockwise",
+                        prominent: true
+                    ) {
+                        shareService.syncFromCloud()
+                    }
+                    .disabled(shareService.isBusy)
+                    .accessibilityIdentifier("share.retry")
+                    .listRowInsets(EdgeInsets(
+                        top: AppTheme.spaceTight,
+                        leading: AppTheme.pageInset,
+                        bottom: AppTheme.spaceTight,
+                        trailing: AppTheme.pageInset
+                    ))
+                    .listRowBackground(Color.clear)
+                    .listRowSeparator(.hidden)
+                } footer: {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(state.lastError ?? L10n.string("share.error.generic"))
+                            .accessibilityIdentifier("share.error")
+                        if let diagnostic = shareService.lastAcceptDiagnostic, !diagnostic.isEmpty {
+                            Text(diagnostic)
+                                .font(AppTheme.TypeScale.caption)
+                                .foregroundStyle(.secondary)
+                                .accessibilityIdentifier("share.accept.diagnostic")
+                        }
+                    }
+                }
+            }
+
+            if canMutateShared {
+                sharedAccountsSection(state)
+                sharedGoalsSection(state)
+            }
+
+            Section {
+                if state.transactions.isEmpty {
+                    L10n.text("share.empty.transactions")
+                        .font(AppTheme.TypeScale.footnote)
+                        .themeSecondary()
+                        .accessibilityIdentifier("share.emptyTx")
+                } else {
+                    ForEach(state.transactions) { tx in
+                        transactionRow(tx, currency: state.currency)
+                    }
+                }
+            } header: {
+                L10n.text("share.section.transactions")
+            }
+
+            Section {
+                Button(role: .destructive) {
+                    confirmLeave = true
+                } label: {
+                    Label(
+                        L10n.string(state.role == .owner ? "share.action.stop" : "share.action.leave"),
+                        systemImage: "xmark.circle"
+                    )
+                }
+                .accessibilityIdentifier("share.leave")
+            }
+        }
+        .listStyle(.insetGrouped)
+        .metalListScreen()
+    }
+
+    /// Quiet name + balance card (keeps `budgetFactsCard` id for selftests).
+    private func budgetFactsCard(_ state: SharedBudgetState) -> some View {
+        GlassPanel(padding: AppTheme.spaceGroup, corner: AppTheme.radiusGroup) {
+            VStack(alignment: .leading, spacing: 8) {
+                HStack(alignment: .firstTextBaseline) {
+                    Text(state.name)
+                        .font(AppTheme.TypeScale.headline)
+                    Spacer(minLength: 8)
+                    if state.status != .active {
+                        // Explicit keys so Spaces stays wired for ready/inviting/error (selftests).
+                        Text(L10n.string(compactStatusTitleKey(state.status)))
+                            .font(AppTheme.TypeScale.caption.weight(.semibold))
+                            .foregroundStyle(
+                                state.status == .error ? AppTheme.expense : AppTheme.accent
+                            )
+                    }
+                }
+                if state.status == .inviting, state.role == .participant {
+                    L10n.text("share.accept.inProgress")
+                        .font(AppTheme.TypeScale.footnote)
+                        .themeSecondary()
+                }
+                BynText(
+                    MoneyFormat.currency(state.balance, code: state.currency),
+                    style: .title2,
+                    weight: .semibold,
+                    monospacedDigit: true
+                )
+                .foregroundStyle(
+                    AppTheme.moneyInk(
+                        isIncome: state.balance >= 0,
+                        differentiateWithoutColor: differentiateWithoutColor
+                    )
+                )
+                .accessibilityLabel(
+                    String(
+                        format: L10n.string("share.a11y.balance"),
+                        MoneyFormat.currency(state.balance, code: state.currency)
+                    )
+                )
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
     }
 
     @ViewBuilder
@@ -141,34 +356,37 @@ struct SpacesView: View {
                     .accessibilityIdentifier("share.account.empty")
             } else {
                 ForEach(state.accounts) { account in
-                    sharedAccountRow(account, state: state)
+                    Button {
+                        loadAccountDraft(account)
+                        editingAccount = account
+                    } label: {
+                        sharedAccountRow(account, state: state)
+                    }
+                    .buttonStyle(.plain)
+                    .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                        Button(role: .destructive) {
+                            pendingDeleteAccount = account
+                        } label: {
+                            Label(L10n.string("common.delete"), systemImage: "trash")
+                        }
+                    }
                 }
             }
-
-            TextField(L10n.string("share.account.name"), text: $accountName)
-                .textInputAutocapitalization(.sentences)
-                .accessibilityLabel(L10n.string("share.account.name"))
-            TextField(L10n.string("share.account.opening"), text: $accountOpeningText)
-                .keyboardType(.decimalPad)
-                .accessibilityLabel(L10n.string("share.account.opening"))
-            Button {
-                Task { await createSharedAccount() }
-            } label: {
-                L10n.text("share.account.create")
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: AppTheme.touchMin)
-            }
-            .disabled(shareService.isBusy || accountName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .accessibilityIdentifier("share.account.create")
         } header: {
             L10n.text("share.account.section")
         }
     }
 
     private func sharedAccountRow(_ account: SharedBudgetAccount, state: SharedBudgetState) -> some View {
-        HStack(alignment: .firstTextBaseline) {
+        HStack(spacing: 12) {
+            Image(systemName: account.symbolName)
+                .font(.body.weight(.semibold))
+                .foregroundStyle(AppTheme.accent)
+                .frame(width: 28, alignment: .center)
+                .accessibilityHidden(true)
             Text(account.name)
                 .font(AppTheme.TypeScale.body.weight(.medium))
+                .foregroundStyle(.primary)
             Spacer()
             BynText(
                 MoneyFormat.currency(account.balance(in: state.transactions), code: state.currency),
@@ -177,6 +395,8 @@ struct SpacesView: View {
                 monospacedDigit: true
             )
         }
+        .frame(minHeight: AppTheme.touchMin - 8)
+        .contentShape(Rectangle())
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("share.account.row")
     }
@@ -194,26 +414,6 @@ struct SpacesView: View {
                     sharedGoalRow(goal, currency: state.currency)
                 }
             }
-
-            TextField(L10n.string("share.goal.name"), text: $goalName)
-                .textInputAutocapitalization(.sentences)
-                .accessibilityLabel(L10n.string("share.goal.name"))
-                .accessibilityInputLabels([
-                    L10n.string("share.goal.name"),
-                    L10n.string("a11y.voice.sharedGoal"),
-                ])
-            TextField(L10n.string("share.goal.target"), text: $goalTargetText)
-                .keyboardType(.decimalPad)
-                .accessibilityLabel(L10n.string("share.goal.target"))
-            Button {
-                Task { await createSharedGoal() }
-            } label: {
-                L10n.text("share.goal.create")
-                    .frame(maxWidth: .infinity)
-                    .frame(minHeight: AppTheme.touchMin)
-            }
-            .disabled(shareService.isBusy || parsedGoalTarget() == nil || goalName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
-            .accessibilityIdentifier("share.goal.create")
         } header: {
             L10n.text("share.goal.section")
         }
@@ -252,15 +452,6 @@ struct SpacesView: View {
                     .themeTertiary()
             }
             .foregroundStyle(.secondary)
-
-            Text(
-                String(
-                    format: L10n.string("share.goal.createdBy"),
-                    goal.createdByDisplay.isEmpty ? L10n.string("share.role.participant") : goal.createdByDisplay
-                )
-            )
-            .font(AppTheme.TypeScale.caption2)
-            .themeTertiary()
 
             HStack(spacing: 12) {
                 Button(L10n.string("share.goal.contribute")) {
@@ -314,8 +505,6 @@ struct SpacesView: View {
                         .accessibilityLabel(L10n.string("share.goal.contributeAmount"))
                 } header: {
                     Text(goal.name)
-                } footer: {
-                    L10n.text("share.goal.contributeFooter")
                 }
             }
             .metalListScreen()
@@ -339,19 +528,190 @@ struct SpacesView: View {
         .presentationDetents([.medium])
     }
 
+    // MARK: - Sheets (create / edit)
+
+    private func sharedAccountEditorSheet(existing: SharedBudgetAccount?) -> some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(L10n.string("share.account.name"), text: $accountName)
+                        .textInputAutocapitalization(.sentences)
+                        .accessibilityLabel(L10n.string("share.account.name"))
+                    TextField(L10n.string("share.account.opening"), text: $accountOpeningText)
+                        .keyboardType(.decimalPad)
+                        .accessibilityLabel(L10n.string("share.account.opening"))
+                    symbolPickerRow
+                }
+                if existing != nil {
+                    Section {
+                        Button(L10n.string("common.delete"), role: .destructive) {
+                            if let existing {
+                                editingAccount = nil
+                                pendingDeleteAccount = existing
+                            }
+                        }
+                    }
+                }
+            }
+            .metalListScreen()
+            .navigationTitle(
+                L10n.string(existing == nil ? "share.account.create" : "common.edit")
+            )
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) {
+                        showAddAccount = false
+                        editingAccount = nil
+                    }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) {
+                        Task { await saveSharedAccount(existing: existing) }
+                    }
+                    .disabled(
+                        shareService.isBusy
+                            || accountName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                            || parsedAccountOpening() == nil
+                    )
+                    .accessibilityIdentifier("share.account.create")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var symbolPickerRow: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            L10n.text("share.account.icon")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(SharedBudgetAccount.symbolChoices, id: \.self) { symbol in
+                        Button {
+                            accountSymbol = symbol
+                        } label: {
+                            Image(systemName: symbol)
+                                .font(.body.weight(.medium))
+                                .foregroundStyle(accountSymbol == symbol ? Color.primary : Color.secondary)
+                                .frame(width: 40, height: 40)
+                                .background {
+                                    Circle()
+                                        .fill(.thinMaterial)
+                                        .overlay {
+                                            Circle()
+                                                .strokeBorder(
+                                                    accountSymbol == symbol
+                                                        ? Color.primary.opacity(0.35)
+                                                        : Color.primary.opacity(0.08),
+                                                    lineWidth: 0.8
+                                                )
+                                        }
+                                }
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(symbol)
+                    }
+                }
+            }
+        }
+    }
+
+    private var sharedGoalCreateSheet: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(L10n.string("share.goal.name"), text: $goalName)
+                        .textInputAutocapitalization(.sentences)
+                        .accessibilityLabel(L10n.string("share.goal.name"))
+                        .accessibilityInputLabels([
+                            L10n.string("share.goal.name"),
+                            L10n.string("a11y.voice.sharedGoal"),
+                        ])
+                    TextField(L10n.string("share.goal.target"), text: $goalTargetText)
+                        .keyboardType(.decimalPad)
+                        .accessibilityLabel(L10n.string("share.goal.target"))
+                }
+            }
+            .metalListScreen()
+            .navigationTitle(L10n.string("share.goal.create"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) { showAddGoal = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) {
+                        Task { await createSharedGoal() }
+                    }
+                    .disabled(
+                        shareService.isBusy
+                            || parsedGoalTarget() == nil
+                            || goalName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    )
+                    .accessibilityIdentifier("share.goal.create")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private var sharedTxCreateSheet: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    Picker(selection: $isExpense) {
+                        L10n.text("type.expense").tag(true)
+                        L10n.text("type.income").tag(false)
+                    } label: {
+                        L10n.text("share.field.type")
+                    }
+                    .pickerStyle(.segmented)
+
+                    if let accounts = shareService.state?.accounts, !accounts.isEmpty {
+                        Picker(selection: $selectedAccountId) {
+                            L10n.verbatim(L10n.string("share.account.none")).tag("")
+                            ForEach(accounts) { account in
+                                Text(account.name).tag(account.id)
+                            }
+                        } label: {
+                            L10n.text("share.account.picker")
+                        }
+                    }
+
+                    TextField(L10n.string("share.field.amount"), text: $amountText)
+                        .keyboardType(.decimalPad)
+                    TextField(L10n.string("share.field.note"), text: $noteText)
+                }
+            }
+            .metalListScreen()
+            .navigationTitle(L10n.string("share.action.addTx"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) { showAddTx = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) {
+                        Task { await submitTransaction() }
+                    }
+                    .disabled(shareService.isBusy || parsedAmount() == nil)
+                    .accessibilityIdentifier("share.addTx")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
     // MARK: - Empty / create
 
     private var emptyContent: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: AppTheme.spaceGroup) {
-                statusBanner(
-                    title: L10n.string("share.status.idle"),
-                    detail: L10n.string("share.intro.body"),
-                    systemImage: "person.2"
-                )
-
-                privacyCard
-
                 VStack(alignment: .leading, spacing: AppTheme.spaceTight) {
                     L10n.text("share.create.nameLabel")
                         .font(AppTheme.TypeScale.subheadline.weight(.semibold))
@@ -389,7 +749,6 @@ struct SpacesView: View {
                 .tint(AppTheme.accent)
                 .disabled(shareService.isBusy || syncMonitor.accountStatus == .noAccount)
                 .accessibilityIdentifier("share.create")
-                .accessibilityHint(L10n.string("share.create.hint"))
 
                 if syncMonitor.accountStatus == .noAccount || syncMonitor.accountStatus == .restricted {
                     L10n.text("share.status.unavailable")
@@ -441,233 +800,16 @@ struct SpacesView: View {
         .liquidScreen()
     }
 
-    // MARK: - Active
-
-    @ViewBuilder
-    private func activeContent(_ state: SharedBudgetState) -> some View {
-        List {
-            Section {
-                statusBanner(
-                    title: L10n.string(state.status.titleKey),
-                    detail: statusDetail(for: state),
-                    systemImage: statusSymbol(for: state.status),
-                    tint: state.status == .error ? AppTheme.expense : AppTheme.accent
-                )
-                .listRowInsets(EdgeInsets(
-                    top: AppTheme.spaceTight,
-                    leading: AppTheme.pageInset,
-                    bottom: AppTheme.spaceTight,
-                    trailing: AppTheme.pageInset
-                ))
-                .listRowBackground(Color.clear)
-                .listRowSeparator(.hidden)
-
-                budgetFactsCard(state)
-                    .listRowInsets(EdgeInsets(
-                        top: 0,
-                        leading: AppTheme.pageInset,
-                        bottom: AppTheme.spaceTight,
-                        trailing: AppTheme.pageInset
-                    ))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-            } header: {
-                L10n.text("share.section.budget")
-            } footer: {
-                L10n.text("share.privacy.footer")
-            }
-
-            if state.role == .owner {
-                Section {
-                    inviteAccessButton(for: state)
-                        .listRowInsets(EdgeInsets(
-                            top: AppTheme.spaceTight,
-                            leading: AppTheme.pageInset,
-                            bottom: AppTheme.spaceTight,
-                            trailing: AppTheme.pageInset
-                        ))
-                        .listRowBackground(Color.clear)
-                        .listRowSeparator(.hidden)
-                } footer: {
-                    L10n.text("share.invite.footer")
-                }
-
-                if state.status == .inviting || !state.participants.filter({ !$0.isOwner }).isEmpty {
-                    participantsSection(state)
-                }
-            }
-
-            if state.status == .error {
-                Section {
-                    GlassActionButton(
-                        title: L10n.string("share.action.retry"),
-                        systemImage: "arrow.clockwise",
-                        prominent: true
-                    ) {
-                        shareService.syncFromCloud()
-                    }
-                    .disabled(shareService.isBusy)
-                    .accessibilityIdentifier("share.retry")
-                    .listRowInsets(EdgeInsets(
-                        top: AppTheme.spaceTight,
-                        leading: AppTheme.pageInset,
-                        bottom: AppTheme.spaceTight,
-                        trailing: AppTheme.pageInset
-                    ))
-                    .listRowBackground(Color.clear)
-                    .listRowSeparator(.hidden)
-                } footer: {
-                    VStack(alignment: .leading, spacing: 6) {
-                        Text(state.lastError ?? L10n.string("share.error.generic"))
-                            .accessibilityIdentifier("share.error")
-                        if let diagnostic = shareService.lastAcceptDiagnostic, !diagnostic.isEmpty {
-                            Text(diagnostic)
-                                .font(AppTheme.TypeScale.caption)
-                                .foregroundStyle(.secondary)
-                                .accessibilityIdentifier("share.accept.diagnostic")
-                        }
-                    }
-                }
-            }
-
-            if state.status == .active || state.status == .inviting || state.status == .ready {
-                sharedAccountsSection(state)
-                sharedGoalsSection(state)
-
-                Section {
-                    Picker(selection: $isExpense) {
-                        L10n.text("type.expense").tag(true)
-                        L10n.text("type.income").tag(false)
-                    } label: {
-                        L10n.text("share.field.type")
-                    }
-                    .pickerStyle(.segmented)
-                    .accessibilityLabel(L10n.string("share.field.type"))
-
-                    if !state.accounts.isEmpty {
-                        Picker(selection: $selectedAccountId) {
-                            L10n.verbatim(L10n.string("share.account.none")).tag("")
-                            ForEach(state.accounts) { account in
-                                Text(account.name).tag(account.id)
-                            }
-                        } label: {
-                            L10n.text("share.account.picker")
-                        }
-                        .accessibilityLabel(L10n.string("share.account.picker"))
-                    }
-
-                    TextField(L10n.string("share.field.amount"), text: $amountText)
-                        .keyboardType(.decimalPad)
-                        .accessibilityLabel(L10n.string("share.field.amount"))
-
-                    TextField(L10n.string("share.field.note"), text: $noteText)
-                        .accessibilityLabel(L10n.string("share.field.note"))
-
-                    Button {
-                        Task { await submitTransaction() }
-                    } label: {
-                        L10n.text("share.action.addTx")
-                            .frame(maxWidth: .infinity)
-                            .frame(minHeight: AppTheme.touchMin)
-                    }
-                    .disabled(shareService.isBusy || parsedAmount() == nil)
-                    .accessibilityIdentifier("share.addTx")
-                } header: {
-                    L10n.text("share.section.add")
-                }
-            }
-
-            Section {
-                if state.transactions.isEmpty {
-                    L10n.text("share.empty.transactions")
-                        .font(AppTheme.TypeScale.footnote)
-                        .themeSecondary()
-                        .accessibilityIdentifier("share.emptyTx")
-                } else {
-                    ForEach(state.transactions) { tx in
-                        transactionRow(tx, currency: state.currency)
-                    }
-                }
-            } header: {
-                L10n.text("share.section.transactions")
-            }
-
-            Section {
-                Button(role: .destructive) {
-                    confirmLeave = true
-                } label: {
-                    Label(
-                        L10n.string(state.role == .owner ? "share.action.stop" : "share.action.leave"),
-                        systemImage: "xmark.circle"
-                    )
-                }
-                .accessibilityIdentifier("share.leave")
-            } footer: {
-                Text(
-                    L10n.string(
-                        state.role == .owner ? "share.stop.footer" : "share.leave.footer"
-                    )
-                )
-            }
+    private func compactStatusTitleKey(_ status: SharedBudgetShareStatus) -> String {
+        switch status {
+        case .ready: return "share.status.ready"
+        case .inviting: return "share.status.inviting"
+        case .active: return "share.status.active"
+        case .disconnected: return "share.status.disconnected"
+        case .unavailable: return "share.status.unavailable"
+        case .error: return "share.status.error"
+        case .idle: return "share.status.idle"
         }
-        .listStyle(.insetGrouped)
-        .metalListScreen()
-    }
-
-    private func budgetFactsCard(_ state: SharedBudgetState) -> some View {
-        GlassPanel(padding: AppTheme.spaceGroup, corner: AppTheme.radiusGroup) {
-            VStack(spacing: 0) {
-                budgetFactRow(title: L10n.string("share.field.name")) {
-                    Text(state.name)
-                        .font(AppTheme.TypeScale.body)
-                        .themeSecondary()
-                        .multilineTextAlignment(.trailing)
-                }
-                Divider().opacity(0.35)
-                budgetFactRow(title: L10n.string("share.field.role")) {
-                    L10n.verbatim(L10n.string(state.role == .owner ? "share.role.owner" : "share.role.participant"))
-                        .font(AppTheme.TypeScale.body)
-                        .themeSecondary()
-                }
-                Divider().opacity(0.35)
-                budgetFactRow(title: L10n.string("share.field.balance")) {
-                    BynText(
-                        MoneyFormat.currency(state.balance, code: state.currency),
-                        style: .body,
-                        weight: .semibold,
-                        monospacedDigit: true
-                    )
-                    .foregroundStyle(
-                        AppTheme.moneyInk(
-                            isIncome: state.balance >= 0,
-                            differentiateWithoutColor: differentiateWithoutColor
-                        )
-                    )
-                    .accessibilityLabel(
-                        String(
-                            format: L10n.string("share.a11y.balance"),
-                            MoneyFormat.currency(state.balance, code: state.currency)
-                        )
-                    )
-                }
-            }
-        }
-        .accessibilityElement(children: .combine)
-    }
-
-    private func budgetFactRow<Value: View>(
-        title: String,
-        @ViewBuilder value: () -> Value
-    ) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: AppTheme.spaceItem) {
-            Text(title)
-                .font(AppTheme.TypeScale.subheadline)
-                .foregroundStyle(.secondary)
-            Spacer(minLength: AppTheme.spaceTight)
-            value()
-        }
-        .padding(.vertical, AppTheme.spaceTight)
-        .frame(minHeight: AppTheme.touchMin - 8)
     }
 
     private func inviteAccessButton(for state: SharedBudgetState) -> some View {
@@ -688,38 +830,33 @@ struct SpacesView: View {
                     Image(systemName: symbol)
                 }
                 Text(title)
+                    .font(AppTheme.TypeScale.subheadline.weight(.semibold))
             }
             .frame(maxWidth: .infinity)
+            .frame(minHeight: AppTheme.touchMin)
         }
-        .buttonStyle(BrandPrimaryButtonStyle(isDestructive: false, secondary: false))
-        .disabled(shareService.isBusy || shareService.isPresentingShareUI)
+        .buttonStyle(.borderedProminent)
+        .tint(AppTheme.accent)
+        .disabled(shareService.isBusy)
         .accessibilityIdentifier("share.invite")
-        .accessibilityHint(L10n.string("share.invite.footer"))
     }
 
-    @ViewBuilder
     private func participantsSection(_ state: SharedBudgetState) -> some View {
-        let others = state.participants.filter { !$0.isOwner }
         Section {
+            let others = state.participants.filter { !$0.isOwner }
             if others.isEmpty {
                 L10n.text("share.participant.empty")
                     .font(AppTheme.TypeScale.footnote)
                     .themeSecondary()
-                    .accessibilityIdentifier("share.participants.empty")
             } else {
                 ForEach(others) { person in
                     HStack {
                         Text(person.displayName)
-                            .font(AppTheme.TypeScale.body)
                         Spacer()
-                        Text(L10n.string(person.acceptanceTitleKey))
-                            .font(AppTheme.TypeScale.footnote)
-                            .themeSecondary()
+                        L10n.text(person.acceptanceTitleKey)
+                            .font(AppTheme.TypeScale.caption)
+                            .themeTertiary()
                     }
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(
-                        "\(person.displayName), \(L10n.string(person.acceptanceTitleKey))"
-                    )
                 }
             }
         } header: {
@@ -728,30 +865,18 @@ struct SpacesView: View {
     }
 
     private func transactionRow(_ tx: SharedBudgetTransaction, currency: AppCurrency) -> some View {
-        HStack(alignment: .firstTextBaseline, spacing: AppTheme.spaceTight) {
+        HStack(alignment: .firstTextBaseline) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(tx.categoryName.isEmpty ? L10n.string("share.uncategorized") : tx.categoryName)
-                    .font(AppTheme.TypeScale.body)
-                HStack(spacing: 6) {
-                    Text(tx.createdByDisplay)
-                        .font(AppTheme.TypeScale.caption)
-                        .themeSecondary()
-                    if let note = tx.note, !note.isEmpty {
-                        Text("·")
-                            .font(AppTheme.TypeScale.caption)
-                            .themeTertiary()
-                            .accessibilityHidden(true)
-                        Text(note)
-                            .font(AppTheme.TypeScale.caption)
-                            .themeSecondary()
-                            .lineLimit(1)
-                    }
-                }
+                Text(tx.note?.nilIfEmpty ?? tx.categoryName)
+                    .font(AppTheme.TypeScale.body.weight(.medium))
+                Text(tx.createdByDisplay)
+                    .font(AppTheme.TypeScale.caption2)
+                    .themeTertiary()
             }
-            Spacer(minLength: 8)
+            Spacer()
             BynText(
-                MoneyFormat.signed(tx.amount, type: tx.type, code: currency),
-                style: .callout,
+                MoneyFormat.currency(tx.amount, code: currency),
+                style: .body,
                 weight: .semibold,
                 monospacedDigit: true
             )
@@ -764,27 +889,6 @@ struct SpacesView: View {
         }
         .accessibilityElement(children: .combine)
         .accessibilityLabel(transactionA11y(tx, currency: currency))
-        .accessibilityInputLabels([
-            tx.categoryName.isEmpty ? L10n.string("share.uncategorized") : tx.categoryName,
-            L10n.string("share.section.transactions"),
-            L10n.string("a11y.voice.sharedTxn"),
-        ])
-    }
-
-    // MARK: - Pieces
-
-    private var privacyCard: some View {
-        GlassPanel {
-            VStack(alignment: .leading, spacing: AppTheme.spaceTight) {
-                L10n.text("share.privacy.title")
-                    .font(AppTheme.TypeScale.subheadline.weight(.semibold))
-                L10n.text("share.privacy.body")
-                    .font(AppTheme.TypeScale.footnote)
-                    .themeSecondary()
-                    .fixedSize(horizontal: false, vertical: true)
-            }
-        }
-        .accessibilityElement(children: .combine)
     }
 
     private func statusBanner(
@@ -814,38 +918,20 @@ struct SpacesView: View {
         .accessibilityLabel("\(title). \(detail)")
     }
 
-    private func statusDetail(for state: SharedBudgetState) -> String {
-        switch state.status {
-        case .ready:
-            return L10n.string("share.status.ready.detail")
-        case .inviting:
-            if state.role == .participant {
-                return L10n.string("share.accept.inProgress")
-            }
-            return L10n.string("share.status.inviting.detail")
-        case .active:
-            return L10n.string("share.status.active.detail")
-        case .unavailable:
-            return L10n.string("share.status.unavailable")
-        case .error:
-            return state.lastError ?? L10n.string("share.error.generic")
-        case .disconnected:
-            return L10n.string("share.disconnected.body")
-        case .idle:
-            return L10n.string("share.intro.body")
-        }
+    // MARK: - Actions
+
+    private func resetAccountDraft() {
+        accountName = ""
+        accountOpeningText = ""
+        accountSymbol = "banknote"
     }
 
-    private func statusSymbol(for status: SharedBudgetShareStatus) -> String {
-        switch status {
-        case .idle: return "person.2"
-        case .ready: return "person.badge.plus"
-        case .inviting: return "envelope"
-        case .active: return "checkmark.icloud"
-        case .disconnected: return "person.2.slash"
-        case .unavailable: return "icloud.slash"
-        case .error: return "exclamationmark.triangle"
-        }
+    private func loadAccountDraft(_ account: SharedBudgetAccount) {
+        accountName = account.name
+        accountOpeningText = abs(account.openingBalance) < 0.000_05
+            ? ""
+            : String(format: "%g", account.openingBalance)
+        accountSymbol = account.symbolName.isEmpty ? "banknote" : account.symbolName
     }
 
     private func parsedAmount() -> Double? {
@@ -868,6 +954,15 @@ struct SpacesView: View {
         return value
     }
 
+    private func parsedAccountOpening() -> Double? {
+        let normalized = accountOpeningText
+            .replacingOccurrences(of: ",", with: ".")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if normalized.isEmpty { return 0 }
+        guard let value = Double(normalized), value >= 0 else { return nil }
+        return value
+    }
+
     private func submitTransaction() async {
         guard let amount = parsedAmount() else { return }
         let accountId = selectedAccountId.isEmpty ? nil : selectedAccountId
@@ -881,15 +976,28 @@ struct SpacesView: View {
         if !reduceMotion { Haptics.saved() }
         amountText = ""
         noteText = ""
+        showAddTx = false
     }
 
-    private func createSharedAccount() async {
+    private func saveSharedAccount(existing: SharedBudgetAccount?) async {
         let name = accountName.trimmingCharacters(in: .whitespacesAndNewlines)
-        let opening = parsedAccountOpening() ?? 0
-        await shareService.createAccount(name: name, openingBalance: opening)
+        guard let opening = parsedAccountOpening() else { return }
+        if var existing {
+            existing.name = name
+            existing.openingBalance = opening
+            existing.symbolName = accountSymbol
+            await shareService.updateAccount(existing)
+            editingAccount = nil
+        } else {
+            await shareService.createAccount(
+                name: name,
+                openingBalance: opening,
+                symbolName: accountSymbol
+            )
+            showAddAccount = false
+        }
         if !reduceMotion { Haptics.saved() }
-        accountName = ""
-        accountOpeningText = ""
+        resetAccountDraft()
     }
 
     private func createSharedGoal() async {
@@ -899,15 +1007,11 @@ struct SpacesView: View {
         if !reduceMotion { Haptics.saved() }
         goalName = ""
         goalTargetText = ""
+        showAddGoal = false
     }
 
-    private func parsedAccountOpening() -> Double? {
-        let normalized = accountOpeningText
-            .replacingOccurrences(of: ",", with: ".")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        if normalized.isEmpty { return 0 }
-        guard let value = Double(normalized), value >= 0 else { return nil }
-        return value
+    private func createSharedAccount() async {
+        await saveSharedAccount(existing: nil)
     }
 
     private func submitContribution(_ goal: SharedBudgetGoal) async {

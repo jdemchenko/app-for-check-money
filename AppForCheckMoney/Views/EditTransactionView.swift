@@ -24,8 +24,13 @@ struct EditTransactionView: View {
     @State private var paymentMethod: PaymentMethod = .unspecified
     @State private var accountId: String = AccountIDs.cashBYN
     @FocusState private var focus: FocusField?
+    @ObservedObject private var sharedBudget = SharedBudgetService.shared
 
     private let fields: [FocusField] = [.amount, .note]
+
+    private var sharedBudgetActive: Bool {
+        sharedBudget.state?.isConfiguredForHome == true
+    }
 
     private var availableCategories: [MoneyCategory] {
         CategoryMatcher.categories(for: type, in: categories)
@@ -115,7 +120,13 @@ struct EditTransactionView: View {
                             .pickerStyle(.segmented)
                         }
 
-                        AccountPickerField(accounts: accounts, selectedId: $accountId)
+                        VoiceAccountPicker(
+                            personalAccounts: accounts,
+                            sharedActive: sharedBudgetActive,
+                            sharedAccounts: sharedBudget.state?.accounts ?? [],
+                            selectedId: $accountId,
+                            label: L10n.string("field.account")
+                        )
 
                         VStack(alignment: .leading, spacing: 6) {
                             L10n.text("field.note")
@@ -158,9 +169,11 @@ struct EditTransactionView: View {
                     Button(L10n.string("common.cancel")) { dismiss() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(L10n.string("common.save")) { save() }
-                        .fontWeight(.semibold)
-                        .disabled(!canSave)
+                    Button(L10n.string("common.save")) {
+                        Task { await save() }
+                    }
+                    .fontWeight(.semibold)
+                    .disabled(!canSave)
                 }
             }
             .onAppear {
@@ -182,7 +195,8 @@ struct EditTransactionView: View {
         }
     }
 
-    private func save() {
+    @MainActor
+    private func save() async {
         let normalized = amountText.replacingOccurrences(of: ",", with: ".")
         guard let amount = Double(normalized), amount > 0 else { return }
         guard !categoryId.isEmpty else { return }
@@ -190,13 +204,42 @@ struct EditTransactionView: View {
         if type == .expense, categoryId != transaction.categoryId, !trimmedNote.isEmpty {
             MerchantCategoryRules.remember(merchant: trimmedNote, categoryId: categoryId)
         }
+
+        // Move personal → shared budget when the user picks «Общий».
+        if VoiceLedgerDestination.isSharedSelection(accountId), sharedBudgetActive {
+            let catName = categories.first(where: { $0.id == categoryId })?.displayName()
+                ?? L10n.string("share.uncategorized")
+            let to = sharedBudget.state?.currency ?? .byn
+            let converted = CurrencyConverter.convert(amount, from: currency, to: to)
+            let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: accountId)
+            let moveType: TransactionType = transaction.linkKind == .none ? type : transaction.type
+            VoiceLedgerDestination.remember(selectionId: accountId)
+            modelContext.delete(transaction)
+            guard (try? modelContext.save()) != nil else {
+                Haptics.error()
+                return
+            }
+            await sharedBudget.addTransaction(
+                amount: converted,
+                type: moveType,
+                note: trimmedNote.isEmpty ? nil : trimmedNote,
+                categoryName: catName,
+                date: date,
+                accountId: sharedAccountId
+            )
+            Haptics.saved()
+            PhoneWatchSync.shared.pushSnapshot()
+            dismiss()
+            return
+        }
+
         transaction.amount = (amount * 100).rounded() / 100
         // Linked goal/debt/transfer rows keep their type so progress math stays consistent.
         if transaction.linkKind == .none {
             transaction.type = type
         }
         transaction.categoryId = categoryId
-        transaction.note = note.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty
+        transaction.note = trimmedNote.nilIfEmpty
         transaction.date = date
         transaction.currency = currency
         transaction.paymentMethod = paymentMethod

@@ -250,6 +250,7 @@ final class SharedBudgetService: ObservableObject {
         }
     }
 
+    @discardableResult
     func addTransaction(
         amount: Double,
         type: TransactionType,
@@ -257,11 +258,11 @@ final class SharedBudgetService: ObservableObject {
         categoryName: String,
         date: Date = .now,
         accountId: String? = nil
-    ) async {
+    ) async -> String? {
         guard var snap = state,
               snap.status == .active || snap.status == .inviting || snap.status == .ready
-        else { return }
-        guard let zoneName = snap.zoneName else { return }
+        else { return nil }
+        guard let zoneName = snap.zoneName else { return nil }
         isBusy = true
         defer { isBusy = false }
 
@@ -282,7 +283,7 @@ final class SharedBudgetService: ObservableObject {
             accountId: linkedAccountId
         )
 
-        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return }
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return nil }
 
         let recordID = CKRecord.ID(recordName: "txn-\(tx.id)", zoneID: zoneID)
         let record = CKRecord(recordType: SharedBudgetRecordType.transaction, recordID: recordID)
@@ -299,6 +300,41 @@ final class SharedBudgetService: ObservableObject {
             snap.lastError = nil
             state = snap
             persist()
+            return stored.id
+        } catch {
+            if SharedCloudKitError.isMissingZone(error) {
+                handleStaleShareZone()
+                return nil
+            }
+            mutateState {
+                $0?.status = .error
+                $0?.lastError = SharedCloudKitError.userMessage(for: error)
+            }
+            return nil
+        }
+    }
+
+    func deleteTransaction(id: String) async {
+        guard var snap = state,
+              snap.status == .active || snap.status == .inviting || snap.status == .ready
+        else { return }
+        guard let zoneName = snap.zoneName else { return }
+        guard let index = snap.transactions.firstIndex(where: { $0.id == id }) else { return }
+        isBusy = true
+        defer { isBusy = false }
+
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return }
+        let tx = snap.transactions[index]
+        let recordName = tx.recordName ?? "txn-\(tx.id)"
+        let recordID = CKRecord.ID(recordName: recordName, zoneID: zoneID)
+        let db: CKDatabase = snap.role == .owner ? cloud.privateDatabase : cloud.sharedDatabase
+        do {
+            try await cloud.delete(recordIDs: [recordID], database: db)
+            snap.transactions.remove(at: index)
+            snap.updatedAt = .now
+            snap.lastError = nil
+            state = snap
+            persist()
         } catch {
             if SharedCloudKitError.isMissingZone(error) {
                 handleStaleShareZone()
@@ -311,7 +347,11 @@ final class SharedBudgetService: ObservableObject {
         }
     }
 
-    func createAccount(name: String, openingBalance: Double = 0) async {
+    func createAccount(
+        name: String,
+        openingBalance: Double = 0,
+        symbolName: String = "banknote"
+    ) async {
         guard var snap = state,
               snap.status == .active || snap.status == .inviting || snap.status == .ready
         else { return }
@@ -327,7 +367,8 @@ final class SharedBudgetService: ObservableObject {
             name: trimmed,
             openingBalance: openingBalance,
             currencyRaw: snap.currencyRaw,
-            createdByDisplay: userDisplayName
+            createdByDisplay: userDisplayName,
+            symbolName: symbolName
         )
         let recordID = CKRecord.ID(recordName: "acct-\(account.id)", zoneID: zoneID)
         let record = CKRecord(recordType: SharedBudgetRecordType.account, recordID: recordID)
@@ -339,6 +380,87 @@ final class SharedBudgetService: ObservableObject {
             try await cloud.save(records: [record], database: db)
             account.recordName = recordID.recordName
             snap.accounts.insert(account, at: 0)
+            snap.updatedAt = .now
+            snap.lastError = nil
+            state = snap
+            persist()
+        } catch {
+            if SharedCloudKitError.isMissingZone(error) {
+                handleStaleShareZone()
+                return
+            }
+            mutateState {
+                $0?.status = .error
+                $0?.lastError = SharedCloudKitError.userMessage(for: error)
+            }
+        }
+    }
+
+    func updateAccount(_ account: SharedBudgetAccount) async {
+        guard var snap = state,
+              snap.status == .active || snap.status == .inviting || snap.status == .ready
+        else { return }
+        guard let zoneName = snap.zoneName else { return }
+        guard let index = snap.accounts.firstIndex(where: { $0.id == account.id }) else { return }
+        let trimmed = account.name.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+        isBusy = true
+        defer { isBusy = false }
+
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return }
+        var next = account
+        next.name = trimmed
+        next.symbolName = next.symbolName.isEmpty ? "banknote" : next.symbolName
+        next.updatedAt = .now
+
+        let recordName = next.recordName ?? "acct-\(next.id)"
+        let recordID = CKRecord.ID(recordName: recordName, zoneID: zoneID)
+        let db: CKDatabase = snap.role == .owner ? cloud.privateDatabase : cloud.sharedDatabase
+        do {
+            let record = (try? await cloud.fetchRecord(recordID: recordID, database: db))
+                ?? CKRecord(recordType: SharedBudgetRecordType.account, recordID: recordID)
+            applyAccountFields(next, budgetId: snap.budgetId, to: record)
+            attachToShareRoot(record, snap: snap, zoneID: zoneID)
+            try await cloud.save(records: [record], database: db)
+            next.recordName = recordID.recordName
+            snap.accounts[index] = next
+            snap.accounts.sort { $0.updatedAt > $1.updatedAt }
+            snap.updatedAt = .now
+            snap.lastError = nil
+            state = snap
+            persist()
+        } catch {
+            if SharedCloudKitError.isMissingZone(error) {
+                handleStaleShareZone()
+                return
+            }
+            mutateState {
+                $0?.status = .error
+                $0?.lastError = SharedCloudKitError.userMessage(for: error)
+            }
+        }
+    }
+
+    func deleteAccount(id: String) async {
+        guard var snap = state,
+              snap.status == .active || snap.status == .inviting || snap.status == .ready
+        else { return }
+        guard let zoneName = snap.zoneName else { return }
+        guard let index = snap.accounts.firstIndex(where: { $0.id == id }) else { return }
+        isBusy = true
+        defer { isBusy = false }
+
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return }
+        let account = snap.accounts[index]
+        let recordName = account.recordName ?? "acct-\(account.id)"
+        let recordID = CKRecord.ID(recordName: recordName, zoneID: zoneID)
+        let db: CKDatabase = snap.role == .owner ? cloud.privateDatabase : cloud.sharedDatabase
+        do {
+            try await cloud.delete(recordIDs: [recordID], database: db)
+            snap.accounts.remove(at: index)
+            for i in snap.transactions.indices where snap.transactions[i].accountId == id {
+                snap.transactions[i].accountId = nil
+            }
             snap.updatedAt = .now
             snap.lastError = nil
             state = snap
@@ -883,6 +1005,7 @@ final class SharedBudgetService: ObservableObject {
         record[SharedBudgetField.createdByDisplay] = account.createdByDisplay as CKRecordValue
         record[SharedBudgetField.createdAt] = account.createdAt as CKRecordValue
         record[SharedBudgetField.updatedAt] = account.updatedAt as CKRecordValue
+        record[SharedBudgetField.symbolName] = account.symbolName as CKRecordValue
     }
 
     private func applyGoalFields(_ goal: SharedBudgetGoal, budgetId: String, to record: CKRecord) {
@@ -932,7 +1055,8 @@ final class SharedBudgetService: ObservableObject {
             createdByDisplay: SharedBudgetCKValue.string(record, SharedBudgetField.createdByDisplay) ?? "",
             createdAt: SharedBudgetCKValue.date(record, SharedBudgetField.createdAt) ?? .now,
             updatedAt: SharedBudgetCKValue.date(record, SharedBudgetField.updatedAt) ?? .now,
-            recordName: record.recordID.recordName
+            recordName: record.recordID.recordName,
+            symbolName: SharedBudgetCKValue.string(record, SharedBudgetField.symbolName) ?? "banknote"
         )
     }
 

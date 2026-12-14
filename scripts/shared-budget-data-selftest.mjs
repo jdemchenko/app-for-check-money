@@ -101,9 +101,31 @@ for (const loc of ["ru", "en", "be"]) {
 ok("share.account l10n ru/en/be");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "209"))) {
-  fail(`build must be 209 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 209");
+if (!(versions.length >= 8 && versions.every((v) => v === "210"))) {
+  fail(`build must be 210 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 210");
+
+if (!models.includes("symbolName") || !models.includes("static let symbolName")) {
+  fail("SharedBudgetAccount.symbolName / SharedBudgetField.symbolName missing");
+} else ok("shared account symbolName");
+
+if (!service.includes("func updateAccount(") || !service.includes("func deleteAccount(")) {
+  fail("update/delete account API missing");
+} else ok("update/delete account API");
+
+if (!spaces.includes("showAddAccount") || !spaces.includes("editingAccount")) {
+  fail("SpacesView account sheet/edit missing");
+} else ok("SpacesView account sheets");
+
+const goalsView = read("AppForCheckMoney/Views/GoalsView.swift");
+if (!goalsView.includes("goals.sharedBadge") || !goalsView.includes("sharedGoals")) {
+  fail("GoalsView must list shared goals with badge");
+} else ok("GoalsView shared goals");
+
+const accountsView = read("AppForCheckMoney/Views/AccountsView.swift");
+if (!accountsView.includes("showCreate") || !accountsView.includes('systemName: "plus"')) {
+  fail("AccountsView must use + sheet create");
+} else ok("AccountsView + sheet");
 
 // Logic mirrors
 function accountBalance(opening, transactions, accountId) {
@@ -112,6 +134,15 @@ function accountBalance(opening, transactions, accountId) {
     return sum + (tx.typeRaw === "income" ? tx.amount : -tx.amount);
   }, 0);
   return Math.round((opening + delta) * 100) / 100;
+}
+
+function budgetBalance(openings, transactions) {
+  const open = openings.reduce((s, v) => s + v, 0);
+  const delta = transactions.reduce(
+    (sum, tx) => sum + (tx.typeRaw === "income" ? tx.amount : -tx.amount),
+    0
+  );
+  return Math.round((open + delta) * 100) / 100;
 }
 
 function ckDouble(raw) {
@@ -125,6 +156,10 @@ function ckDouble(raw) {
 if (accountBalance(50, [{ accountId: "x", typeRaw: "expense", amount: 20 }], "x") !== 30) {
   fail("account balance math");
 } else ok("account balance math");
+
+if (budgetBalance([100], [{ typeRaw: "expense", amount: 20 }]) !== 80) {
+  fail("budget balance must include openings");
+} else ok("budget balance includes openings");
 
 if (ckDouble({ doubleValue: 99.5 }) !== 99.5) fail("NSNumber-like decode");
 else ok("NSNumber-like decode");

@@ -93,6 +93,22 @@ actor SharedBudgetCloudKit {
         }
     }
 
+    func delete(recordIDs: [CKRecord.ID], database: CKDatabase) async throws {
+        guard !recordIDs.isEmpty else { return }
+        try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
+            let op = CKModifyRecordsOperation(recordsToSave: nil, recordIDsToDelete: recordIDs)
+            op.modifyRecordsResultBlock = { result in
+                switch result {
+                case .success:
+                    cont.resume()
+                case .failure(let error):
+                    cont.resume(throwing: error)
+                }
+            }
+            database.add(op)
+        }
+    }
+
     func fetchShare(recordID: CKRecord.ID, database: CKDatabase? = nil) async throws -> CKShare {
         let db = database ?? container.privateCloudDatabase
         return try await withCheckedThrowingContinuation { cont in
