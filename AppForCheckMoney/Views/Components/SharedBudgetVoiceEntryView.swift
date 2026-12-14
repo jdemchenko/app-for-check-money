@@ -129,7 +129,7 @@ struct SharedBudgetVoiceEntryView: View {
                 selectedAccountId = VoiceLedgerDestination.resolvedSharedSelectionId(
                     sharedAccounts: sharedAccounts
                 )
-                VoiceLedgerDestination.prefersShared = true
+                // Do not flip Settings "Voice records to" — Spaces mic is shared-only in-session.
                 speech.allowsSilenceFinish = false
                 speech.silenceFinishNanoseconds = MicHoldSession.defaultSilenceNanoseconds
                 speech.onUtteranceFinished = { text in

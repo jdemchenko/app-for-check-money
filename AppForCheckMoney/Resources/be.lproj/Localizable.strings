@@ -349,6 +349,7 @@
 "voice.moveToShared" = "У агульны";
 "voice.moveToPersonal" = "У асабісты";
 "goals.sharedBadge" = "Агульная";
+"goals.addShared" = "Агульная мэта";
 "share.account.icon" = "Іконка";
 "share.account.deleteConfirm" = "Выдаліць рахунак «%@»?";
 "common.add" = "Дадаць";
@@ -907,6 +908,7 @@
 "share.field.type" = "Тып";
 "share.field.amount" = "Сума";
 "share.field.note" = "Нататка";
+"share.field.category" = "Катэгорыя";
 "share.role.owner" = "Уладальнік";
 "share.role.participant" = "Удзельнік";
 "share.action.invite" = "Запрасіць";
@@ -950,7 +952,7 @@
 "share.participant.unknownName" = "Удзельнік";
 "share.empty.transactions" = "Пакуль няма агульных аперацый.";
 "share.uncategorized" = "Агульнае";
-"share.voice.saved" = "У агульны бюджет";
+"share.voice.saved" = "Захавана ў агульны";
 "share.privacy.title" = "Прыватнасць";
 "share.privacy.body" = "Агульны бюджэт захоўваецца ў вашым iCloud і бачны толькі запрошаным Apple ID. Распрацоўнік сервераў не трымае і даныя не чытае. Асабістая кніга сінхранізуецца асобна ў прыватным iCloud і ў агульны бюджэт не трапляе, пакуль вы самі туды нічога не дадасце.";
 "share.privacy.footer" = "Агульны бюджэт - асобны рахунак. Асабістая кніга застаецца прыватнай.";
@@ -967,6 +969,7 @@
 "share.goal.contributeFooter" = "Лічыцца толькі ў агульнай мэце. Асабістыя рахункі не чапаем.";
 "share.goal.markDone" = "Адзначыць дасягнутай";
 "share.goal.createdBy" = "Стварыў(ла): %@";
+"share.goal.deleteConfirm" = "Выдаліць мэту «%@»?";
 "share.account.section" = "Агульныя рахункі";
 "share.account.empty" = "Пакуль няма агульнага рахунку.";
 "share.account.name" = "Назва рахунку";
@@ -974,16 +977,18 @@
 "share.account.create" = "Стварыць агульны рахунак";
 "share.account.picker" = "Рахунак";
 "share.account.none" = "Без рахунку";
+"share.account.unassigned" = "Не на рахунках";
+"share.account.unassignedFormat" = "Не на рахунках: %@";
 "a11y.voice.sharedGoal" = "Сямейная мэта";
 "share.error.missingShare" = "Не атрымалася адкрыць агульны доступ iCloud. Паспрабуйце яшчэ раз.";
 "share.error.missingZone" = "Агульны бюджэт недаступны ў iCloud. Стварыце зноў або прыміце запрашэнне яшчэ раз.";
-"share.error.missingZone" = "Агульны бюджэт недаступны ў iCloud. Стварыце нанова або прыміце запрашэнне яшчэ раз.";
 "share.error.missingURL" = "Спасылка-запрашэнне яшчэ не гатовая. Праверце iCloud і зноў націсніце Падзяліцца доступам.";
 "share.error.generic" = "Не атрымалася абнавіць агульны бюджэт. Праверце сетку і iCloud, затым паўтарыце.";
 "share.error.network" = "Няма сувязі з iCloud. Праверце сетку і паспрабуйце зноў.";
 "share.error.quota" = "Месца ў iCloud скончылася. Вызваліце месца і паўтарыце.";
 "share.error.schema" = "Агульны бюджэт у iCloud для гэтай зборкі яшчэ не гатовы. Патрэбны Deploy Schema to Production у CloudKit Console.";
 "share.error.shareConflict" = "Гэты агульны бюджэт ужо звязаны інакш. Адключыце доступ і стварыце новы.";
+"share.error.alreadyOwner" = "Спачатку спыніце свой агульны бюджэт, потым прыміце іншае запрашэнне.";
 "share.error.invite" = "Не атрымалася адправіць запрашэнне. Адкрыйце Падзяліцца доступам і паспрабуйце зноў.";
 "share.error.acceptFailed" = "Не атрымалася прыняць агульны бюджэт: %@";
 "share.error.acceptMissingRoot" = "Запрашэнне няпоўнае (няма каранёвага запісу бюджэту). Папрасіце ўладальніка даслаць новае.";

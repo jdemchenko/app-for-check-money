@@ -353,6 +353,7 @@
 "voice.moveToShared" = "To shared";
 "voice.moveToPersonal" = "To personal";
 "goals.sharedBadge" = "Shared";
+"goals.addShared" = "Shared goal";
 "share.account.icon" = "Icon";
 "share.account.deleteConfirm" = "Delete account “%@”?";
 "common.add" = "Add";
@@ -909,6 +910,7 @@
 "share.field.type" = "Type";
 "share.field.amount" = "Amount";
 "share.field.note" = "Note";
+"share.field.category" = "Category";
 "share.role.owner" = "Owner";
 "share.role.participant" = "Participant";
 "share.action.invite" = "Invite";
@@ -950,7 +952,7 @@
 "share.participant.unknown" = "Unknown status";
 "share.participant.unknownName" = "Participant";
 "share.empty.transactions" = "No shared entries yet.";
-"share.uncategorized" = "Shared";
+"share.uncategorized" = "General";
 "share.voice.saved" = "Saved to shared budget";
 "share.privacy.title" = "Privacy";
 "share.privacy.body" = "The shared budget lives in your iCloud and is visible only to invited Apple IDs. The developer runs no servers and cannot read it. Your private book syncs separately in private iCloud and never joins the shared budget unless you add entries there yourself.";
@@ -975,16 +977,19 @@
 "share.account.create" = "Create shared account";
 "share.account.picker" = "Account";
 "share.account.none" = "No account";
+"share.account.unassigned" = "Unassigned";
+"share.account.unassignedFormat" = "Unassigned: %@";
+"share.goal.deleteConfirm" = "Delete goal “%@”?";
 "a11y.voice.sharedGoal" = "Family goal";
 "share.error.missingShare" = "Could not open the iCloud shared budget. Try again.";
 "share.error.missingZone" = "Shared budget is unavailable in iCloud. Create it again or accept the invite again.";
-"share.error.missingZone" = "Shared budget unavailable in iCloud. Create again or accept the invite once more.";
 "share.error.missingURL" = "Invite link is not ready yet. Check iCloud, then try Share access again.";
 "share.error.generic" = "Could not update the shared budget. Check the network and iCloud, then try again.";
 "share.error.network" = "No connection to iCloud. Check the network and try again.";
 "share.error.quota" = "iCloud storage is full. Free some space, then try again.";
 "share.error.schema" = "Shared budget is not ready in iCloud for this build. Deploy the CloudKit schema to Production, then try again.";
 "share.error.shareConflict" = "This shared budget is already linked another way. Stop sharing, then create a new one.";
+"share.error.alreadyOwner" = "Stop your shared budget first, then accept another invite.";
 "share.error.invite" = "Could not send the invite. Open Share access and try again.";
 "share.error.acceptFailed" = "Could not join the shared budget: %@";
 "share.error.acceptMissingRoot" = "Invite is incomplete (missing budget root). Ask the owner to send a new invite.";

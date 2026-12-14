@@ -11,11 +11,13 @@ struct SpacesView: View {
     @Environment(\.accessibilityDifferentiateWithoutColor) private var differentiateWithoutColor
     @ObservedObject private var shareService = SharedBudgetService.shared
     @ObservedObject private var syncMonitor = CloudKitSyncMonitor.shared
+    @Query(sort: \MoneyCategory.sortOrder) private var categories: [MoneyCategory]
 
     @State private var draftName = ""
     @State private var amountText = ""
     @State private var noteText = ""
     @State private var isExpense = true
+    @State private var selectedCategoryId: String = ""
     @State private var goalName = ""
     @State private var goalTargetText = ""
     @State private var accountName = ""
@@ -26,6 +28,7 @@ struct SpacesView: View {
     @State private var contributeText = ""
     @State private var editingAccount: SharedBudgetAccount?
     @State private var pendingDeleteAccount: SharedBudgetAccount?
+    @State private var pendingDeleteGoal: SharedBudgetGoal?
     @State private var confirmLeave = false
     @State private var confirmClear = false
     @State private var showVoiceEntry = false
@@ -34,8 +37,12 @@ struct SpacesView: View {
     @State private var showAddTx = false
 
     private var canMutateShared: Bool {
-        guard let status = shareService.state?.status else { return false }
-        return status == .active || status == .inviting || status == .ready
+        shareService.state?.canMutateLedger == true
+    }
+
+    private var txCategories: [MoneyCategory] {
+        let type: TransactionType = isExpense ? .expense : .income
+        return categories.filter { $0.kind.matches(type) }
     }
 
     private var canAddSharedVoice: Bool { canMutateShared }
@@ -81,6 +88,7 @@ struct SpacesView: View {
                                     noteText = ""
                                     isExpense = true
                                     selectedAccountId = ""
+                                    selectedCategoryId = txCategories.first?.id ?? ""
                                     showAddTx = true
                                 } label: {
                                     Label(L10n.string("share.action.addTx"), systemImage: "plus.circle")
@@ -189,6 +197,23 @@ struct SpacesView: View {
                         onCancel: { self.pendingDeleteAccount = nil }
                     )
                 }
+                if let pendingDeleteGoal {
+                    AppConfirmationDialog(
+                        title: String(
+                            format: L10n.string("share.goal.deleteConfirm"),
+                            pendingDeleteGoal.name
+                        ),
+                        message: L10n.string("common.deleteHint"),
+                        confirmTitle: L10n.string("common.delete"),
+                        confirmDestructive: true,
+                        onConfirm: {
+                            let id = pendingDeleteGoal.id
+                            self.pendingDeleteGoal = nil
+                            Task { await shareService.deleteGoal(id: id) }
+                        },
+                        onCancel: { self.pendingDeleteGoal = nil }
+                    )
+                }
             }
             .onAppear {
                 shareService.refreshAccountAndBootstrap()
@@ -225,10 +250,13 @@ struct SpacesView: View {
                         .listRowBackground(Color.clear)
                         .listRowSeparator(.hidden)
                 }
+            }
 
-                if state.status == .inviting || !state.participants.filter({ !$0.isOwner }).isEmpty {
-                    participantsSection(state)
-                }
+            if state.status == .inviting
+                || state.status == .active
+                || !state.participants.filter({ !$0.isOwner }).isEmpty
+            {
+                participantsSection(state)
             }
 
             if state.status == .error {
@@ -278,6 +306,13 @@ struct SpacesView: View {
                 } else {
                     ForEach(state.transactions) { tx in
                         transactionRow(tx, currency: state.currency)
+                            .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                Button(role: .destructive) {
+                                    Task { await shareService.deleteTransaction(id: tx.id) }
+                                } label: {
+                                    Label(L10n.string("common.delete"), systemImage: "trash")
+                                }
+                            }
                     }
                 }
             } header: {
@@ -340,6 +375,27 @@ struct SpacesView: View {
                         MoneyFormat.currency(state.balance, code: state.currency)
                     )
                 )
+                Text(
+                    L10n.string(
+                        state.role == .owner ? "share.role.owner" : "share.role.participant"
+                    )
+                )
+                .font(AppTheme.TypeScale.caption)
+                .themeTertiary()
+                let unassigned = unassignedBalance(in: state)
+                if abs(unassigned) >= 0.005 {
+                    HStack(spacing: 4) {
+                        L10n.text("share.account.unassigned")
+                            .font(AppTheme.TypeScale.caption)
+                            .themeSecondary()
+                        BynText(
+                            MoneyFormat.currency(unassigned, code: state.currency),
+                            style: .caption,
+                            monospacedDigit: true
+                        )
+                        .themeSecondary()
+                    }
+                }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -412,6 +468,13 @@ struct SpacesView: View {
             } else {
                 ForEach(state.goals) { goal in
                     sharedGoalRow(goal, currency: state.currency)
+                        .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                            Button(role: .destructive) {
+                                pendingDeleteGoal = goal
+                            } label: {
+                                Label(L10n.string("common.delete"), systemImage: "trash")
+                            }
+                        }
                 }
             }
         } header: {
@@ -670,6 +733,22 @@ struct SpacesView: View {
                         L10n.text("share.field.type")
                     }
                     .pickerStyle(.segmented)
+                    .onChange(of: isExpense) { _, _ in
+                        if !txCategories.contains(where: { $0.id == selectedCategoryId }) {
+                            selectedCategoryId = txCategories.first?.id ?? ""
+                        }
+                    }
+
+                    if !txCategories.isEmpty {
+                        Picker(selection: $selectedCategoryId) {
+                            ForEach(txCategories, id: \.id) { cat in
+                                Text(cat.displayName()).tag(cat.id)
+                            }
+                        } label: {
+                            L10n.text("share.field.category")
+                        }
+                        .accessibilityIdentifier("share.tx.category")
+                    }
 
                     if let accounts = shareService.state?.accounts, !accounts.isEmpty {
                         Picker(selection: $selectedAccountId) {
@@ -700,6 +779,11 @@ struct SpacesView: View {
                     }
                     .disabled(shareService.isBusy || parsedAmount() == nil)
                     .accessibilityIdentifier("share.addTx")
+                }
+            }
+            .onAppear {
+                if selectedCategoryId.isEmpty {
+                    selectedCategoryId = txCategories.first?.id ?? ""
                 }
             }
         }
@@ -869,13 +953,19 @@ struct SpacesView: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(tx.note?.nilIfEmpty ?? tx.categoryName)
                     .font(AppTheme.TypeScale.body.weight(.medium))
-                Text(tx.createdByDisplay)
-                    .font(AppTheme.TypeScale.caption2)
-                    .themeTertiary()
+                HStack(spacing: 6) {
+                    Text(tx.createdByDisplay)
+                    if tx.categoryName != (tx.note?.nilIfEmpty ?? tx.categoryName) {
+                        Text("·")
+                        Text(tx.categoryName)
+                    }
+                }
+                .font(AppTheme.TypeScale.caption2)
+                .themeTertiary()
             }
             Spacer()
             BynText(
-                MoneyFormat.currency(tx.amount, code: currency),
+                MoneyFormat.signed(tx.amount, type: tx.type, code: currency),
                 style: .body,
                 weight: .semibold,
                 monospacedDigit: true
@@ -966,17 +1056,28 @@ struct SpacesView: View {
     private func submitTransaction() async {
         guard let amount = parsedAmount() else { return }
         let accountId = selectedAccountId.isEmpty ? nil : selectedAccountId
+        let categoryName = categories.first(where: { $0.id == selectedCategoryId })?.displayName()
+            ?? L10n.string("share.uncategorized")
         await shareService.addTransaction(
             amount: amount,
             type: isExpense ? .expense : .income,
             note: noteText.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
-            categoryName: L10n.string("share.uncategorized"),
+            categoryName: categoryName,
             accountId: accountId
         )
         if !reduceMotion { Haptics.saved() }
         amountText = ""
         noteText = ""
+        selectedCategoryId = ""
         showAddTx = false
+    }
+
+    private func unassignedBalance(in state: SharedBudgetState) -> Double {
+        let delta = state.transactions.reduce(0.0) { partial, tx in
+            guard tx.accountId == nil || tx.accountId?.isEmpty == true else { return partial }
+            return partial + (tx.type == .income ? tx.amount : -tx.amount)
+        }
+        return ((delta) * 100).rounded() / 100
     }
 
     private func saveSharedAccount(existing: SharedBudgetAccount?) async {

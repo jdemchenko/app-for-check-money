@@ -75,6 +75,20 @@ function isConfiguredForHome(statusRaw) {
   return statusRaw === "active";
 }
 
+function canMutateLedger(statusRaw) {
+  return statusRaw === "active" || statusRaw === "inviting" || statusRaw === "ready";
+}
+
+/** Participant zone lookup: network blip must not wipe the share. */
+function recoverParticipantZone(state, lookup) {
+  if (lookup === "found") return { ...state, pulled: true };
+  if (lookup === "missing") {
+    return recoverStaleShareZone(state, { zoneExists: false });
+  }
+  // indeterminate
+  return { ...state, pulled: false, lastError: "share.error.network" };
+}
+
 function shouldBootstrapSync(statusRaw) {
   return ["active", "inviting", "ready", "error", "unavailable"].includes(statusRaw);
 }
@@ -210,6 +224,23 @@ assert(ckDouble(null) === null, "ckDouble rejects null");
 assert(isConfiguredForHome("active") === true, "home shows only active share");
 assert(isConfiguredForHome("ready") === false, "home hides ready share");
 assert(isConfiguredForHome("idle") === false, "home hides idle share");
+assert(canMutateLedger("ready") === true, "ready may mutate shared ledger");
+assert(canMutateLedger("inviting") === true, "inviting may mutate shared ledger");
+assert(canMutateLedger("idle") === false, "idle cannot mutate shared ledger");
+assert(
+  recoverParticipantZone(
+    { zoneName: "CMShare-x", statusRaw: "active", transactions: [{ id: 1 }] },
+    "indeterminate"
+  ).statusRaw === "active",
+  "participant network blip keeps active share"
+);
+assert(
+  recoverParticipantZone(
+    { zoneName: "CMShare-x", statusRaw: "active", transactions: [{ id: 1 }] },
+    "missing"
+  ).statusRaw === "disconnected",
+  "participant missing zone disconnects"
+);
 assert(!shouldBootstrapSync("disconnected"), "disconnected does not re-sync loop");
 assert(shouldBootstrapSync("error"), "error may re-validate once");
 assert(shouldBootstrapSync("ready"), "ready may re-validate");
@@ -254,7 +285,7 @@ const pbx = fs.readFileSync(
   path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"),
   "utf8"
 );
-assert(/CURRENT_PROJECT_VERSION = 210;/.test(pbx), "build number is 210");
+assert(/CURRENT_PROJECT_VERSION = 211;/.test(pbx), "build number is 211");
 assert(!/CURRENT_PROJECT_VERSION = 202;/.test(pbx), "no leftover build 202");
 assert(!/CURRENT_PROJECT_VERSION = 201;/.test(pbx), "no leftover build 201");
 assert(!/CURRENT_PROJECT_VERSION = 200;/.test(pbx), "no leftover build 200");

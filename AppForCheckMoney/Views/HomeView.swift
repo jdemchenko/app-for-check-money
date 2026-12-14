@@ -74,6 +74,11 @@ struct HomeView: View {
         sharedBudget.state?.isConfiguredForHome == true
     }
 
+    /// Voice / move-to-shared may write before partner accept (ready/inviting).
+    private var sharedBudgetMutable: Bool {
+        sharedBudget.state?.canMutateLedger == true
+    }
+
     private var sharedVoiceAccounts: [SharedBudgetAccount] {
         sharedBudget.state?.accounts ?? []
     }
@@ -176,7 +181,7 @@ struct HomeView: View {
                                 .frame(maxWidth: .infinity, alignment: .leading)
                             if undoTxId != nil || undoSharedTxId != nil {
                                 HStack(spacing: 12) {
-                                    if sharedBudgetActive, undoTxId != nil {
+                                    if sharedBudgetMutable, undoTxId != nil {
                                         Button(L10n.string("voice.moveToShared")) {
                                             Task { await moveLastVoiceSaveToShared() }
                                         }
@@ -389,7 +394,7 @@ struct HomeView: View {
             accounts: accounts,
             displayCurrency: displayCurrency,
             entryCurrency: currencySettings.entryCurrency,
-            sharedActive: sharedBudgetActive,
+            sharedActive: sharedBudgetMutable,
             sharedAccounts: sharedVoiceAccounts,
             onConfirm: { resolved in saveBatch(resolved) },
             onCancel: {
@@ -1199,7 +1204,7 @@ struct HomeView: View {
         }
 
         let seededAccount = VoiceLedgerDestination.seedSelectionId(
-            sharedActive: sharedBudgetActive,
+            sharedActive: sharedBudgetMutable,
             sharedAccounts: sharedVoiceAccounts,
             personalAccounts: accounts,
             spokenAccountId: first.accountId
@@ -1377,7 +1382,7 @@ struct HomeView: View {
         selectionId: String,
         offerUndo: Bool = true
     ) async {
-        guard sharedBudgetActive else { return }
+        guard sharedBudgetMutable else { return }
         guard let amount = draft.amount, amount > 0, amount.isFinite else { return }
         let catName = categories.first(where: { $0.id == categoryId })?.displayName()
             ?? L10n.string("share.uncategorized")
@@ -1688,7 +1693,7 @@ struct HomeView: View {
 
     @MainActor
     private func moveLastVoiceSaveToShared() async {
-        guard sharedBudgetActive else { return }
+        guard sharedBudgetMutable else { return }
         guard let id = undoTxId,
               let tx = transactions.first(where: { $0.id == id })
                 ?? ((try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? [])
@@ -1949,7 +1954,7 @@ struct HomeView: View {
                     overrideAccountId
                         ?? box.draft.accountId
                         ?? VoiceLedgerDestination.seedSelectionId(
-                            sharedActive: sharedBudgetActive,
+                            sharedActive: sharedBudgetMutable,
                             sharedAccounts: sharedVoiceAccounts,
                             personalAccounts: accounts,
                             spokenAccountId: nil
@@ -1957,7 +1962,7 @@ struct HomeView: View {
                 },
                 set: { overrideAccountId = $0 }
             ),
-            sharedActive: sharedBudgetActive,
+            sharedActive: sharedBudgetMutable,
             sharedAccounts: sharedVoiceAccounts,
             onCancel: {
                 pendingDraft = nil

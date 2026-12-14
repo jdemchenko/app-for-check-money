@@ -86,8 +86,16 @@ if (!home.includes("voice.moveToShared") || !home.includes("moveLastVoiceSaveToS
 if (!home.includes("voice.moveToPersonal") || !home.includes("moveLastSharedVoiceSaveToPersonal")) {
   fail("Home toast must offer move to personal");
 } else ok("Home toast move-to-personal");
-if (!home.includes("sharedActive: sharedBudgetActive")) fail("confirm sheets pass sharedActive");
-else ok("confirm sheets pass sharedActive");
+if (
+  !home.includes("sharedActive: sharedBudgetMutable")
+  && !home.includes("sharedActive: sharedBudgetActive")
+) {
+  fail("confirm sheets pass sharedActive");
+} else ok("confirm sheets pass sharedActive");
+
+if (!home.includes("canMutateLedger") || !home.includes("sharedBudgetMutable")) {
+  fail("Home voice must use canMutateLedger (ready/inviting/active)");
+} else ok("Home voice uses canMutateLedger");
 
 if (!batch.includes("VoiceAccountPicker") || !batch.includes("sharedActive")) {
   fail("batch confirm includes shared picker");
@@ -181,9 +189,9 @@ for (const needle of [
 ok("new sources in pbx");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "210"))) {
-  fail(`build must be 210 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 210");
+if (!(versions.length >= 8 && versions.every((v) => v === "211"))) {
+  fail(`build must be 211 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 211");
 
 const keys = ["voice.ledger.personal", "voice.ledger.shared", "share.voice.saved"];
 for (const loc of ["ru", "en", "be"]) {

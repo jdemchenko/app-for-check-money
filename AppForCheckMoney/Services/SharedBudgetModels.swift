@@ -387,6 +387,12 @@ struct SharedBudgetState: Codable, Equatable {
     var isConfiguredForHome: Bool {
         status == .active
     }
+
+    /// Owner/participant can write shared ledger (voice, manual txn, goals, accounts).
+    /// Broader than Home glance: ready/inviting still allow the couple flow before accept.
+    var canMutateLedger: Bool {
+        status == .active || status == .inviting || status == .ready
+    }
 }
 
 enum SharedBudgetStatusResolver {
