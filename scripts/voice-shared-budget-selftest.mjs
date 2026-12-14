@@ -129,3 +129,4 @@ if (failed) {
   process.exit(1);
 }
 console.log("voice-shared-budget-selftest passed");
+
