@@ -46,7 +46,10 @@ enum LocalSyncStore {
         try data.write(to: snapshotURL, options: [.atomic])
         #if os(watchOS)
         // Compact Keychain mirror for complications / Smart Stack (separate sandbox).
-        SharedWatchGlanceStore.save(SharedWatchGlanceSnapshot(from: snapshot, seeded: true))
+        // Empty App Lock / never-synced snapshots stay unseeded so zeros are not "live" (V3-P1-4).
+        SharedWatchGlanceStore.save(
+            SharedWatchGlanceSnapshot(from: snapshot, seeded: snapshot.hasSyncedData)
+        )
         #endif
     }
 

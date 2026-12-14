@@ -89,7 +89,7 @@ Force-create private schema (Debug build, signed into iCloud, Development CloudK
 | --- | --- | --- |
 | `CMSharedBudget` | `budgetId`, `name`, `currencyRaw`, `createdAt` | Settings → Data → Shared budget → Create |
 | `cloudkit.share` | system CKShare | Created automatically with the budget root |
-| `CMSharedTxn` | `transactionId`, `budgetId`, `amount`, `typeRaw`, `note`, `date`, `categoryName`, `createdByDisplay`, `accountId` (optional) | Add one shared transaction in Spaces / Shared budget UI |
+| `CMSharedTxn` | `transactionId`, `budgetId`, `amount`, `typeRaw`, `note`, `date`, `categoryName`, `createdByDisplay`, `accountId` (optional), `linkedGoalId` (optional, contribute link; omit when nil / Production without Deploy) | Add one shared transaction in Spaces / Shared budget UI; contribute stamps `linkedGoalId` |
 | `CMSharedGoal` | `goalId`, `budgetId`, `name`, `targetAmount`, `currentAmount`, `note`, `createdByDisplay`, `isCompleted`, `createdAt`, `updatedAt` | Create one family goal and optionally contribute |
 | `CMSharedAccount` | `accountId`, `budgetId`, `name`, `openingBalance`, `currencyRaw`, `createdByDisplay`, `createdAt`, `updatedAt`, `symbolName` | Create one shared wallet in Shared budget UI |
 

@@ -584,8 +584,7 @@ struct HistoryView: View {
             }
             do {
                 let url = try build()
-                let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
-                let size = (attrs[.size] as? NSNumber)?.intValue ?? 0
+                let size = (try url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
                 guard size > 0 else {
                     exportError = L10n.string("export.failed")
                     return

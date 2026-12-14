@@ -37,6 +37,23 @@ enum SharedCloudKitError {
         return false
     }
 
+    /// Production schema may lack additive fields (`linkedGoalId`) until Deploy — treat as unknown-field.
+    static func isUnknownField(_ error: Error) -> Bool {
+        if let code = primaryCode(from: error) {
+            switch code {
+            case .unknownItem, .invalidArguments, .serverRejectedRequest,
+                 .incompatibleVersion, .badDatabase:
+                return true
+            default:
+                break
+            }
+        }
+        let desc = (error as NSError).localizedDescription.lowercased()
+        return desc.contains("unknown field")
+            || desc.contains("field") && desc.contains("not found")
+            || desc.contains("linkedgoalid")
+    }
+
     static func logCloudKit(_ error: Error) {
         let missing = isMissingZone(error)
         if let ck = error as? CKError {

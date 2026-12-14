@@ -286,7 +286,7 @@
 "budget.categoriesHint" = "Optional monthly limits per category (same currency as the monthly budget).";
 
 "lock.title" = "App lock";
-"lock.hint" = "Require Face ID / Touch ID or device passcode when opening CheckMoney. While locked, iPhone widgets and Live Activity hide balances. Apple Watch updates when it syncs with the phone.";
+"lock.hint" = "Require Face ID / Touch ID or device passcode when opening CheckMoney. While locked, iPhone widgets and Live Activity hide balances. Apple Watch clears when it syncs with the phone; offline complications may keep older amounts until then.";
 "lock.subtitle" = "Unlock to see your balances";
 "lock.reason" = "Unlock CheckMoney";
 "lock.failed" = "Couldn’t unlock. Try again.";
@@ -756,7 +756,7 @@
 "docs.security.s2.body" = "iPhone speech recognition runs on this device only. Audio is used for recognition and is not saved as a recording file. If recognition on this device is unavailable, it does not start.";
 
 "docs.security.s3.title" = "App lock";
-"docs.security.s3.body" = "Optional lock (Face ID / Touch ID / passcode) covers the UI when returning to the app and hides amounts on iPhone widgets and Live Activity until unlock. Apple Watch glance clears when the phone syncs. Biometrics stay in iOS.";
+"docs.security.s3.body" = "Optional lock (Face ID / Touch ID / passcode) covers the UI when returning to the app and hides amounts on iPhone widgets and Live Activity until unlock. Apple Watch glance clears when the phone syncs; offline complications may keep older amounts until then. Biometrics stay in iOS.";
 
 "docs.security.s4.title" = "Network surface";
 "docs.security.s4.body" = "Outbound requests are limited to exchange-rate fetches (NBRB and fallback sources). Entries and profile data are not included. There is no developer server for book sync.";
@@ -968,6 +968,7 @@
 "share.goal.contribute" = "Add progress";
 "share.goal.contributeAmount" = "Amount to add";
 "share.goal.contributeFooter" = "Debits a shared wallet and adds to the goal progress. Personal accounts stay unchanged.";
+"share.goal.voiceNeedShared" = "To top up by voice, add a matching goal in the shared budget";
 "share.goal.markDone" = "Mark as reached";
 "share.goal.createdBy" = "Created by %@";
 "share.account.section" = "Shared accounts";

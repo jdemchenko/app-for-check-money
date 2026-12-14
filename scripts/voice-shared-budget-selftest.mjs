@@ -189,9 +189,9 @@ for (const needle of [
 ok("new sources in pbx");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "213"))) {
-  fail(`build must be 213 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 213");
+if (!(versions.length >= 8 && versions.every((v) => v === "214"))) {
+  fail(`build must be 214 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 214");
 
 const keys = ["voice.ledger.personal", "voice.ledger.shared", "share.voice.saved"];
 for (const loc of ["ru", "en", "be"]) {

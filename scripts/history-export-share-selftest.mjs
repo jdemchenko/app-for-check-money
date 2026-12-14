@@ -97,8 +97,8 @@ ok("Stats preview single-file share", preview.includes("ExportSharePayload(url: 
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
 ok(
-  "build 213 on all targets",
-  versions.length >= 8 && versions.every((v) => v === "213")
+  "build 214 on all targets",
+  versions.length >= 8 && versions.every((v) => v === "214")
 );
 
 if (bugs.length) {

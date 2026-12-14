@@ -508,17 +508,18 @@ struct AddTransactionView: View {
             accountId: resolvedAccount
         )
         modelContext.insert(tx)
-        if (try? modelContext.save()) != nil {
-            Haptics.saved()
-            rememberSmartCategory(
-                note: tx.note ?? "",
-                phrase: draft?.rawText ?? "",
-                chosenCategoryId: categoryId,
-                wasAutoAssigned: autoAssigned
-            )
-        } else {
+        guard (try? modelContext.save()) != nil else {
+            modelContext.delete(tx)
             Haptics.error()
+            return
         }
+        Haptics.saved()
+        rememberSmartCategory(
+            note: tx.note ?? "",
+            phrase: draft?.rawText ?? "",
+            chosenCategoryId: categoryId,
+            wasAutoAssigned: autoAssigned
+        )
         PhoneWatchSync.shared.pushSnapshot()
         if type == .expense, let account = accounts.first(where: { $0.id == resolvedAccount }) {
             let all = (try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? []

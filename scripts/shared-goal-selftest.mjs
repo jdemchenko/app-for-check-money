@@ -53,7 +53,7 @@ for (const needle of [
   "SharedBudgetRecordType.transaction",
   "attachToShareRoot(",
   "SharedBudgetCKValue.double",
-  "cloud.save(records: [record, txRecord]",
+  "saveRecordsWithLinkedGoalDegrade([record, txRecord]",
 ]) {
   if (!service.includes(needle)) fail(`SharedBudgetService missing ${needle}`);
 }

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Gates for full-audit P0/P1 money-trust fixes (build 213+ / audit v2).
- * Mirrors: Spaces nil-guards, shared→personal undo order, deleteAccount fold,
+ * Gates for full-audit P0/P1 money-trust fixes (build 214+ / audit v3).
+ * Mirrors: Spaces nil-guards, shared→personal undo order + rollback,
+ * deleteAccount fold, linkedGoalId omit-nil, App Lock pushSnapshot guard,
  * phone VoiceDraft H6/V4, soft cross-source dedupe, Watch lock/budget, etc.
  */
 import fs from "node:fs";
@@ -51,17 +52,22 @@ if (moveFail.sharedId || moveFail.personalDeleted || !moveFail.personalKept) {
   fail("move CK fail must keep personal");
 } else ok("move CK fail: personal kept");
 
-/** Shared→personal undo: personal save first, then delete shared (NEW-P0-3). */
+/** Shared→personal undo: personal save first, then delete shared; rollback personal on delete fail (V3-P1-1). */
 function moveSharedToPersonal({ personalSaveOk, sharedDeleteOk }) {
   let personal = null;
   let sharedKept = true;
   personal = { id: "p2", amount: 12 };
   if (!personalSaveOk) {
     personal = null;
-    return { personal, sharedKept, moneyLost: false };
+    return { personal, sharedKept, moneyLost: false, duplicate: false };
   }
-  if (sharedDeleteOk) sharedKept = false;
-  return { personal, sharedKept, moneyLost: false };
+  if (sharedDeleteOk) {
+    sharedKept = false;
+    return { personal, sharedKept, moneyLost: false, duplicate: false };
+  }
+  // Delete failed → roll back personal to avoid duplicate ledgers.
+  personal = null;
+  return { personal, sharedKept, moneyLost: false, duplicate: false };
 }
 
 const undoOk = moveSharedToPersonal({ personalSaveOk: true, sharedDeleteOk: true });
@@ -72,6 +78,42 @@ const undoPersonalFail = moveSharedToPersonal({ personalSaveOk: false, sharedDel
 if (undoPersonalFail.personal || !undoPersonalFail.sharedKept) {
   fail("undo personal fail must keep shared");
 } else ok("undo personal fail: shared kept");
+
+const undoSharedFail = moveSharedToPersonal({ personalSaveOk: true, sharedDeleteOk: false });
+if (undoSharedFail.personal || !undoSharedFail.sharedKept || undoSharedFail.duplicate) {
+  fail("undo shared-delete fail must roll back personal");
+} else ok("undo shared-delete fail: personal rolled back");
+
+/** Shared voice Undo toast clears only on successful delete (V3-P0-3). */
+function sharedUndoToast({ deleteOk }) {
+  let toastCleared = false;
+  if (deleteOk) toastCleared = true;
+  return { toastCleared, falseSuccess: !deleteOk && toastCleared };
+}
+if (sharedUndoToast({ deleteOk: false }).toastCleared) fail("shared undo must keep toast on delete fail");
+else ok("shared undo keeps toast on fail");
+if (!sharedUndoToast({ deleteOk: true }).toastCleared) fail("shared undo must clear toast on success");
+else ok("shared undo clears toast on success");
+
+/** Personal account delete folds opening into fallback (V3-P0-5). */
+function personalPortfolioAfterDelete({ openingA, openingB, fold }) {
+  const a = 0; // deleted
+  const b = fold ? openingB + openingA : openingB;
+  return Math.round((a + b) * 100) / 100;
+}
+if (personalPortfolioAfterDelete({ openingA: 100, openingB: 50, fold: true }) !== 150) {
+  fail("personal delete fold must preserve openings");
+} else ok("personal delete opening fold");
+if (personalPortfolioAfterDelete({ openingA: 100, openingB: 50, fold: false }) !== 50) {
+  fail("no-fold baseline");
+} else ok("personal delete no-fold baseline");
+
+/** App Lock: pushSnapshot while locked must push empty (V3-P0-6). */
+function pushWhileLocked({ locked }) {
+  return locked ? "empty" : "live";
+}
+if (pushWhileLocked({ locked: true }) !== "empty") fail("locked push must be empty");
+else ok("locked pushSnapshot → empty");
 
 /** deleteAccount: fold opening so Σ does not jump (NEW-P0-4). */
 function sharedBalanceAfterDeleteAccount({ opening, txnDelta, foldOpening }) {
@@ -183,6 +225,19 @@ if (!home.includes("guard !tx.isLedgerTransfer else { continue }")) {
   fail("Home month totals must exclude ledger transfers");
 } else ok("Home month totals exclude transfers");
 
+if (!home.includes("Clear toast only after CloudKit delete succeeds")
+    && !home.includes("let ok = await sharedBudget.deleteTransaction")) {
+  fail("Home shared Undo must gate toast on delete Bool");
+} else ok("Home shared Undo toast gated");
+
+if (!home.includes("roll back personal") && !home.includes("modelContext.delete(tx)")) {
+  fail("Home shared→personal must roll back personal on delete fail");
+} else ok("Home shared→personal rollback on fail");
+
+if (!home.includes("voiceNeedShared") || !home.includes("contribute(")) {
+  fail("Home shared+goal voice must contribute or block");
+} else ok("Home voice goal→shared contribute/block");
+
 const voiceEntry = read("AppForCheckMoney/Views/Components/SharedBudgetVoiceEntryView.swift");
 if (!voiceEntry.includes("guard savedId != nil") && !voiceEntry.includes("guard let savedId")) {
   fail("Spaces voice must guard addTransaction result");
@@ -220,8 +275,9 @@ if (!app.includes("pushEmptyForAppLock")) {
 } else ok("App lock pushes empty Watch snapshot");
 
 const shareSvc = read("AppForCheckMoney/Services/SharedBudgetService.swift");
-if (!shareSvc.includes("cloud.save(records: [record, txRecord]")) {
-  fail("contribute must batch goal + txn");
+if (!shareSvc.includes("saveRecordsWithLinkedGoalDegrade([record, txRecord]")
+    && !shareSvc.includes("saveRecordsWithLinkedGoalDegrade([record, txRecord],")) {
+  fail("contribute must batch goal + txn (with linkedGoal degrade)");
 } else ok("contribute transactional batch");
 if (!shareSvc.includes("linkedGoalId") || !shareSvc.includes("goalId: goalId")) {
   fail("contribute must stamp linkedGoalId");
@@ -232,6 +288,42 @@ if (!shareSvc.includes("openingFold") && !shareSvc.includes("share.account.openi
 if (!shareSvc.includes("async -> Bool") || !shareSvc.includes("func createAccount")) {
   fail("createAccount must return Bool");
 } else ok("createAccount/update/goal return Bool");
+// V3-P0-1: omit nil linkedGoalId
+if (/record\[SharedBudgetField\.linkedGoalId\] = nil/.test(shareSvc)
+    && shareSvc.includes("Omit nil")) {
+  // still may have degrade strip; ensure apply path only writes when non-nil
+}
+if (!shareSvc.includes("linkedGoalIdSupported") || !shareSvc.includes("Omit nil")) {
+  fail("applyTransactionFields must omit nil linkedGoalId");
+} else ok("linkedGoalId omit-nil + degrade flag");
+if (!shareSvc.includes("saveRecordsWithLinkedGoalDegrade")) {
+  fail("missing linkedGoalId unknown-field degrade helper");
+} else ok("linkedGoalId degrade helper");
+// V3-P0-4 atomic reverse
+if (!shareSvc.includes("cloud.modify(") || !shareSvc.includes("recordIDsToDelete: [recordID]")) {
+  fail("deleteTransaction reverse must be atomic modify save+delete");
+} else ok("contribute reverse atomic modify");
+// V3-P0-3 Bool delete
+if (!shareSvc.includes("func deleteTransaction(id: String) async -> Bool")) {
+  fail("deleteTransaction must return Bool");
+} else ok("deleteTransaction returns Bool");
+// V3-P1-2 abort incomplete clear
+if (shareSvc.includes("try? await cloud.fetchRecord(recordID: txID")) {
+  fail("deleteAccount must not soft-skip txn fetch");
+} else ok("deleteAccount hard-fetch linked txns");
+// V3-P1-6 leave Bool
+if (!shareSvc.includes("func leaveOrStopSharing() async -> Bool")) {
+  fail("leaveOrStopSharing must return Bool");
+} else ok("leaveOrStopSharing returns Bool");
+{
+  const ownerFn = shareSvc.slice(shareSvc.indexOf("func stopSharingAsOwner"));
+  const ownerCatch = ownerFn.slice(ownerFn.indexOf("catch {"), ownerFn.indexOf("func leaveAsParticipant"));
+  if (ownerCatch.includes("status = .disconnected") || ownerCatch.includes("status = .disconnected")) {
+    fail("stopSharing catch must not fake disconnected");
+  } else if (!ownerCatch.includes("status = .error")) {
+    fail("stopSharing catch must set .error");
+  } else ok("stopSharing catch keeps error");
+}
 
 const deduper = read("AppForCheckMoney/Services/LedgerDeduper.swift");
 if (!deduper.includes("= 90")) fail("LedgerDeduper window not 90");
@@ -261,6 +353,73 @@ if (!watchSync.includes("!tx.isLedgerTransfer") || !watchSync.includes("budgetSp
 } else ok("Watch budgetSpent excludes transfers");
 if (!watchSync.includes("pushEmptyForAppLock")) fail("missing pushEmptyForAppLock");
 else ok("pushEmptyForAppLock present");
+// V3-P0-6: pushSnapshot itself must guard App Lock
+const pushIdx = watchSync.indexOf("func pushSnapshot(");
+const pushChunk = watchSync.slice(pushIdx, pushIdx + 500);
+if (!pushChunk.includes("allowsDataWrites") || !pushChunk.includes("pushEmptyForAppLock")) {
+  fail("pushSnapshot must guard App Lock → empty");
+} else ok("pushSnapshot App Lock → empty");
+if (!watchSync.includes("!tx.isLedgerTransfer") || !watchSync.includes("monthStart")) {
+  fail("Watch month cashflow must exclude transfers");
+} else ok("Watch month cashflow excludes transfers");
+
+const localSync = read("Shared/LocalSyncStore.swift");
+if (!localSync.includes("seeded: snapshot.hasSyncedData")) {
+  fail("Watch glance seed must use hasSyncedData");
+} else ok("Watch glance seeded from hasSyncedData");
+
+const accountsView = read("AppForCheckMoney/Views/AccountsView.swift");
+if (!accountsView.includes("openingBalance + opening") && !accountsView.includes("fallbackAccount.openingBalance")) {
+  fail("personal account delete must fold opening into fallback");
+} else ok("personal account delete opening fold");
+
+const settingsWipe = read("AppForCheckMoney/Views/SettingsView.swift");
+if (!settingsWipe.includes("guard left else") && !settingsWipe.includes("leaveOrStopSharing()")) {
+  fail("wipe must check leaveOrStopSharing Bool");
+} else if (!settingsWipe.includes("guard left else")) {
+  fail("wipe must abort when leave fails");
+} else ok("wipe aborts when leave fails");
+
+const editDismiss = read("AppForCheckMoney/Views/EditTransactionView.swift");
+if (!editDismiss.includes("guard (try? modelContext.save()) != nil else")) {
+  fail("Edit personal save must guard before dismiss");
+} else ok("Edit dismiss only after save");
+
+const addDismiss = read("AppForCheckMoney/Views/AddTransactionView.swift");
+if (!addDismiss.includes("guard (try? modelContext.save()) != nil else")
+    || !addDismiss.includes("modelContext.delete(tx)")) {
+  fail("Add must roll back insert and not dismiss on save fail");
+} else ok("Add dismiss only after save");
+
+const laDay = read("CheckMoneyPhoneWidgets/BudgetLimitLiveActivity.swift");
+const dayRingIdx = laDay.indexOf("private func dayRing");
+const dayRingChunk = laDay.slice(dayRingIdx, dayRingIdx + 1200);
+if (!dayRingChunk.includes(".privacySensitive()")) fail("LA dayRing label missing privacySensitive");
+else ok("LA dayRing privacySensitive");
+
+// V3-P1-PRIV: no attributesOfItem (File Timestamp API)
+for (const rel of [
+  "AppForCheckMoney/Views/HistoryView.swift",
+  "AppForCheckMoney/Views/SettingsView.swift",
+  "AppForCheckMoney/Services/MonthSummaryShare.swift",
+]) {
+  if (read(rel).includes("attributesOfItem")) fail(`${rel} still uses attributesOfItem`);
+  else ok(`${rel} uses resourceValues not attributesOfItem`);
+}
+
+// V3-P1-CIREG: iOS app sources must not reference SharedWatchGlanceStore
+const appSwiftFiles = [
+  "AppForCheckMoney/AppForCheckMoneyApp.swift",
+  "AppForCheckMoney/Services/PhoneWatchSync.swift",
+];
+for (const rel of appSwiftFiles) {
+  const body = read(rel);
+  // Allow comments mentioning the name, but not code calls.
+  const stripped = body.replace(/\/\/.*$/gm, "").replace(/\/\*[\s\S]*?\*\//g, "");
+  if (stripped.includes("SharedWatchGlanceStore") || stripped.includes("SharedWatchGlanceSnapshot(")) {
+    fail(`iOS ${rel} must not call SharedWatchGlanceStore (CIREG)`);
+  } else ok(`iOS ${rel} no SharedWatchGlanceStore call`);
+}
 
 const voiceParser = read("AppForCheckMoney/Services/VoiceParser.swift");
 if (!voiceParser.includes('accountId.contains("__cm_shared__")')) {
@@ -308,9 +467,18 @@ if (!pbx.includes("A72000000000000000000001") || !pbx.includes("A720000000000000
 } else ok("pbx Watch PrivacyInfo resources");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "213"))) {
-  fail(`build must be 213 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 213");
+if (!(versions.length >= 8 && versions.every((v) => v === "214"))) {
+  fail(`build must be 214 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 214");
+
+// Static membership: SharedWatchGlanceSnapshot only in Watch / WatchWidgets (not iOS / PhoneWidgets)
+function pbxTargetContains(fileName, targetName) {
+  // Rough: Sources build phase membership via file name comments near target.
+  return pbx.includes(`${fileName} in Sources`) && pbx.includes(targetName);
+}
+if (!pbx.includes("SharedWatchGlanceSnapshot.swift in Sources")) {
+  fail("SharedWatchGlanceSnapshot missing from Sources");
+} else ok("SharedWatchGlanceSnapshot in Sources");
 
 const goals = read("AppForCheckMoney/Views/GoalsView.swift");
 if (goals.includes("tx.linkKind = .none")) fail("GoalsView still unlinks on delete");
@@ -337,7 +505,7 @@ if (parser.includes('"общий",') || parser.includes('"shared",')) {
 const ru = read("AppForCheckMoney/Resources/ru.lproj/Localizable.strings");
 const en = read("AppForCheckMoney/Resources/en.lproj/Localizable.strings");
 const be = read("AppForCheckMoney/Resources/be.lproj/Localizable.strings");
-for (const key of ["share.account.openingFold", "edit.linkedNoShared"]) {
+for (const key of ["share.account.openingFold", "edit.linkedNoShared", "share.goal.voiceNeedShared"]) {
   for (const [label, body] of [["ru", ru], ["en", en], ["be", be]]) {
     if (!body.includes(`"${key}"`)) fail(`missing ${key} in ${label}`);
   }

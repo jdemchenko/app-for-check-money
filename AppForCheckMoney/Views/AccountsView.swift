@@ -455,7 +455,15 @@ struct AccountsView: View {
             saveError = L10n.string("accounts.needOne")
             return
         }
-        let fallback = AccountCatalog.primaryId(in: accounts.filter { $0.id != account.id })
+        let remainingBefore = accounts.filter { $0.id != account.id }
+        let fallback = AccountCatalog.primaryId(in: remainingBefore)
+        // Fold opening into fallback so portfolio Σ does not jump by −opening (V3-P0-5).
+        let opening = (account.openingBalance * 100).rounded() / 100
+        if abs(opening) >= 0.005,
+           let fallbackAccount = remainingBefore.first(where: { $0.id == fallback }) {
+            fallbackAccount.openingBalance =
+                ((fallbackAccount.openingBalance + opening) * 100).rounded() / 100
+        }
         for tx in transactions where tx.accountId == account.id || (tx.accountId.isEmpty && account.id == AccountIDs.cashBYN) {
             tx.accountId = fallback
         }
@@ -469,7 +477,10 @@ struct AccountsView: View {
         modelContext.delete(account)
         let remaining = accounts.filter { $0.id != account.id }
         AccountCatalog.ensurePrimary(in: remaining)
-        _ = persist()
+        guard persist() else {
+            Haptics.error()
+            return
+        }
         PhoneWatchSync.shared.pushSnapshot()
     }
 

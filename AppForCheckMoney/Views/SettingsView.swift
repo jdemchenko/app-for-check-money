@@ -1352,8 +1352,7 @@ struct SettingsView: View {
             }
             do {
                 let url = try build()
-                let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
-                let size = (attrs[.size] as? NSNumber)?.intValue ?? 0
+                let size = (try url.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0
                 guard size > 0 else {
                     exportError = L10n.string("export.failed")
                     return
@@ -1541,8 +1540,15 @@ struct SettingsView: View {
 
     private func performDeleteAllData() {
         Task {
-            // Leave/stop CKShare on the server before local wipe so share does not outlive "delete all" (NEW-P1-19).
-            await SharedBudgetService.shared.leaveOrStopSharing()
+            // Leave/stop CKShare on the server before local wipe; abort wipe if leave fails (V3-P1-6).
+            let left = await SharedBudgetService.shared.leaveOrStopSharing()
+            guard left else {
+                await MainActor.run {
+                    deleteAllError = SharedBudgetService.shared.state?.lastError
+                        ?? L10n.string("store.saveFailed")
+                }
+                return
+            }
             await MainActor.run {
                 do {
                     try LedgerDataReset.wipeAll(in: modelContext, settings: settings)
