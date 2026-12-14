@@ -215,9 +215,9 @@ const app = read("AppForCheckMoney/AppForCheckMoneyApp.swift");
 if (!app.includes("clearWidgetsForAppLock") || !app.includes("publishLocked")) {
   fail("App lock must publish locked widget sentinel");
 } else ok("App lock locked widget sentinel");
-if (!app.includes("SharedWatchGlanceStore.clear()") || !app.includes("pushEmptyForAppLock")) {
-  fail("App lock must clear Watch glance");
-} else ok("App lock clears Watch glance");
+if (!app.includes("pushEmptyForAppLock")) {
+  fail("App lock must push empty Watch snapshot");
+} else ok("App lock pushes empty Watch snapshot");
 
 const shareSvc = read("AppForCheckMoney/Services/SharedBudgetService.swift");
 if (!shareSvc.includes("cloud.save(records: [record, txRecord]")) {

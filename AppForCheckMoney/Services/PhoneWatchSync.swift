@@ -54,7 +54,6 @@ final class PhoneWatchSync: NSObject, ObservableObject {
     func pushEmptyForAppLock() {
         let empty = WatchSnapshot.empty
         try? LocalSyncStore.writeSnapshot(empty)
-        SharedWatchGlanceStore.clear()
         lastPushAt = .now
         pushContextIfWatchInstalled(empty)
     }
