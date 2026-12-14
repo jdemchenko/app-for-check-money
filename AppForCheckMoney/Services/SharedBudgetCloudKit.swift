@@ -162,15 +162,61 @@ actor SharedBudgetCloudKit {
         }
     }
 
+    /// Accept into the container named by the invite metadata (not a hard-coded default).
     func accept(_ metadata: CKShare.Metadata) async throws {
+        let target = CKContainer(identifier: metadata.containerIdentifier)
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<Void, Error>) in
-            container.accept(metadata) { _, error in
-                if let error {
-                    cont.resume(throwing: error)
-                } else {
-                    cont.resume()
+            let op = CKAcceptSharesOperation(shareMetadatas: [metadata])
+            op.perShareResultBlock = { _, result in
+                if case .failure(let error) = result {
+                    SharedCloudKitError.logCloudKit(error)
                 }
             }
+            op.acceptSharesResultBlock = { result in
+                switch result {
+                case .success:
+                    cont.resume()
+                case .failure(let error):
+                    cont.resume(throwing: error)
+                }
+            }
+            // Must run on the metadata container so Production shares land in the right DB.
+            target.add(op)
+        }
+    }
+
+    /// Silent push when the shared database changes (participant + owner co-editing).
+    func ensureSharedDatabaseSubscription() async {
+        let subscriptionID = "cm-shared-budget-database"
+        let subscription = CKDatabaseSubscription(subscriptionID: subscriptionID)
+        let info = CKSubscription.NotificationInfo()
+        info.shouldSendContentAvailable = true
+        subscription.notificationInfo = info
+        do {
+            _ = try await withCheckedThrowingContinuation { (cont: CheckedContinuation<CKSubscription, Error>) in
+                let op = CKModifySubscriptionsOperation(
+                    subscriptionsToSave: [subscription],
+                    subscriptionIDsToDelete: nil
+                )
+                var saved: CKSubscription?
+                op.perSubscriptionSaveBlock = { _, result in
+                    if case .success(let sub) = result {
+                        saved = sub
+                    }
+                }
+                op.modifySubscriptionsResultBlock = { result in
+                    switch result {
+                    case .success:
+                        cont.resume(returning: saved ?? subscription)
+                    case .failure(let error):
+                        cont.resume(throwing: error)
+                    }
+                }
+                container.sharedCloudDatabase.add(op)
+            }
+        } catch {
+            // Soft-fail: pull-on-foreground still works without the subscription.
+            SharedCloudKitError.logCloudKit(error)
         }
     }
 

@@ -35,12 +35,12 @@ enum CloudSharingPresenter {
         }
 
         let controller = UICloudSharingController(share: share, container: container)
-        // Private family invite + optional public link; read/write for co-owners.
+        // Private family invite + optional public link; prefer read/write for partners.
         controller.availablePermissions = [
             .allowPrivate,
-            .allowPublic,
-            .allowReadOnly,
             .allowReadWrite,
+            .allowReadOnly,
+            .allowPublic,
         ]
         if let pop = controller.popoverPresentationController {
             pop.sourceView = host.view

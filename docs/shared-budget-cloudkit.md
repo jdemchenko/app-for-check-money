@@ -35,7 +35,9 @@ App Groups (`com.apple.security.application-groups` / `group.*`) are **not** use
 - `com.apple.developer.icloud-container-identifiers` = `iCloud.com.jdemchenko.CheckMoney`
 - `com.apple.developer.ubiquity-kvstore-identifier` = `$(TeamIdentifierPrefix)$(CFBundleIdentifier)`
 - `UIBackgroundModes` = `remote-notification`
-- `CKSharingSupported` = `true` so iOS routes share invitations into the app (`AppDelegate.userDidAcceptCloudKitShareWith`)
+- `CKSharingSupported` = `true` so iOS routes share invitations into the app
+- **Scene accept path (required):** with `UIApplicationSceneManifest`, implement `SceneDelegate.windowScene(_:userDidAcceptCloudKitShareWith:)` and cold-start `connectionOptions.cloudKitShareMetadata`. AppDelegate alone is **not** called when scenes are active.
+- Accept uses `CKAcceptSharesOperation` on `metadata.containerIdentifier`, then `CKDatabaseSubscription` on `sharedCloudDatabase` + zone fetch
 - `ModelConfiguration(..., cloudKitDatabase: .private("iCloud.com.jdemchenko.CheckMoney"))` in `DataStore.makeContainer()`
 
 ## Developer Portal / CloudKit Dashboard (Ivan)

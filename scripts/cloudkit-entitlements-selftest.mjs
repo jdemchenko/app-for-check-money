@@ -114,6 +114,16 @@ assert(
   appDelegate.includes("SharedBudgetService.shared.acceptShare"),
   "acceptShare routes to SharedBudgetService"
 );
+const sceneDelegate = read("AppForCheckMoney/SceneDelegate.swift");
+assert(
+  sceneDelegate.includes("userDidAcceptCloudKitShareWith"),
+  "SceneDelegate accepts CKShare invitations (required with UIScene)"
+);
+assert(info.includes("UISceneDelegateClassName"), "Info.plist configures SceneDelegate");
+assert(
+  appDelegate.includes("configurationForConnecting"),
+  "AppDelegate wires SceneDelegate via configurationForConnecting"
+);
 
 // --- pbxproj: entitlements files + SystemCapabilities only on iPhone ---
 assert(

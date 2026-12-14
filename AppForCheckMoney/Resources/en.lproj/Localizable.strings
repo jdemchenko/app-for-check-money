@@ -968,6 +968,9 @@
 "share.error.schema" = "Shared budget is not ready in iCloud for this build. Deploy the CloudKit schema to Production, then try again.";
 "share.error.shareConflict" = "This shared budget is already linked another way. Stop sharing, then create a new one.";
 "share.error.invite" = "Could not send the invite. Open Share access and try again.";
+"share.error.acceptFailed" = "Could not join the shared budget: %@";
+"share.error.acceptMissingRoot" = "Invite is incomplete (missing budget root). Ask the owner to send a new invite.";
+"share.accept.inProgress" = "Joining the shared budget via iCloud...";
 
 /* Spaces shell - aligned with live share */
 
