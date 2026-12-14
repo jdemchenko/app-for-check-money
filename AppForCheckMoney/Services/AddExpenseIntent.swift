@@ -432,7 +432,8 @@ struct RecordExpenseIntent: AppIntent {
                 amount: amount,
                 currencyRaw: currency.rawValue,
                 accountId: resolvedAccount,
-                noteNorm: merchantNorm
+                noteNorm: merchantNorm,
+                incomingSourceRaw: EntrySource.applePay.rawValue
             )
         }
     }

@@ -34,6 +34,8 @@ struct SharedWidgetSnapshot: Codable, Hashable {
     var appearanceRaw: String
     /// App language raw value: `ru` / `en` / `be`.
     var languageCode: String
+    /// App Lock sentinel — widgets show unlock copy instead of zero balances (NEW-P1-14).
+    var isLocked: Bool
 
     var budgetProgress: Double {
         guard budgetEnabled, budgetAmount > 0 else { return 0 }
@@ -55,8 +57,15 @@ struct SharedWidgetSnapshot: Codable, Hashable {
             recentDailyExpenses: Array(repeating: 0, count: 7),
             recentExpenses: [],
             appearanceRaw: "system",
-            languageCode: "ru"
+            languageCode: "ru",
+            isLocked: false
         )
+    }
+
+    static var locked: SharedWidgetSnapshot {
+        var snap = empty
+        snap.isLocked = true
+        return snap
     }
 
     init(
@@ -73,7 +82,8 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         recentDailyExpenses: [Double] = [],
         recentExpenses: [SharedWidgetRecentExpense] = [],
         appearanceRaw: String = "system",
-        languageCode: String = "ru"
+        languageCode: String = "ru",
+        isLocked: Bool = false
     ) {
         self.updatedAt = updatedAt
         self.todayExpense = todayExpense
@@ -89,12 +99,13 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         self.recentExpenses = recentExpenses
         self.appearanceRaw = appearanceRaw
         self.languageCode = languageCode
+        self.isLocked = isLocked
     }
 
     enum CodingKeys: String, CodingKey {
         case updatedAt, todayExpense, totalBalance, monthBalance, monthExpense
         case currencySymbol, currencyCode, budgetEnabled, budgetAmount, budgetSpent
-        case recentDailyExpenses, recentExpenses, appearanceRaw, languageCode
+        case recentDailyExpenses, recentExpenses, appearanceRaw, languageCode, isLocked
     }
 
     init(from decoder: Decoder) throws {
@@ -115,6 +126,7 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         recentExpenses = try c.decodeIfPresent([SharedWidgetRecentExpense].self, forKey: .recentExpenses) ?? []
         appearanceRaw = try c.decodeIfPresent(String.self, forKey: .appearanceRaw) ?? "system"
         languageCode = try c.decodeIfPresent(String.self, forKey: .languageCode) ?? "ru"
+        isLocked = try c.decodeIfPresent(Bool.self, forKey: .isLocked) ?? false
     }
 
     func encode(to encoder: Encoder) throws {
@@ -133,6 +145,7 @@ struct SharedWidgetSnapshot: Codable, Hashable {
         try c.encode(recentExpenses, forKey: .recentExpenses)
         try c.encode(appearanceRaw, forKey: .appearanceRaw)
         try c.encode(languageCode, forKey: .languageCode)
+        try c.encode(isLocked, forKey: .isLocked)
     }
 }
 
@@ -204,6 +217,18 @@ enum SharedWidgetSnapshotStore {
     static func clear() {
         UserDefaults.standard.removeObject(forKey: defaultsKey)
         SecItemDelete(baseQuery() as CFDictionary)
+    }
+
+    /// App Lock: keep a locked sentinel so widgets show unlock copy, not fake zeros.
+    static func publishLocked() {
+        var snap = SharedWidgetSnapshot.locked
+        if let previous = load() {
+            snap.currencySymbol = previous.currencySymbol
+            snap.currencyCode = previous.currencyCode
+            snap.appearanceRaw = previous.appearanceRaw
+            snap.languageCode = previous.languageCode
+        }
+        save(snap)
     }
 
     // MARK: - Keychain

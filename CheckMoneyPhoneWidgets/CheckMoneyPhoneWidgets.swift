@@ -68,7 +68,8 @@ private extension SharedWidgetSnapshot {
                 .init(title: "Продукты", amount: 21.5, colorHex: "4AA87A", symbolName: "bag.fill"),
             ],
             appearanceRaw: "system",
-            languageCode: "ru"
+            languageCode: "ru",
+            isLocked: false
         )
     }
 }
@@ -162,6 +163,14 @@ private enum WidgetCopy {
         case "en": return "Balance"
         case "be": return "Баланс"
         default: return "Баланс"
+        }
+    }
+
+    static func unlock(_ lang: String) -> String {
+        switch lang {
+        case "en": return "Unlock CheckMoney"
+        case "be": return "Разблакіруйце CheckMoney"
+        default: return "Разблокируйте CheckMoney"
         }
     }
 
@@ -452,19 +461,23 @@ struct CheckMoneyWidgetView: View {
 
     var body: some View {
         Group {
-            switch family {
-            case .systemLarge:
-                largeLayout
-            case .systemMedium:
-                mediumLayout
-            case .accessoryCircular:
-                accessoryCircular
-            case .accessoryRectangular:
-                accessoryRectangular
-            case .accessoryInline:
-                accessoryInline
-            default:
-                smallLayout
+            if snap.isLocked {
+                lockedLayout
+            } else {
+                switch family {
+                case .systemLarge:
+                    largeLayout
+                case .systemMedium:
+                    mediumLayout
+                case .accessoryCircular:
+                    accessoryCircular
+                case .accessoryRectangular:
+                    accessoryRectangular
+                case .accessoryInline:
+                    accessoryInline
+                default:
+                    smallLayout
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -476,6 +489,22 @@ struct CheckMoneyWidgetView: View {
                 palette.canvas
             }
         }
+    }
+
+    private var lockedLayout: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(WidgetCopy.appName(lang))
+                .font(.caption2.weight(.semibold))
+                .foregroundStyle(palette.tertiary)
+            Text(WidgetCopy.unlock(lang))
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(palette.primary)
+                .minimumScaleFactor(0.8)
+                .lineLimit(2)
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+        .padding(family == .systemSmall ? 12 : 16)
+        .accessibilityLabel(WidgetCopy.unlock(lang))
     }
 
     // MARK: Small

@@ -282,7 +282,7 @@
 "budget.categoriesHint" = "Неабавязковыя ліміты па катэгорыях (тая ж валюта, што ў бюджэту месяца).";
 
 "lock.title" = "Блакіроўка";
-"lock.hint" = "Face ID / Touch ID або код прылады пры адкрыцці CheckMoney. Пакуль праграма закрыта замком, віджэты і Live Activity не паказваюць балансы.";
+"lock.hint" = "Face ID / Touch ID або код прылады пры адкрыцці CheckMoney. Пакуль праграма закрыта замком, віджэты і Live Activity на iPhone хаваюць балансы. Apple Watch абнаўляецца пры сувязі з тэлефонам.";
 "lock.subtitle" = "Разблакіруйце, каб бачыць балансы";
 "lock.reason" = "Разблакіраваць CheckMoney";
 "lock.failed" = "Не ўдалося разблакіраваць. Паспрабуйце яшчэ раз.";
@@ -754,7 +754,7 @@
 "docs.security.s2.body" = "Распазнаванне маўлення на iPhone ідзе толькі на прыладзе. Аўдыё выкарыстоўваецца для распазнавання і не захоўваецца як файл запісу. Калі распазнаванне на прыладзе недаступнае, яно не стартуе.";
 
 "docs.security.s3.title" = "Блакіроўка праграмы";
-"docs.security.s3.body" = "Опцыянальны замак (Face ID / Touch ID / код) закрывае інтэрфейс пры вяртанні ў праграму і хавае сумы на віджэтах і Live Activity да разблакіроўкі. Біяметрыя застаецца ў сістэме iOS.";
+"docs.security.s3.body" = "Опцыянальны замак (Face ID / Touch ID / код) закрывае інтэрфейс пры вяртанні ў праграму і хавае сумы на віджэтах і Live Activity iPhone да разблакіроўкі. Glance на Apple Watch ачышчаецца пры сувязі з тэлефонам. Біяметрыя застаецца ў сістэме iOS.";
 
 "docs.security.s4.title" = "Сеткавая паверхня";
 "docs.security.s4.body" = "Выходныя запыты абмежаваныя курсамі валют (НБРБ і запасныя крыніцы). Кніга і профіль не перадаюцца. У распрацоўшчыка няма свайго сервера для сінхранізацыі кнігі.";
@@ -819,7 +819,7 @@
 "settings.deleteAllData" = "Выдаліць усе даныя";
 "settings.deleteAllData.confirmTitle" = "Выдаліць усе даныя?";
 "settings.deleteAllData.confirm" = "Выдаліць";
-"settings.deleteAllData.confirmBody" = "Аперацыі, рахункі, мэты і налады на гэтай прыладзе і ў iCloud. Адмяніць будзе нельга.";
+"settings.deleteAllData.confirmBody" = "Аперацыі, рахункі, мэты і налады на гэтай прыладзе і ў iCloud, уключаючы выхад з агульнага бюджэту. Адмяніць будзе нельга.";
 "settings.deleteAllData.footer" = "Поўны скід лакальных даных і копіі ў iCloud.";
 "settings.deleteAllData.done" = "Усе даныя выдалены. Налады па змаўчанні адноўлены.";
 "onboarding.pageFormat" = "Старонка %d з %d";
@@ -974,6 +974,8 @@
 "share.account.empty" = "Пакуль няма агульнага рахунку.";
 "share.account.name" = "Назва рахунку";
 "share.account.opening" = "Стартавы астатак";
+"share.account.openingFold" = "Перанос астатку рахунку";
+"edit.linkedNoShared" = "Звязаную аперацыю нельга перанесці ў агульны бюджэт";
 "share.account.create" = "Стварыць агульны рахунак";
 "share.account.picker" = "Рахунак";
 "share.account.none" = "Без рахунку";

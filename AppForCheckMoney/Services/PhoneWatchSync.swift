@@ -50,6 +50,15 @@ final class PhoneWatchSync: NSObject, ObservableObject {
         }
     }
 
+    /// App Lock: push empty glance so Watch complications do not keep showing money (W1 / NEW-P1-11).
+    func pushEmptyForAppLock() {
+        let empty = WatchSnapshot.empty
+        try? LocalSyncStore.writeSnapshot(empty)
+        SharedWatchGlanceStore.clear()
+        lastPushAt = .now
+        pushContextIfWatchInstalled(empty)
+    }
+
     func mergePendingFromWatch() {
         guard let modelContext else { return }
         let pending = LocalSyncStore.readPendingAdds()
@@ -176,7 +185,7 @@ final class PhoneWatchSync: NSObject, ObservableObject {
                     todayExpenseBudget += tx.amountIn(budgetCurrency)
                 }
             }
-            if settings.budgetEnabled, tx.type == .expense, tx.date >= monthStart {
+            if settings.budgetEnabled, tx.type == .expense, !tx.isLedgerTransfer, tx.date >= monthStart {
                 budgetSpent += tx.amountIn(budgetCurrency)
             }
         }

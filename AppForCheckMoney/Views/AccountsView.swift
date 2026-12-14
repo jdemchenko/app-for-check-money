@@ -24,7 +24,7 @@ struct AccountsView: View {
     @State private var limitAmountText = ""
     @State private var limitUsePreset = true
     @State private var limitCustomThreshold = ""
-    @State private var limitCountTransfers = true
+    @State private var limitCountTransfers = false
     @State private var limitAlertsEnabled = true
     /// Edit by business id — never hold a SwiftData model in `@State`
     /// (CloudKit replace after balance save can delete the stale reference and
@@ -251,7 +251,7 @@ struct AccountsView: View {
         limitAmountText = ""
         limitUsePreset = true
         limitCustomThreshold = ""
-        limitCountTransfers = true
+        limitCountTransfers = false
         limitAlertsEnabled = true
     }
 
@@ -427,7 +427,7 @@ struct AccountsView: View {
         limitAmountText = ""
         limitUsePreset = true
         limitCustomThreshold = ""
-        limitCountTransfers = true
+        limitCountTransfers = false
         limitAlertsEnabled = true
     }
 
@@ -510,7 +510,7 @@ private struct AccountEditSheet: View {
     @State private var limitAmountText = ""
     @State private var limitUsePreset = true
     @State private var limitCustomThreshold = ""
-    @State private var limitCountTransfers = true
+    @State private var limitCountTransfers = false
     @State private var limitAlertsEnabled = true
     @State private var limitPermissionDenied = false
     @State private var saveError: String?

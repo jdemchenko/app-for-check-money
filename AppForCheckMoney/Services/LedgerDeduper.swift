@@ -112,7 +112,14 @@ enum LedgerDeduper {
             }
             let account = resolvedAccountId(tx.accountId)
             if let idx = survivors.firstIndex(where: { existing in
-                isSoftPaymentDuplicate(existing, amount: tx.amount, currencyRaw: tx.currencyRaw, accountId: account, noteNorm: noteNorm)
+                isSoftPaymentDuplicate(
+                    existing,
+                    amount: tx.amount,
+                    currencyRaw: tx.currencyRaw,
+                    accountId: account,
+                    noteNorm: noteNorm,
+                    incomingSourceRaw: source
+                )
             }) {
                 let match = survivors[idx]
                 // Prefer keeping applePay over voice when both exist; else earliest survivor.
@@ -132,17 +139,26 @@ enum LedgerDeduper {
     }
 
     /// Shared predicate for soft voice ↔ Apple Pay dedupe (LedgerDeduper + intents).
+    /// Same-source pairs (voice↔voice / Pay↔Pay) must never soft-merge (V3 / NEW-P1-15).
     static func isSoftPaymentDuplicate(
         _ existing: MoneyTransaction,
         amount: Double,
         currencyRaw: String,
         accountId: String,
-        noteNorm: String
+        noteNorm: String,
+        incomingSourceRaw: String? = nil
     ) -> Bool {
         let existingSource = existing.sourceRaw
         guard existingSource == EntrySource.applePay.rawValue
             || existingSource == EntrySource.voice.rawValue
         else { return false }
+        if let incoming = incomingSourceRaw {
+            // Cross-source only: voice↔applePay.
+            let cross = Set([existingSource, incoming])
+            guard cross == Set([EntrySource.voice.rawValue, EntrySource.applePay.rawValue]) else {
+                return false
+            }
+        }
         let existingNote = normalize(existing.note ?? "")
         guard !existingNote.isEmpty, existingNote == noteNorm else { return false }
         return abs(existing.amount - amount) < 0.005

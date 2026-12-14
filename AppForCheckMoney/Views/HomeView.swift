@@ -131,13 +131,13 @@ struct HomeView: View {
                 summary.todayExpense += tx.amountIn(display)
             }
             guard month?.contains(date) ?? true else { continue }
+            // Goal / debt / account transfers stay out of month cashflow and budget (NEW-P1-18).
+            guard !tx.isLedgerTransfer else { continue }
             switch type {
             case .income:
                 summary.income += tx.amountIn(display)
             case .expense:
                 summary.expense += tx.amountIn(display)
-                // Goal / debt / account transfers are not ordinary plan spend.
-                guard !tx.isLedgerTransfer else { continue }
                 let inBudget = tx.amountIn(budgetCurrency)
                 summary.budgetSpent += inBudget
                 let categoryId = tx.categoryId
@@ -1145,14 +1145,12 @@ struct HomeView: View {
             spokenAccountId: first.accountId
         )
         if first.isAutosaveReady, let categoryId = first.categoryId {
+            // Shared destination never silent-autosaves into CKShare (H6/V6) — confirm sheet only.
             if VoiceLedgerDestination.isSharedSelection(seededAccount) {
-                Task {
-                    await saveSharedVoice(
-                        first,
-                        categoryId: categoryId,
-                        selectionId: seededAccount
-                    )
-                }
+                overrideCategoryId = first.categoryMatchedByKeyword ? first.categoryId : ""
+                overrideAccountId = seededAccount
+                pendingDraft = first
+                speech.clearTranscript()
             } else {
                 save(
                     first,
@@ -1695,7 +1693,7 @@ struct HomeView: View {
         let catName = categories.first(where: { $0.id == snap.categoryId })?.displayName()
             ?? L10n.string("share.uncategorized")
         let to = sharedBudget.state?.currency ?? .byn
-        let converted = CurrencyConverter.convert(snap.amount, from: snap.currency, to: to)
+        let converted = (CurrencyConverter.convert(snap.amount, from: snap.currency, to: to) * 100).rounded() / 100
         let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: selectionId)
         VoiceLedgerDestination.remember(selectionId: selectionId)
         voicePrefersShared = true
@@ -1731,7 +1729,7 @@ struct HomeView: View {
         guard let sharedId = undoSharedTxId,
               let snap = undoSharedSnapshot
         else { return }
-        await sharedBudget.deleteTransaction(id: sharedId)
+        // Personal insert+save first — delete shared only after success (mirror H1; avoids money loss).
         let accountId = AccountCatalog.primaryId(in: accounts)
         let tx = MoneyTransaction(
             amount: snap.amount,
@@ -1746,6 +1744,15 @@ struct HomeView: View {
         modelContext.insert(tx)
         guard persistOrFlash() else {
             modelContext.delete(tx)
+            Haptics.error()
+            flashQuiet(L10n.string("store.saveFailed"))
+            return
+        }
+        await sharedBudget.deleteTransaction(id: sharedId)
+        // If shared delete failed, keep personal (user still has the money) and surface error.
+        if sharedBudget.state?.transactions.contains(where: { $0.id == sharedId }) == true {
+            Haptics.error()
+            flashQuiet(sharedBudget.state?.lastError ?? L10n.string("store.saveFailed"))
             return
         }
         VoiceLedgerDestination.remember(selectionId: accountId)

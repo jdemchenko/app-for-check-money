@@ -28,10 +28,12 @@ struct VoiceDraft: Equatable {
     var blocksAutosave: Bool
 
     /// Happy-path autosave: amount + keyword category, not a recurring rule.
+    /// Shared-budget destination always confirms (H6/V6) — never silent autosave into CKShare.
     var isAutosaveReady: Bool {
         guard !blocksAutosave else { return false }
         guard frequency == nil else { return false }
         guard let amount, amount > 0, amount.isFinite else { return false }
+        if let accountId, accountId.contains("__cm_shared__") { return false }
         return categoryMatchedByKeyword && categoryId != nil
     }
 
@@ -97,13 +99,21 @@ struct VoiceDraft: Equatable {
     }
 
     /// Resolve speech-relative date to a concrete `Date` for save.
+    /// Keep in sync with SharedVoiceDraft.resolvedTransactionDate (V4: dayOffset without dayPart keeps clock).
     func resolvedDate(now: Date = .now, calendar: Calendar = .current) -> Date {
         var date = now
         if let dayOffset {
-            date = calendar.date(byAdding: .day, value: dayOffset, to: calendar.startOfDay(for: now))
+            let base = calendar.date(byAdding: .day, value: dayOffset, to: calendar.startOfDay(for: now))
                 ?? now
+            // Without a day-part, keep "now" clock on that day (not 00:00).
+            let comps = calendar.dateComponents([.hour, .minute, .second], from: now)
+            date = calendar.date(
+                bySettingHour: comps.hour ?? 12,
+                minute: comps.minute ?? 0,
+                second: comps.second ?? 0,
+                of: base
+            ) ?? base
         }
-        // Keep in sync with SharedVoiceDraft.resolvedTransactionDate.
         switch dayPart {
         case "morning":
             return calendar.date(bySettingHour: 9, minute: 0, second: 0, of: date) ?? date
