@@ -306,9 +306,24 @@ const holdUI = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Views/Components/HoldToTalkMicControl.swift"),
   "utf8"
 );
-check(holdUI.includes("voice.lockHint"), "HoldToTalk shows right-to-lock hint copy");
+check(
+  !holdUI.includes("voice.lockHint"),
+  "HoldToTalk has no under-lock caption (lock stays in locked slot)"
+);
 check(holdUI.includes("voice.lockRecording"), "VoiceOver lock recording action");
 check(holdUI.includes("lockAffordance"), "HoldToTalk shows trailing lock affordance");
+check(
+  holdUI.includes("session.isHolding || session.isLocked"),
+  "lock affordance shared across holding and locked"
+);
+check(
+  holdUI.includes("symbolEffect(.replace)") || holdUI.includes(".symbolEffect(.replace)"),
+  "open→closed lock morphs in place"
+);
+check(
+  !holdUI.includes("(1 - session.lockProgress) * -6"),
+  "lock affordance has no drag X-offset that shifts the target"
+);
 check(!holdUI.includes("stopButton"), "Locked mode has no separate Stop capsule");
 check(
   /width: MicHoldSession\.lockThreshold/.test(holdUI),
@@ -371,7 +386,7 @@ check(reset.includes("VoiceLockTipStore.clearForDataReset()"), "data reset clear
 
 const pbx = fs.readFileSync(path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"), "utf8");
 check(pbx.includes("VoiceLockTipStore.swift in Sources"), "VoiceLockTipStore in pbxproj Sources");
-check(/CURRENT_PROJECT_VERSION = 206;/.test(pbx), "build number is 206");
+check(/CURRENT_PROJECT_VERSION = 207;/.test(pbx), "build number is 207");
 
 const micBlock = home.slice(home.indexOf("private var quickMic"), home.indexOf("private var micGlyphName"));
 check(
