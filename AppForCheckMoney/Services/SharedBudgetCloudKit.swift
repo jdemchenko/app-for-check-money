@@ -189,7 +189,7 @@ actor SharedBudgetCloudKit {
     func ensureSharedDatabaseSubscription() async {
         let subscriptionID = "cm-shared-budget-database"
         let subscription = CKDatabaseSubscription(subscriptionID: subscriptionID)
-        let info = CKNotificationInfo()
+        let info = CKSubscription.NotificationInfo()
         info.shouldSendContentAvailable = true
         subscription.notificationInfo = info
         do {

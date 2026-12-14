@@ -94,7 +94,7 @@ check(spaces.includes("share.error"), "error accessibility id");
 
 check(pbx.includes("SceneDelegate.swift in Sources"), "SceneDelegate in pbx Sources");
 check(pbx.includes("SF00000000000000000006 /* SceneDelegate.swift */"), "SceneDelegate fileRef");
-check(/CURRENT_PROJECT_VERSION = 204;/.test(pbx), "build number is 204");
+check(/CURRENT_PROJECT_VERSION = 205;/.test(pbx), "build number is 205");
 
 for (const loc of ["en", "ru", "be"]) {
   const body = read(`AppForCheckMoney/Resources/${loc}.lproj/Localizable.strings`);
