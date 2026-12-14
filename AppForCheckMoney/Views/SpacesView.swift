@@ -175,7 +175,17 @@ struct SpacesView: View {
                         confirmDestructive: true,
                         onConfirm: {
                             confirmLeave = false
-                            Task { await shareService.leaveOrStopSharing() }
+                            Task {
+                                let left = await shareService.leaveOrStopSharing()
+                                await MainActor.run {
+                                    if left {
+                                        actionError = nil
+                                    } else {
+                                        actionError = shareService.state?.lastError
+                                            ?? L10n.string("store.saveFailed")
+                                    }
+                                }
+                            }
                         },
                         onCancel: { confirmLeave = false }
                     )
@@ -205,7 +215,17 @@ struct SpacesView: View {
                         onConfirm: {
                             let id = pendingDeleteAccount.id
                             self.pendingDeleteAccount = nil
-                            Task { await shareService.deleteAccount(id: id) }
+                            Task {
+                                let ok = await shareService.deleteAccount(id: id)
+                                await MainActor.run {
+                                    if ok {
+                                        actionError = nil
+                                    } else {
+                                        actionError = shareService.state?.lastError
+                                            ?? L10n.string("store.saveFailed")
+                                    }
+                                }
+                            }
                         },
                         onCancel: { self.pendingDeleteAccount = nil }
                     )
@@ -222,7 +242,17 @@ struct SpacesView: View {
                         onConfirm: {
                             let id = pendingDeleteGoal.id
                             self.pendingDeleteGoal = nil
-                            Task { await shareService.deleteGoal(id: id) }
+                            Task {
+                                let ok = await shareService.deleteGoal(id: id)
+                                await MainActor.run {
+                                    if ok {
+                                        actionError = nil
+                                    } else {
+                                        actionError = shareService.state?.lastError
+                                            ?? L10n.string("store.saveFailed")
+                                    }
+                                }
+                            }
                         },
                         onCancel: { self.pendingDeleteGoal = nil }
                     )
@@ -321,7 +351,17 @@ struct SpacesView: View {
                         transactionRow(tx, currency: state.currency)
                             .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                 Button(role: .destructive) {
-                                    Task { await shareService.deleteTransaction(id: tx.id) }
+                                    Task {
+                                        let ok = await shareService.deleteTransaction(id: tx.id)
+                                        await MainActor.run {
+                                            if ok {
+                                                actionError = nil
+                                            } else {
+                                                actionError = shareService.state?.lastError
+                                                    ?? L10n.string("store.saveFailed")
+                                            }
+                                        }
+                                    }
                                 } label: {
                                     Label(L10n.string("common.delete"), systemImage: "trash")
                                 }
@@ -1149,8 +1189,8 @@ struct SpacesView: View {
 
     private func submitContribution(_ goal: SharedBudgetGoal) async {
         guard let amount = parsedContributeAmount() else { return }
-        let ok = await shareService.contribute(toGoalId: goal.id, amount: amount)
-        guard ok else {
+        let savedId = await shareService.contribute(toGoalId: goal.id, amount: amount)
+        guard savedId != nil else {
             if !reduceMotion { Haptics.error() }
             actionError = shareService.state?.lastError ?? L10n.string("store.saveFailed")
             return

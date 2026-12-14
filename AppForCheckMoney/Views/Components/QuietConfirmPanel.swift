@@ -43,11 +43,8 @@ struct QuietConfirmPanel: View {
                 .accessibilityHint(L10n.string("a11y.confirm.cancelHint"))
 
                 Button {
-                    if confirmDestructive {
-                        Haptics.warning()
-                    } else {
-                        Haptics.saved()
-                    }
+                    // Do not haptic success before async onConfirm (leave/delete may fail) — V4-P1-QC.
+                    // Callers fire Haptics.saved() / error after the real outcome.
                     onConfirm()
                 } label: {
                     Text(confirmTitle)
@@ -166,7 +163,7 @@ struct AppConfirmChoiceOverlay: View {
                         destructive: primaryDestructive,
                         emphasized: true
                     ) {
-                        if primaryDestructive { Haptics.warning() } else { Haptics.saved() }
+                        // V4-P1-QC: no success haptic before async work; callers haptic on outcome.
                         onPrimary()
                     }
                     choiceButton(

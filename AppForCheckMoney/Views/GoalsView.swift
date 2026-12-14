@@ -585,8 +585,8 @@ struct GoalsView: View {
         let amount = Double(contributeText.replacingOccurrences(of: ",", with: ".")) ?? 0
         guard amount > 0 else { return }
         let accountId = shareService.state?.accounts.first?.id
-        let ok = await shareService.contribute(toGoalId: goal.id, amount: amount, accountId: accountId)
-        if ok {
+        let savedId = await shareService.contribute(toGoalId: goal.id, amount: amount, accountId: accountId)
+        if savedId != nil {
             Haptics.saved()
             contributeSharedGoal = nil
             contributeText = ""
