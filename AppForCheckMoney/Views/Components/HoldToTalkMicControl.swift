@@ -23,18 +23,17 @@ struct HoldToTalkMicControl<Glyph: View>: View {
                 cancelTrash
                     .offset(x: leadingOffset)
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
-
-                lockAffordance(locked: true)
-                    .offset(x: trailingOffset)
-                    .transition(.opacity.combined(with: .scale(scale: 0.92)))
             } else if session.isHolding {
                 if session.cancelProgress > 0.15 {
                     cancelHint
                         .offset(x: leadingOffset)
                         .opacity(Double(min(1, session.cancelProgress)))
                 }
+            }
 
-                lockAffordance(locked: false)
+            // Same slot while holding and after lock so the padlock stays put and only closes.
+            if session.isHolding || session.isLocked {
+                lockAffordance(locked: session.isLocked)
                     .offset(x: trailingOffset)
                     .transition(.opacity.combined(with: .scale(scale: 0.92)))
             }
@@ -123,42 +122,32 @@ struct HoldToTalkMicControl<Glyph: View>: View {
         }
     }
 
+    /// Fixed-size trailing lock control. Holding and locked share this layout so the
+    /// circle never jumps; only the SF Symbol and accent change in place.
     @ViewBuilder
     private func lockAffordance(locked: Bool) -> some View {
         let pull = locked ? 1.0 : Double(session.lockProgress)
-        VStack(spacing: 4) {
-            Image(systemName: locked ? "lock.fill" : "lock.open")
-                .font(compact ? AppTheme.TypeScale.callout.weight(.semibold) : AppTheme.TypeScale.body.weight(.semibold))
-                .foregroundStyle(locked || session.lockProgress >= 1 ? AppTheme.accent : Color.secondary)
-                .scaleEffect(reduceMotion ? 1 : (0.92 + 0.08 * pull))
-                .frame(width: AppTheme.touchMin, height: AppTheme.touchMin)
-                .background {
-                    Circle()
-                        .fill(AppTheme.chromeControlFill(colorScheme))
-                        .overlay {
-                            Circle()
-                                .strokeBorder(
-                                    (locked ? AppTheme.accent : Color.primary).opacity(locked ? 0.28 : 0.08),
-                                    lineWidth: AppTheme.borderWidth
-                                )
-                        }
-                }
-                .offset(x: reduceMotion || locked ? 0 : (1 - session.lockProgress) * -6)
-
-            if !locked {
-                L10n.text("voice.lockHint")
-                    .font(AppTheme.TypeScale.caption2.weight(.medium))
-                    .foregroundStyle(Color.secondary)
-                    .multilineTextAlignment(.center)
-                    .lineLimit(2)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: compact ? 88 : 100)
-                    .opacity(0.55 + 0.45 * pull)
+        let engaged = locked || session.lockProgress >= 1
+        Image(systemName: locked ? "lock.fill" : "lock.open")
+            .font(compact ? AppTheme.TypeScale.callout.weight(.semibold) : AppTheme.TypeScale.body.weight(.semibold))
+            .foregroundStyle(engaged ? AppTheme.accent : Color.secondary)
+            .contentTransition(reduceMotion ? .opacity : .symbolEffect(.replace))
+            .frame(width: AppTheme.touchMin, height: AppTheme.touchMin)
+            .background {
+                Circle()
+                    .fill(AppTheme.chromeControlFill(colorScheme))
+                    .overlay {
+                        Circle()
+                            .strokeBorder(
+                                (engaged ? AppTheme.accent : Color.primary)
+                                    .opacity(engaged ? 0.28 : 0.08 + 0.20 * pull),
+                                lineWidth: AppTheme.borderWidth
+                            )
+                    }
             }
-        }
-        .opacity(locked ? 1 : Double(min(1, max(0.78, 0.78 + 0.22 * session.lockProgress))))
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+            .opacity(locked ? 1 : Double(min(1, max(0.78, 0.78 + 0.22 * session.lockProgress))))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 
     private var cancelTrash: some View {
