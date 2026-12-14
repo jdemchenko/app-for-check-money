@@ -71,6 +71,11 @@ check(
 );
 check(cloud.includes("ensureSharedDatabaseSubscription"), "shared DB subscription helper");
 check(cloud.includes("CKDatabaseSubscription"), "CKDatabaseSubscription on sharedCloudDatabase");
+check(
+  cloud.includes("CKSubscription.NotificationInfo"),
+  "uses CKSubscription.NotificationInfo (Xcode 26)"
+);
+check(!cloud.includes("CKNotificationInfo()"), "no deprecated CKNotificationInfo()");
 check(cloud.includes("sharedCloudDatabase"), "uses sharedCloudDatabase");
 check(
   cloud.includes("CKFetchRecordZoneChangesOperation") || service.includes("fetchAllRecords"),
