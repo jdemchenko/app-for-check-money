@@ -30,8 +30,9 @@ struct HistoryView: View {
     @State private var showManualAdd = false
     @State private var selected: MoneyTransaction?
     @State private var editing: MoneyTransaction?
-    @State private var exportURL: URL?
-    @State private var showShare = false
+    @State private var shareItem: ExportSharePayload?
+    @State private var isPreparingExport = false
+    @State private var showExportSpinner = false
     @State private var exportError: String?
     @State private var importMessage: String?
     @State private var showImporter = false
@@ -42,6 +43,7 @@ struct HistoryView: View {
     @State private var saveError: String?
     @FocusState private var searchFocused: Bool
     @ObservedObject private var currencySettings = CurrencySettings.shared
+    @State private var exportSpinnerTask: Task<Void, Never>?
 
     enum TypeFilter: String, CaseIterable, Identifiable {
         case all, expense, income
@@ -219,9 +221,15 @@ struct HistoryView: View {
                     .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
             }
-            .sheet(isPresented: $showShare) {
-                if let exportURL {
-                    ShareSheet(items: [exportURL])
+            .sheet(item: $shareItem) { item in
+                ShareSheet(items: [item.url])
+            }
+            .overlay {
+                if showExportSpinner {
+                    ProgressView()
+                        .padding(20)
+                        .background(.ultraThinMaterial, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .accessibilityLabel(L10n.string("export.share"))
                 }
             }
             .confirmationDialog(
@@ -516,11 +524,13 @@ struct HistoryView: View {
             from: hasActiveFilters ? fromDate : nil,
             to: hasActiveFilters ? toDate : nil
         )
-        do {
-            exportURL = try CSVExport.writeTempFile(csv: csv)
-            showShare = true
-        } catch {
-            exportError = L10n.string("export.failed")
+        let name = ExportFileNames.suggestedName(
+            periodRaw: hasActiveFilters ? "filtered" : "operations",
+            date: .now,
+            ext: "csv"
+        )
+        presentShareAfterBuilding {
+            try CSVExport.writeTempFile(csv: csv, name: name)
         }
     }
 
@@ -533,11 +543,42 @@ struct HistoryView: View {
             goals: goals,
             recurring: recurringRules
         )
-        do {
-            exportURL = try LedgerBackup.writeTempFile(payload)
-            showShare = true
-        } catch {
-            exportError = L10n.string("export.failed")
+        let name = ExportFileNames.suggestedName(periodRaw: "backup", date: .now, ext: "json")
+        presentShareAfterBuilding {
+            try LedgerBackup.writeTempFile(payload, name: name)
+        }
+    }
+
+    /// Build the file first, then open `.sheet(item:)`. Spinner only if work is slow.
+    private func presentShareAfterBuilding(_ build: @escaping () throws -> URL) {
+        guard !isPreparingExport else { return }
+        isPreparingExport = true
+        showExportSpinner = false
+        exportSpinnerTask?.cancel()
+        exportSpinnerTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 450_000_000)
+            guard !Task.isCancelled, isPreparingExport else { return }
+            showExportSpinner = true
+        }
+        Task { @MainActor in
+            defer {
+                exportSpinnerTask?.cancel()
+                exportSpinnerTask = nil
+                isPreparingExport = false
+                showExportSpinner = false
+            }
+            do {
+                let url = try build()
+                let attrs = try FileManager.default.attributesOfItem(atPath: url.path)
+                let size = (attrs[.size] as? NSNumber)?.intValue ?? 0
+                guard size > 0 else {
+                    exportError = L10n.string("export.failed")
+                    return
+                }
+                shareItem = ExportSharePayload(url: url)
+            } catch {
+                exportError = L10n.string("export.failed")
+            }
         }
     }
 
@@ -864,14 +905,17 @@ struct HistoryView: View {
                     }
                 }
                 ToolbarItem(placement: .topBarTrailing) {
-                    AppSheetToolbarButton(L10n.string("history.reset"), role: .bordered) {
+                    AppSheetToolbarButton(
+                        L10n.string("history.reset"),
+                        role: .cancel,
+                        disabled: !hasFilterSelection
+                    ) {
                         typeFilter = .all
                         categoryFilter = "all"
                         accountFilter = "all"
                         paymentFilter = .all
                         fromDate = nil
                         toDate = nil
-                        query = ""
                     }
                 }
             }

@@ -4,9 +4,9 @@ import OSLog
 
 /// Preview + share/export sheet for the Statistics period card.
 ///
-/// Renders with `ImageRenderer` after the sheet is on-screen, then shares via
-/// `ShareSheet` (`UIActivityViewController` + `UIImage`) — the same path Settings
-/// uses for CSV. Avoids `ShareLink` + empty `Transferable` / blank bitmaps.
+/// Pre-renders a compact PNG while the sheet is open, then shares **one ready
+/// file URL** via `ShareSheet`. Never passes `UIImage` into the activity items
+/// (that duplicates Telegram previews and blanks the sheet during encode).
 struct StatsExportPreviewSheet: View {
     private static let log = Logger(subsystem: "com.jdemchenko.CheckMoney", category: "StatsExport")
 
@@ -25,9 +25,9 @@ struct StatsExportPreviewSheet: View {
     @State private var sharePayload: MonthSummaryShareImage?
     @State private var renderFailed = false
     @State private var isRendering = true
-    @State private var showActivity = false
-    @State private var activityItems: [Any] = []
+    @State private var shareItem: ExportSharePayload?
     @State private var exportError: String?
+    @State private var isPreparingCSV = false
 
     private var hasData: Bool {
         snapshot.transactionCount > 0 || snapshot.expense > 0 || snapshot.income > 0
@@ -35,6 +35,11 @@ struct StatsExportPreviewSheet: View {
 
     private var periodTitle: String {
         MonthSummaryShare.defaultPeriodTitle(for: snapshot.period, referenceDate: referenceDate)
+    }
+
+    private var shareReady: Bool {
+        guard let payload = sharePayload else { return false }
+        return FileManager.default.fileExists(atPath: payload.fileURL.path)
     }
 
     var body: some View {
@@ -62,8 +67,8 @@ struct StatsExportPreviewSheet: View {
             .task(id: renderToken) {
                 await renderShareImage()
             }
-            .sheet(isPresented: $showActivity) {
-                ShareSheet(items: activityItems)
+            .sheet(item: $shareItem) { item in
+                ShareSheet(items: [item.url])
             }
             .alert(
                 L10n.string("export.share"),
@@ -131,18 +136,6 @@ struct StatsExportPreviewSheet: View {
                     )
             }
             .accessibilityElement(children: .combine)
-
-            if isRendering {
-                ProgressView()
-                    .frame(maxWidth: .infinity)
-                    .padding(.top, 8)
-                    .accessibilityLabel(L10n.string("stats.exportPreparing"))
-            } else if renderFailed {
-                Text(L10n.string("stats.exportRenderFailed"))
-                    .font(.footnote)
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
         }
     }
 
@@ -151,23 +144,40 @@ struct StatsExportPreviewSheet: View {
             Button {
                 shareImage()
             } label: {
-                Label(L10n.string("stats.exportShareImage"), systemImage: "square.and.arrow.up")
-                    .font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin)
+                Group {
+                    if isRendering {
+                        ProgressView()
+                    } else {
+                        Label(L10n.string("stats.exportShareImage"), systemImage: "square.and.arrow.up")
+                    }
+                }
+                .font(.body.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin)
             }
             .buttonStyle(.borderedProminent)
-            .disabled(!hasData || sharePayload == nil)
+            .disabled(!hasData || isRendering || !shareReady || renderFailed)
             .accessibilityHint(L10n.string("stats.shareMonthHint"))
+            .accessibilityLabel(
+                isRendering
+                    ? L10n.string("stats.exportPreparing")
+                    : L10n.string("stats.exportShareImage")
+            )
 
             Button {
                 shareCSV()
             } label: {
-                Label(L10n.string("export.csv"), systemImage: "tablecells")
-                    .font(.body.weight(.semibold))
-                    .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin)
+                Group {
+                    if isPreparingCSV {
+                        ProgressView()
+                    } else {
+                        Label(L10n.string("export.csv"), systemImage: "tablecells")
+                    }
+                }
+                .font(.body.weight(.semibold))
+                .frame(maxWidth: .infinity, minHeight: AppTheme.touchMin)
             }
             .buttonStyle(.bordered)
-            .disabled(!hasData)
+            .disabled(!hasData || isPreparingCSV)
             .accessibilityHint(L10n.string("stats.exportCSVHint"))
         }
     }
@@ -182,9 +192,9 @@ struct StatsExportPreviewSheet: View {
         }
         isRendering = true
         renderFailed = false
-        // Let the sheet finish presenting so ImageRenderer / hosting snapshot see a live scene.
+        sharePayload = nil
+        // Yield so the sheet / scene is live before ImageRenderer / hosting snapshot.
         await Task.yield()
-        try? await Task.sleep(nanoseconds: 120_000_000)
         let payload = MonthSummaryShare.makeImage(
             snapshot: snapshot,
             colorScheme: colorScheme,
@@ -201,16 +211,18 @@ struct StatsExportPreviewSheet: View {
     }
 
     private func shareImage() {
-        guard let payload = sharePayload else {
+        guard let payload = sharePayload,
+              FileManager.default.fileExists(atPath: payload.fileURL.path) else {
             exportError = L10n.string("stats.exportRenderFailed")
             return
         }
-        // UIImage first — Messages/Photos pick it up reliably; file URL is a Files fallback.
-        activityItems = [payload.image, payload.fileURL]
-        showActivity = true
+        // One ready PNG file only — never UIImage (duplicate + lazy encode).
+        shareItem = ExportSharePayload(url: payload.fileURL)
     }
 
     private func shareCSV() {
+        guard !isPreparingCSV else { return }
+        isPreparingCSV = true
         let range = Self.csvDateRange(for: snapshot.period, referenceDate: referenceDate)
         let csv = CSVExport.makeCSV(
             transactions: transactions,
@@ -225,11 +237,16 @@ struct StatsExportPreviewSheet: View {
                 ext: "csv"
             )
             let url = try CSVExport.writeTempFile(csv: csv, name: name)
-            activityItems = [url]
-            showActivity = true
+            guard FileManager.default.fileExists(atPath: url.path) else {
+                exportError = L10n.string("export.failed")
+                isPreparingCSV = false
+                return
+            }
+            shareItem = ExportSharePayload(url: url)
         } catch {
             exportError = L10n.string("export.failed")
         }
+        isPreparingCSV = false
     }
 
     /// Inclusive calendar bounds for CSV (nil from/to = all).

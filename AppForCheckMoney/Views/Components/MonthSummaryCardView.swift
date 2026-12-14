@@ -42,12 +42,12 @@ struct MonthSummaryCardView: View {
     private var shouldAnimate: Bool { animateEntrance && !shareLayout && !reduceMotion }
     private var showsTotals: Bool { shareLayout || !quietInApp }
 
-    /// Fixed bar track width inside the 720pt share canvas (padding 28*2).
-    private var shareBarTrackWidth: CGFloat { MonthSummaryShare.canvasSize.width - 56 }
+    /// Fixed bar track width inside the compact share canvas (padding 16*2).
+    private var shareBarTrackWidth: CGFloat { MonthSummaryShare.shareCanvasWidth - 32 }
 
     var body: some View {
         let _ = locale
-        VStack(alignment: .leading, spacing: shareLayout ? 20 : AppTheme.spaceItem) {
+        VStack(alignment: .leading, spacing: AppTheme.spaceItem) {
             if !quietInApp || shareLayout {
                 header
                     .opacity(opacity(for: 1))
@@ -74,16 +74,15 @@ struct MonthSummaryCardView: View {
                     .opacity(opacity(for: 3))
             }
             if shareLayout {
-                Spacer(minLength: 0)
                 brandFooter
             }
         }
-        .padding(shareLayout ? 28 : 4)
+        .padding(shareLayout ? 16 : 4)
         .frame(
             maxWidth: shareLayout ? .infinity : nil,
-            maxHeight: shareLayout ? .infinity : nil,
             alignment: .topLeading
         )
+        .fixedSize(horizontal: false, vertical: shareLayout)
         .background {
             if shareLayout {
                 sharePlate
@@ -145,10 +144,14 @@ struct MonthSummaryCardView: View {
 
     private var header: some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            BrandMark(size: shareLayout ? 28 : 22, exportSafe: shareLayout)
+            // On-screen preview keeps the mark; share PNG uses a quiet CheckMoney
+            // wordmark only (avoids a second heavy glyph in Telegram / Files).
+            if !shareLayout {
+                BrandMark(size: 22)
+            }
             VStack(alignment: .leading, spacing: 2) {
                 Text(summaryHeadline)
-                    .font(shareLayout ? .title3.weight(.semibold) : .headline)
+                    .font(.headline)
                     .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
                 Text(resolvedPeriodTitle)
                     .font(.caption.weight(.medium))
@@ -157,22 +160,20 @@ struct MonthSummaryCardView: View {
                     .minimumScaleFactor(0.8)
             }
             Spacer(minLength: 8)
-            if !shareLayout {
-                Text("\(snapshot.transactionCount) \(L10n.string("stats.ops"))")
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
-                    .lineLimit(2)
-                    .minimumScaleFactor(0.8)
-                    .contentTransition(shouldAnimate ? .numericText() : .opacity)
-            }
+            Text("\(snapshot.transactionCount) \(L10n.string("stats.ops"))")
+                .font(.caption.weight(.medium))
+                .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+                .lineLimit(2)
+                .minimumScaleFactor(0.8)
+                .contentTransition(shouldAnimate ? .numericText() : .opacity)
         }
     }
 
     private var totals: some View {
-        VStack(alignment: .leading, spacing: shareLayout ? 14 : 10) {
+        VStack(alignment: .leading, spacing: 10) {
             BynText(
                 MoneyFormat.currency(snapshot.balance, code: snapshot.displayCurrency),
-                size: shareLayout ? 44 : 32,
+                size: 32,
                 weight: .semibold,
                 design: .rounded,
                 monospacedDigit: true
@@ -217,7 +218,7 @@ struct MonthSummaryCardView: View {
             }
             BynText(
                 MoneyFormat.currency(amount, code: snapshot.displayCurrency),
-                style: shareLayout ? .title3 : .subheadline,
+                style: .subheadline,
                 weight: .semibold,
                 monospacedDigit: true
             )
@@ -270,7 +271,7 @@ struct MonthSummaryCardView: View {
                             .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
                             .frame(width: 18)
                         Text(row.name)
-                            .font(shareLayout ? .callout : .subheadline)
+                            .font(.subheadline)
                             .foregroundStyle(AppTheme.metalPrimary(colorScheme, increased: increased))
                             .lineLimit(1)
                         Spacer(minLength: 6)
@@ -348,18 +349,14 @@ struct MonthSummaryCardView: View {
         .padding(.top, 8)
     }
 
+    /// Quiet wordmark only — no privacy caption (that lived as empty-card filler).
     private var brandFooter: some View {
-        HStack(spacing: 8) {
-            L10n.text("app.name")
-                .font(.footnote.weight(.semibold))
-                .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
-            Spacer(minLength: 0)
-            L10n.text("stats.shareMonthFooter")
-                .font(.caption2)
-                .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
-                .multilineTextAlignment(.trailing)
-        }
-        .padding(.top, 8)
+        Text(verbatim: L10n.string("app.name"))
+            .font(.caption2.weight(.medium))
+            .foregroundStyle(AppTheme.metalSecondary(colorScheme, increased: increased))
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .padding(.top, 4)
+            .accessibilityHidden(true)
     }
 
     private var sharePlate: some View {

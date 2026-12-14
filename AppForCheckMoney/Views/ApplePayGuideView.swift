@@ -110,7 +110,21 @@ private struct GuideStep: Identifiable {
     var id: String { textKey }
 }
 
-/// Shared share sheet (CSV export and similar).
+/// Ready temp file for system share. Present with `.sheet(item:)` so the sheet
+/// never opens empty while the file is still being built.
+struct ExportSharePayload: Identifiable, Equatable {
+    let id: UUID
+    let url: URL
+
+    init(url: URL) {
+        self.id = UUID()
+        self.url = url
+    }
+}
+
+/// Shared share sheet (CSV / JSON / PNG file URL). Pass one ready file URL —
+/// never a lazy `UIImage` plus URL (that yields two Telegram previews and a
+/// blank sheet while PNG encodes).
 struct ShareSheet: UIViewControllerRepresentable {
     var items: [Any]
 
