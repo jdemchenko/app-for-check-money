@@ -621,7 +621,7 @@ struct CheckMoneyWidgetView: View {
                     .foregroundStyle(palette.tertiary)
                     .textCase(.uppercase)
                     .tracking(0.7)
-                spendText(snap.todayExpense, size: 30, weight: .bold)
+                spendText(snap.todayExpense, weight: .bold, size: 30)
                 HStack(spacing: 4) {
                     Text(WidgetCopy.balance(lang))
                         .font(.caption)

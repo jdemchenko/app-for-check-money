@@ -158,7 +158,22 @@ enum WidgetCategoryChrome {
     }
 
     static func symbolName(forCategoryId id: String) -> String {
-        SharedCategoryLocalization.catalog[id]?.symbolName ?? "circle.fill"
+        switch id {
+        case "food": return "fork.knife"
+        case "transport": return "car.fill"
+        case "shopping": return "tshirt.fill"
+        case "entertainment": return "film.fill"
+        case "housing": return "house.fill"
+        case "health": return "heart.fill"
+        case "telecom": return "iphone"
+        case "gifts": return "gift.fill"
+        case "pets": return "pawprint.fill"
+        case "education": return "book.fill"
+        case "subscriptions": return "rectangle.stack.fill.badge.plus"
+        case "beauty": return "sparkles"
+        case "savings": return "banknote.fill"
+        default: return "circle.fill"
+        }
     }
 }
 
