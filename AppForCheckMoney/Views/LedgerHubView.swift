@@ -11,11 +11,13 @@ struct LedgerHubView: View {
     @Query(sort: \MoneyDebt.createdAt, order: .reverse) private var debts: [MoneyDebt]
     @Query private var transactions: [MoneyTransaction]
     @ObservedObject private var currencySettings = CurrencySettings.shared
+    @ObservedObject private var sharedBudget = SharedBudgetService.shared
     @ScaledMetric(relativeTo: .title) private var totalsSize: CGFloat = 36
 
     @State private var showAccounts = false
     @State private var showGoals = false
     @State private var showDebts = false
+    @State private var showSharedBudget = false
 
     private var totals: AccountLedger.Totals {
         AccountLedger.totals(
@@ -55,6 +57,14 @@ struct LedgerHubView: View {
                     .padding(.top, 4)
 
                     VStack(spacing: AppTheme.spaceItem) {
+                        if let share = sharedBudget.state, share.isConfiguredForHome {
+                            row(
+                                title: L10n.string("share.title"),
+                                subtitle: MoneyFormat.currency(share.balance, code: share.currency),
+                                symbol: "person.2.fill"
+                            ) { showSharedBudget = true }
+                        }
+
                         row(
                             title: L10n.string("accounts.title"),
                             subtitle: L10n.activeAccountsCount(accounts.filter { !$0.isArchived }.count),
@@ -88,6 +98,7 @@ struct LedgerHubView: View {
             .sheet(isPresented: $showAccounts) { AccountsView() }
             .sheet(isPresented: $showGoals) { GoalsView() }
             .sheet(isPresented: $showDebts) { DebtsView() }
+            .sheet(isPresented: $showSharedBudget) { SpacesView() }
             .onAppear { openScreenshotLedgerPathIfNeeded() }
         }
     }

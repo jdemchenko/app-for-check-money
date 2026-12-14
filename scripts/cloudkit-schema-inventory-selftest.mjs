@@ -59,6 +59,16 @@ const sharedTypes = {
     "createdAt",
     "updatedAt",
   ],
+  CMSharedAccount: [
+    "accountId",
+    "budgetId",
+    "name",
+    "openingBalance",
+    "currencyRaw",
+    "createdByDisplay",
+    "createdAt",
+    "updatedAt",
+  ],
 };
 
 const dataStore = read("AppForCheckMoney/Services/DataStore.swift");
@@ -78,6 +88,7 @@ for (const name of privateModels) {
 assert(models.includes('static let budget = "CMSharedBudget"'), "CMSharedBudget type");
 assert(models.includes('static let transaction = "CMSharedTxn"'), "CMSharedTxn type");
 assert(models.includes('static let goal = "CMSharedGoal"'), "CMSharedGoal type");
+assert(models.includes('static let account = "CMSharedAccount"'), "CMSharedAccount type");
 
 for (const [type, fields] of Object.entries(sharedTypes)) {
   assert(docs.includes(type), `docs mention ${type}`);
@@ -100,8 +111,12 @@ for (const [type, fields] of Object.entries(sharedTypes)) {
 assert(service.includes("SharedBudgetRecordType.budget"), "createBudget writes CMSharedBudget");
 assert(service.includes("SharedBudgetRecordType.transaction"), "addTxn writes CMSharedTxn");
 assert(service.includes("SharedBudgetRecordType.goal"), "createGoal writes CMSharedGoal");
+assert(service.includes("SharedBudgetRecordType.account"), "createAccount writes CMSharedAccount");
+assert(service.includes("setParent(") || service.includes("attachToShareRoot"), "child records attach parent to share root");
+assert(service.includes("SharedBudgetCKValue"), "robust CloudKit number decode");
 assert(service.includes("CKShare(rootRecord:"), "CKShare system record created with budget");
 assert(docs.includes(checklistHint), "docs mention CMSharedGoal deploy");
+assert(docs.includes("CMSharedAccount"), "docs mention CMSharedAccount deploy");
 assert(
   docs.includes("recordName") && docs.includes("Queryable"),
   "docs tell Ivan which indexes to enable"

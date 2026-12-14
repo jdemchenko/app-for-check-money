@@ -956,6 +956,13 @@
 "share.goal.contributeFooter" = "Лічыцца толькі ў агульнай мэце. Асабістыя рахункі не чапаем.";
 "share.goal.markDone" = "Адзначыць дасягнутай";
 "share.goal.createdBy" = "Стварыў(ла): %@";
+"share.account.section" = "Агульныя рахункі";
+"share.account.empty" = "Пакуль няма агульнага рахунку.";
+"share.account.name" = "Назва рахунку";
+"share.account.opening" = "Стартавы астатак";
+"share.account.create" = "Стварыць агульны рахунак";
+"share.account.picker" = "Рахунак";
+"share.account.none" = "Без рахунку";
 "a11y.voice.sharedGoal" = "Сямейная мэта";
 "share.error.missingShare" = "Не атрымалася адкрыць агульны доступ iCloud. Паспрабуйце яшчэ раз.";
 "share.error.missingZone" = "Агульны бюджэт недаступны ў iCloud. Стварыце зноў або прыміце запрашэнне яшчэ раз.";

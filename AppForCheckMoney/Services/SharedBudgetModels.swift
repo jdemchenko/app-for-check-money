@@ -72,6 +72,8 @@ struct SharedBudgetTransaction: Codable, Identifiable, Hashable {
     var categoryName: String
     var createdByDisplay: String
     var recordName: String?
+    /// Optional link to a shared wallet (`CMSharedAccount`). Empty = unassigned.
+    var accountId: String?
 
     var type: TransactionType {
         get { TransactionType(rawValue: typeRaw) ?? .expense }
@@ -86,7 +88,8 @@ struct SharedBudgetTransaction: Codable, Identifiable, Hashable {
         date: Date = .now,
         categoryName: String,
         createdByDisplay: String,
-        recordName: String? = nil
+        recordName: String? = nil,
+        accountId: String? = nil
     ) {
         self.id = id
         self.amount = amount
@@ -96,6 +99,53 @@ struct SharedBudgetTransaction: Codable, Identifiable, Hashable {
         self.categoryName = categoryName
         self.createdByDisplay = createdByDisplay
         self.recordName = recordName
+        self.accountId = accountId
+    }
+}
+
+/// Shared wallet inside the CKShare zone (not SwiftData `MoneyAccount`).
+struct SharedBudgetAccount: Codable, Identifiable, Hashable {
+    var id: String
+    var name: String
+    var openingBalance: Double
+    var currencyRaw: String
+    var createdByDisplay: String
+    var createdAt: Date
+    var updatedAt: Date
+    var recordName: String?
+
+    var currency: AppCurrency {
+        get { AppCurrency.parse(currencyRaw) }
+        set { currencyRaw = newValue.rawValue }
+    }
+
+    init(
+        id: String = UUID().uuidString,
+        name: String,
+        openingBalance: Double = 0,
+        currencyRaw: String = AppCurrency.byn.rawValue,
+        createdByDisplay: String,
+        createdAt: Date = .now,
+        updatedAt: Date = .now,
+        recordName: String? = nil
+    ) {
+        self.id = id
+        self.name = name
+        self.openingBalance = openingBalance
+        self.currencyRaw = currencyRaw
+        self.createdByDisplay = createdByDisplay
+        self.createdAt = createdAt
+        self.updatedAt = updatedAt
+        self.recordName = recordName
+    }
+
+    /// Opening + signed shared transactions tagged with this account.
+    func balance(in transactions: [SharedBudgetTransaction]) -> Double {
+        let delta = transactions.reduce(0.0) { partial, tx in
+            guard tx.accountId == id else { return partial }
+            return partial + (tx.type == .income ? tx.amount : -tx.amount)
+        }
+        return ((openingBalance + delta) * 100).rounded() / 100
     }
 }
 
@@ -158,6 +208,8 @@ struct SharedBudgetState: Codable, Equatable {
     var transactions: [SharedBudgetTransaction]
     /// Shared family goals (CMSharedGoal). Default empty for older caches.
     var goals: [SharedBudgetGoal]
+    /// Shared wallets (CMSharedAccount). Default empty for older caches.
+    var accounts: [SharedBudgetAccount]
     /// Non-owner participants from the last CKShare fetch (empty for older caches).
     var participants: [SharedBudgetParticipantInfo]
     /// Set only when an invite was really handed off (pending participant / activity success).
@@ -193,7 +245,7 @@ struct SharedBudgetState: Codable, Equatable {
     enum CodingKeys: String, CodingKey {
         case budgetId, name, currencyRaw, statusRaw, roleRaw
         case zoneName, rootRecordName, shareRecordName, shareURLString
-        case ownerDisplayName, lastError, updatedAt, transactions, goals
+        case ownerDisplayName, lastError, updatedAt, transactions, goals, accounts
         case participants, inviteOffered
     }
 
@@ -212,6 +264,7 @@ struct SharedBudgetState: Codable, Equatable {
         updatedAt: Date,
         transactions: [SharedBudgetTransaction],
         goals: [SharedBudgetGoal] = [],
+        accounts: [SharedBudgetAccount] = [],
         participants: [SharedBudgetParticipantInfo] = [],
         inviteOffered: Bool = false
     ) {
@@ -229,6 +282,7 @@ struct SharedBudgetState: Codable, Equatable {
         self.updatedAt = updatedAt
         self.transactions = transactions
         self.goals = goals
+        self.accounts = accounts
         self.participants = participants
         self.inviteOffered = inviteOffered
     }
@@ -249,6 +303,7 @@ struct SharedBudgetState: Codable, Equatable {
         updatedAt = try c.decode(Date.self, forKey: .updatedAt)
         transactions = try c.decodeIfPresent([SharedBudgetTransaction].self, forKey: .transactions) ?? []
         goals = try c.decodeIfPresent([SharedBudgetGoal].self, forKey: .goals) ?? []
+        accounts = try c.decodeIfPresent([SharedBudgetAccount].self, forKey: .accounts) ?? []
         participants = try c.decodeIfPresent([SharedBudgetParticipantInfo].self, forKey: .participants) ?? []
         inviteOffered = try c.decodeIfPresent(Bool.self, forKey: .inviteOffered) ?? false
     }
@@ -269,6 +324,7 @@ struct SharedBudgetState: Codable, Equatable {
         try c.encode(updatedAt, forKey: .updatedAt)
         try c.encode(transactions, forKey: .transactions)
         try c.encode(goals, forKey: .goals)
+        try c.encode(accounts, forKey: .accounts)
         try c.encode(participants, forKey: .participants)
         try c.encode(inviteOffered, forKey: .inviteOffered)
     }
@@ -289,9 +345,15 @@ struct SharedBudgetState: Codable, Equatable {
             updatedAt: .now,
             transactions: [],
             goals: [],
+            accounts: [],
             participants: [],
             inviteOffered: false
         )
+    }
+
+    /// True when the share is usable for home / finances surfaces (no idle chrome).
+    var isConfiguredForHome: Bool {
+        status == .active
     }
 }
 
@@ -355,6 +417,8 @@ enum SharedBudgetRecordType {
     static let transaction = "CMSharedTxn"
     /// Family shared savings goal (additive schema — Deploy to Production).
     static let goal = "CMSharedGoal"
+    /// Shared wallet inside the CKShare hierarchy (additive — Deploy to Production).
+    static let account = "CMSharedAccount"
 }
 
 enum SharedBudgetField {
@@ -374,4 +438,36 @@ enum SharedBudgetField {
     static let currentAmount = "currentAmount"
     static let isCompleted = "isCompleted"
     static let updatedAt = "updatedAt"
+    static let accountId = "accountId"
+    static let openingBalance = "openingBalance"
+}
+
+/// CloudKit often returns numbers as `NSNumber` / `Int64`; bare `as? Double` drops records on pull.
+enum SharedBudgetCKValue {
+    static func double(_ record: CKRecord, _ key: String) -> Double? {
+        let raw = record[key]
+        if let value = raw as? Double { return value }
+        if let value = raw as? Float { return Double(value) }
+        if let value = raw as? Int64 { return Double(value) }
+        if let value = raw as? Int { return Double(value) }
+        if let value = raw as? NSNumber { return value.doubleValue }
+        return nil
+    }
+
+    static func bool(_ record: CKRecord, _ key: String) -> Bool? {
+        let raw = record[key]
+        if let value = raw as? Bool { return value }
+        if let value = raw as? Int64 { return value != 0 }
+        if let value = raw as? Int { return value != 0 }
+        if let value = raw as? NSNumber { return value.boolValue }
+        return nil
+    }
+
+    static func string(_ record: CKRecord, _ key: String) -> String? {
+        record[key] as? String
+    }
+
+    static func date(_ record: CKRecord, _ key: String) -> Date? {
+        record[key] as? Date
+    }
 }

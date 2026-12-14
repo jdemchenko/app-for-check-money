@@ -45,10 +45,17 @@ const service = fs.readFileSync(
   path.join(root, "AppForCheckMoney/Services/SharedBudgetService.swift"),
   "utf8"
 );
-for (const needle of ["func createGoal(", "func contribute(toGoalId", "func markGoalCompleted(", "SharedBudgetRecordType.goal"]) {
+for (const needle of [
+  "func createGoal(",
+  "func contribute(toGoalId",
+  "func markGoalCompleted(",
+  "SharedBudgetRecordType.goal",
+  "attachToShareRoot(",
+  "SharedBudgetCKValue.double",
+]) {
   if (!service.includes(needle)) fail(`SharedBudgetService missing ${needle}`);
 }
-ok("SharedBudgetService goal API");
+ok("SharedBudgetService goal API + share parent / decode");
 
 const docs = fs.readFileSync(path.join(root, "docs/shared-budget-cloudkit.md"), "utf8");
 if (!docs.includes("CMSharedGoal")) fail("docs missing CMSharedGoal deploy note");

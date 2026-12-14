@@ -160,7 +160,7 @@ assert(
 assert(Number(versions[0]) >= 182, `build number >= 182 (got ${versions[0]})`);
 
 // --- Docs list shared record types for Production deploy ---
-for (const type of ["CMSharedBudget", "CMSharedTxn", "CMSharedGoal"]) {
+for (const type of ["CMSharedBudget", "CMSharedTxn", "CMSharedGoal", "CMSharedAccount"]) {
   assert(sharedDocs.includes(type), `docs mention ${type} for schema deploy`);
 }
 assert(sharedDocs.includes(CONTAINER), "docs name the single iCloud container");

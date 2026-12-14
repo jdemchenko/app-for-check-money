@@ -18,6 +18,9 @@ struct SpacesView: View {
     @State private var isExpense = true
     @State private var goalName = ""
     @State private var goalTargetText = ""
+    @State private var accountName = ""
+    @State private var accountOpeningText = ""
+    @State private var selectedAccountId: String = ""
     @State private var contributeGoal: SharedBudgetGoal?
     @State private var contributeText = ""
     @State private var confirmLeave = false
@@ -106,6 +109,56 @@ struct SpacesView: View {
     }
 
     @ViewBuilder
+    private func sharedAccountsSection(_ state: SharedBudgetState) -> some View {
+        Section {
+            if state.accounts.isEmpty {
+                L10n.text("share.account.empty")
+                    .font(AppTheme.TypeScale.footnote)
+                    .themeSecondary()
+                    .accessibilityIdentifier("share.account.empty")
+            } else {
+                ForEach(state.accounts) { account in
+                    sharedAccountRow(account, state: state)
+                }
+            }
+
+            TextField(L10n.string("share.account.name"), text: $accountName)
+                .textInputAutocapitalization(.sentences)
+                .accessibilityLabel(L10n.string("share.account.name"))
+            TextField(L10n.string("share.account.opening"), text: $accountOpeningText)
+                .keyboardType(.decimalPad)
+                .accessibilityLabel(L10n.string("share.account.opening"))
+            Button {
+                Task { await createSharedAccount() }
+            } label: {
+                L10n.text("share.account.create")
+                    .frame(maxWidth: .infinity)
+                    .frame(minHeight: AppTheme.touchMin)
+            }
+            .disabled(shareService.isBusy || accountName.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            .accessibilityIdentifier("share.account.create")
+        } header: {
+            L10n.text("share.account.section")
+        }
+    }
+
+    private func sharedAccountRow(_ account: SharedBudgetAccount, state: SharedBudgetState) -> some View {
+        HStack(alignment: .firstTextBaseline) {
+            Text(account.name)
+                .font(AppTheme.TypeScale.body.weight(.medium))
+            Spacer()
+            BynText(
+                MoneyFormat.currency(account.balance(in: state.transactions), code: state.currency),
+                style: .body,
+                weight: .semibold,
+                monospacedDigit: true
+            )
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("share.account.row")
+    }
+
+    @ViewBuilder
     private func sharedGoalsSection(_ state: SharedBudgetState) -> some View {
         Section {
             if state.goals.isEmpty {
@@ -140,8 +193,6 @@ struct SpacesView: View {
             .accessibilityIdentifier("share.goal.create")
         } header: {
             L10n.text("share.goal.section")
-        } footer: {
-            L10n.text("share.goal.footer")
         }
     }
 
@@ -457,6 +508,7 @@ struct SpacesView: View {
             }
 
             if state.status == .active || state.status == .inviting || state.status == .ready {
+                sharedAccountsSection(state)
                 sharedGoalsSection(state)
 
                 Section {
@@ -468,6 +520,18 @@ struct SpacesView: View {
                     }
                     .pickerStyle(.segmented)
                     .accessibilityLabel(L10n.string("share.field.type"))
+
+                    if !state.accounts.isEmpty {
+                        Picker(selection: $selectedAccountId) {
+                            L10n.verbatim(L10n.string("share.account.none")).tag("")
+                            ForEach(state.accounts) { account in
+                                Text(account.name).tag(account.id)
+                            }
+                        } label: {
+                            L10n.text("share.account.picker")
+                        }
+                        .accessibilityLabel(L10n.string("share.account.picker"))
+                    }
 
                     TextField(L10n.string("share.field.amount"), text: $amountText)
                         .keyboardType(.decimalPad)
@@ -783,15 +847,26 @@ struct SpacesView: View {
 
     private func submitTransaction() async {
         guard let amount = parsedAmount() else { return }
+        let accountId = selectedAccountId.isEmpty ? nil : selectedAccountId
         await shareService.addTransaction(
             amount: amount,
             type: isExpense ? .expense : .income,
             note: noteText.trimmingCharacters(in: .whitespacesAndNewlines).nilIfEmpty,
-            categoryName: L10n.string("share.uncategorized")
+            categoryName: L10n.string("share.uncategorized"),
+            accountId: accountId
         )
         if !reduceMotion { Haptics.saved() }
         amountText = ""
         noteText = ""
+    }
+
+    private func createSharedAccount() async {
+        let name = accountName.trimmingCharacters(in: .whitespacesAndNewlines)
+        let opening = parsedAccountOpening() ?? 0
+        await shareService.createAccount(name: name, openingBalance: opening)
+        if !reduceMotion { Haptics.saved() }
+        accountName = ""
+        accountOpeningText = ""
     }
 
     private func createSharedGoal() async {
@@ -801,6 +876,15 @@ struct SpacesView: View {
         if !reduceMotion { Haptics.saved() }
         goalName = ""
         goalTargetText = ""
+    }
+
+    private func parsedAccountOpening() -> Double? {
+        let normalized = accountOpeningText
+            .replacingOccurrences(of: ",", with: ".")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        if normalized.isEmpty { return 0 }
+        guard let value = Double(normalized), value >= 0 else { return nil }
+        return value
     }
 
     private func submitContribution(_ goal: SharedBudgetGoal) async {

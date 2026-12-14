@@ -957,6 +957,13 @@
 "share.goal.contributeFooter" = "Counts only toward the shared goal. Personal accounts are not changed.";
 "share.goal.markDone" = "Mark as reached";
 "share.goal.createdBy" = "Created by %@";
+"share.account.section" = "Shared accounts";
+"share.account.empty" = "No shared account yet.";
+"share.account.name" = "Account name";
+"share.account.opening" = "Opening balance";
+"share.account.create" = "Create shared account";
+"share.account.picker" = "Account";
+"share.account.none" = "No account";
 "a11y.voice.sharedGoal" = "Family goal";
 "share.error.missingShare" = "Could not open the iCloud shared budget. Try again.";
 "share.error.missingZone" = "Shared budget is unavailable in iCloud. Create it again or accept the invite again.";
