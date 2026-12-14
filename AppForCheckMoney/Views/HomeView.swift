@@ -35,8 +35,10 @@ struct HomeView: View {
     @State private var showManualAdd = false
     @State private var showSettings = false
     @State private var showLedger = false
+    @State private var showSharedBudget = false
     @State private var micSession = MicHoldSession()
     @Query(sort: \MoneyAccount.sortOrder) private var accounts: [MoneyAccount]
+    @ObservedObject private var sharedBudget = SharedBudgetService.shared
     /// Soft day-total / category % after save (DeepSeek-style, no toast).
     @State private var quietFeedback: String?
     @State private var quietFeedbackTask: Task<Void, Never>?
@@ -220,6 +222,13 @@ struct HomeView: View {
             .sheet(isPresented: $showLedger) {
                 LedgerHubView()
                     .presentationDetents([.large, .medium])
+                    .presentationDragIndicator(.visible)
+                    .presentationCornerRadius(AppTheme.radiusPanel)
+                    .checkMoneyAppearance(settings)
+            }
+            .sheet(isPresented: $showSharedBudget) {
+                SpacesView()
+                    .presentationDetents([.large])
                     .presentationDragIndicator(.visible)
                     .presentationCornerRadius(AppTheme.radiusPanel)
                     .checkMoneyAppearance(settings)
@@ -615,6 +624,46 @@ struct HomeView: View {
                                 .accessibilityIdentifier("budget.overHint")
                         }
                     }
+                }
+
+                if let share = sharedBudget.state, share.isConfiguredForHome {
+                    Button {
+                        showSharedBudget = true
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "person.2.fill")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(AppTheme.accent)
+                                .accessibilityHidden(true)
+                            Text(share.name)
+                                .font(.caption.weight(.medium))
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                            Spacer(minLength: 8)
+                            BynText(
+                                MoneyFormat.currency(share.balance, code: share.currency),
+                                style: .caption,
+                                weight: .semibold,
+                                monospacedDigit: true
+                            )
+                            .foregroundStyle(
+                                AppTheme.moneyInk(
+                                    isIncome: share.balance >= 0,
+                                    differentiateWithoutColor: differentiateWithoutColor
+                                )
+                            )
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                        }
+                        .frame(minHeight: AppTheme.touchMin - 8)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("home.sharedBudget")
+                    .accessibilityLabel(L10n.string("share.title"))
+                    .accessibilityValue(
+                        "\(share.name), \(MoneyFormat.spoken(share.balance, code: share.currency))"
+                    )
                 }
 
                 if !categoryRows.isEmpty {

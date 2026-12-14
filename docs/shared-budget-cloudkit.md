@@ -7,7 +7,7 @@ SwiftData `ModelConfiguration.CloudKitDatabase` supports only `.automatic`, `.pr
 | Layer | Storage |
 | --- | --- |
 | Private ledger | SwiftData + CloudKit **private** DB (unchanged) |
-| Shared budget MVP | Custom zone + `CKShare` + `UICloudSharingController` (`CMSharedBudget`, `CMSharedTxn`, `CMSharedGoal`) |
+| Shared budget MVP | Custom zone + `CKShare` + `UICloudSharingController` (`CMSharedBudget`, `CMSharedTxn`, `CMSharedGoal`, `CMSharedAccount`) |
 | Local cache | Application Support JSON (`SharedBudgetService`) |
 
 SwiftData schema changes are **additive only** on `MoneySpace` (optional/default share mirrors). Existing private records are not rewritten.
@@ -89,15 +89,19 @@ Force-create private schema (Debug build, signed into iCloud, Development CloudK
 | --- | --- | --- |
 | `CMSharedBudget` | `budgetId`, `name`, `currencyRaw`, `createdAt` | Settings → Data → Shared budget → Create |
 | `cloudkit.share` | system CKShare | Created automatically with the budget root |
-| `CMSharedTxn` | `transactionId`, `budgetId`, `amount`, `typeRaw`, `note`, `date`, `categoryName`, `createdByDisplay` | Add one shared transaction in Spaces / Shared budget UI |
+| `CMSharedTxn` | `transactionId`, `budgetId`, `amount`, `typeRaw`, `note`, `date`, `categoryName`, `createdByDisplay`, `accountId` (optional) | Add one shared transaction in Spaces / Shared budget UI |
 | `CMSharedGoal` | `goalId`, `budgetId`, `name`, `targetAmount`, `currentAmount`, `note`, `createdByDisplay`, `isCompleted`, `createdAt`, `updatedAt` | Create one family goal and optionally contribute |
+| `CMSharedAccount` | `accountId`, `budgetId`, `name`, `openingBalance`, `currencyRaw`, `createdByDisplay`, `createdAt`, `updatedAt` | Create one shared wallet in Shared budget UI |
+
+**Hierarchy:** every `CMSharedTxn` / `CMSharedGoal` / `CMSharedAccount` must set CloudKit `parent` to the `CMSharedBudget` root. Without parent, records stay owner-private and are invisible to participants.
 
 Force-create shared schema (same Debug session):
 
 1. Settings → Data → Shared budget → create budget (writes `CMSharedBudget` + `cloudkit.share`).
 2. Add one shared expense/income (writes `CMSharedTxn`).
 3. Create one family shared goal (writes `CMSharedGoal`).
-4. Console → Development → Schema: all three `CM*` types present.
+4. Create one shared account (writes `CMSharedAccount`).
+5. Console → Development → Schema: all four `CM*` types present.
 
 #### Invite sheet (`UICloudSharingController`)
 
@@ -118,13 +122,15 @@ App runtime uses zone fetch / record ID for share data (no custom `CKQuery`), bu
 | `CMSharedTxn` | `budgetId` | Yes | no (optional) |
 | `CMSharedGoal` | `budgetId` | Yes | no (optional) |
 | `CMSharedGoal` | `updatedAt` | Yes | **Yes** (optional) |
+| `CMSharedAccount` | `budgetId` | Yes | no (optional) |
+| `CMSharedAccount` | `updatedAt` | Yes | **Yes** (optional) |
 | `CD_MoneyTransaction` | `CD_date` | Yes | **Yes** (optional) |
 
 If Console says `recordName is not marked queryable` on an empty query - add the `recordName` Queryable index, then retry. That message alone is not a sync bug.
 
 #### D. Deploy Schema Changes → Production
 
-1. Confirm Development Schema lists **all** of: `CD_MoneyTransaction`, `CD_MoneyCategory`, `CD_RecurringRule`, `CD_MoneyAccount`, `CD_MoneyGoal`, `CD_MoneyDebt`, `CD_MoneySpace`, `CMSharedBudget`, `CMSharedTxn`, **`CMSharedGoal`**, plus `cloudkit.share`.
+1. Confirm Development Schema lists **all** of: `CD_MoneyTransaction`, `CD_MoneyCategory`, `CD_RecurringRule`, `CD_MoneyAccount`, `CD_MoneyGoal`, `CD_MoneyDebt`, `CD_MoneySpace`, `CMSharedBudget`, `CMSharedTxn`, **`CMSharedGoal`**, **`CMSharedAccount`**, plus `cloudkit.share`.
 2. CloudKit Console → Schema → **Deploy Schema Changes…** → Production.
 3. Do this **before** any TestFlight / App Store build that should sync or share. Production TestFlight does not see Development-only types.
 4. QA with two Apple IDs (owner + partner) on Production builds. Keep Ulyana Mac unused; Ivan Mac only with explicit permission.

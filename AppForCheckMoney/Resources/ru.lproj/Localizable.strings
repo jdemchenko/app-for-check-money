@@ -956,6 +956,13 @@
 "share.goal.markDone" = "Отметить достигнутой";
 "share.goal.createdBy" = "Создал(а): %@";
 "a11y.voice.sharedGoal" = "Семейная цель";
+"share.account.section" = "Общие счета";
+"share.account.empty" = "Пока нет общего счета.";
+"share.account.name" = "Название счета";
+"share.account.opening" = "Стартовый остаток";
+"share.account.create" = "Создать общий счет";
+"share.account.picker" = "Счет";
+"share.account.none" = "Без счета";
 "share.error.missingShare" = "Не удалось открыть общий доступ iCloud. Попробуйте еще раз.";
 "share.error.missingZone" = "Общий бюджет недоступен в iCloud. Создайте заново или примите приглашение еще раз.";
 "share.error.missingURL" = "Ссылка-приглашение еще не готова. Проверьте iCloud и снова нажмите Поделиться доступом.";

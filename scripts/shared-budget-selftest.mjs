@@ -38,11 +38,37 @@ function recoverStaleShareZone(state, { zoneExists }) {
     shareURLString: null,
     transactions: [],
     goals: [],
+    accounts: [],
     participants: [],
     inviteOffered: false,
     lastError: "share.error.missingZone",
     pulled: false,
   };
+}
+
+/** Mirrors SharedBudgetAccount.balance(in:). */
+function accountBalance(opening, transactions, accountId) {
+  const delta = transactions.reduce((sum, tx) => {
+    if (tx.accountId !== accountId) return sum;
+    return sum + (tx.typeRaw === "income" ? tx.amount : -tx.amount);
+  }, 0);
+  return Math.round((opening + delta) * 100) / 100;
+}
+
+/** Mirrors SharedBudgetCKValue.double (NSNumber / Int64 / Double). */
+function ckDouble(raw) {
+  if (typeof raw === "number") return raw;
+  if (raw && typeof raw === "object" && typeof raw.doubleValue === "number") {
+    return raw.doubleValue;
+  }
+  if (typeof raw === "string" && raw.trim() !== "" && !Number.isNaN(Number(raw))) {
+    return Number(raw);
+  }
+  return null;
+}
+
+function isConfiguredForHome(statusRaw) {
+  return statusRaw === "active";
 }
 
 function shouldBootstrapSync(statusRaw) {
@@ -120,7 +146,7 @@ assert(additiveFields.length === 5, "expected five additive MoneySpace share mir
 // Architecture invariant: shared budget is outside SwiftData CloudKit private DB.
 const architecture = {
   privateLedger: "SwiftData + cloudKitDatabase.private",
-  sharedBudget: "CKShare custom zone CMSharedBudget / CMSharedTxn / CMSharedGoal",
+  sharedBudget: "CKShare custom zone CMSharedBudget / CMSharedTxn / CMSharedGoal / CMSharedAccount",
   swiftDataShared: false,
 };
 assert(architecture.swiftDataShared === false, "SwiftData has no shared CloudKit DB option");
@@ -131,6 +157,10 @@ assert(
 assert(
   architecture.sharedBudget.includes("CMSharedGoal"),
   "shared zone includes family goal record type"
+);
+assert(
+  architecture.sharedBudget.includes("CMSharedAccount"),
+  "shared zone includes shared account record type"
 );
 
 const stale = recoverStaleShareZone(
@@ -148,7 +178,22 @@ assert(stale.zoneName === null, "clears zoneName");
 assert(stale.shareRecordName === null, "clears shareRecordName");
 assert(stale.transactions.length === 0, "clears shared transactions cache only");
 assert(stale.goals.length === 0, "clears shared goals cache only");
+assert(stale.accounts.length === 0, "clears shared accounts cache only");
 assert(stale.lastError === "share.error.missingZone", "sets recreate-oriented error key");
+assert(
+  accountBalance(100, [
+    { accountId: "a1", typeRaw: "expense", amount: 40 },
+    { accountId: "a1", typeRaw: "income", amount: 10 },
+    { accountId: "other", typeRaw: "expense", amount: 5 },
+  ], "a1") === 70,
+  "shared account balance = opening + signed tagged txs"
+);
+assert(ckDouble(12.5) === 12.5, "ckDouble keeps Double");
+assert(ckDouble({ doubleValue: 40 }) === 40, "ckDouble reads NSNumber-like");
+assert(ckDouble(null) === null, "ckDouble rejects null");
+assert(isConfiguredForHome("active") === true, "home shows only active share");
+assert(isConfiguredForHome("ready") === false, "home hides ready share");
+assert(isConfiguredForHome("idle") === false, "home hides idle share");
 assert(!shouldBootstrapSync("disconnected"), "disconnected does not re-sync loop");
 assert(shouldBootstrapSync("error"), "error may re-validate once");
 assert(shouldBootstrapSync("ready"), "ready may re-validate");
@@ -193,7 +238,7 @@ const pbx = fs.readFileSync(
   path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"),
   "utf8"
 );
-assert(/CURRENT_PROJECT_VERSION = 205;/.test(pbx), "build number is 205 (> main 202)");
+assert(/CURRENT_PROJECT_VERSION = 206;/.test(pbx), "build number is 206 (> main 202)");
 assert(!/CURRENT_PROJECT_VERSION = 202;/.test(pbx), "no leftover build 202");
 assert(!/CURRENT_PROJECT_VERSION = 201;/.test(pbx), "no leftover build 201");
 assert(!/CURRENT_PROJECT_VERSION = 200;/.test(pbx), "no leftover build 200");

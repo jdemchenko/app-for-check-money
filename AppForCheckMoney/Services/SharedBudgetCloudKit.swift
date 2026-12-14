@@ -73,7 +73,9 @@ actor SharedBudgetCloudKit {
         try await withCheckedThrowingContinuation { (cont: CheckedContinuation<[CKRecord], Error>) in
             var saved: [CKRecord] = []
             let op = CKModifyRecordsOperation(recordsToSave: records, recordIDsToDelete: nil)
-            op.savePolicy = .changedKeys
+            // `.allKeys` keeps hierarchical `parent` (share membership) — `.changedKeys`
+            // has dropped parent links on child CMShared* records in the wild.
+            op.savePolicy = .allKeys
             op.perRecordSaveBlock = { _, result in
                 if case .success(let record) = result {
                     saved.append(record)
