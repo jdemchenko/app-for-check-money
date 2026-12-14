@@ -457,6 +457,7 @@ struct AccountsView: View {
         }
         let remainingBefore = accounts.filter { $0.id != account.id }
         let fallback = AccountCatalog.primaryId(in: remainingBefore)
+        let previousLimit = settings.accountLimits[account.id]
         // Fold opening into fallback so portfolio Σ does not jump by −opening (V3-P0-5).
         let opening = (account.openingBalance * 100).rounded() / 100
         if abs(opening) >= 0.005,
@@ -478,6 +479,11 @@ struct AccountsView: View {
         let remaining = accounts.filter { $0.id != account.id }
         AccountCatalog.ensurePrimary(in: remaining)
         guard persist() else {
+            // Discard in-memory fold / reassigns / delete; restore limit prefs (V4-P1-ACCT).
+            modelContext.rollback()
+            if let previousLimit {
+                settings.setAccountLimit(previousLimit, for: account.id)
+            }
             Haptics.error()
             return
         }

@@ -27,11 +27,95 @@ final class SharedBudgetService: ObservableObject {
     private var userDisplayName = "Me"
     /// Dedupes AppDelegate + SceneDelegate both receiving the same cold-start metadata.
     private var acceptingShareRecordNames = Set<String>()
-    /// Production may lack additive `linkedGoalId` until Deploy — omit after unknown-field fail (V3-P0-1).
+    /// Production may lack additive fields until Deploy — omit after unknown-field fail (V3-P0-1 / V4-P0-OPS-3).
+    /// Sticky flags clear on build bump, TTL, or successful save that stamped the field (V4-P1-STICKY).
     private static let linkedGoalIdUnsupportedKey = "cm.shared.linkedGoalId.unsupported"
+    private static let linkedGoalIdUnsupportedAtKey = "cm.shared.linkedGoalId.unsupported.at"
+    private static let linkedGoalIdUnsupportedBuildKey = "cm.shared.linkedGoalId.unsupported.build"
+    private static let symbolNameUnsupportedKey = "cm.shared.symbolName.unsupported"
+    private static let symbolNameUnsupportedAtKey = "cm.shared.symbolName.unsupported.at"
+    private static let symbolNameUnsupportedBuildKey = "cm.shared.symbolName.unsupported.build"
+    /// Re-probe after Deploy without forcing app reinstall.
+    private static let additiveFieldUnsupportedTTL: TimeInterval = 24 * 60 * 60
 
     private var linkedGoalIdSupported: Bool {
-        !UserDefaults.standard.bool(forKey: Self.linkedGoalIdUnsupportedKey)
+        refreshAdditiveUnsupportedFlag(
+            flagKey: Self.linkedGoalIdUnsupportedKey,
+            atKey: Self.linkedGoalIdUnsupportedAtKey,
+            buildKey: Self.linkedGoalIdUnsupportedBuildKey
+        )
+        return !UserDefaults.standard.bool(forKey: Self.linkedGoalIdUnsupportedKey)
+    }
+
+    private var symbolNameSupported: Bool {
+        refreshAdditiveUnsupportedFlag(
+            flagKey: Self.symbolNameUnsupportedKey,
+            atKey: Self.symbolNameUnsupportedAtKey,
+            buildKey: Self.symbolNameUnsupportedBuildKey
+        )
+        return !UserDefaults.standard.bool(forKey: Self.symbolNameUnsupportedKey)
+    }
+
+    private func refreshAdditiveUnsupportedFlag(flagKey: String, atKey: String, buildKey: String) {
+        guard UserDefaults.standard.bool(forKey: flagKey) else { return }
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        let storedBuild = UserDefaults.standard.string(forKey: buildKey) ?? ""
+        if !build.isEmpty, storedBuild != build {
+            clearAdditiveUnsupportedFlag(flagKey: flagKey, atKey: atKey, buildKey: buildKey)
+            return
+        }
+        let stampedAt = UserDefaults.standard.double(forKey: atKey)
+        if stampedAt > 0,
+           Date().timeIntervalSince1970 - stampedAt >= Self.additiveFieldUnsupportedTTL {
+            clearAdditiveUnsupportedFlag(flagKey: flagKey, atKey: atKey, buildKey: buildKey)
+        }
+    }
+
+    private func markAdditiveUnsupportedFlag(flagKey: String, atKey: String, buildKey: String) {
+        let defaults = UserDefaults.standard
+        defaults.set(true, forKey: flagKey)
+        defaults.set(Date().timeIntervalSince1970, forKey: atKey)
+        let build = Bundle.main.infoDictionary?["CFBundleVersion"] as? String ?? ""
+        defaults.set(build, forKey: buildKey)
+    }
+
+    private func clearAdditiveUnsupportedFlag(flagKey: String, atKey: String, buildKey: String) {
+        let defaults = UserDefaults.standard
+        defaults.removeObject(forKey: flagKey)
+        defaults.removeObject(forKey: atKey)
+        defaults.removeObject(forKey: buildKey)
+    }
+
+    private func markLinkedGoalIdUnsupported() {
+        markAdditiveUnsupportedFlag(
+            flagKey: Self.linkedGoalIdUnsupportedKey,
+            atKey: Self.linkedGoalIdUnsupportedAtKey,
+            buildKey: Self.linkedGoalIdUnsupportedBuildKey
+        )
+    }
+
+    private func clearLinkedGoalIdUnsupported() {
+        clearAdditiveUnsupportedFlag(
+            flagKey: Self.linkedGoalIdUnsupportedKey,
+            atKey: Self.linkedGoalIdUnsupportedAtKey,
+            buildKey: Self.linkedGoalIdUnsupportedBuildKey
+        )
+    }
+
+    private func markSymbolNameUnsupported() {
+        markAdditiveUnsupportedFlag(
+            flagKey: Self.symbolNameUnsupportedKey,
+            atKey: Self.symbolNameUnsupportedAtKey,
+            buildKey: Self.symbolNameUnsupportedBuildKey
+        )
+    }
+
+    private func clearSymbolNameUnsupported() {
+        clearAdditiveUnsupportedFlag(
+            flagKey: Self.symbolNameUnsupportedKey,
+            atKey: Self.symbolNameUnsupportedAtKey,
+            buildKey: Self.symbolNameUnsupportedBuildKey
+        )
     }
 
     private init() {
@@ -425,7 +509,7 @@ final class SharedBudgetService: ObservableObject {
 
         let db: CKDatabase = snap.role == .owner ? cloud.privateDatabase : cloud.sharedDatabase
         do {
-            try await cloud.save(records: [record], database: db)
+            try await saveRecordsWithAdditiveFieldDegrade([record], database: db)
             account.recordName = recordID.recordName
             snap.accounts.insert(account, at: 0)
             snap.updatedAt = .now
@@ -472,7 +556,7 @@ final class SharedBudgetService: ObservableObject {
                 ?? CKRecord(recordType: SharedBudgetRecordType.account, recordID: recordID)
             applyAccountFields(next, budgetId: snap.budgetId, to: record)
             attachToShareRoot(record, snap: snap, zoneID: zoneID)
-            try await cloud.save(records: [record], database: db)
+            try await saveRecordsWithAdditiveFieldDegrade([record], database: db)
             next.recordName = recordID.recordName
             snap.accounts[index] = next
             snap.accounts.sort { $0.updatedAt > $1.updatedAt }
@@ -495,16 +579,18 @@ final class SharedBudgetService: ObservableObject {
     }
 
     /// Delete shared wallet without jumping budget Σ: clear txn links + fold opening first, then delete.
-    func deleteAccount(id: String) async {
+    /// Fold + account delete are one CloudKit modify so a fail cannot leave Σ double-counted (V4-P1-FOLD).
+    @discardableResult
+    func deleteAccount(id: String) async -> Bool {
         guard var snap = state,
               snap.status == .active || snap.status == .inviting || snap.status == .ready
-        else { return }
-        guard let zoneName = snap.zoneName else { return }
-        guard let index = snap.accounts.firstIndex(where: { $0.id == id }) else { return }
+        else { return false }
+        guard let zoneName = snap.zoneName else { return false }
+        guard let index = snap.accounts.firstIndex(where: { $0.id == id }) else { return false }
         isBusy = true
         defer { isBusy = false }
 
-        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return }
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return false }
         let account = snap.accounts[index]
         let recordName = account.recordName ?? "acct-\(account.id)"
         let recordID = CKRecord.ID(recordName: recordName, zoneID: zoneID)
@@ -526,10 +612,10 @@ final class SharedBudgetService: ObservableObject {
                 clearedRecords.append(record)
             }
             if !clearedRecords.isEmpty {
-                try await saveRecordsWithLinkedGoalDegrade(clearedRecords, database: db)
+                try await saveRecordsWithAdditiveFieldDegrade(clearedRecords, database: db)
             }
 
-            // 2) Fold opening into an unassigned adjust txn so Σ balance does not jump by −opening.
+            // 2+3) Fold opening + delete account in one modify (V4-P1-FOLD).
             var foldRecord: CKRecord?
             var foldTx: SharedBudgetTransaction?
             if abs(opening) >= 0.005 {
@@ -549,30 +635,32 @@ final class SharedBudgetService: ObservableObject {
                 foldRecord = record
                 foldTx = fold
             }
-            if let foldRecord {
-                try await saveRecordsWithLinkedGoalDegrade([foldRecord], database: db)
-                if var stored = foldTx {
-                    stored.recordName = foldRecord.recordID.recordName
-                    snap.transactions.insert(stored, at: 0)
-                }
+            let recordsToSave: [CKRecord]? = foldRecord.map { [$0] }
+            try await cloud.modify(
+                recordsToSave: recordsToSave,
+                recordIDsToDelete: [recordID],
+                database: db
+            )
+            if let foldRecord, var stored = foldTx {
+                stored.recordName = foldRecord.recordID.recordName
+                snap.transactions.insert(stored, at: 0)
             }
-
-            // 3) Delete the account record only after clear (+ optional fold) succeeded.
-            try await cloud.delete(recordIDs: [recordID], database: db)
             snap.accounts.removeAll { $0.id == id }
             snap.updatedAt = .now
             snap.lastError = nil
             state = snap
             persist()
+            return true
         } catch {
             if SharedCloudKitError.isMissingZone(error) {
                 handleStaleShareZone()
-                return
+                return false
             }
             mutateState {
                 $0?.status = .error
                 $0?.lastError = SharedCloudKitError.userMessage(for: error)
             }
+            return false
         }
     }
 
@@ -627,18 +715,19 @@ final class SharedBudgetService: ObservableObject {
 
     /// Contribute to a shared goal **and** debit a shared wallet via `CMSharedTxn` in one CloudKit batch.
     /// Without a wallet debit, progress was a phantom memo — personal/shared balances stayed unchanged.
+    /// Returns the saved expense transaction id for Undo (V4-P2-1).
     @discardableResult
-    func contribute(toGoalId goalId: String, amount: Double, accountId: String? = nil) async -> Bool {
-        guard amount > 0 else { return false }
+    func contribute(toGoalId goalId: String, amount: Double, accountId: String? = nil) async -> String? {
+        guard amount > 0 else { return nil }
         guard var snap = state,
               snap.status == .active || snap.status == .inviting || snap.status == .ready
-        else { return false }
-        guard let zoneName = snap.zoneName else { return false }
-        guard let index = snap.goals.firstIndex(where: { $0.id == goalId }) else { return false }
+        else { return nil }
+        guard let zoneName = snap.zoneName else { return nil }
+        guard let index = snap.goals.firstIndex(where: { $0.id == goalId }) else { return nil }
         isBusy = true
         defer { isBusy = false }
 
-        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return false }
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return nil }
         let recordName = snap.goals[index].recordName ?? "goal-\(goalId)"
         let recordID = CKRecord.ID(recordName: recordName, zoneID: zoneID)
         let db: CKDatabase = snap.role == .owner ? cloud.privateDatabase : cloud.sharedDatabase
@@ -681,7 +770,7 @@ final class SharedBudgetService: ObservableObject {
                 attachToShareRoot(txRecord, snap: snap, zoneID: zoneID)
 
                 // Goal + txn in one save; degrade linkedGoalId if Production schema lacks the field.
-                try await saveRecordsWithLinkedGoalDegrade([record, txRecord], database: db)
+                try await saveRecordsWithAdditiveFieldDegrade([record, txRecord], database: db)
                 goal.recordName = recordID.recordName
                 var stored = tx
                 stored.recordName = txRecordID.recordName
@@ -696,12 +785,12 @@ final class SharedBudgetService: ObservableObject {
                 snap.lastError = nil
                 state = snap
                 persist()
-                return true
+                return stored.id
             } catch {
                 lastError = error
                 if SharedCloudKitError.isMissingZone(error) {
                     handleStaleShareZone()
-                    return false
+                    return nil
                 }
                 try? await Task.sleep(nanoseconds: 150_000_000)
             }
@@ -712,19 +801,20 @@ final class SharedBudgetService: ObservableObject {
                 $0?.lastError = SharedCloudKitError.userMessage(for: lastError)
             }
         }
-        return false
+        return nil
     }
 
-    func deleteGoal(id: String) async {
+    @discardableResult
+    func deleteGoal(id: String) async -> Bool {
         guard var snap = state,
               snap.status == .active || snap.status == .inviting || snap.status == .ready
-        else { return }
-        guard let zoneName = snap.zoneName else { return }
-        guard let index = snap.goals.firstIndex(where: { $0.id == id }) else { return }
+        else { return false }
+        guard let zoneName = snap.zoneName else { return false }
+        guard let index = snap.goals.firstIndex(where: { $0.id == id }) else { return false }
         isBusy = true
         defer { isBusy = false }
 
-        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return }
+        guard let zoneID = await resolveZoneID(for: snap, zoneName: zoneName) else { return false }
         let goal = snap.goals[index]
         let recordName = goal.recordName ?? "goal-\(goal.id)"
         let recordID = CKRecord.ID(recordName: recordName, zoneID: zoneID)
@@ -736,15 +826,17 @@ final class SharedBudgetService: ObservableObject {
             snap.lastError = nil
             state = snap
             persist()
+            return true
         } catch {
             if SharedCloudKitError.isMissingZone(error) {
                 handleStaleShareZone()
-                return
+                return false
             }
             mutateState {
                 $0?.status = .error
                 $0?.lastError = SharedCloudKitError.userMessage(for: error)
             }
+            return false
         }
     }
 
@@ -1207,20 +1299,71 @@ final class SharedBudgetService: ObservableObject {
         }
     }
 
-    /// Save records; on unknown-field (Production without `linkedGoalId`), strip field and retry once.
-    private func saveRecordsWithLinkedGoalDegrade(
+    /// Save records; on unknown-field strip additive keys by rebuild (omit, not nil) and retry once (V4-P1-STRIP).
+    /// Sticky latch only after a successful strip-retry (V4-P1-UNKNOWN).
+    private func saveRecordsWithAdditiveFieldDegrade(
         _ records: [CKRecord],
         database: CKDatabase
     ) async throws {
         do {
             try await cloud.save(records: records, database: database)
-        } catch {
-            guard linkedGoalIdSupported, SharedCloudKitError.isUnknownField(error) else { throw error }
-            UserDefaults.standard.set(true, forKey: Self.linkedGoalIdUnsupportedKey)
-            for record in records where record.recordType == SharedBudgetRecordType.transaction {
-                record[SharedBudgetField.linkedGoalId] = nil
+            if recordsContainField(records, SharedBudgetField.linkedGoalId) {
+                clearLinkedGoalIdUnsupported()
             }
-            try await cloud.save(records: records, database: database)
+            if recordsContainField(records, SharedBudgetField.symbolName) {
+                clearSymbolNameUnsupported()
+            }
+        } catch {
+            let hadLinked = linkedGoalIdSupported && recordsContainField(records, SharedBudgetField.linkedGoalId)
+            let hadSymbol = symbolNameSupported && recordsContainField(records, SharedBudgetField.symbolName)
+            guard (hadLinked || hadSymbol), SharedCloudKitError.isUnknownField(error) else { throw error }
+            let stripped = recordsOmittingAdditiveFields(
+                records,
+                omitLinkedGoalId: hadLinked,
+                omitSymbolName: hadSymbol
+            )
+            try await cloud.save(records: stripped, database: database)
+            if hadLinked { markLinkedGoalIdUnsupported() }
+            if hadSymbol { markSymbolNameUnsupported() }
+        }
+    }
+
+    /// Backward-compatible name used by older call sites / selftests.
+    private func saveRecordsWithLinkedGoalDegrade(
+        _ records: [CKRecord],
+        database: CKDatabase
+    ) async throws {
+        try await saveRecordsWithAdditiveFieldDegrade(records, database: database)
+    }
+
+    private func recordsContainField(_ records: [CKRecord], _ field: String) -> Bool {
+        records.contains { $0[field] != nil }
+    }
+
+    /// Rebuild records without additive keys so `.allKeys` does not re-send unknown fields as nil (V4-P1-STRIP).
+    private func recordsOmittingAdditiveFields(
+        _ records: [CKRecord],
+        omitLinkedGoalId: Bool,
+        omitSymbolName: Bool
+    ) -> [CKRecord] {
+        records.map { original in
+            let dropLinked = omitLinkedGoalId
+                && original.recordType == SharedBudgetRecordType.transaction
+                && original[SharedBudgetField.linkedGoalId] != nil
+            let dropSymbol = omitSymbolName
+                && original.recordType == SharedBudgetRecordType.account
+                && original[SharedBudgetField.symbolName] != nil
+            guard dropLinked || dropSymbol else { return original }
+            let copy = CKRecord(recordType: original.recordType, recordID: original.recordID)
+            for key in original.allKeys() {
+                if dropLinked, key == SharedBudgetField.linkedGoalId { continue }
+                if dropSymbol, key == SharedBudgetField.symbolName { continue }
+                copy[key] = original[key]
+            }
+            if let parent = original.parent {
+                copy.setParent(parent.recordID)
+            }
+            return copy
         }
     }
 
@@ -1233,7 +1376,13 @@ final class SharedBudgetService: ObservableObject {
         record[SharedBudgetField.createdByDisplay] = account.createdByDisplay as CKRecordValue
         record[SharedBudgetField.createdAt] = account.createdAt as CKRecordValue
         record[SharedBudgetField.updatedAt] = account.updatedAt as CKRecordValue
-        record[SharedBudgetField.symbolName] = account.symbolName as CKRecordValue
+        // Omit empty / unsupported so Production without Deploy does not reject account save (V4-P0-OPS-3).
+        if symbolNameSupported {
+            let symbol = account.symbolName.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !symbol.isEmpty {
+                record[SharedBudgetField.symbolName] = symbol as CKRecordValue
+            }
+        }
     }
 
     private func applyGoalFields(_ goal: SharedBudgetGoal, budgetId: String, to record: CKRecord) {

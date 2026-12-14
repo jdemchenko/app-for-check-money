@@ -91,7 +91,7 @@ Force-create private schema (Debug build, signed into iCloud, Development CloudK
 | `cloudkit.share` | system CKShare | Created automatically with the budget root |
 | `CMSharedTxn` | `transactionId`, `budgetId`, `amount`, `typeRaw`, `note`, `date`, `categoryName`, `createdByDisplay`, `accountId` (optional), `linkedGoalId` (optional, contribute link; omit when nil / Production without Deploy) | Add one shared transaction in Spaces / Shared budget UI; contribute stamps `linkedGoalId` |
 | `CMSharedGoal` | `goalId`, `budgetId`, `name`, `targetAmount`, `currentAmount`, `note`, `createdByDisplay`, `isCompleted`, `createdAt`, `updatedAt` | Create one family goal and optionally contribute |
-| `CMSharedAccount` | `accountId`, `budgetId`, `name`, `openingBalance`, `currencyRaw`, `createdByDisplay`, `createdAt`, `updatedAt`, `symbolName` | Create one shared wallet in Shared budget UI |
+| `CMSharedAccount` | `accountId`, `budgetId`, `name`, `openingBalance`, `currencyRaw`, `createdByDisplay`, `createdAt`, `updatedAt`, `symbolName` (optional; omit when empty / Production without Deploy; decode defaults to `banknote`) | Create one shared wallet in Shared budget UI |
 
 **Hierarchy:** every `CMSharedTxn` / `CMSharedGoal` / `CMSharedAccount` must set CloudKit `parent` to the `CMSharedBudget` root. Without parent, records stay owner-private and are invisible to participants.
 

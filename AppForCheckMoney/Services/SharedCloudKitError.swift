@@ -37,21 +37,34 @@ enum SharedCloudKitError {
         return false
     }
 
-    /// Production schema may lack additive fields (`linkedGoalId`) until Deploy — treat as unknown-field.
+    /// Production schema may lack additive fields (`linkedGoalId`) until Deploy.
+    /// Narrow match only — broad CK codes caused false sticky degrade (V4-P1-UNKNOWN).
     static func isUnknownField(_ error: Error) -> Bool {
-        if let code = primaryCode(from: error) {
-            switch code {
-            case .unknownItem, .invalidArguments, .serverRejectedRequest,
-                 .incompatibleVersion, .badDatabase:
-                return true
-            default:
-                break
+        if descriptionLooksLikeUnknownField(error) { return true }
+        if let ck = error as? CKError,
+           ck.code == .partialFailure,
+           let nested = ck.partialErrorsByItemID?.values {
+            for value in nested {
+                if descriptionLooksLikeUnknownField(value) { return true }
             }
         }
-        let desc = (error as NSError).localizedDescription.lowercased()
-        return desc.contains("unknown field")
-            || desc.contains("field") && desc.contains("not found")
-            || desc.contains("linkedgoalid")
+        return false
+    }
+
+    private static func descriptionLooksLikeUnknownField(_ error: Error) -> Bool {
+        let ns = error as NSError
+        let pieces = [
+            ns.localizedDescription,
+            ns.userInfo[NSLocalizedFailureReasonErrorKey] as? String,
+            ns.userInfo[NSLocalizedDescriptionKey] as? String,
+            ns.userInfo["CKErrorDescription"] as? String,
+        ]
+        .compactMap { $0?.lowercased() }
+        .joined(separator: " ")
+        return pieces.contains("unknown field")
+            || (pieces.contains("field") && pieces.contains("not found"))
+            || pieces.contains("linkedgoalid")
+            || pieces.contains("symbolname")
     }
 
     static func logCloudKit(_ error: Error) {

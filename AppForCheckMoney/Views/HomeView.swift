@@ -1345,12 +1345,12 @@ struct HomeView: View {
                 flashQuiet(L10n.string("share.goal.voiceNeedShared"))
                 return false
             }
-            let ok = await sharedBudget.contribute(
+            let savedContributeId = await sharedBudget.contribute(
                 toGoalId: matched.id,
                 amount: converted,
                 accountId: sharedAccountId
             )
-            guard ok else {
+            guard let savedContributeId else {
                 Haptics.error()
                 flashQuiet(sharedBudget.state?.lastError ?? L10n.string("store.saveFailed"))
                 return false
@@ -1365,9 +1365,18 @@ struct HomeView: View {
             pendingDraft = nil
             overrideAccountId = nil
             Haptics.saved()
+            // Contribute debit is a shared expense txn — offer Undo like ordinary shared voice (V4-P2-1).
             withAnimation(AppTheme.springFluid) {
-                undoSharedTxId = nil
-                undoSharedSnapshot = nil
+                undoTxId = nil
+                undoSharedTxId = savedContributeId
+                undoSharedSnapshot = SharedVoiceMoveSnapshot(
+                    amount: amount,
+                    type: .expense,
+                    categoryId: categoryId,
+                    note: draft.note,
+                    currency: from,
+                    date: draft.resolvedDate()
+                )
                 quietFeedback = L10n.string("share.voice.saved")
             }
             scheduleQuietFeedbackClear(seconds: 10)
@@ -1845,13 +1854,11 @@ struct HomeView: View {
         scheduleQuietFeedbackClear(seconds: 10)
     }
 
-    /// Quiet glass-style status (recognition miss) - not a system alert.
+    /// Quiet glass-style status (recognition miss / Undo fail) - not a system alert.
+    /// Keep undo IDs so a failed Undo/move does not silently drop the affordance (V4-P1-UNDO).
     private func flashQuiet(_ message: String) {
         Haptics.warning()
         withAnimation(AppTheme.springFluid) {
-            undoTxId = nil
-            undoSharedTxId = nil
-            undoSharedSnapshot = nil
             quietFeedback = message
         }
         scheduleQuietFeedbackClear(seconds: 3.2)

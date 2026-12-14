@@ -298,6 +298,8 @@ private struct AppRootHost: View {
                 // Action Button / widget quick-actions that bailed while locked.
                 NotificationCenter.default.post(name: .checkMoneyDidUnlock, object: nil)
                 PhoneWatchSync.shared.mergePendingFromWatch()
+                // Restore live Watch glance after lock-time empty push (V4-P1-UNLOCK).
+                PhoneWatchSync.shared.pushSnapshot()
                 publishWidget()
             } else if settings.lockEnabled {
                 clearWidgetsForAppLock()

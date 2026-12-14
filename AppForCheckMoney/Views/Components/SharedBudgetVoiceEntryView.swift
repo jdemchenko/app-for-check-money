@@ -280,7 +280,7 @@ struct SharedBudgetVoiceEntryView: View {
     }
 
     private func saveBatchShared(_ batch: [VoiceDraft]) async {
-        // All-or-nothing: keep failed drafts in confirm instead of partial dismiss (V3-P1-BATCH).
+        // Keep-failed: successful rows persist; failed drafts stay in confirm (not true all-or-nothing) (V4-P2-2).
         var failed: [VoiceDraft] = []
         var savedCount = 0
         for draft in batch {

@@ -1,9 +1,8 @@
 #!/usr/bin/env node
 /**
- * Gates for full-audit P0/P1 money-trust fixes (build 214+ / audit v3).
- * Mirrors: Spaces nil-guards, shared→personal undo order + rollback,
- * deleteAccount fold, linkedGoalId omit-nil, App Lock pushSnapshot guard,
- * phone VoiceDraft H6/V4, soft cross-source dedupe, Watch lock/budget, etc.
+ * Gates for full-audit P0/P1 money-trust fixes (build 215+ / audit v4).
+ * Mirrors: Spaces Bool leave/delete, sticky/TTL reset, symbolName degrade,
+ * STRIP omit-key, unlock pushSnapshot, flashQuiet keeps undo IDs, etc.
  */
 import fs from "node:fs";
 import path from "node:path";
@@ -273,11 +272,18 @@ if (!app.includes("clearWidgetsForAppLock") || !app.includes("publishLocked")) {
 if (!app.includes("pushEmptyForAppLock")) {
   fail("App lock must push empty Watch snapshot");
 } else ok("App lock pushes empty Watch snapshot");
+// V4-P1-UNLOCK: unlock must push live Watch snapshot again
+{
+  const unlockIdx = app.indexOf("onChange(of: unlocked)");
+  const unlockChunk = app.slice(unlockIdx, unlockIdx + 900);
+  if (!unlockChunk.includes("pushSnapshot()")) {
+    fail("unlock path must call PhoneWatchSync.pushSnapshot");
+  } else ok("unlock pushes Watch snapshot");
+}
 
 const shareSvc = read("AppForCheckMoney/Services/SharedBudgetService.swift");
-if (!shareSvc.includes("saveRecordsWithLinkedGoalDegrade([record, txRecord]")
-    && !shareSvc.includes("saveRecordsWithLinkedGoalDegrade([record, txRecord],")) {
-  fail("contribute must batch goal + txn (with linkedGoal degrade)");
+if (!shareSvc.includes("saveRecordsWithAdditiveFieldDegrade([record, txRecord]")) {
+  fail("contribute must batch goal + txn (with additive-field degrade)");
 } else ok("contribute transactional batch");
 if (!shareSvc.includes("linkedGoalId") || !shareSvc.includes("goalId: goalId")) {
   fail("contribute must stamp linkedGoalId");
@@ -288,17 +294,53 @@ if (!shareSvc.includes("openingFold") && !shareSvc.includes("share.account.openi
 if (!shareSvc.includes("async -> Bool") || !shareSvc.includes("func createAccount")) {
   fail("createAccount must return Bool");
 } else ok("createAccount/update/goal return Bool");
-// V3-P0-1: omit nil linkedGoalId
-if (/record\[SharedBudgetField\.linkedGoalId\] = nil/.test(shareSvc)
-    && shareSvc.includes("Omit nil")) {
-  // still may have degrade strip; ensure apply path only writes when non-nil
-}
 if (!shareSvc.includes("linkedGoalIdSupported") || !shareSvc.includes("Omit nil")) {
   fail("applyTransactionFields must omit nil linkedGoalId");
 } else ok("linkedGoalId omit-nil + degrade flag");
-if (!shareSvc.includes("saveRecordsWithLinkedGoalDegrade")) {
-  fail("missing linkedGoalId unknown-field degrade helper");
+if (!shareSvc.includes("saveRecordsWithAdditiveFieldDegrade")
+    || !shareSvc.includes("saveRecordsWithLinkedGoalDegrade")) {
+  fail("missing additive-field / linkedGoal degrade helpers");
 } else ok("linkedGoalId degrade helper");
+// V4-P0-OPS-3 symbolName omit + degrade
+if (!shareSvc.includes("symbolNameSupported") || !shareSvc.includes("cm.shared.symbolName.unsupported")) {
+  fail("symbolName must have sticky unsupported flag like linkedGoalId");
+} else ok("symbolName sticky unsupported flag");
+if (!shareSvc.includes("Omit empty / unsupported") && !shareSvc.includes("V4-P0-OPS-3")) {
+  fail("applyAccountFields must omit empty/unsupported symbolName");
+} else ok("symbolName omit-empty + degrade");
+// V4-P1-STICKY: TTL / build reset
+if (!shareSvc.includes("additiveFieldUnsupportedTTL")
+    || !shareSvc.includes("linkedGoalId.unsupported.at")
+    || !shareSvc.includes("refreshAdditiveUnsupportedFlag")) {
+  fail("sticky unsupported flags must clear on TTL/build bump");
+} else ok("sticky flag TTL/build reset");
+// V4-P1-STRIP: omit key rebuild, not nil assign on retry
+if (!shareSvc.includes("recordsOmittingAdditiveFields")
+    || !shareSvc.includes("omit, not nil")) {
+  fail("degrade retry must omit additive keys (not nil assign)");
+} else ok("STRIP omit-key rebuild on degrade");
+if (/record\[SharedBudgetField\.linkedGoalId\] = nil/.test(shareSvc)) {
+  fail("must not assign linkedGoalId = nil on strip retry");
+} else ok("no linkedGoalId = nil strip");
+// V4-P1-FOLD: fold + delete atomic
+{
+  const delIdx = shareSvc.indexOf("func deleteAccount(id: String) async -> Bool");
+  const createIdx = shareSvc.indexOf("func createGoal(", delIdx);
+  const delChunk = shareSvc.slice(delIdx, createIdx > delIdx ? createIdx : delIdx + 3500);
+  if (!delChunk.includes("cloud.modify(")
+      || !delChunk.includes("recordIDsToDelete: [recordID]")) {
+    fail("deleteAccount fold+delete must be one cloud.modify");
+  } else ok("deleteAccount fold+delete atomic modify");
+}
+if (!shareSvc.includes("func deleteAccount(id: String) async -> Bool")) {
+  fail("deleteAccount must return Bool");
+} else ok("deleteAccount returns Bool");
+if (!shareSvc.includes("func deleteGoal(id: String) async -> Bool")) {
+  fail("deleteGoal must return Bool");
+} else ok("deleteGoal returns Bool");
+if (!shareSvc.includes("func contribute(toGoalId goalId: String, amount: Double, accountId: String? = nil) async -> String?")) {
+  fail("contribute must return txn id String?");
+} else ok("contribute returns txn id");
 // V3-P0-4 atomic reverse
 if (!shareSvc.includes("cloud.modify(") || !shareSvc.includes("recordIDsToDelete: [recordID]")) {
   fail("deleteTransaction reverse must be atomic modify save+delete");
@@ -372,6 +414,11 @@ const accountsView = read("AppForCheckMoney/Views/AccountsView.swift");
 if (!accountsView.includes("openingBalance + opening") && !accountsView.includes("fallbackAccount.openingBalance")) {
   fail("personal account delete must fold opening into fallback");
 } else ok("personal account delete opening fold");
+// V4-P1-ACCT
+if (!accountsView.includes("modelContext.rollback()")
+    || !accountsView.includes("previousLimit")) {
+  fail("personal account delete must rollback + restore limit on persist fail");
+} else ok("personal account delete persist rollback");
 
 const settingsWipe = read("AppForCheckMoney/Views/SettingsView.swift");
 if (!settingsWipe.includes("guard left else") && !settingsWipe.includes("leaveOrStopSharing()")) {
@@ -467,9 +514,9 @@ if (!pbx.includes("A72000000000000000000001") || !pbx.includes("A720000000000000
 } else ok("pbx Watch PrivacyInfo resources");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "214"))) {
-  fail(`build must be 214 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 214");
+if (!(versions.length >= 8 && versions.every((v) => v === "215"))) {
+  fail(`build must be 215 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 215");
 
 // Static membership: SharedWatchGlanceSnapshot only in Watch / WatchWidgets (not iOS / PhoneWidgets)
 function pbxTargetContains(fileName, targetName) {
@@ -511,6 +558,51 @@ for (const key of ["share.account.openingFold", "edit.linkedNoShared", "share.go
   }
 }
 ok("new L10n keys in ru/en/be");
+
+// --- Audit v4 residual gates ---
+const ckErr = read("AppForCheckMoney/Services/SharedCloudKitError.swift");
+{
+  const unkIdx = ckErr.indexOf("static func isUnknownField");
+  const unkChunk = ckErr.slice(unkIdx, unkIdx + 900);
+  if (unkChunk.includes(".unknownItem") || unkChunk.includes(".invalidArguments")
+      || unkChunk.includes(".serverRejectedRequest") || unkChunk.includes(".badDatabase")) {
+    fail("isUnknownField must not match broad CK codes");
+  } else if (!unkChunk.includes("descriptionLooksLikeUnknownField")
+      || !ckErr.includes("unknown field")) {
+    fail("isUnknownField must use narrow text/partialErrors match");
+  } else ok("isUnknownField narrow detector");
+}
+
+if (!spaces.includes("let left = await shareService.leaveOrStopSharing()")) {
+  fail("Spaces leave must await Bool result");
+} else ok("Spaces leave checks Bool");
+if (!spaces.includes("let ok = await shareService.deleteAccount(id:")
+    || !spaces.includes("let ok = await shareService.deleteGoal(id:")) {
+  fail("Spaces deleteAccount/deleteGoal must check Bool");
+} else ok("Spaces deleteAccount/Goal check Bool");
+if (!spaces.includes("let ok = await shareService.deleteTransaction(id:")) {
+  fail("Spaces swipe delete must check Bool");
+} else ok("Spaces swipe delete checks Bool");
+
+{
+  const flashIdx = home.indexOf("private func flashQuiet");
+  const flashChunk = home.slice(flashIdx, flashIdx + 450);
+  if (flashChunk.includes("undoSharedTxId = nil") || flashChunk.includes("undoTxId = nil")) {
+    fail("flashQuiet must not clear undo IDs (V4-P1-UNDO)");
+  } else ok("flashQuiet keeps undo IDs");
+}
+if (!home.includes("undoSharedTxId = savedContributeId")) {
+  fail("voice contribute success must set undoSharedTxId");
+} else ok("voice contribute offers Undo");
+
+const quiet = read("AppForCheckMoney/Views/Components/QuietConfirmPanel.swift");
+{
+  const strippedQuiet = quiet.replace(/\/\/.*$/gm, "");
+  if (/Haptics\.saved\(\)/.test(strippedQuiet)
+      || /Haptics\.warning\(\)/.test(strippedQuiet)) {
+    fail("QuietConfirm must not haptic success/warning before onConfirm");
+  } else ok("QuietConfirm no pre-success haptic");
+}
 
 if (failed) {
   console.error(`audit-p0-p1-selftest: ${failed} failure(s)`);
