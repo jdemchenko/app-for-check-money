@@ -113,6 +113,8 @@ struct SharedBudgetAccount: Codable, Identifiable, Hashable {
     var createdAt: Date
     var updatedAt: Date
     var recordName: String?
+    /// SF Symbol for quiet list chrome (additive CloudKit field).
+    var symbolName: String
 
     var currency: AppCurrency {
         get { AppCurrency.parse(currencyRaw) }
@@ -127,7 +129,8 @@ struct SharedBudgetAccount: Codable, Identifiable, Hashable {
         createdByDisplay: String,
         createdAt: Date = .now,
         updatedAt: Date = .now,
-        recordName: String? = nil
+        recordName: String? = nil,
+        symbolName: String = "banknote"
     ) {
         self.id = id
         self.name = name
@@ -137,6 +140,26 @@ struct SharedBudgetAccount: Codable, Identifiable, Hashable {
         self.createdAt = createdAt
         self.updatedAt = updatedAt
         self.recordName = recordName
+        self.symbolName = symbolName.isEmpty ? "banknote" : symbolName
+    }
+
+    enum CodingKeys: String, CodingKey {
+        case id, name, openingBalance, currencyRaw, createdByDisplay
+        case createdAt, updatedAt, recordName, symbolName
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(String.self, forKey: .id)
+        name = try c.decode(String.self, forKey: .name)
+        openingBalance = try c.decodeIfPresent(Double.self, forKey: .openingBalance) ?? 0
+        currencyRaw = try c.decodeIfPresent(String.self, forKey: .currencyRaw) ?? AppCurrency.byn.rawValue
+        createdByDisplay = try c.decodeIfPresent(String.self, forKey: .createdByDisplay) ?? ""
+        createdAt = try c.decodeIfPresent(Date.self, forKey: .createdAt) ?? .now
+        updatedAt = try c.decodeIfPresent(Date.self, forKey: .updatedAt) ?? .now
+        recordName = try c.decodeIfPresent(String.self, forKey: .recordName)
+        let symbol = try c.decodeIfPresent(String.self, forKey: .symbolName) ?? "banknote"
+        symbolName = symbol.isEmpty ? "banknote" : symbol
     }
 
     /// Opening + signed shared transactions tagged with this account.
@@ -147,6 +170,11 @@ struct SharedBudgetAccount: Codable, Identifiable, Hashable {
         }
         return ((openingBalance + delta) * 100).rounded() / 100
     }
+
+    /// Quiet SF Symbol choices for shared wallets.
+    static let symbolChoices = [
+        "banknote", "creditcard", "wallet.pass", "house.fill", "cart.fill", "tram.fill",
+    ]
 }
 
 /// Family savings goal living in the shared CloudKit zone (not SwiftData).
@@ -236,10 +264,14 @@ struct SharedBudgetState: Codable, Equatable {
         set { currencyRaw = newValue.rawValue }
     }
 
+    /// Total shared balance: sum of account opening balances + all shared transactions.
+    /// Opening used to be ignored here — new shared wallets with a start amount looked empty.
     var balance: Double {
-        transactions.reduce(0) { partial, tx in
+        let openings = accounts.reduce(0.0) { $0 + $1.openingBalance }
+        let delta = transactions.reduce(0.0) { partial, tx in
             partial + (tx.type == .income ? tx.amount : -tx.amount)
         }
+        return ((openings + delta) * 100).rounded() / 100
     }
 
     enum CodingKeys: String, CodingKey {
@@ -440,6 +472,7 @@ enum SharedBudgetField {
     static let updatedAt = "updatedAt"
     static let accountId = "accountId"
     static let openingBalance = "openingBalance"
+    static let symbolName = "symbolName"
 }
 
 /// CloudKit often returns numbers as `NSNumber` / `Int64`; bare `as? Double` drops records on pull.

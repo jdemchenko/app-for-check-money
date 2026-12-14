@@ -34,6 +34,7 @@ struct AccountsView: View {
     @State private var limitPermissionDenied = false
     @State private var pendingDeleteId: String?
     @State private var showTransfer = false
+    @State private var showCreate = false
     @EnvironmentObject private var settings: AppSettingsStore
     @FocusState private var createFocus: CreateFocus?
 
@@ -90,45 +91,6 @@ struct AccountsView: View {
                     L10n.text("accounts.list")
                 }
 
-                Section {
-                    TextField(L10n.string("accounts.name"), text: $name)
-                        .textInputAutocapitalization(.sentences)
-                        .submitLabel(.next)
-                        .focused($createFocus, equals: .name)
-                        .onSubmit {
-                            CheckMoneyKeyboard.submitMoveNext(
-                                current: createFocus,
-                                orderedFields: createFields,
-                                set: { createFocus = $0 }
-                            )
-                        }
-                    Picker(selection: $currency) {
-                        ForEach(enabledCurrencies.pickerCurrencies) { code in
-                            Text(verbatim: code.code).tag(code)
-                        }
-                    } label: {
-                        L10n.text("field.currency")
-                    }
-                    TextField(L10n.string("accounts.opening"), text: $openingText)
-                        .keyboardType(.decimalPad)
-                        .focused($createFocus, equals: .opening)
-                    Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
-                    Toggle(L10n.string("accounts.makePrimary"), isOn: $makePrimary)
-                    AccountLimitFields(
-                        enabled: $limitEnabled,
-                        amountText: $limitAmountText,
-                        usePresetThreshold: $limitUsePreset,
-                        customThresholdText: $limitCustomThreshold,
-                        countTransfers: $limitCountTransfers,
-                        alertsEnabled: $limitAlertsEnabled,
-                        currency: currency
-                    )
-                    Button(L10n.string("accounts.create")) { createAccount() }
-                        .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
-                } header: {
-                    L10n.text("accounts.add")
-                }
-
                 if let saveError {
                     Section {
                         Text(saveError).foregroundStyle(AppTheme.expense)
@@ -145,7 +107,6 @@ struct AccountsView: View {
                 }
             }
             .metalListScreen()
-            .checkMoneyFormKeyboard(focus: $createFocus, orderedFields: createFields)
             .navigationTitle(L10n.string("accounts.title"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -154,9 +115,21 @@ struct AccountsView: View {
                         Button(L10n.string("accounts.transfer")) { showTransfer = true }
                     }
                 }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button {
+                        resetCreateDraft()
+                        showCreate = true
+                    } label: {
+                        Image(systemName: "plus")
+                    }
+                    .accessibilityLabel(L10n.string("accounts.add"))
+                }
                 ToolbarItem(placement: .confirmationAction) {
                     Button(L10n.string("common.close")) { dismiss() }
                 }
+            }
+            .sheet(isPresented: $showCreate) {
+                accountCreateSheet
             }
             .sheet(isPresented: Binding(
                 get: { editingId != nil },
@@ -204,6 +177,82 @@ struct AccountsView: View {
                 }
             }
         }
+    }
+
+    private var accountCreateSheet: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(L10n.string("accounts.name"), text: $name)
+                        .textInputAutocapitalization(.sentences)
+                        .submitLabel(.next)
+                        .focused($createFocus, equals: .name)
+                        .onSubmit {
+                            CheckMoneyKeyboard.submitMoveNext(
+                                current: createFocus,
+                                orderedFields: createFields,
+                                set: { createFocus = $0 }
+                            )
+                        }
+                    Picker(selection: $currency) {
+                        ForEach(enabledCurrencies.pickerCurrencies) { code in
+                            Text(verbatim: code.code).tag(code)
+                        }
+                    } label: {
+                        L10n.text("field.currency")
+                    }
+                    TextField(L10n.string("accounts.opening"), text: $openingText)
+                        .keyboardType(.decimalPad)
+                        .focused($createFocus, equals: .opening)
+                    Toggle(L10n.string("accounts.includeInHome"), isOn: $includeInHome)
+                    Toggle(L10n.string("accounts.makePrimary"), isOn: $makePrimary)
+                    AccountLimitFields(
+                        enabled: $limitEnabled,
+                        amountText: $limitAmountText,
+                        usePresetThreshold: $limitUsePreset,
+                        customThresholdText: $limitCustomThreshold,
+                        countTransfers: $limitCountTransfers,
+                        alertsEnabled: $limitAlertsEnabled,
+                        currency: currency
+                    )
+                }
+            }
+            .metalListScreen()
+            .checkMoneyFormKeyboard(focus: $createFocus, orderedFields: createFields)
+            .navigationTitle(L10n.string("accounts.add"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(L10n.string("common.cancel")) { showCreate = false }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(L10n.string("common.save")) {
+                        createAccount()
+                        if saveError == nil {
+                            showCreate = false
+                        }
+                    }
+                    .disabled(name.trimmingCharacters(in: .whitespaces).isEmpty)
+                }
+            }
+            .onAppear { createFocus = .name }
+        }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func resetCreateDraft() {
+        name = ""
+        openingText = ""
+        currency = .byn
+        includeInHome = true
+        makePrimary = false
+        limitEnabled = false
+        limitAmountText = ""
+        limitUsePreset = true
+        limitCustomThreshold = ""
+        limitCountTransfers = true
+        limitAlertsEnabled = true
     }
 
     private func accountRow(_ account: MoneyAccount, native: Double) -> some View {

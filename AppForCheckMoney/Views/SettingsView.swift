@@ -138,6 +138,7 @@ struct SettingsView: View {
     @AppStorage(Haptics.enabledKey) private var hapticsEnabled = true
     @AppStorage(SpeechRecognitionLanguage.defaultsKey) private var speechLanguageRaw = SpeechRecognitionLanguage.automatic.rawValue
     @AppStorage(SpeechRecognitionLanguage.confirmedKey) private var speechLanguageConfirmed = false
+    @AppStorage(VoiceLedgerDestination.prefersSharedKey) private var voicePrefersShared = false
     @State private var openDocument: AppDocument?
     @State private var budgetText: String = ""
     @State private var categoryBudgetTexts: [String: String] = [:]
@@ -810,6 +811,27 @@ struct SettingsView: View {
             L10n.text((SpeechRecognitionLanguage(rawValue: speechLanguageRaw) ?? .automatic).subtitleKey)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+
+            Picker(selection: $voicePrefersShared) {
+                L10n.text("voice.ledger.personal").tag(false)
+                L10n.text("voice.ledger.shared").tag(true)
+            } label: {
+                L10n.text("voice.ledger.destination")
+            }
+            .accessibilityIdentifier("settings.voice.destination")
+            .onChange(of: voicePrefersShared) { _, prefersShared in
+                if prefersShared {
+                    let id = VoiceLedgerDestination.resolvedSharedSelectionId(
+                        sharedAccounts: sharedBudget.state?.accounts ?? []
+                    )
+                    VoiceLedgerDestination.remember(selectionId: id)
+                } else if let remembered = VoiceLedgerDestination.rememberedSelectionId,
+                          !VoiceLedgerDestination.isSharedSelection(remembered) {
+                    VoiceLedgerDestination.remember(selectionId: remembered)
+                } else {
+                    VoiceLedgerDestination.prefersShared = false
+                }
+            }
         } header: {
             L10n.text("voice.speechLang.title")
         } footer: {

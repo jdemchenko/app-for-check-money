@@ -42,8 +42,12 @@ struct HomeView: View {
     /// Soft day-total / category % after save (DeepSeek-style, no toast).
     @State private var quietFeedback: String?
     @State private var quietFeedbackTask: Task<Void, Never>?
-    /// Last auto-saved single voice expense - toast offers Отменить.
+    /// Last auto-saved single voice expense - toast offers Отменить / Переместить.
     @State private var undoTxId: String?
+    /// Last auto-saved shared CloudKit txn id (toast move/undo).
+    @State private var undoSharedTxId: String?
+    /// Snapshot used when moving a shared voice save back to personal.
+    @State private var undoSharedSnapshot: SharedVoiceMoveSnapshot?
     @ObservedObject private var incoming = IncomingDraftStore.shared
     /// One-shot hero reveal / mic pulse after first-install LaunchWow handoff only.
     @State private var balanceReveal: Double = 1
@@ -170,14 +174,34 @@ struct HomeView: View {
                         HStack(alignment: .firstTextBaseline, spacing: 10) {
                             ExpandableText(text: quietFeedback, collapsedLines: 2)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                            if undoTxId != nil {
-                                Button(L10n.string("common.undo")) {
-                                    undoLastVoiceSave()
+                            if undoTxId != nil || undoSharedTxId != nil {
+                                HStack(spacing: 12) {
+                                    if sharedBudgetActive, undoTxId != nil {
+                                        Button(L10n.string("voice.moveToShared")) {
+                                            Task { await moveLastVoiceSaveToShared() }
+                                        }
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(AppTheme.accent)
+                                        .frame(minHeight: AppTheme.touchMin)
+                                        .accessibilityLabel(L10n.string("voice.moveToShared"))
+                                    }
+                                    if undoSharedTxId != nil {
+                                        Button(L10n.string("voice.moveToPersonal")) {
+                                            Task { await moveLastSharedVoiceSaveToPersonal() }
+                                        }
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(AppTheme.accent)
+                                        .frame(minHeight: AppTheme.touchMin)
+                                        .accessibilityLabel(L10n.string("voice.moveToPersonal"))
+                                    }
+                                    Button(L10n.string("common.undo")) {
+                                        Task { await undoLastVoiceSave() }
+                                    }
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(AppTheme.accent)
+                                    .frame(minHeight: AppTheme.touchMin)
+                                    .accessibilityLabel(L10n.string("common.undo"))
                                 }
-                                .font(.subheadline.weight(.semibold))
-                                .foregroundStyle(AppTheme.accent)
-                                .frame(minHeight: AppTheme.touchMin)
-                                .accessibilityLabel(L10n.string("common.undo"))
                             }
                         }
                         .padding(.horizontal, 4)
@@ -811,10 +835,6 @@ struct HomeView: View {
 
     private var quickMic: some View {
         VStack(spacing: 12) {
-            if sharedBudgetActive {
-                voiceDestinationToggle
-            }
-
             HoldToTalkMicControl(
                 session: $micSession,
                 disabled: micGestureDisabled,
@@ -968,34 +988,6 @@ struct HomeView: View {
         }
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("home.speechLanguage.prompt")
-    }
-
-    private var voiceDestinationToggle: some View {
-        Picker(selection: $voicePrefersShared) {
-            L10n.text("voice.ledger.personal").tag(false)
-            L10n.text("voice.ledger.shared").tag(true)
-        } label: {
-            EmptyView()
-        }
-        .pickerStyle(.segmented)
-        .frame(maxWidth: 280)
-        .accessibilityIdentifier("home.voice.destination")
-        .accessibilityLabel(L10n.string("field.account"))
-        .onChange(of: voicePrefersShared) { _, prefersShared in
-            if prefersShared {
-                let id = VoiceLedgerDestination.resolvedSharedSelectionId(
-                    sharedAccounts: sharedVoiceAccounts
-                )
-                VoiceLedgerDestination.remember(selectionId: id)
-            } else if let remembered = VoiceLedgerDestination.rememberedSelectionId,
-                      !VoiceLedgerDestination.isSharedSelection(remembered) {
-                VoiceLedgerDestination.remember(selectionId: remembered)
-            } else {
-                VoiceLedgerDestination.remember(
-                    selectionId: AccountCatalog.primaryId(in: accounts)
-                )
-            }
-        }
     }
 
     private var micGlyphName: String {
@@ -1382,7 +1374,8 @@ struct HomeView: View {
     private func saveSharedVoice(
         _ draft: VoiceDraft,
         categoryId: String,
-        selectionId: String
+        selectionId: String,
+        offerUndo: Bool = true
     ) async {
         guard sharedBudgetActive else { return }
         guard let amount = draft.amount, amount > 0, amount.isFinite else { return }
@@ -1394,7 +1387,7 @@ struct HomeView: View {
         let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: selectionId)
         VoiceLedgerDestination.remember(selectionId: selectionId)
         voicePrefersShared = true
-        await sharedBudget.addTransaction(
+        let savedId = await sharedBudget.addTransaction(
             amount: converted,
             type: draft.type ?? .expense,
             note: draft.note.isEmpty ? nil : draft.note,
@@ -1414,9 +1407,27 @@ struct HomeView: View {
         pendingBatch = nil
         pendingBatchPhrase = ""
         Haptics.saved()
-        undoTxId = nil
-        quietFeedback = nil
-        flashQuiet(L10n.string("share.voice.saved"))
+        if offerUndo, let savedId {
+            withAnimation(AppTheme.springFluid) {
+                undoTxId = nil
+                undoSharedTxId = savedId
+                undoSharedSnapshot = SharedVoiceMoveSnapshot(
+                    amount: amount,
+                    type: draft.type ?? .expense,
+                    categoryId: categoryId,
+                    note: draft.note,
+                    currency: from,
+                    date: draft.resolvedDate()
+                )
+                quietFeedback = L10n.string("share.voice.saved")
+            }
+            scheduleQuietFeedbackClear(seconds: 4.5)
+        } else {
+            undoTxId = nil
+            undoSharedTxId = nil
+            undoSharedSnapshot = nil
+            flashQuiet(L10n.string("share.voice.saved"))
+        }
     }
 
     /// QuietConfirm / batch: teach merchant→category locally (correction weighs more).
@@ -1633,12 +1644,26 @@ struct HomeView: View {
             withAnimation(AppTheme.springFluid) {
                 quietFeedback = nil
                 undoTxId = nil
+                undoSharedTxId = nil
+                undoSharedSnapshot = nil
                 budgetUnderGlow = false
             }
         }
     }
 
-    private func undoLastVoiceSave() {
+    @MainActor
+    private func undoLastVoiceSave() async {
+        if let sharedId = undoSharedTxId {
+            await sharedBudget.deleteTransaction(id: sharedId)
+            Haptics.tap()
+            withAnimation(AppTheme.springFluid) {
+                undoSharedTxId = nil
+                undoSharedSnapshot = nil
+                undoTxId = nil
+                quietFeedback = nil
+            }
+            return
+        }
         guard let id = undoTxId,
               let tx = transactions.first(where: { $0.id == id })
                 ?? ((try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? [])
@@ -1661,11 +1686,104 @@ struct HomeView: View {
         }
     }
 
+    @MainActor
+    private func moveLastVoiceSaveToShared() async {
+        guard sharedBudgetActive else { return }
+        guard let id = undoTxId,
+              let tx = transactions.first(where: { $0.id == id })
+                ?? ((try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? [])
+                .first(where: { $0.id == id })
+        else { return }
+        let snap = SharedVoiceMoveSnapshot(
+            amount: tx.amount,
+            type: tx.type,
+            categoryId: tx.categoryId,
+            note: tx.note ?? "",
+            currency: tx.currency,
+            date: tx.date
+        )
+        modelContext.delete(tx)
+        guard persistOrFlash() else { return }
+        PhoneWatchSync.shared.pushSnapshot()
+        let selection = VoiceLedgerDestination.resolvedSharedSelectionId(
+            sharedAccounts: sharedVoiceAccounts
+        )
+        await moveSnapshotToShared(snap, selectionId: selection)
+        withAnimation(AppTheme.springFluid) {
+            undoTxId = nil
+            justSavedId = nil
+        }
+    }
+
+    @MainActor
+    private func moveSnapshotToShared(_ snap: SharedVoiceMoveSnapshot, selectionId: String) async {
+        let catName = categories.first(where: { $0.id == snap.categoryId })?.displayName()
+            ?? L10n.string("share.uncategorized")
+        let to = sharedBudget.state?.currency ?? .byn
+        let converted = CurrencyConverter.convert(snap.amount, from: snap.currency, to: to)
+        let sharedAccountId = VoiceLedgerDestination.sharedAccountId(from: selectionId)
+        VoiceLedgerDestination.remember(selectionId: selectionId)
+        voicePrefersShared = true
+        let savedId = await sharedBudget.addTransaction(
+            amount: converted,
+            type: snap.type,
+            note: snap.note.isEmpty ? nil : snap.note,
+            categoryName: catName,
+            date: snap.date,
+            accountId: sharedAccountId
+        )
+        Haptics.saved()
+        withAnimation(AppTheme.springFluid) {
+            undoTxId = nil
+            undoSharedTxId = savedId
+            undoSharedSnapshot = snap
+            quietFeedback = L10n.string("share.voice.saved")
+        }
+        scheduleQuietFeedbackClear(seconds: 4.5)
+    }
+
+    @MainActor
+    private func moveLastSharedVoiceSaveToPersonal() async {
+        guard let sharedId = undoSharedTxId,
+              let snap = undoSharedSnapshot
+        else { return }
+        await sharedBudget.deleteTransaction(id: sharedId)
+        let accountId = AccountCatalog.primaryId(in: accounts)
+        let tx = MoneyTransaction(
+            amount: snap.amount,
+            type: snap.type,
+            categoryId: snap.categoryId,
+            note: snap.note.isEmpty ? nil : snap.note,
+            date: snap.date,
+            source: .voice,
+            currency: snap.currency,
+            accountId: accountId
+        )
+        modelContext.insert(tx)
+        guard persistOrFlash() else {
+            modelContext.delete(tx)
+            return
+        }
+        VoiceLedgerDestination.remember(selectionId: accountId)
+        voicePrefersShared = false
+        PhoneWatchSync.shared.pushSnapshot()
+        Haptics.saved()
+        withAnimation(AppTheme.springFluid) {
+            undoSharedTxId = nil
+            undoSharedSnapshot = nil
+            undoTxId = tx.id
+            quietFeedback = L10n.string("home.voiceSavedUndo")
+        }
+        scheduleQuietFeedbackClear(seconds: 4.5)
+    }
+
     /// Quiet glass-style status (recognition miss) - not a system alert.
     private func flashQuiet(_ message: String) {
         Haptics.warning()
         withAnimation(AppTheme.springFluid) {
             undoTxId = nil
+            undoSharedTxId = nil
+            undoSharedSnapshot = nil
             quietFeedback = message
         }
         scheduleQuietFeedbackClear(seconds: 3.2)
@@ -2062,6 +2180,16 @@ struct ConfirmDraftSheet: View {
 private struct PendingDraftBox: Identifiable {
     let draft: VoiceDraft
     var id: String { draft.rawText + String(draft.amount ?? -1) }
+}
+
+/// Enough fields to move a just-saved shared voice expense back to the personal ledger.
+private struct SharedVoiceMoveSnapshot {
+    var amount: Double
+    var type: TransactionType
+    var categoryId: String
+    var note: String
+    var currency: AppCurrency
+    var date: Date
 }
 
 /// Soft top scroll edge — Liquid Glass soft fade on iOS 26+, quiet canvas veil earlier.

@@ -168,6 +168,7 @@ enum VoiceParser {
     ) -> VoiceDraft {
         let sharedCats = categories.map { $0.asSharedDTO }
         var draft = SharedVoiceParser.parse(rawText: rawText, categories: sharedCats)
+        SharedVoiceParser.applySharedBudgetMention(&draft)
         SharedVoiceParser.applyAccountMention(&draft, accounts: accounts.map(\.asSharedDTO))
         SharedVoiceParser.applyGoalTopUpMention(&draft, goals: goals.map(\.asSharedDTO))
         return VoiceDraft(from: draft)
@@ -182,6 +183,7 @@ enum VoiceParser {
     ) -> [VoiceDraft] {
         let sharedCats = categories.map { $0.asSharedDTO }
         var drafts = SharedVoiceParser.parseMany(rawText: rawText, categories: sharedCats)
+        SharedVoiceParser.applySharedBudgetMention(to: &drafts)
         SharedVoiceParser.applyAccountMention(to: &drafts, accounts: accounts.map(\.asSharedDTO))
         SharedVoiceParser.applyGoalTopUpMention(to: &drafts, goals: goals.map(\.asSharedDTO))
         return drafts.map(VoiceDraft.init(from:))

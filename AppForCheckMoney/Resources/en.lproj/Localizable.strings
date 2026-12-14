@@ -348,6 +348,14 @@
 "voice.batchSummary" = "%@, %@";
 "voice.ledger.personal" = "Personal";
 "voice.ledger.shared" = "Shared";
+"voice.ledger.destination" = "Voice records to";
+
+"voice.moveToShared" = "To shared";
+"voice.moveToPersonal" = "To personal";
+"goals.sharedBadge" = "Shared";
+"share.account.icon" = "Icon";
+"share.account.deleteConfirm" = "Delete account “%@”?";
+"common.add" = "Add";
 "voice.recurringTitle" = "Create recurring?";
 "voice.recurringSave" = "Create";
 "voice.recurringSaved" = "Recurring rule saved";

@@ -68,6 +68,7 @@ const sharedTypes = {
     "createdByDisplay",
     "createdAt",
     "updatedAt",
+    "symbolName",
   ],
 };
 

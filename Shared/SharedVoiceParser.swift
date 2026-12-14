@@ -1777,6 +1777,74 @@ enum SharedVoiceParser {
         }
     }
 
+    // MARK: - Shared budget mention (isolated)
+
+    /// Token stamped when speech says «в общий» / «shared» — matches VoiceLedgerDestination.sharedRootToken.
+    static let sharedBudgetSelectionToken = "__cm_shared__"
+
+    /// Longer phrases first so «в общий бюджет» wins over bare «общая».
+    private static let sharedBudgetPhrases: [String] = [
+        "в общий бюджет",
+        "на общий бюджет",
+        "to the shared budget",
+        "to shared budget",
+        "в общий",
+        "на общий",
+        "общая",
+        "общий",
+        "to shared",
+        "shared",
+    ].sorted { $0.count > $1.count }
+
+    /// «30 р такси в общий» → accountId = shared token; strip cue from note.
+    static func applySharedBudgetMention(_ draft: inout SharedVoiceDraft) {
+        let haystack = draft.rawText.isEmpty ? draft.note : draft.rawText
+        guard !haystack.isEmpty else { return }
+        guard let phrase = sharedBudgetPhrases.first(where: { containsSharedPhrase(haystack, phrase: $0) })
+        else { return }
+
+        draft.accountId = sharedBudgetSelectionToken
+
+        if !draft.note.isEmpty {
+            draft.note = stripSharedBudgetPhrase(draft.note, phrase: phrase)
+        }
+        // Keep rawText for learning corpus; note is what History / shared txn shows.
+    }
+
+    private static func containsSharedPhrase(_ text: String, phrase: String) -> Bool {
+        let pattern = NSRegularExpression.escapedPattern(for: phrase)
+        guard let regex = try? NSRegularExpression(
+            pattern: #"(?i)(?<![0-9A-Za-zА-Яа-яЁё])"# + pattern + #"(?![0-9A-Za-zА-Яа-яЁё])"#,
+            options: []
+        ) else { return false }
+        let range = NSRange(text.startIndex..., in: text)
+        return regex.firstMatch(in: text, options: [], range: range) != nil
+    }
+
+    static func applySharedBudgetMention(to drafts: inout [SharedVoiceDraft]) {
+        for index in drafts.indices {
+            applySharedBudgetMention(&drafts[index])
+        }
+    }
+
+    private static func stripSharedBudgetPhrase(_ text: String, phrase: String) -> String {
+        let pattern = NSRegularExpression.escapedPattern(for: phrase)
+        guard let regex = try? NSRegularExpression(
+            pattern: #"(?i)(?<![0-9A-Za-zА-Яа-яЁё])"# + pattern + #"(?![0-9A-Za-zА-Яа-яЁё])"#,
+            options: []
+        ) else { return text }
+        let range = NSRange(text.startIndex..., in: text)
+        let stripped = regex.stringByReplacingMatches(
+            in: text,
+            options: [],
+            range: range,
+            withTemplate: " "
+        )
+        return stripped
+            .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     // MARK: - Goal top-up mention (isolated)
 
     private static let goalCue = try! NSRegularExpression(

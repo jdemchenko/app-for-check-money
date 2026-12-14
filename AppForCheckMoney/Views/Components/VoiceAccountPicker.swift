@@ -1,6 +1,7 @@
 import SwiftUI
 
-/// Account chip for voice confirm: personal wallets + optional «Общий» / CMSharedAccount rows.
+/// Account chip for voice confirm: Personal/Shared one-tap (when share is active),
+/// then wallet rows. Remembers the last choice for the next utterance.
 struct VoiceAccountPicker: View {
     let personalAccounts: [MoneyAccount]
     var sharedActive: Bool = false
@@ -15,9 +16,46 @@ struct VoiceAccountPicker: View {
         let title: String
     }
 
+    private var prefersSharedBinding: Binding<Bool> {
+        Binding(
+            get: { VoiceLedgerDestination.isSharedSelection(selectedId) },
+            set: { useShared in
+                if useShared {
+                    selectedId = VoiceLedgerDestination.resolvedSharedSelectionId(
+                        sharedAccounts: sharedAccounts
+                    )
+                } else {
+                    if let remembered = VoiceLedgerDestination.rememberedSelectionId,
+                       !VoiceLedgerDestination.isSharedSelection(remembered),
+                       personalAccounts.contains(where: { $0.id == remembered && !$0.isArchived }) {
+                        selectedId = remembered
+                    } else {
+                        selectedId = AccountCatalog.primaryId(in: personalAccounts)
+                    }
+                }
+                VoiceLedgerDestination.remember(selectionId: selectedId)
+            }
+        )
+    }
+
     private var options: [Option] {
         var rows: [Option] = []
-        if !sharedOnly {
+        let useShared = sharedOnly || (sharedActive && VoiceLedgerDestination.isSharedSelection(selectedId))
+        if useShared {
+            rows.append(
+                Option(id: VoiceLedgerDestination.sharedRootToken, title: L10n.string("voice.ledger.shared"))
+            )
+            for account in sharedAccounts.sorted(by: {
+                $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending
+            }) {
+                rows.append(
+                    Option(
+                        id: VoiceLedgerDestination.sharedAccountToken(account.id),
+                        title: account.name
+                    )
+                )
+            }
+        } else {
             for account in AccountCatalog.active(personalAccounts) {
                 var title = "\(account.name) · \(account.currency.code)"
                 if account.isPrimary {
@@ -26,25 +64,27 @@ struct VoiceAccountPicker: View {
                 rows.append(Option(id: account.id, title: title))
             }
         }
-        if sharedActive {
-            rows.append(Option(id: VoiceLedgerDestination.sharedRootToken, title: L10n.string("voice.ledger.shared")))
-            for account in sharedAccounts.sorted(by: { $0.name.localizedCaseInsensitiveCompare($1.name) == .orderedAscending }) {
-                rows.append(
-                    Option(
-                        id: VoiceLedgerDestination.sharedAccountToken(account.id),
-                        title: account.name
-                    )
-                )
-            }
-        }
         return rows
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 8) {
+            if sharedActive, !sharedOnly {
+                Picker(selection: prefersSharedBinding) {
+                    L10n.text("voice.ledger.personal").tag(false)
+                    L10n.text("voice.ledger.shared").tag(true)
+                } label: {
+                    L10n.text("voice.ledger.destination")
+                }
+                .pickerStyle(.segmented)
+                .accessibilityIdentifier("voice.ledger.destination")
+                .accessibilityLabel(L10n.string("voice.ledger.destination"))
+            }
+
             Text(verbatim: label)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+
             if options.isEmpty {
                 L10n.text("accounts.empty")
                     .font(.subheadline)

@@ -19,10 +19,14 @@ function assert(cond, msg) {
   }
 }
 
-function balance(transactions) {
-  return transactions.reduce((sum, tx) => {
-    return sum + (tx.typeRaw === "income" ? tx.amount : -tx.amount);
-  }, 0);
+/** Mirrors SharedBudgetState.balance (openings + txs). */
+function balance(transactions, openings = []) {
+  const open = openings.reduce((s, v) => s + v, 0);
+  const delta = transactions.reduce(
+    (sum, tx) => sum + (tx.typeRaw === "income" ? tx.amount : -tx.amount),
+    0
+  );
+  return Math.round((open + delta) * 100) / 100;
 }
 
 /** Mirrors SharedBudgetService.handleStaleShareZone / validateCachedZoneOrSync. */
@@ -132,6 +136,18 @@ assert(
 );
 
 assert(balance([]) === 0, "empty shared ledger balance is 0");
+assert(
+  balance([{ typeRaw: "expense", amount: 20 }], [100]) === 80,
+  "shared balance includes account openings"
+);
+const modelsSrc = fs.readFileSync(
+  path.join(root, "AppForCheckMoney/Services/SharedBudgetModels.swift"),
+  "utf8"
+);
+assert(
+  modelsSrc.includes("accounts.reduce") && modelsSrc.includes("openingBalance"),
+  "Swift SharedBudgetState.balance adds openings"
+);
 
 // Additive MoneySpace fields must stay optional/default-safe (documentation check).
 const additiveFields = [
@@ -238,7 +254,7 @@ const pbx = fs.readFileSync(
   path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"),
   "utf8"
 );
-assert(/CURRENT_PROJECT_VERSION = 209;/.test(pbx), "build number is 209");
+assert(/CURRENT_PROJECT_VERSION = 210;/.test(pbx), "build number is 210");
 assert(!/CURRENT_PROJECT_VERSION = 202;/.test(pbx), "no leftover build 202");
 assert(!/CURRENT_PROJECT_VERSION = 201;/.test(pbx), "no leftover build 201");
 assert(!/CURRENT_PROJECT_VERSION = 200;/.test(pbx), "no leftover build 200");

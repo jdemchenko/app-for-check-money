@@ -69,15 +69,24 @@ enum VoiceLedgerDestination: Equatable {
     }
 
     /// Seed confirm / autosave when shared budget is (or is not) available.
+    /// Spoken «в общий» / «shared» wins over Settings default when share is active.
     static func seedSelectionId(
         sharedActive: Bool,
         sharedAccounts: [SharedBudgetAccount],
         personalAccounts: [MoneyAccount],
         spokenAccountId: String?
     ) -> String {
-        if let spoken = spokenAccountId,
-           personalAccounts.contains(where: { $0.id == spoken && !$0.isArchived }) {
-            return spoken
+        if let spoken = spokenAccountId {
+            if isSharedSelection(spoken) {
+                if sharedActive {
+                    return resolvedSharedSelectionId(
+                        preferred: spoken,
+                        sharedAccounts: sharedAccounts
+                    )
+                }
+            } else if personalAccounts.contains(where: { $0.id == spoken && !$0.isArchived }) {
+                return spoken
+            }
         }
         if sharedActive, prefersShared {
             return resolvedSharedSelectionId(sharedAccounts: sharedAccounts)

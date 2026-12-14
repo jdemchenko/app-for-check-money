@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * CM-174: voice expense → shared budget (Home toggle + confirm «Общий» + Spaces mic).
+ * CM-174/CM-177: voice → shared budget (Settings default + confirm picker + Spaces mic).
+ * Home must NOT show a permanent Personal/Shared segment.
  */
 
 import fs from "node:fs";
@@ -73,18 +74,87 @@ if (!voiceSheet.includes("SharedBudgetVoiceEntryView") || !voiceSheet.includes("
   fail("Spaces voice sheet must force shared");
 } else ok("Spaces voice sheet shared-only");
 
-if (!home.includes("voiceDestinationToggle") || !home.includes("home.voice.destination")) {
-  fail("Home Personal/Shared toggle");
-} else ok("Home Personal/Shared toggle");
+if (home.includes("voiceDestinationToggle") || home.includes("home.voice.destination")) {
+  fail("Home must not show Personal/Shared segment");
+} else ok("Home has no Personal/Shared segment");
 if (!home.includes("saveSharedVoice(") || !home.includes("VoiceLedgerDestination.isSharedSelection")) {
   fail("Home save routes to shared");
 } else ok("Home shared save path");
+if (!home.includes("voice.moveToShared") || !home.includes("moveLastVoiceSaveToShared")) {
+  fail("Home toast must offer move to shared");
+} else ok("Home toast move-to-shared");
+if (!home.includes("voice.moveToPersonal") || !home.includes("moveLastSharedVoiceSaveToPersonal")) {
+  fail("Home toast must offer move to personal");
+} else ok("Home toast move-to-personal");
 if (!home.includes("sharedActive: sharedBudgetActive")) fail("confirm sheets pass sharedActive");
 else ok("confirm sheets pass sharedActive");
 
 if (!batch.includes("VoiceAccountPicker") || !batch.includes("sharedActive")) {
   fail("batch confirm includes shared picker");
 } else ok("batch confirm shared picker");
+if (!picker.includes("voice.ledger.destination")) {
+  fail("confirm picker exposes Personal/Shared one-tap");
+} else ok("confirm Personal/Shared one-tap");
+
+if (!settings.includes("settings.voice.destination") || !settings.includes("voice.ledger.destination")) {
+  fail("Settings must expose voice destination default");
+} else ok("Settings voice destination row");
+
+const sharedParser = read("Shared/SharedVoiceParser.swift");
+if (!sharedParser.includes("applySharedBudgetMention") || !sharedParser.includes("sharedBudgetSelectionToken")) {
+  fail("parser missing shared-budget mention pass");
+} else ok("shared-budget mention parser");
+if (!sharedParser.includes("в общий бюджет") || !sharedParser.includes("to shared")) {
+  fail("parser missing RU/EN shared markers");
+} else ok("shared markers RU/EN");
+
+// Mirror applySharedBudgetMention strip + token stamp
+function applySharedBudgetMention(draft) {
+  const phrases = [
+    "в общий бюджет",
+    "на общий бюджет",
+    "to the shared budget",
+    "to shared budget",
+    "в общий",
+    "на общий",
+    "общая",
+    "общий",
+    "to shared",
+    "shared",
+  ].sort((a, b) => b.length - a.length);
+  const hay = draft.rawText || draft.note || "";
+  const hit = phrases.find((p) => {
+    const re = new RegExp(
+      `(?<![0-9A-Za-zА-Яа-яЁё])${p.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![0-9A-Za-zА-Яа-яЁё])`,
+      "iu"
+    );
+    return re.test(hay);
+  });
+  if (!hit) return draft;
+  let note = draft.note || "";
+  const strip = new RegExp(
+    `(?<![0-9A-Za-zА-Яа-яЁё])${hit.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![0-9A-Za-zА-Яа-яЁё])`,
+    "iu"
+  );
+  note = note.replace(strip, " ").replace(/\s{2,}/g, " ").trim();
+  return { ...draft, accountId: SHARED_ROOT, note };
+}
+
+const marked = applySharedBudgetMention({
+  rawText: "30 рублей такси в общий",
+  note: "30 рублей такси в общий",
+});
+if (marked.accountId !== SHARED_ROOT) fail("RU shared marker stamps token");
+else ok("RU shared marker stamps token");
+if (/\bобщий\b/i.test(marked.note)) fail("RU shared marker must strip from note");
+else ok("RU shared marker strips note");
+
+const markedEn = applySharedBudgetMention({
+  rawText: "taxi 12 to shared",
+  note: "taxi 12 to shared",
+});
+if (markedEn.accountId !== SHARED_ROOT) fail("EN shared marker stamps token");
+else ok("EN shared marker stamps token");
 
 if (!spaces.includes("showVoiceEntry") || !spaces.includes("share.voice.open")) {
   fail("SpacesView mic entry");
@@ -111,9 +181,9 @@ for (const needle of [
 ok("new sources in pbx");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "209"))) {
-  fail(`build must be 209 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 209");
+if (!(versions.length >= 8 && versions.every((v) => v === "210"))) {
+  fail(`build must be 210 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 210");
 
 const keys = ["voice.ledger.personal", "voice.ledger.shared", "share.voice.saved"];
 for (const loc of ["ru", "en", "be"]) {
