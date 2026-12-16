@@ -33,6 +33,8 @@ struct SharedBudgetVoiceEntryView: View {
     var body: some View {
         if ProductFeatures.sharedBudgetEnabled {
             voiceChrome
+        } else {
+            EmptyView()
         }
     }
 

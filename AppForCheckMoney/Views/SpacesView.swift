@@ -51,9 +51,12 @@ struct SpacesView: View {
     var body: some View {
         if ProductFeatures.sharedBudgetEnabled {
             spacesChrome
+        } else {
+            EmptyView()
         }
     }
 
+    @ViewBuilder
     private var spacesChrome: some View {
         let _ = locale
         NavigationStack {
