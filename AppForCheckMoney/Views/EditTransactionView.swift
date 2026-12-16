@@ -30,7 +30,7 @@ struct EditTransactionView: View {
     private let fields: [FocusField] = [.amount, .note]
 
     private var sharedBudgetActive: Bool {
-        sharedBudget.state?.canMutateLedger == true
+        ProductFeatures.sharedBudgetEnabled && sharedBudget.state?.canMutateLedger == true
     }
 
     /// Linked goal/debt/transfer rows must stay personal — shared has no link model (NEW-P1-16).

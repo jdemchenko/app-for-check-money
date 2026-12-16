@@ -125,6 +125,11 @@ final class SharedBudgetService: ObservableObject {
         let folder = dir.appendingPathComponent("CheckMoneySharedBudget", isDirectory: true)
         try? FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
         cacheURL = folder.appendingPathComponent("state.json")
+        // 1.x hides the product. Cache stays on disk for a later flip and for wipe/leave.
+        guard ProductFeatures.sharedBudgetEnabled else {
+            state = nil
+            return
+        }
         state = Self.loadCache(from: cacheURL)
         migrateLegacyInvitingWithoutParticipants()
         refreshAccountAndBootstrap()
@@ -133,6 +138,7 @@ final class SharedBudgetService: ObservableObject {
     // MARK: - Public API
 
     func refreshAccountAndBootstrap() {
+        guard ProductFeatures.sharedBudgetEnabled else { return }
         Task {
             let available = await cloud.accountAvailable()
             if !available {
@@ -190,6 +196,7 @@ final class SharedBudgetService: ObservableObject {
 
     /// Create a local+CloudKit shared budget root (owner). Does not invite yet.
     func createBudget(name: String, currency: AppCurrency = .byn) async {
+        guard ProductFeatures.sharedBudgetEnabled else { return }
         guard !isBusy else { return }
         isBusy = true
         // Let the create button show its spinner before CloudKit work starts.
@@ -257,6 +264,7 @@ final class SharedBudgetService: ObservableObject {
 
     /// Loads the saved CKShare (with URL), then presents the system controller (no blank sheet).
     func prepareInviteSheet() async {
+        guard ProductFeatures.sharedBudgetEnabled else { return }
         guard let snap = state, snap.role == .owner else { return }
         guard !isPresentingShareUI, !CloudSharingPresenter.isPresenting else { return }
         guard let zoneName = snap.zoneName,
@@ -355,6 +363,7 @@ final class SharedBudgetService: ObservableObject {
         date: Date = .now,
         accountId: String? = nil
     ) async -> String? {
+        guard ProductFeatures.sharedBudgetEnabled else { return nil }
         guard var snap = state,
               snap.status == .active || snap.status == .inviting || snap.status == .ready
         else { return nil }
@@ -877,17 +886,21 @@ final class SharedBudgetService: ObservableObject {
     }
 
     func syncFromCloud() {
+        guard ProductFeatures.sharedBudgetEnabled else { return }
         Task { await pullFromCloud() }
     }
 
     func acceptShare(metadata: CKShare.Metadata, source: String = "unknown") {
+        guard ProductFeatures.sharedBudgetEnabled else { return }
         Task { await acceptShareAsync(metadata: metadata, source: source) }
     }
 
     /// Stops owner share / leaves as participant. `false` = server leave failed (do not wipe as success).
+    /// Runs even when the feature is hidden, so Delete all data can still leave a CKShare.
     @discardableResult
     func leaveOrStopSharing() async -> Bool {
-        guard let snap = state else { return true }
+        let snap = state ?? Self.loadCache(from: cacheURL)
+        guard let snap else { return true }
         isBusy = true
         await Task.yield()
         defer { isBusy = false }
@@ -930,6 +943,7 @@ final class SharedBudgetService: ObservableObject {
     }
 
     func sharingControllerDidUpdate(_ share: CKShare?) {
+        guard ProductFeatures.sharedBudgetEnabled else { return }
         guard let share else {
             // Stop Sharing from the system UI.
             Task { await leaveOrStopSharing() }
@@ -940,6 +954,7 @@ final class SharedBudgetService: ObservableObject {
     }
 
     func sharingControllerDidFail(_ error: Error) {
+        guard ProductFeatures.sharedBudgetEnabled else { return }
         applyCloudError(error)
     }
 

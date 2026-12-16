@@ -31,6 +31,14 @@ struct SharedBudgetVoiceEntryView: View {
     }
 
     var body: some View {
+        if ProductFeatures.sharedBudgetEnabled {
+            voiceChrome
+        } else {
+            EmptyView()
+        }
+    }
+
+    private var voiceChrome: some View {
         NavigationStack {
             ZStack {
                 VStack(spacing: 16) {

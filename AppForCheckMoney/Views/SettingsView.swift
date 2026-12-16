@@ -78,11 +78,14 @@ enum SettingsHubDestination: String, CaseIterable, Hashable, Identifiable {
                 "applePay.merchantRules.reset", "category.learning.reset",
             ]
         case .data:
-            return [
+            var keys = [
                 "icloud.title", "export.share", "import.title", "export.json", "export.csv",
-                "share.title", "share.create.cta", "space.title",
                 "category.learning.reset", "privacy.categoryLearning",
             ]
+            if ProductFeatures.sharedBudgetEnabled {
+                keys.append(contentsOf: ["share.title", "share.create.cta", "space.title"])
+            }
+            return keys
         case .notifications:
             return [
                 "reminder.title", "limit.noticesSection", "liveActivity.section",
@@ -812,7 +815,7 @@ struct SettingsView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 
-            if sharedBudget.state?.canMutateLedger == true {
+            if ProductFeatures.sharedBudgetEnabled, sharedBudget.state?.canMutateLedger == true {
                 Picker(selection: $voicePrefersShared) {
                     L10n.text("voice.ledger.personal").tag(false)
                     L10n.text("voice.ledger.shared").tag(true)
@@ -978,7 +981,9 @@ struct SettingsView: View {
     private var dataSections: some View {
         Group {
             iCloudSyncSection
-            sharedBudgetSection
+            if ProductFeatures.sharedBudgetEnabled {
+                sharedBudgetSection
+            }
             importExportSection
         }
     }
@@ -1609,6 +1614,7 @@ struct SettingsView: View {
         else { return }
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.45) {
             if raw == "spaces" {
+                guard ProductFeatures.sharedBudgetEnabled else { return }
                 path.append(SettingsHubDestination.data)
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.55) {
                     showSharedBudget = true

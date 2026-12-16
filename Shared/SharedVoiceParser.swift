@@ -1831,6 +1831,7 @@ enum SharedVoiceParser {
 
     /// «30 р такси в общий» → accountId = shared token; strip cue from note.
     static func applySharedBudgetMention(_ draft: inout SharedVoiceDraft) {
+        guard ProductFeatures.sharedBudgetEnabled else { return }
         let haystack = draft.rawText.isEmpty ? draft.note : draft.rawText
         guard !haystack.isEmpty else { return }
         guard let phrase = sharedBudgetPhrases.first(where: { containsSharedPhrase(haystack, phrase: $0) })

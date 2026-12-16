@@ -110,9 +110,9 @@
 		<key>UIColorName</key>
 		<string>LaunchBackground</string>
 	</dict>
-	<!-- Required so iOS routes CKShare invitations into the app. -->
+	<!-- 1.x: ProductFeatures.sharedBudgetEnabled is false, so iOS must not route CKShare invites. Set true when restoring Shared Budget. -->
 	<key>CKSharingSupported</key>
-	<true/>
+	<false/>
 	<!-- Required for SwiftData ↔ CloudKit remote change push. -->
 	<key>UIBackgroundModes</key>
 	<array>

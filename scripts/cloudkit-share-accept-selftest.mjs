@@ -30,7 +30,14 @@ const spaces = read("AppForCheckMoney/Views/SpacesView.swift");
 const sharing = read("AppForCheckMoney/Views/Components/CloudSharingController.swift");
 const pbx = read("AppForCheckMoney.xcodeproj/project.pbxproj");
 
-check(/CKSharingSupported<\/key>\s*<true\/>/.test(info), "CKSharingSupported = YES");
+const features = read("Shared/ProductFeatures.swift");
+const sharedBudgetOn = /static let sharedBudgetEnabled = true/.test(features);
+check(
+  sharedBudgetOn
+    ? /CKSharingSupported<\/key>\s*<true\/>/.test(info)
+    : /CKSharingSupported<\/key>\s*<false\/>/.test(info),
+  sharedBudgetOn ? "CKSharingSupported = YES" : "CKSharingSupported = NO while shared budget is off"
+);
 check(info.includes("UIApplicationSceneManifest"), "scene manifest present");
 check(info.includes("UISceneDelegateClassName"), "Info.plist names SceneDelegate");
 check(info.includes("SceneDelegate"), "SceneDelegate class in Info.plist");
@@ -99,7 +106,7 @@ check(spaces.includes("share.error"), "error accessibility id");
 
 check(pbx.includes("SceneDelegate.swift in Sources"), "SceneDelegate in pbx Sources");
 check(pbx.includes("SF00000000000000000006 /* SceneDelegate.swift */"), "SceneDelegate fileRef");
-check(/CURRENT_PROJECT_VERSION = 215;/.test(pbx), "build number is 215");
+check(/CURRENT_PROJECT_VERSION = 216;/.test(pbx), "build number is 216");
 
 for (const loc of ["en", "ru", "be"]) {
   const body = read(`AppForCheckMoney/Resources/${loc}.lproj/Localizable.strings`);

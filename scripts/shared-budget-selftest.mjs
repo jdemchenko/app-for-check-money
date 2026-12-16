@@ -285,7 +285,7 @@ const pbx = fs.readFileSync(
   path.join(root, "AppForCheckMoney.xcodeproj/project.pbxproj"),
   "utf8"
 );
-assert(/CURRENT_PROJECT_VERSION = 215;/.test(pbx), "build number is 215");
+assert(/CURRENT_PROJECT_VERSION = 216;/.test(pbx), "build number is 216");
 assert(!/CURRENT_PROJECT_VERSION = 202;/.test(pbx), "no leftover build 202");
 assert(!/CURRENT_PROJECT_VERSION = 201;/.test(pbx), "no leftover build 201");
 assert(!/CURRENT_PROJECT_VERSION = 200;/.test(pbx), "no leftover build 200");

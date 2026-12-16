@@ -28,7 +28,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         configuration.delegateClass = SceneDelegate.self
         // Cold start via share link can land metadata on the connecting options before
         // SceneDelegate.scene(_:willConnectTo:options:) runs; handle both safely (deduped).
-        if let metadata = options.cloudKitShareMetadata {
+        if ProductFeatures.sharedBudgetEnabled, let metadata = options.cloudKitShareMetadata {
             SharedBudgetService.shared.acceptShare(metadata: metadata, source: "app.connectingOptions")
         }
         return configuration
@@ -38,6 +38,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         _ application: UIApplication,
         userDidAcceptCloudKitShareWith cloudKitShareMetadata: CKShare.Metadata
     ) {
+        guard ProductFeatures.sharedBudgetEnabled else { return }
         SharedBudgetService.shared.acceptShare(
             metadata: cloudKitShareMetadata,
             source: "app.userDidAccept"
@@ -51,7 +52,7 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
     ) {
         // Shared-DB silent pushes (CKDatabaseSubscription) refresh the family budget cache.
         let isCloudKit = userInfo["ck"] != nil || CKNotification(fromRemoteNotificationDictionary: userInfo) != nil
-        if isCloudKit {
+        if isCloudKit, ProductFeatures.sharedBudgetEnabled {
             SharedBudgetService.shared.syncFromCloud()
         }
         completionHandler(isCloudKit ? .newData : .noData)

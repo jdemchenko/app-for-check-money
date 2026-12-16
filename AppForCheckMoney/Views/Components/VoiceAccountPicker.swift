@@ -38,9 +38,18 @@ struct VoiceAccountPicker: View {
         )
     }
 
+    /// Shared chrome stays in the tree and appears only when the release flag is on.
+    private var offerShared: Bool {
+        ProductFeatures.sharedBudgetEnabled && sharedActive
+    }
+
+    private var lockToShared: Bool {
+        ProductFeatures.sharedBudgetEnabled && sharedOnly
+    }
+
     private var options: [Option] {
         var rows: [Option] = []
-        let useShared = sharedOnly || (sharedActive && VoiceLedgerDestination.isSharedSelection(selectedId))
+        let useShared = lockToShared || (offerShared && VoiceLedgerDestination.isSharedSelection(selectedId))
         if useShared {
             rows.append(
                 Option(id: VoiceLedgerDestination.sharedRootToken, title: L10n.string("voice.ledger.shared"))
@@ -69,7 +78,7 @@ struct VoiceAccountPicker: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            if sharedActive, !sharedOnly {
+            if offerShared, !lockToShared {
                 Picker(selection: prefersSharedBinding) {
                     L10n.text("voice.ledger.personal").tag(false)
                     L10n.text("voice.ledger.shared").tag(true)
@@ -120,7 +129,7 @@ struct VoiceAccountPicker: View {
 
     private func ensureSelection() {
         if options.contains(where: { $0.id == selectedId }) { return }
-        if sharedOnly, sharedActive {
+        if lockToShared, offerShared {
             selectedId = VoiceLedgerDestination.resolvedSharedSelectionId(sharedAccounts: sharedAccounts)
             return
         }

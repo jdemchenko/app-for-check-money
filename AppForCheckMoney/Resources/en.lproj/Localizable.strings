@@ -541,7 +541,7 @@
 "privacy.title" = "Privacy";
 "privacy.body" = "Honest about what is local vs optional.";
 "privacy.local" = "Your book lives on this iPhone. Voice recognition stays on this device when available; otherwise use manual entry. Seller and word → category hints are learned locally. No ads.";
-"privacy.optionalSync" = "Book sync uses your private iCloud when you are signed in on the device. A family shared budget is only by separate invite.";
+"privacy.optionalSync" = "Book sync uses your private iCloud when you are signed in on the device.";
 "privacy.noAds" = "No ads or trackers. Exchange rates: NBRB and fallback sources (including Rates by ExchangeRate-API.com) for display totals only.";
 "privacy.categoryLearning" = "Category hints from sellers and words stay on this device (and your private iCloud copy of the book). No cloud AI, no location, no Wallet access. Reset anytime under Apple Pay or Advanced.";
 
@@ -727,7 +727,7 @@
 "docs.privacy.s8.body" = "CSV export and import run only when you ask (History). Files go wherever you send them via the system share sheet. The developer never receives those files.";
 
 "docs.privacy.s9.title" = "iCloud sync";
-"docs.privacy.s9.body" = "Book sync across your devices uses your Apple iCloud. There is no separate CheckMoney account or login. Sign in to iCloud on the device and keep iCloud enabled for the app. Without iCloud the book stays on this device only - the app still works offline. A family shared budget in this version is only by separate invite, not a shared copy of the whole book.";
+"docs.privacy.s9.body" = "Book sync across your devices uses your Apple iCloud. There is no separate CheckMoney account or login. Sign in to iCloud on the device and keep iCloud enabled for the app. Without iCloud the book stays on this device only - the app still works offline.";
 
 "docs.privacy.s10.title" = "Retention and deletion";
 "docs.privacy.s10.body" = "Data stays on the device while the app is installed and can sync through your private iCloud. Export CSV first if you want a copy. In Settings you can use Delete all data to erase the book on this device and the synced iCloud copy. You can also delete the app. The developer cannot remotely delete your book because it is not stored on developer servers.";
@@ -785,7 +785,7 @@
 "docs.terms.s4.body" = "Entries you create stay on the device. CSV export and transfers via Share are at your discretion and risk. Do not use the app to store or share unlawful content.";
 
 "docs.terms.s5.title" = "Planned features";
-"docs.terms.s5.body" = "Device-to-device book sync uses your private iCloud when available. Family shared spaces are not part of a full shared book in this version; a shared budget is invite-only.";
+"docs.terms.s5.body" = "Device-to-device book sync uses your private iCloud when available.";
 
 "docs.terms.s6.title" = "Disclaimer and liability";
 "docs.terms.s6.body" = "The app is provided as is to the extent allowed by law. The developer does not warrant uninterrupted operation, third-party exchange-rate accuracy, or data survival after device failure, loss, or deleting the app without a backup. To the maximum extent permitted by applicable law, liability is limited to the amount you paid for the app (often zero if free).";
@@ -821,7 +821,7 @@
 "settings.deleteAllData" = "Delete all data";
 "settings.deleteAllData.confirmTitle" = "Delete all data?";
 "settings.deleteAllData.confirm" = "Delete";
-"settings.deleteAllData.confirmBody" = "Transactions, accounts, goals and settings on this device and in iCloud, including leaving the shared budget. This cannot be undone.";
+"settings.deleteAllData.confirmBody" = "Transactions, accounts, goals and settings on this device and in iCloud. This cannot be undone.";
 "settings.deleteAllData.footer" = "Full reset of local book data and the synced iCloud copy.";
 "settings.deleteAllData.done" = "All data deleted. Defaults were restored.";
 "onboarding.pageFormat" = "Page %d of %d";

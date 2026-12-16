@@ -69,12 +69,12 @@ struct HomeView: View {
     private var displayCurrency: AppCurrency { currencySettings.displayCurrency }
 
     private var sharedBudgetActive: Bool {
-        sharedBudget.state?.isConfiguredForHome == true
+        ProductFeatures.sharedBudgetEnabled && sharedBudget.state?.isConfiguredForHome == true
     }
 
     /// Home voice / move-to-shared only after the share is active (audit S4) — not ready/inviting.
     private var sharedBudgetMutable: Bool {
-        sharedBudget.state?.isConfiguredForHome == true
+        ProductFeatures.sharedBudgetEnabled && sharedBudget.state?.isConfiguredForHome == true
     }
 
     private var sharedVoiceAccounts: [SharedBudgetAccount] {
@@ -188,7 +188,7 @@ struct HomeView: View {
                                         .frame(minHeight: AppTheme.touchMin)
                                         .accessibilityLabel(L10n.string("voice.moveToShared"))
                                     }
-                                    if undoSharedTxId != nil {
+                                    if ProductFeatures.sharedBudgetEnabled, undoSharedTxId != nil {
                                         Button(L10n.string("voice.moveToPersonal")) {
                                             Task { await moveLastSharedVoiceSaveToPersonal() }
                                         }
@@ -665,7 +665,7 @@ struct HomeView: View {
                     }
                 }
 
-                if let share = sharedBudget.state, share.isConfiguredForHome {
+                if ProductFeatures.sharedBudgetEnabled, let share = sharedBudget.state, share.isConfiguredForHome {
                     Button {
                         showSharedBudget = true
                     } label: {
@@ -1146,7 +1146,7 @@ struct HomeView: View {
         )
         if first.isAutosaveReady, let categoryId = first.categoryId {
             // Shared destination never silent-autosaves into CKShare (H6/V6) — confirm sheet only.
-            if VoiceLedgerDestination.isSharedSelection(seededAccount) {
+            if ProductFeatures.sharedBudgetEnabled, VoiceLedgerDestination.isSharedSelection(seededAccount) {
                 overrideCategoryId = first.categoryMatchedByKeyword ? first.categoryId : ""
                 overrideAccountId = seededAccount
                 pendingDraft = first
@@ -1232,7 +1232,7 @@ struct HomeView: View {
     ) {
         guard let amount = draft.amount, amount > 0, amount.isFinite else { return }
         let requested = draft.accountId ?? accountId
-        if let requested, VoiceLedgerDestination.isSharedSelection(requested) {
+        if ProductFeatures.sharedBudgetEnabled, let requested, VoiceLedgerDestination.isSharedSelection(requested) {
             Task {
                 await saveSharedVoice(draft, categoryId: categoryId, selectionId: requested)
             }
@@ -1476,12 +1476,12 @@ struct HomeView: View {
         let sharedSelections = batch.compactMap(\.accountId).filter { VoiceLedgerDestination.isSharedSelection($0) }
         let personalSelections = batch.compactMap(\.accountId).filter { !VoiceLedgerDestination.isSharedSelection($0) }
         // Mixed personal+shared batch is unsafe to auto-route — ask to confirm per row instead.
-        if !sharedSelections.isEmpty, !personalSelections.isEmpty {
+        if ProductFeatures.sharedBudgetEnabled, !sharedSelections.isEmpty, !personalSelections.isEmpty {
             flash(L10n.string("confirm.pickCategory"))
             pendingBatch = batch
             return
         }
-        if let firstShared = sharedSelections.first {
+        if ProductFeatures.sharedBudgetEnabled, let firstShared = sharedSelections.first {
             Task {
                 var failed: [VoiceDraft] = []
                 for draft in batch {
