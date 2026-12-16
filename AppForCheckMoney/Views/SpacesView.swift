@@ -49,6 +49,12 @@ struct SpacesView: View {
     private var canAddSharedVoice: Bool { canMutateShared }
 
     var body: some View {
+        if ProductFeatures.sharedBudgetEnabled {
+            spacesChrome
+        }
+    }
+
+    private var spacesChrome: some View {
         let _ = locale
         NavigationStack {
             Group {

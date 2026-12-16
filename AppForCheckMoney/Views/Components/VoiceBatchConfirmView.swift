@@ -29,13 +29,13 @@ struct VoiceBatchConfirmView: View {
     @State private var selectedAccountId: String = AccountIDs.cashBYN
 
     private var wallet: MoneyAccount? {
-        guard !VoiceLedgerDestination.isSharedSelection(selectedAccountId) else { return nil }
+        guard !(ProductFeatures.sharedBudgetEnabled && VoiceLedgerDestination.isSharedSelection(selectedAccountId)) else { return nil }
         return accounts.first(where: { $0.id == selectedAccountId && !$0.isArchived })
             ?? AccountCatalog.primary(in: accounts)
     }
 
     private var walletTitle: String {
-        if VoiceLedgerDestination.isSharedSelection(selectedAccountId) {
+        if ProductFeatures.sharedBudgetEnabled, VoiceLedgerDestination.isSharedSelection(selectedAccountId) {
             if let sharedId = VoiceLedgerDestination.sharedAccountId(from: selectedAccountId),
                let named = sharedAccounts.first(where: { $0.id == sharedId }) {
                 return named.name
@@ -334,7 +334,7 @@ struct VoiceBatchConfirmView: View {
                 }
             }
             if let accountId = draft.accountId {
-                if VoiceLedgerDestination.isSharedSelection(accountId) {
+                if ProductFeatures.sharedBudgetEnabled, VoiceLedgerDestination.isSharedSelection(accountId) {
                     if let sharedId = VoiceLedgerDestination.sharedAccountId(from: accountId),
                        let named = sharedAccounts.first(where: { $0.id == sharedId }) {
                         parts.append(named.name)

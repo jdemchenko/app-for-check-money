@@ -94,7 +94,17 @@ assert(
 );
 
 // --- Info.plist share accept + push ---
-assert(/<key>CKSharingSupported<\/key>\s*<true\/>/.test(info), "CKSharingSupported = true");
+// CKSharingSupported tracks ProductFeatures.sharedBudgetEnabled (false for 1.x).
+const features = read("Shared/ProductFeatures.swift");
+const sharedBudgetOn = /static let sharedBudgetEnabled = true/.test(features);
+assert(
+  sharedBudgetOn
+    ? /<key>CKSharingSupported<\/key>\s*<true\/>/.test(info)
+    : /<key>CKSharingSupported<\/key>\s*<false\/>/.test(info),
+  sharedBudgetOn
+    ? "CKSharingSupported = true"
+    : "CKSharingSupported = false while shared budget is off"
+);
 assert(info.includes("remote-notification"), "UIBackgroundModes includes remote-notification");
 
 // --- Code wiring ---

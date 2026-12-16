@@ -34,7 +34,7 @@ struct GoalsView: View {
     private let createFields: [CreateFocus] = [.name, .amount]
 
     private var canCreateSharedGoal: Bool {
-        shareService.state?.canMutateLedger == true
+        ProductFeatures.sharedBudgetEnabled && shareService.state?.canMutateLedger == true
     }
 
     private var sharedGoals: [SharedBudgetGoal] {

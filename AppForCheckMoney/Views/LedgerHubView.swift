@@ -57,7 +57,7 @@ struct LedgerHubView: View {
                     .padding(.top, 4)
 
                     VStack(spacing: AppTheme.spaceItem) {
-                        if let share = sharedBudget.state, share.isConfiguredForHome {
+                        if ProductFeatures.sharedBudgetEnabled, let share = sharedBudget.state, share.isConfiguredForHome {
                             row(
                                 title: L10n.string("share.title"),
                                 subtitle: MoneyFormat.currency(share.balance, code: share.currency),

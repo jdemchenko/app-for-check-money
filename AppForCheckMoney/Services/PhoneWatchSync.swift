@@ -85,7 +85,15 @@ final class PhoneWatchSync: NSObject, ObservableObject {
                 continue
             }
             let txType: TransactionType = item.typeRaw == "income" ? .income : .expense
-            let accountId = item.accountId.trimmingCharacters(in: .whitespacesAndNewlines)
+            let rawAccount = item.accountId.trimmingCharacters(in: .whitespacesAndNewlines)
+            // A shared-budget token is not a personal account. 1.x keeps the spend on cash.
+            let accountId: String
+            if rawAccount.isEmpty
+                || (!ProductFeatures.sharedBudgetEnabled && VoiceLedgerDestination.isSharedSelection(rawAccount)) {
+                accountId = AccountIDs.cashBYN
+            } else {
+                accountId = rawAccount
+            }
             let tx = MoneyTransaction(
                 id: pendingId,
                 amount: item.amount,

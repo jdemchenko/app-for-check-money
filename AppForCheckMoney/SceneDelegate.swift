@@ -14,7 +14,7 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
         options connectionOptions: UIScene.ConnectionOptions
     ) {
         // Do not create a UIWindow — SwiftUI `WindowGroup` owns the scene window.
-        if let metadata = connectionOptions.cloudKitShareMetadata {
+        if ProductFeatures.sharedBudgetEnabled, let metadata = connectionOptions.cloudKitShareMetadata {
             SharedBudgetService.shared.acceptShare(metadata: metadata, source: "scene.willConnect")
         }
     }
@@ -23,6 +23,7 @@ final class SceneDelegate: NSObject, UIWindowSceneDelegate {
         _ windowScene: UIWindowScene,
         userDidAcceptCloudKitShareWith cloudKitShareMetadata: CKShare.Metadata
     ) {
+        guard ProductFeatures.sharedBudgetEnabled else { return }
         SharedBudgetService.shared.acceptShare(
             metadata: cloudKitShareMetadata,
             source: "scene.userDidAccept"

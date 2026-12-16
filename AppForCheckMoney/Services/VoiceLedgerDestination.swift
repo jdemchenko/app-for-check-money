@@ -76,9 +76,10 @@ enum VoiceLedgerDestination: Equatable {
         personalAccounts: [MoneyAccount],
         spokenAccountId: String?
     ) -> String {
+        let offerShared = ProductFeatures.sharedBudgetEnabled && sharedActive
         if let spoken = spokenAccountId {
             if isSharedSelection(spoken) {
-                if sharedActive {
+                if offerShared {
                     return resolvedSharedSelectionId(
                         preferred: spoken,
                         sharedAccounts: sharedAccounts
@@ -88,12 +89,12 @@ enum VoiceLedgerDestination: Equatable {
                 return spoken
             }
         }
-        if sharedActive, prefersShared {
+        if offerShared, prefersShared {
             return resolvedSharedSelectionId(sharedAccounts: sharedAccounts)
         }
         if let remembered = rememberedSelectionId {
             if isSharedSelection(remembered) {
-                if sharedActive {
+                if offerShared {
                     return resolvedSharedSelectionId(
                         preferred: remembered,
                         sharedAccounts: sharedAccounts
