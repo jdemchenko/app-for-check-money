@@ -132,9 +132,9 @@ for (const loc of ["ru", "en", "be"]) {
 ok("share.account l10n ru/en/be");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "217"))) {
-  fail(`build must be 217 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 217");
+if (!(versions.length >= 8 && versions.every((v) => v === "218"))) {
+  fail(`build must be 218 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 218");
 
 for (const loc of ["ru", "en", "be"]) {
   const text = read(`AppForCheckMoney/Resources/${loc}.lproj/Localizable.strings`);
