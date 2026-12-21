@@ -1,6 +1,6 @@
 # CheckMoney voice parser coverage
 
-Branch: `cursor/home-widget-4497`. Category priority (64+):
+Updated for `main` after CM-65 follow-up (parser money-trust). Category priority (64+):
 **explicit name > learned rule > semantic alias to an existing category > built-in keywords / cues.**
 
 Ivan rule: always prefer an existing category (built-in or user), including semantic closeness. Create a new default category only when nothing close exists; no near-duplicate ids/names (ru/en/be). Learned weights only for existing ids.
@@ -13,16 +13,16 @@ Status: **OK** · **Partial** · **Gap** · **Later**
 | 2 | Multi и / comma / plus | OK | **плюс/plus** in 65 |
 | 3 | Verbs | Partial | потратил/купил OK; ушло/стоило via lexicon cost verbs |
 | 4 | за / на / по | Partial | за/на OK; «по N» Later |
-| 5 | Decimals / kopecks | Partial | |
-| 6 | Spelled + slang | Partial | пятак/сотка/тыща/косарь/полтинник in 65 |
-| 7 | Dates / day-part | Partial | днем/ночью + relative week/month in 65 |
+| 5 | Decimals / kopecks | OK | Decimal comma #141; kopecks #142 |
+| 6 | Spelled + slang | OK / Partial | полтинник/сотка; полтора / полторы тысячи / миллион |
+| 7 | Dates / day-part | OK / Partial | Day-parts + relative days; clock time stripped so it is not the amount |
 | 8 | Explicit categories | Partial | |
-| 9 | Accounts / wallets | Partial | с карты / наличными aliases in 65 |
-| 10–16 | Income / debts / budgets / recurring / FX / colloquial / corrections | Partial / Later | |
+| 9 | Accounts / wallets | OK | с карты / наличными |
+| 10–16 | Income / debts / budgets / recurring / FX / colloquial / corrections | Partial | Income/FX/monthly recurring OK; debt/budget/correction confirm, no silent entity write |
 | 17 | Combined | Partial | |
-| 18–22 | Currency variants / cases / EN-BE / edges / Apple Pay phrases | Partial / Later | |
+| 18–22 | Currency variants / cases / EN-BE / edges / Apple Pay phrases | Partial | EN phrases + BE fold via ru-RU; Apple Pay is Shortcuts, not this parser |
 | 23 | Watch shorts | OK | Shared parseMany |
-| 24–29 | Entity types | Later | Confirm, no silent entity create |
+| 24–29 | Entity types | Partial | Goal top-up + account mention; debt/budget entity apply still confirm-only |
 | 30 | Real mixed speech | Partial | Fillers stripped in 65 |
 
 ## Seed categories added in build 65
