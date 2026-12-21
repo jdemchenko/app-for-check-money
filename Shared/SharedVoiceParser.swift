@@ -112,6 +112,22 @@ enum SharedVoiceParser {
         options: []
     )
 
+    /// Budget / monthly-limit speech — never silent-save as a spend. 1.x has no voice budget setter.
+    private static let budgetCue = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb
+            + #"(?:бюджет\w*|бюджэт\w*|лимит\w*|budget|monthly\s+limit|daily\s+limit)"#
+            + wa,
+        options: []
+    )
+
+    /// Spoken correction / undo of the last row — never book a new expense.
+    private static let correctionCue = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb
+            + #"(?:исправь|исправить|поправь|поправить|отмени\s+последн\w*|удали\s+последн\w*|change\s+last|correct\s+last|undo(?:\s+last)?|fix\s+last)"#
+            + wa,
+        options: []
+    )
+
     /// Approximate amount hedges — never autosave as exact.
     private static let approxCue = try! NSRegularExpression(
         pattern: #"(?i)(?:~|"# + wb
@@ -451,7 +467,7 @@ enum SharedVoiceParser {
         if let slang = VoiceLexicon.slangAmount(in: text) {
             return slang
         }
-        var cleaned = text
+        var cleaned = AmountWords.stripClockTimes(from: text)
         cleaned = cleaned.replacingOccurrences(
             of: #"(\d)\s+(\d{3})\b"#,
             with: "$1$2",
@@ -922,6 +938,10 @@ enum SharedVoiceParser {
         let approxAmount = approxCue.firstMatch(in: rawText, options: [], range: range) != nil
             || approxCue.firstMatch(in: working, options: [], range: workRange) != nil
         let transferSpeech = isTransferSpeech(rawText) || isTransferSpeech(working)
+        let budgetSpeech = budgetCue.firstMatch(in: rawText, options: [], range: range) != nil
+            || budgetCue.firstMatch(in: working, options: [], range: workRange) != nil
+        let correctionSpeech = correctionCue.firstMatch(in: rawText, options: [], range: range) != nil
+            || correctionCue.firstMatch(in: working, options: [], range: workRange) != nil
 
         var resolvedCategoryId = categoryId
         var resolvedMatched = categoryMatchedByKeyword
@@ -942,6 +962,9 @@ enum SharedVoiceParser {
                 resolvedMatched = false
             }
         }
+        if budgetSpeech || correctionSpeech {
+            resolvedMatched = false
+        }
 
         return SharedVoiceDraft(
             amount: amount,
@@ -956,6 +979,7 @@ enum SharedVoiceParser {
             dayPart: dayPart,
             subscriptionBrandRaw: brand,
             blocksAutosave: negated || refundConfirm || debtSpeech || approxAmount || transferSpeech
+                || budgetSpeech || correctionSpeech
         )
     }
 
@@ -1262,11 +1286,12 @@ enum SharedVoiceParser {
     /// Rough count of distinct amount mentions (digits or spelled) for recurring gating.
     /// A single «7 рублей 40 копеек» / «двадцать пять рублей» counts as **one** mention.
     static func countAmountMentions(in text: String) -> Int {
-        var working = text
+        var working = AmountWords.stripClockTimes(from: text)
 
         // Collapse compound digit amounts to one token each.
         let collapse: [(String, String)] = [
             (#"\d+\s*(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)\s+\d{1,2}\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?)"#, " AMT "),
+            (#"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто)(?:\s+(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять))?\s+(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)\s+(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?|капеек)"#, " AMT "),
             (#"\d{1,2}\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?|капеек)"#, " AMT "),
             (#"\d+[.,]\d{1,2}"#, " AMT "),
             (#"итого\s+\d+(?:[.,]\d{1,2})?"#, " AMT "),
@@ -2201,6 +2226,22 @@ extension SharedVoiceParser {
         let approxPoryadka = parse(rawText: "порядка 50 руб такси", categories: categories)
         if approxPoryadka.isAutosaveReady || !approxPoryadka.blocksAutosave {
             failures.append("P0 порядка: \(approxPoryadka)")
+        }
+        let budgetFood = parse(rawText: "бюджет на еду 200", categories: categories)
+        if budgetFood.isAutosaveReady || !budgetFood.blocksAutosave {
+            failures.append("P0 budget autosave: \(budgetFood)")
+        }
+        let correctCoffee = parse(rawText: "исправь кофе на 10", categories: categories)
+        if correctCoffee.isAutosaveReady || !correctCoffee.blocksAutosave {
+            failures.append("P0 correction autosave: \(correctCoffee)")
+        }
+        let halfCoffee = parse(rawText: "полтора рубля кофе", categories: categories)
+        if halfCoffee.amount != 1.5 {
+            failures.append("полтора amount: \(String(describing: halfCoffee.amount))")
+        }
+        let clockCoffee = parseMany(rawText: "в два часа кофе 5", categories: categories)
+        if clockCoffee.count != 1 || clockCoffee[0].amount != 5 {
+            failures.append("clock hour stole amount: \(clockCoffee)")
         }
 
         // Local category learning — already isolated for the whole debugSelfCheck.

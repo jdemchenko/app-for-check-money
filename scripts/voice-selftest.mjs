@@ -52,6 +52,9 @@ const BE_TOKEN_FOLDS = {
   семсот: "семьсот",
   восемсот: "восемьсот",
   дзевяцьсот: "девятьсот",
+  паўтара: "полтора",
+  паўтары: "полторы",
+  паўтараста: "полтораста",
   тысяча: "тысяча",
   тысячы: "тысячи",
   тысяч: "тысяч",
@@ -173,7 +176,18 @@ const THOUSAND_WORDS = new Set([
 const HALF_WORDS = new Set([
   "половиной", "половина", "половины", "половину", "половин", "half",
 ]);
+const MILLION_WORDS = new Set(["миллион", "миллиона", "миллионов", "million", "millions"]);
+const ONE_AND_HALF = new Set(["полтора", "полторы", "полутора"]);
 const FRACTIONAL_FIFTY = new Set(["пятьдесят", "fifty"]);
+const SLANG_AMOUNTS = [
+  [2, ["двушка", "двойка"]],
+  [5, ["пятак", "пятерка", "fiver"]],
+  [10, ["десятка", "tenner"]],
+  [25, ["четвертак"]],
+  [50, ["полтинник", "паўціннік"]],
+  [100, ["сотка", "сотня"]],
+  [1000, ["тыща", "косарь", "штука", "тышча", "grand"]],
+];
 
 const SPELLED_TOKENS = new Set([
   ...Object.keys(ONES),
@@ -181,7 +195,9 @@ const SPELLED_TOKENS = new Set([
   ...Object.keys(HUNDREDS),
   ...THOUSAND_WORDS,
   ...HALF_WORDS,
-  "миллион", "миллиона", "миллионов", "million",
+  ...MILLION_WORDS,
+  ...ONE_AND_HALF,
+  "полтораста",
   "итого", "total",
   "с", "со", "and", "a",
 ]);
@@ -456,6 +472,14 @@ const DEBT_CUE = new RegExp(
   `${WB}(?:отдал[аи]?\\s+долг\\w*|долг\\w*|debt|paid\\s+(?:back\\s+)?(?:a\\s+)?debt|repaid)${WA}`,
   "i"
 );
+const BUDGET_CUE = new RegExp(
+  `${WB}(?:бюджет\\w*|бюджэт\\w*|лимит\\w*|budget|monthly\\s+limit|daily\\s+limit)${WA}`,
+  "i"
+);
+const CORRECTION_CUE = new RegExp(
+  `${WB}(?:исправь|исправить|поправь|поправить|отмени\\s+последн\\w*|удали\\s+последн\\w*|change\\s+last|correct\\s+last|undo(?:\\s+last)?|fix\\s+last)${WA}`,
+  "i"
+);
 /** Approximate amount hedges — never autosave as exact. */
 const APPROX_CUE = new RegExp(
   `(?:~|${WB}(?:примерно|около|порядка|about|around|approximately|roughly)${WA})`,
@@ -595,6 +619,42 @@ function parseSpelled(text) {
           j += 3;
           continue;
         }
+      }
+      if (ONE_AND_HALF.has(t)) {
+        let scaled = 1.5;
+        let extra = 1;
+        if (j + 1 < tokens.length && THOUSAND_WORDS.has(tokens[j + 1])) {
+          scaled = 1500;
+          extra = 2;
+          sawThousand = true;
+        } else if (j + 1 < tokens.length && MILLION_WORDS.has(tokens[j + 1])) {
+          scaled = 1_500_000;
+          extra = 2;
+        }
+        value += scaled;
+        sawNumber = true;
+        lastWasSmallOnes = false;
+        consumed += extra;
+        j += extra;
+        continue;
+      }
+      if (t === "полтораста") {
+        chunk += 150;
+        sawNumber = true;
+        lastWasSmallOnes = false;
+        consumed += 1;
+        j += 1;
+        continue;
+      }
+      if (MILLION_WORDS.has(t)) {
+        const base = value + chunk === 0 ? 1 : value + chunk;
+        value = base * 1_000_000;
+        chunk = 0;
+        sawNumber = true;
+        lastWasSmallOnes = false;
+        consumed += 1;
+        j += 1;
+        continue;
       }
       if (THOUSAND_WORDS.has(t)) {
         const base = chunk === 0 ? 1 : chunk;
@@ -765,15 +825,46 @@ function parseRublesAndKopeks(text) {
   return null;
 }
 
+function stripClockTimes(text) {
+  let working = String(text);
+  const patterns = [
+    /(?:в|во|at)\s+\d{1,2}\s*[:.]\s*\d{2}(?:\s*(?:утра|вечера|дня|ночи|am|pm))?/gi,
+    /(?:в|во|at)\s+\d{1,2}\s+\d{2}(?:\s*(?:утра|вечера|дня|ночи|am|pm))?/gi,
+    /(?:в|во|at)\s+\d{1,2}\s*(?:утра|вечера|дня|ночи|am|pm)/gi,
+    /at\s+\d{1,2}\s*(?:am|pm)/gi,
+    /\d{1,2}\s*(?:am|pm)/gi,
+    /(?:в|во)\s+(?:\d{1,2}|один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать)\s+час(?:а|ов)?/gi,
+    /(?:в|во)\s+\d{1,2}\s*(?:утра|вечера)/gi,
+  ];
+  for (const re of patterns) working = working.replace(re, " ");
+  return working.replace(/\s+/g, " ").trim();
+}
+
+function slangAmount(text) {
+  const tokens = new Set(normalize(text).split(/\s+/).filter(Boolean));
+  let best = null;
+  for (const [value, aliases] of SLANG_AMOUNTS) {
+    for (const alias of aliases) {
+      if (tokens.has(normalize(alias))) {
+        if (best == null || value > best) best = value;
+      }
+    }
+  }
+  return best;
+}
+
 function parseAmount(text) {
-  const normalized = normalize(text);
+  const normalized = stripClockTimes(normalize(text));
   const withKopeks = parseRublesAndKopeks(normalized);
   if (withKopeks != null) return withKopeks;
 
   const spelled = parseSpelled(normalized);
   if (spelled != null) return spelled;
 
-  let cleaned = text.replace(/(\d)\s+(\d{3})\b/g, "$1$2").replace(/,/g, ".");
+  const slang = slangAmount(text);
+  if (slang != null) return slang;
+
+  let cleaned = stripClockTimes(text).replace(/(\d)\s+(\d{3})\b/g, "$1$2").replace(/,/g, ".");
   const patterns = [
     /(\d+(?:\.\d{1,2})?)\s*(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|байн(?:ов|ы)?|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|фунт(?:ов|а|ы)?|pounds?)/i,
     /(?:₽|\$|€|£|руб(?:л(?:ей|я|ь|и)?)?|rubles?|rub|р\.?|byn|br|байн(?:ов|ы)?|dollars?|bucks?|usd|eur|gbp|доллар(?:ов|а|ы)?|фунт(?:ов|а|ы)?|pounds?)\s*(\d+(?:\.\d{1,2})?)/i,
@@ -1322,9 +1413,10 @@ function splitNarrative(text) {
 }
 
 function countAmountMentions(text) {
-  let working = text;
+  let working = stripClockTimes(text);
   const collapse = [
     [/\d+\s*(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)\s+\d{1,2}\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?)/gi, " AMT "],
+    [/(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто)(?:\s+(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять))?\s+(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)\s+(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?|капеек)/gi, " AMT "],
     [/\d{1,2}\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?|капеек)/gi, " AMT "],
     [/\d+[.,]\d{1,2}/g, " AMT "],
     [/итого\s+\d+(?:[.,]\d{1,2})?/gi, " AMT "],
@@ -1446,6 +1538,12 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   const transferSpeech = /(?<![0-9A-Za-zА-Яа-яЁёІіЎў])(?:перевод\w*|transfer(?:s|red)?)(?![0-9A-Za-zА-Яа-яЁёІіЎў])/i.test(
     rawText
   ) || /(?<![0-9A-Za-zА-Яа-яЁёІіЎў])(?:перевод\w*|transfer(?:s|red)?)(?![0-9A-Za-zА-Яа-яЁёІіЎў])/i.test(working);
+  BUDGET_CUE.lastIndex = 0;
+  const budgetSpeech = BUDGET_CUE.test(rawText) || BUDGET_CUE.test(working);
+  BUDGET_CUE.lastIndex = 0;
+  CORRECTION_CUE.lastIndex = 0;
+  const correctionSpeech = CORRECTION_CUE.test(rawText) || CORRECTION_CUE.test(working);
+  CORRECTION_CUE.lastIndex = 0;
   let resolvedType = type;
   if (transferSpeech) {
     resolvedType = "expense";
@@ -1454,8 +1552,12 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
       resolvedMatched = false;
     }
   }
+  if (budgetSpeech || correctionSpeech) {
+    resolvedMatched = false;
+  }
   const blocksAutosave = Boolean(
     negated || refundConfirm || debtSpeech || approxAmount || transferSpeech
+      || budgetSpeech || correctionSpeech
   );
   return {
     amount,
@@ -2185,6 +2287,59 @@ const cases = [
     name: "qa de taxi zehn",
     input: "taxi zehn",
     expect: { amount: 10, categoryId: "transport" },
+  },
+  {
+    name: "CM-65 полтора рубля кофе → 1.50",
+    input: "полтора рубля кофе",
+    expect: { amount: 1.5, categoryId: "food", currency: "byn" },
+  },
+  {
+    name: "CM-65 полторы тысячи зарплата → 1500",
+    input: "полторы тысячи зарплата",
+    expect: { amount: 1500, type: "income", categoryId: "salary" },
+  },
+  {
+    name: "CM-65 one million dollars salary → 1000000",
+    input: "one million dollars salary",
+    expect: { amount: 1_000_000, currency: "usd", type: "income", categoryId: "salary" },
+  },
+  {
+    name: "CM-65 бюджет на еду 200 never autosave",
+    input: "бюджет на еду 200",
+    expect: { amount: 200, categoryId: "food", autosave: false },
+  },
+  {
+    name: "CM-65 исправь кофе на 10 never autosave",
+    input: "исправь кофе на 10",
+    expect: { amount: 10, categoryId: "food", autosave: false },
+  },
+  {
+    name: "CM-65 clock в два часа keeps coffee 5",
+    input: "в два часа кофе 5",
+    useParseMany: true,
+    expect: { amount: 5, categoryId: "food", autosave: true },
+  },
+  {
+    name: "CM-65 clock 14:30 keeps coffee 5",
+    input: "кофе 5 в 14:30",
+    useParseMany: true,
+    expect: { amount: 5, categoryId: "food", autosave: true },
+  },
+  {
+    name: "CM-65 parseMany семь рублей сорок копеек autosave",
+    input: "семь рублей сорок копеек такси",
+    useParseMany: true,
+    expect: { amount: 7.4, categoryId: "transport", autosave: true },
+  },
+  {
+    name: "CM-65 slang такси полтинник",
+    input: "такси полтинник",
+    expect: { amount: 50, categoryId: "transport" },
+  },
+  {
+    name: "CM-65 be паўтара рубля кава",
+    input: "паўтара рубля кава",
+    expect: { amount: 1.5, categoryId: "food" },
   },
 ];
 

@@ -52,6 +52,15 @@ enum AmountWords {
         "пятьдесят", "fifty",
     ]
 
+    private static let millionWords: Set<String> = [
+        "миллион", "миллиона", "миллионов", "million", "millions",
+    ]
+
+    /// «полтора» / «полторы» → 1.5 (or ×1000 / ×1_000_000 with a scale word).
+    private static let oneAndHalfWords: Set<String> = [
+        "полтора", "полторы", "полутора",
+    ]
+
     /// All tokens that can appear inside a spelled amount (for note stripping).
     static var spelledTokens: Set<String> {
         var set = Set(ones.keys)
@@ -59,17 +68,43 @@ enum AmountWords {
         set.formUnion(hundreds.keys)
         set.formUnion(thousandWords)
         set.formUnion(halfWords)
+        set.formUnion(millionWords)
+        set.formUnion(oneAndHalfWords)
         set.formUnion([
-            "миллион", "миллиона", "миллионов", "million",
+            "полтораста",
             "итого", "total",
             "с", "со", "and", "a",
         ])
         return set
     }
 
+    /// Drop clock times so «в 14:30 кофе 5» / «в два часа» / «at 2pm» do not become the amount.
+    static func stripClockTimes(from text: String) -> String {
+        var working = text
+        let patterns = [
+            #"(?i)(?:в|во|at)\s+\d{1,2}\s*[:.]\s*\d{2}(?:\s*(?:утра|вечера|дня|ночи|am|pm))?"#,
+            #"(?i)(?:в|во|at)\s+\d{1,2}\s+\d{2}(?:\s*(?:утра|вечера|дня|ночи|am|pm))?"#,
+            #"(?i)(?:в|во|at)\s+\d{1,2}\s*(?:утра|вечера|дня|ночи|am|pm)"#,
+            #"(?i)at\s+\d{1,2}\s*(?:am|pm)"#,
+            #"(?i)\d{1,2}\s*(?:am|pm)"#,
+            #"(?i)(?:в|во)\s+(?:\d{1,2}|один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать)\s+час(?:а|ов)?"#,
+            #"(?i)(?:в|во)\s+\d{1,2}\s*(?:утра|вечера)"#,
+        ]
+        for pattern in patterns {
+            working = working.replacingOccurrences(
+                of: pattern,
+                with: " ",
+                options: .regularExpression
+            )
+        }
+        return working
+            .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
     /// Best-effort amount from free-form speech/text.
     static func parse(from text: String) -> Double? {
-        let normalized = TextNormalizer.normalize(text)
+        let normalized = stripClockTimes(from: TextNormalizer.normalize(text))
         guard !normalized.isEmpty else { return nil }
 
         // «итого 7 рублей 40 копеек» / «7 руб 40 коп» / «50 копеек» / spelled kopecks.
@@ -293,6 +328,44 @@ enum AmountWords {
                         j += 3
                         continue
                     }
+                }
+
+                if oneAndHalfWords.contains(t) {
+                    var scaled = 1.5
+                    var extra = 1
+                    if j + 1 < tokens.count, thousandWords.contains(tokens[j + 1]) {
+                        scaled = 1500
+                        extra = 2
+                        sawThousand = true
+                    } else if j + 1 < tokens.count, millionWords.contains(tokens[j + 1]) {
+                        scaled = 1_500_000
+                        extra = 2
+                    }
+                    value += scaled
+                    sawNumber = true
+                    lastWasSmallOnes = false
+                    consumed += extra
+                    j += extra
+                    continue
+                }
+                if t == "полтораста" {
+                    chunk += 150
+                    sawNumber = true
+                    lastWasSmallOnes = false
+                    consumed += 1
+                    j += 1
+                    continue
+                }
+
+                if millionWords.contains(t) {
+                    let base = (value + Double(chunk)) == 0 ? 1.0 : (value + Double(chunk))
+                    value = base * 1_000_000
+                    chunk = 0
+                    sawNumber = true
+                    lastWasSmallOnes = false
+                    consumed += 1
+                    j += 1
+                    continue
                 }
 
                 if thousandWords.contains(t) {
