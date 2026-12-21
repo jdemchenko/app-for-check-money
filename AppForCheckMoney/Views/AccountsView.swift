@@ -26,13 +26,14 @@ struct AccountsView: View {
     @State private var limitCustomThreshold = ""
     @State private var limitCountTransfers = false
     @State private var limitAlertsEnabled = true
-    /// Edit by business id — never hold a SwiftData model in `@State`
+    /// Edit by store identity — never hold a SwiftData model in `@State`
     /// (CloudKit replace after balance save can delete the stale reference and
-    /// make the row vanish from `ForEach(id: \.id)`).
-    @State private var editingId: String?
+    /// make the row vanish from `ForEach(id: \.id)`). Prefer `persistentModelID`
+    /// over the mutable business `id` string (CM-79 / CM-189).
+    @State private var editingPersistentID: PersistentIdentifier?
     @State private var saveError: String?
     @State private var limitPermissionDenied = false
-    @State private var pendingDeleteId: String?
+    @State private var pendingDeletePersistentID: PersistentIdentifier?
     @State private var showTransfer = false
     @State private var showCreate = false
     @EnvironmentObject private var settings: AppSettingsStore
@@ -85,6 +86,37 @@ struct AccountsView: View {
                         // Track store identity, not the mutable business `id` string.
                         ForEach(activeAccounts, id: \.persistentModelID) { account in
                             accountRow(account, native: balances[account.id] ?? 0)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) {
+                                        requestDelete(account)
+                                    } label: {
+                                        Label(L10n.string("common.delete"), systemImage: "trash")
+                                    }
+                                }
+                                .contextMenu {
+                                    Button {
+                                        beginEdit(account)
+                                    } label: {
+                                        Label(L10n.string("common.edit"), systemImage: "pencil")
+                                    }
+                                    if !account.isPrimary {
+                                        Button {
+                                            setPrimary(account)
+                                        } label: {
+                                            Label(L10n.string("accounts.setPrimary"), systemImage: "star")
+                                        }
+                                    }
+                                    Button {
+                                        archive(account)
+                                    } label: {
+                                        Label(L10n.string("accounts.archive"), systemImage: "archivebox")
+                                    }
+                                    Button(role: .destructive) {
+                                        requestDelete(account)
+                                    } label: {
+                                        Label(L10n.string("common.delete"), systemImage: "trash")
+                                    }
+                                }
                         }
                     }
                 } header: {
@@ -132,11 +164,13 @@ struct AccountsView: View {
                 accountCreateSheet
             }
             .sheet(isPresented: Binding(
-                get: { editingId != nil },
-                set: { if !$0 { editingId = nil } }
+                get: { editingPersistentID != nil },
+                set: { if !$0 { editingPersistentID = nil } }
             )) {
-                if let editingId,
-                   let account = accounts.first(where: { $0.id == editingId && !$0.isDeleted }) {
+                if let editingPersistentID,
+                   let account = accounts.first(where: {
+                       $0.persistentModelID == editingPersistentID && !$0.isDeleted
+                   }) {
                     AccountEditSheet(
                         account: account,
                         accounts: accounts,
@@ -148,8 +182,10 @@ struct AccountsView: View {
                 AccountTransferSheet(accounts: activeAccounts, transactions: transactions)
             }
             .overlay {
-                if let pendingDeleteId,
-                   let account = accounts.first(where: { $0.id == pendingDeleteId }) {
+                if let pendingDeletePersistentID,
+                   let account = accounts.first(where: {
+                       $0.persistentModelID == pendingDeletePersistentID && !$0.isDeleted
+                   }) {
                     AppConfirmationDialog(
                         title: String(
                             format: L10n.string("accounts.deleteConfirm"),
@@ -159,14 +195,14 @@ struct AccountsView: View {
                         confirmTitle: L10n.string("common.delete"),
                         confirmDestructive: true,
                         onConfirm: {
-                            self.pendingDeleteId = nil
+                            self.pendingDeletePersistentID = nil
                             delete(account)
                         },
-                        onCancel: { self.pendingDeleteId = nil }
+                        onCancel: { self.pendingDeletePersistentID = nil }
                     )
                 }
             }
-            .animation(.easeOut(duration: 0.2), value: pendingDeleteId)
+            .animation(.easeOut(duration: 0.2), value: pendingDeletePersistentID)
             .onAppear {
                 AccountCatalog.ensurePrimary(in: accounts)
                 do {
@@ -298,15 +334,20 @@ struct AccountsView: View {
             }
             .frame(minHeight: AppTheme.touchMin)
 
+            // Edit / primary / archive only — never put Delete next to Edit in a Form
+            // HStack (destructive role can steal taps / surface confirm too early).
+            // Delete is swipe, context menu, or VoiceOver action → QuietConfirm only.
             HStack(spacing: 12) {
-                Button(L10n.string("common.edit")) { editingId = account.id }
+                Button(L10n.string("common.edit")) { beginEdit(account) }
+                    .buttonStyle(.borderless)
                 Spacer()
                 if !account.isPrimary {
                     Button(L10n.string("accounts.setPrimary")) { setPrimary(account) }
+                        .buttonStyle(.borderless)
                 }
                 Button(L10n.string("accounts.archive")) { archive(account) }
+                    .buttonStyle(.borderless)
                     .foregroundStyle(.secondary)
-                Button(L10n.string("common.delete"), role: .destructive) { pendingDeleteId = account.id }
             }
             .font(.subheadline.weight(.semibold))
         }
@@ -320,7 +361,7 @@ struct AccountsView: View {
             L10n.string("a11y.voice.account"),
         ])
         .accessibilityAction(named: L10n.string("common.edit")) {
-            editingId = account.id
+            beginEdit(account)
         }
         .accessibilityAction(named: L10n.string("accounts.setPrimary")) {
             guard !account.isPrimary else { return }
@@ -330,8 +371,19 @@ struct AccountsView: View {
             archive(account)
         }
         .accessibilityAction(named: L10n.string("common.delete")) {
-            pendingDeleteId = account.id
+            requestDelete(account)
         }
+    }
+
+    private func beginEdit(_ account: MoneyAccount) {
+        // Edit and delete confirms must never overlap (CM-189).
+        pendingDeletePersistentID = nil
+        editingPersistentID = account.persistentModelID
+    }
+
+    private func requestDelete(_ account: MoneyAccount) {
+        editingPersistentID = nil
+        pendingDeletePersistentID = account.persistentModelID
     }
 
     private func accountSpokenLabel(_ account: MoneyAccount, native: Double, display: Double) -> String {
@@ -588,6 +640,7 @@ private struct AccountEditSheet: View {
                     }
                 }
                 // Single Save in the nav bar (HIG). Do not add a bottom row duplicate.
+                // Do not put Delete in this sheet — rename/edit must never offer delete (CM-189).
             }
             .metalListScreen()
             .checkMoneyFormKeyboard(focus: $focus, orderedFields: focusFields)
@@ -638,9 +691,10 @@ private struct AccountEditSheet: View {
             return
         }
 
-        // Capture identity before mutations — balance save must never regenerate id
-        // or delete/reinsert the model (that made the row vanish from the list).
+        // Capture identity before mutations — rename / balance save must never
+        // regenerate id, delete, or reinsert the model (CM-79 / CM-189).
         let businessId = account.id
+        let storeID = account.persistentModelID
         guard !businessId.isEmpty else {
             saveError = L10n.string("store.saveFailed")
             return
@@ -699,10 +753,13 @@ private struct AccountEditSheet: View {
             return
         }
 
-        // Post-save: account must still resolve by business id (no delete/reinsert).
-        let stillThere = accounts.contains { $0.id == businessId && !$0.isDeleted }
-            || ((try? modelContext.fetch(FetchDescriptor<MoneyAccount>())) ?? [])
-                .contains { $0.id == businessId && !$0.isDeleted }
+        // Post-save: account must still resolve by store id / business id (no delete/reinsert).
+        let fetched = (try? modelContext.fetch(FetchDescriptor<MoneyAccount>())) ?? []
+        let stillThere = accounts.contains {
+            ($0.persistentModelID == storeID || $0.id == businessId) && !$0.isDeleted
+        } || fetched.contains {
+            ($0.persistentModelID == storeID || $0.id == businessId) && !$0.isDeleted
+        }
         guard stillThere else {
             saveError = L10n.string("store.saveFailed")
             return
