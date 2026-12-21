@@ -893,6 +893,20 @@ function inferType(text) {
   return null;
 }
 
+function isBetweenAccountsSpeech(text) {
+  const fromTo =
+    /(?<![0-9A-Za-zА-Яа-яЁёІіЎў])(?:с|со|from)\s+\S.{0,40}?\s+(?:на|to)\s+\S/i.test(text) ||
+    /(?<![0-9A-Za-zА-Яа-яЁёІіЎў])(?:на|to)\s+\S.{0,40}?\s+(?:с|со|from)\s+\S/i.test(text) ||
+    /(?<![0-9A-Za-zА-Яа-яЁёІіЎў])(?:между\s+счет\w*|between\s+accounts?)(?![0-9A-Za-zА-Яа-яЁёІіЎў])/i.test(
+      text
+    );
+  if (fromTo) return true;
+  const hay = normalize(text);
+  const card = hay.includes("карт") || hay.includes("card");
+  const cash = hay.includes("налич") || hay.includes("cash");
+  return card && cash;
+}
+
 function cleanNoteFragment(text) {
   let s = text.replace(/[«»""]/g, "");
   s = s.replace(/^[+＋,.!;?:\-\s]+/, "").replace(/[,.\s]+$/, "");
@@ -1547,6 +1561,7 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   const transferSpeech = /(?<![0-9A-Za-zА-Яа-яЁёІіЎў])(?:перевод\w*|transfer(?:s|red)?)(?![0-9A-Za-zА-Яа-яЁёІіЎў])/i.test(
     rawText
   ) || /(?<![0-9A-Za-zА-Яа-яЁёІіЎў])(?:перевод\w*|transfer(?:s|red)?)(?![0-9A-Za-zА-Яа-яЁёІіЎў])/i.test(working);
+  const betweenAccounts = isBetweenAccountsSpeech(rawText) || isBetweenAccountsSpeech(working);
   BUDGET_CUE.lastIndex = 0;
   const budgetSpeech = BUDGET_CUE.test(rawText) || BUDGET_CUE.test(working);
   BUDGET_CUE.lastIndex = 0;
@@ -1555,18 +1570,22 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   CORRECTION_CUE.lastIndex = 0;
   let resolvedType = type;
   let isAccountTransfer = false;
-  if (transferSpeech) {
-    if (resolvedType === "income") {
-      const matchedKind = CATEGORIES.find((c) => c.id === resolvedCategoryId)?.kind;
-      if (!resolvedCategoryId || matchedKind !== "income") {
-        resolvedCategoryId = CATEGORIES.find((c) => c.id === "other-income")?.id ?? resolvedCategoryId;
-        resolvedMatched = Boolean(resolvedCategoryId);
-      }
-    } else if (resolvedCategoryId !== "savings") {
-      isAccountTransfer = true;
-      resolvedCategoryId = null;
-      resolvedMatched = false;
+  if (resolvedType === "income" && (transferSpeech || betweenAccounts)) {
+    const matchedKind = CATEGORIES.find((c) => c.id === resolvedCategoryId)?.kind;
+    if (!resolvedCategoryId || matchedKind !== "income") {
+      resolvedCategoryId = CATEGORIES.find((c) => c.id === "other-income")?.id ?? resolvedCategoryId;
+      resolvedMatched = Boolean(resolvedCategoryId);
     }
+  } else if (resolvedCategoryId === "savings" && (transferSpeech || betweenAccounts)) {
+    // Keep savings confirm.
+  } else if (betweenAccounts) {
+    isAccountTransfer = true;
+    resolvedCategoryId = null;
+    resolvedMatched = false;
+  } else if (transferSpeech) {
+    resolvedType = "income";
+    resolvedCategoryId = CATEGORIES.find((c) => c.id === "other-income")?.id ?? resolvedCategoryId;
+    resolvedMatched = Boolean(resolvedCategoryId);
   }
   if (resolvedType === "income" && !resolvedCategoryId) {
     resolvedCategoryId = CATEGORIES.find((c) => c.id === "other-income")?.id ?? null;
@@ -1577,7 +1596,7 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   }
   const blocksAutosave = Boolean(
     negated || refundConfirm || debtSpeech || approxAmount || transferSpeech
-      || budgetSpeech || correctionSpeech || isAccountTransfer
+      || betweenAccounts || budgetSpeech || correctionSpeech || isAccountTransfer
   );
   return {
     amount,
@@ -2055,11 +2074,14 @@ const cases = [
     expect: { amount: 25, categoryId: "transport", autosave: true },
   },
   {
-    name: "P0 перевод 50 blocks income autosave",
+    name: "P0 перевод 50 confirms as income, not a wallet move",
     input: "перевод 50",
     expect: {
       amount: 50,
-      isAccountTransfer: true,
+      type: "income",
+      categoryId: "other-income",
+      note: "перевод",
+      isAccountTransfer: false,
       autosave: false,
     },
   },
@@ -2413,9 +2435,17 @@ const cases = [
     expect: { amount: 150, type: "income", categoryId: "other-income" },
   },
   {
-    name: "CM-190 перевод 150 долларов is account transfer",
+    name: "CM-190 перевод 150 долларов is incoming income",
     input: "перевод 150 долларов",
-    expect: { amount: 150, currency: "usd", isAccountTransfer: true, autosave: false },
+    expect: {
+      amount: 150,
+      type: "income",
+      categoryId: "other-income",
+      currency: "usd",
+      note: "перевод",
+      isAccountTransfer: false,
+      autosave: false,
+    },
   },
   {
     name: "CM-190 перевод с карты на наличные 50 is transfer",
@@ -2423,9 +2453,43 @@ const cases = [
     expect: { amount: 50, isAccountTransfer: true, autosave: false },
   },
   {
-    name: "CM-190 transfer 20 dollars is account transfer",
-    input: "transfer 20 dollars",
+    name: "CM-190 transfer from card to cash is account transfer",
+    input: "transfer 20 dollars from card to cash",
     expect: { amount: 20, currency: "usd", isAccountTransfer: true, autosave: false },
+  },
+  {
+    name: "CM-190 transfer 20 dollars is incoming income",
+    input: "transfer 20 dollars",
+    expect: {
+      amount: 20,
+      type: "income",
+      categoryId: "other-income",
+      currency: "usd",
+      isAccountTransfer: false,
+      autosave: false,
+    },
+  },
+  {
+    name: "CM-190 перевод от мамы 200 stays income",
+    input: "перевод от мамы 200",
+    expect: {
+      amount: 200,
+      type: "income",
+      categoryId: "other-income",
+      isAccountTransfer: false,
+      autosave: false,
+    },
+  },
+  {
+    name: "CM-190 добавь доход with from-to still income",
+    input: "добавь доход 150 перевод с карты на наличные",
+    expect: {
+      amount: 150,
+      type: "income",
+      categoryId: "other-income",
+      isAccountTransfer: false,
+      autosave: false,
+    },
   },
   {
     name: "CM-190 bare 150 $ stays BYN-default expense confirm",
