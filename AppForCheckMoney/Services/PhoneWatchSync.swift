@@ -84,6 +84,12 @@ final class PhoneWatchSync: NSObject, ObservableObject {
                 mergedIds.insert(pendingId)
                 continue
             }
+            if item.typeRaw == "transfer" {
+                if mergeWatchTransfer(item, context: modelContext) {
+                    mergedIds.insert(pendingId)
+                }
+                continue
+            }
             let txType: TransactionType = item.typeRaw == "income" ? .income : .expense
             let rawAccount = item.accountId.trimmingCharacters(in: .whitespacesAndNewlines)
             // A shared-budget token is not a personal account. 1.x keeps the spend on cash.
@@ -118,6 +124,54 @@ final class PhoneWatchSync: NSObject, ObservableObject {
         try? modelContext.save()
         try? LocalSyncStore.clearPendingAdds(ids: mergedIds)
         pushSnapshot()
+    }
+
+    /// Watch transfer pending → paired ledger legs. `pending.id` is the shared `linkId`.
+    private func mergeWatchTransfer(_ item: WatchPendingAdd, context: ModelContext) -> Bool {
+        let linkId = item.id
+        let existing = FetchDescriptor<MoneyTransaction>(
+            predicate: #Predicate { $0.linkId == linkId }
+        )
+        if let found = try? context.fetch(existing), !found.isEmpty {
+            return true
+        }
+        let accounts = (try? context.fetch(FetchDescriptor<MoneyAccount>())) ?? []
+        let fromId: String = {
+            let raw = item.accountId.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !raw.isEmpty, accounts.contains(where: { $0.id == raw && !$0.isArchived }) {
+                return raw
+            }
+            return AccountCatalog.primaryId(in: accounts)
+        }()
+        let toRaw = item.toAccountId.trimmingCharacters(in: .whitespacesAndNewlines)
+        let toId: String = {
+            if !toRaw.isEmpty, toRaw != fromId,
+               accounts.contains(where: { $0.id == toRaw && !$0.isArchived }) {
+                return toRaw
+            }
+            return accounts.first(where: { $0.id != fromId && !$0.isArchived })?.id ?? ""
+        }()
+        guard fromId != toId,
+              let fromAccount = accounts.first(where: { $0.id == fromId }),
+              let toAccount = accounts.first(where: { $0.id == toId })
+        else { return false }
+        let spoken = AppCurrency.parse(item.currencyRaw)
+        let fromAmount = CurrencyConverter.convert(item.amount, from: spoken, to: fromAccount.currency)
+        guard fromAmount > 0, fromAmount.isFinite else { return false }
+        let pair = AccountLedger.makeAccountTransfer(
+            amount: fromAmount,
+            fromAccountId: fromAccount.id,
+            toAccountId: toAccount.id,
+            fromCurrency: fromAccount.currency,
+            toCurrency: toAccount.currency,
+            note: item.note,
+            source: .voice,
+            date: item.date,
+            linkId: linkId
+        )
+        context.insert(pair.from)
+        context.insert(pair.to)
+        return true
     }
 
     private func ingestPendingAdd(_ add: WatchPendingAdd) {

@@ -27,11 +27,16 @@ struct SharedVoiceDraft: Equatable {
 
     /// Set when speech contains negation / refund-confirm blockers — never autosave.
     var blocksAutosave: Bool = false
+    /// Account↔account move («перевод 50»). Confirm as a transfer, never as a spend.
+    var isAccountTransfer: Bool = false
+    /// Destination wallet for a spoken transfer («на наличные»). `nil` → confirm picks.
+    var transferToAccountId: String? = nil
 
     /// Happy-path autosave: amount + keyword category, not recurring, not negated.
     /// Shared-budget destination always confirms (audit H6/V6) — never silent autosave into CKShare.
     var isAutosaveReady: Bool {
         guard !blocksAutosave else { return false }
+        guard !isAccountTransfer else { return false }
         guard frequencyRaw == nil else { return false }
         guard let amount, amount > 0, amount.isFinite else { return false }
         if let accountId, accountId.contains("__cm_shared__") { return false }
@@ -492,6 +497,9 @@ enum SharedVoiceParser {
     }
 
     static func inferType(from text: String) -> String? {
+        if hasIncomePlusMarker(in: text) {
+            return "income"
+        }
         let range = NSRange(text.startIndex..., in: text)
         if incomeCues.firstMatch(in: text, options: [], range: range) != nil {
             return "income"
@@ -500,6 +508,18 @@ enum SharedVoiceParser {
             return "expense"
         }
         return nil
+    }
+
+    /// Leading «+» / «плюс» / «plus» is an income mark. Mid-phrase «плюс» still splits multi («кофе 5 плюс такси 12»).
+    static func hasIncomePlusMarker(in text: String) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        if trimmed.hasPrefix("+") || trimmed.hasPrefix("＋") { return true }
+        let re = try! NSRegularExpression(
+            pattern: #"(?i)^\s*(?:плюс|plus)(?:\s|$|[0-9$€£₽])"#,
+            options: []
+        )
+        let range = NSRange(trimmed.startIndex..., in: trimmed)
+        return re.firstMatch(in: trimmed, options: [], range: range) != nil
     }
 
     /// Currency for the **amount unit** wins.
@@ -938,6 +958,7 @@ enum SharedVoiceParser {
         let approxAmount = approxCue.firstMatch(in: rawText, options: [], range: range) != nil
             || approxCue.firstMatch(in: working, options: [], range: workRange) != nil
         let transferSpeech = isTransferSpeech(rawText) || isTransferSpeech(working)
+        let betweenAccounts = isBetweenAccountsSpeech(rawText) || isBetweenAccountsSpeech(working)
         let budgetSpeech = budgetCue.firstMatch(in: rawText, options: [], range: range) != nil
             || budgetCue.firstMatch(in: working, options: [], range: workRange) != nil
         let correctionSpeech = correctionCue.firstMatch(in: rawText, options: [], range: range) != nil
@@ -946,21 +967,38 @@ enum SharedVoiceParser {
         var resolvedCategoryId = categoryId
         var resolvedMatched = categoryMatchedByKeyword
         var resolvedType = type
+        var isAccountTransfer = false
         if debtSpeech {
             // Prefer «Другое» confirm path — never leave savings keyword match.
             resolvedCategoryId = categories.first(where: { $0.id == "other-expense" })?.id
                 ?? categoryId
             resolvedMatched = false
         }
-        if transferSpeech {
-            // «перевод 50» is ambiguous (bank transfer ≠ income) — confirm as other-expense.
-            // Keep «на накопления» / «to savings» as savings (RU «перевел … накопления» already matched).
-            resolvedType = "expense"
-            if resolvedCategoryId != "savings" {
-                resolvedCategoryId = categories.first(where: { $0.id == "other-expense" })?.id
-                    ?? categoryId
-                resolvedMatched = false
+        // Income wins: «перевод» on an income phrase is the note/source, not a wallet move.
+        if resolvedType == "income", transferSpeech || betweenAccounts {
+            if resolvedCategoryId == nil
+                || categories.first(where: { $0.id == resolvedCategoryId })?.kindRaw != "income" {
+                resolvedCategoryId = categories.first(where: { $0.id == "other-income" })?.id
+                    ?? resolvedCategoryId
+                resolvedMatched = resolvedCategoryId != nil
             }
+        } else if resolvedCategoryId == "savings", transferSpeech || betweenAccounts {
+            // Keep «на накопления» / «to savings» as savings confirm.
+        } else if betweenAccounts {
+            // Account transfer only when both wallets are named or speech says from → to.
+            isAccountTransfer = true
+            resolvedCategoryId = nil
+            resolvedMatched = false
+        } else if transferSpeech {
+            // Bare «перевод 50» is incoming money from someone — confirm as income, never a spend.
+            resolvedType = "income"
+            resolvedCategoryId = categories.first(where: { $0.id == "other-income" })?.id
+                ?? resolvedCategoryId
+            resolvedMatched = resolvedCategoryId != nil
+        }
+        if resolvedType == "income", resolvedCategoryId == nil {
+            resolvedCategoryId = categories.first(where: { $0.id == "other-income" })?.id
+            resolvedMatched = resolvedCategoryId != nil
         }
         if budgetSpeech || correctionSpeech {
             resolvedMatched = false
@@ -979,7 +1017,8 @@ enum SharedVoiceParser {
             dayPart: dayPart,
             subscriptionBrandRaw: brand,
             blocksAutosave: negated || refundConfirm || debtSpeech || approxAmount || transferSpeech
-                || budgetSpeech || correctionSpeech
+                || betweenAccounts || budgetSpeech || correctionSpeech || isAccountTransfer,
+            isAccountTransfer: isAccountTransfer
         )
     }
 
@@ -1324,6 +1363,26 @@ enum SharedVoiceParser {
         return re.firstMatch(in: text, options: [], range: range) != nil
     }
 
+    /// Account↔account only: both wallets named, or a clear from → to move.
+    static func isBetweenAccountsSpeech(_ text: String) -> Bool {
+        let patterns = [
+            #"(?i)"# + wb + #"(?:с|со|from)\s+\S.{0,40}?\s+(?:на|to)\s+\S"#,
+            #"(?i)"# + wb + #"(?:на|to)\s+\S.{0,40}?\s+(?:с|со|from)\s+\S"#,
+            #"(?i)"# + wb + #"(?:между\s+счет\w*|between\s+accounts?)"# + wa,
+        ]
+        let range = NSRange(text.startIndex..., in: text)
+        for pattern in patterns {
+            guard let re = try? NSRegularExpression(pattern: pattern, options: []) else { continue }
+            if re.firstMatch(in: text, options: [], range: range) != nil {
+                return true
+            }
+        }
+        let hay = TextNormalizer.normalize(text)
+        let card = hay.contains("карт") || hay.contains("card")
+        let cash = hay.contains("налич") || hay.contains("cash")
+        return card && cash
+    }
+
     static func isNegationSpeech(_ text: String) -> Bool {
         let range = NSRange(text.startIndex..., in: text)
         return negationCue.firstMatch(in: text, options: [], range: range) != nil
@@ -1624,6 +1683,16 @@ enum SharedVoiceParser {
             range: NSRange(working.startIndex..., in: working),
             withTemplate: " "
         )
+        working = working.replacingOccurrences(
+            of: #"(?i)^\s*[+＋]\s*"#,
+            with: " ",
+            options: .regularExpression
+        )
+        working = working.replacingOccurrences(
+            of: #"(?i)^\s*(?:плюс|plus)(?:\s+|$)"#,
+            with: " ",
+            options: .regularExpression
+        )
         return working
     }
 
@@ -1670,7 +1739,7 @@ enum SharedVoiceParser {
     private static func cleanNoteFragment(_ text: String) -> String {
         var s = text
         s = s.replacingOccurrences(of: #"[«»\"“”]"#, with: "", options: .regularExpression)
-        s = s.replacingOccurrences(of: #"^[,\.\!\?;:\-\s]+"#, with: "", options: .regularExpression)
+        s = s.replacingOccurrences(of: #"^[+＋,\.\!\?;:\-\s]+"#, with: "", options: .regularExpression)
         s = s.replacingOccurrences(of: #"[,.\s]+$"#, with: "", options: .regularExpression)
         s = s.replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
         s = s.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -1829,6 +1898,80 @@ enum SharedVoiceParser {
         for index in drafts.indices {
             applyAccountMention(&drafts[index], accounts: accounts)
         }
+    }
+
+    /// Spoken from/to wallets for an account transfer. Overwrites a mixed cash+card mention.
+    static func applyTransferMention(
+        _ draft: inout SharedVoiceDraft,
+        accounts: [SharedAccountDTO]
+    ) {
+        guard draft.isAccountTransfer, !accounts.isEmpty else { return }
+        let haystack = draft.rawText.isEmpty ? draft.note : draft.rawText
+        if let fromId = transferAccountId(in: haystack, accounts: accounts, direction: .from) {
+            draft.accountId = fromId
+        }
+        if let toId = transferAccountId(in: haystack, accounts: accounts, direction: .to) {
+            draft.transferToAccountId = toId
+        }
+        if let from = draft.accountId, draft.transferToAccountId == from {
+            draft.transferToAccountId = accounts.first(where: { $0.id != from })?.id
+        }
+    }
+
+    static func applyTransferMention(
+        to drafts: inout [SharedVoiceDraft],
+        accounts: [SharedAccountDTO]
+    ) {
+        for index in drafts.indices {
+            applyTransferMention(&drafts[index], accounts: accounts)
+        }
+    }
+
+    private enum TransferDirection { case from, to }
+
+    private static func transferAccountId(
+        in text: String,
+        accounts: [SharedAccountDTO],
+        direction: TransferDirection
+    ) -> String? {
+        let pattern: String
+        switch direction {
+        case .from:
+            pattern = #"(?i)"# + wb
+                + #"(?:с|со|from)\s+(?:the\s+)?(карт\w*|card|наличн\w*|cash|[0-9A-Za-zА-Яа-яЁё][0-9A-Za-zА-Яа-яЁё\-]{1,40})"#
+        case .to:
+            pattern = #"(?i)"# + wb
+                + #"(?:на|to)\s+(?:the\s+)?(карт\w*|card|наличн\w*|cash|[0-9A-Za-zА-Яа-яЁё][0-9A-Za-zА-Яа-яЁё\-]{1,40})"#
+        }
+        guard let regex = try? NSRegularExpression(pattern: pattern, options: []),
+              let match = regex.firstMatch(
+                in: text,
+                options: [],
+                range: NSRange(text.startIndex..., in: text)
+              ),
+              match.numberOfRanges > 1,
+              let spokenRange = Range(match.range(at: 1), in: text)
+        else { return nil }
+        let spoken = TextNormalizer.normalize(String(text[spokenRange]))
+        guard !spoken.isEmpty else { return nil }
+        if spoken.hasPrefix("налич") || spoken == "cash" {
+            return resolvePaymentMethodAccountId("cash", accounts: accounts)
+        }
+        if spoken.hasPrefix("карт") || spoken == "card" {
+            return resolvePaymentMethodAccountId("card", accounts: accounts)
+        }
+        let ranked = accounts
+            .map { account -> (SharedAccountDTO, Int) in
+                let nameNorm = TextNormalizer.normalize(account.name)
+                if nameNorm == spoken { return (account, 100) }
+                if nameNorm.hasPrefix(spoken) || spoken.hasPrefix(nameNorm) { return (account, 80) }
+                if nameNorm.contains(spoken) || spoken.contains(nameNorm) { return (account, 60) }
+                return (account, 0)
+            }
+            .filter { $0.1 > 0 }
+            .sorted { $0.1 > $1.1 }
+        guard let best = ranked.first, best.1 >= 60 else { return nil }
+        return best.0.id
     }
 
     // MARK: - Shared budget mention (isolated)
@@ -2234,6 +2377,32 @@ extension SharedVoiceParser {
         let correctCoffee = parse(rawText: "исправь кофе на 10", categories: categories)
         if correctCoffee.isAutosaveReady || !correctCoffee.blocksAutosave {
             failures.append("P0 correction autosave: \(correctCoffee)")
+        }
+        let incomeTransfer = parse(rawText: "добавь доход 150 $ перевод", categories: categories)
+        if incomeTransfer.typeRaw != "income" || incomeTransfer.isAccountTransfer
+            || incomeTransfer.categoryId != "other-income" || incomeTransfer.currencyRaw != "usd"
+            || incomeTransfer.isAutosaveReady {
+            failures.append("income+перевод must stay income: \(incomeTransfer)")
+        }
+        let plusTransfer = parse(rawText: "+ 150 $ перевод", categories: categories)
+        if plusTransfer.typeRaw != "income" || plusTransfer.isAccountTransfer
+            || plusTransfer.currencyRaw != "usd" || plusTransfer.note.contains("+")
+            || plusTransfer.isAutosaveReady {
+            failures.append("leading + income must stay income: \(plusTransfer)")
+        }
+        let bareTransfer = parse(rawText: "перевод 50", categories: categories)
+        if bareTransfer.isAccountTransfer || bareTransfer.isAutosaveReady
+            || bareTransfer.typeRaw != "income" || bareTransfer.categoryId != "other-income" {
+            failures.append("перевод 50 must confirm as income: \(bareTransfer)")
+        }
+        let walletMove = parse(rawText: "перевод с карты на наличные 50", categories: categories)
+        if !walletMove.isAccountTransfer || walletMove.isAutosaveReady
+            || walletMove.typeRaw == "income" {
+            failures.append("с карты на наличные must confirm as transfer: \(walletMove)")
+        }
+        let spokenIncome = parse(rawText: "добавь доход 150 $", categories: categories)
+        if spokenIncome.typeRaw != "income" || spokenIncome.categoryId != "other-income" {
+            failures.append("добавь доход must stay income: \(spokenIncome)")
         }
         let halfCoffee = parse(rawText: "полтора рубля кофе", categories: categories)
         if halfCoffee.amount != 1.5 {

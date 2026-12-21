@@ -640,6 +640,8 @@ enum SpokenExpenseWriter {
             if SharedVoiceParser.isNegationSpeech(draft.rawText) { continue }
             // Recurring speech needs the in-app confirm UI — skip quietly in background.
             if draft.frequency != nil { continue }
+            // Account transfers must not persist as a Siri spend.
+            if draft.isAccountTransfer { continue }
             guard let amount = draft.amount, amount > 0 else { continue }
 
             var categoryId = draft.categoryId
