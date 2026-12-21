@@ -64,7 +64,7 @@ final class WatchStore: NSObject, ObservableObject {
 
         for draft in drafts {
             guard let amount = draft.amount, amount > 0, amount.isFinite else { continue }
-            let typeRaw = draft.typeRaw ?? "expense"
+            let typeRaw = draft.isAccountTransfer ? "transfer" : (draft.typeRaw ?? "expense")
             let categoryId = draft.categoryId
                 ?? snapshot.categories.first { $0.matchesType(typeRaw) }?.id
                 ?? "other-expense"
@@ -72,6 +72,7 @@ final class WatchStore: NSObject, ObservableObject {
             let note = draft.note.trimmingCharacters(in: .whitespacesAndNewlines)
             let txDate = draft.resolvedTransactionDate()
             let accountId = draft.accountId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            let toAccountId = draft.transferToAccountId?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
 
             let pending = WatchPendingAdd(
                 amount: amount,
@@ -81,7 +82,8 @@ final class WatchStore: NSObject, ObservableObject {
                 typeRaw: typeRaw,
                 date: txDate,
                 createdAt: .now,
-                accountId: accountId
+                accountId: accountId,
+                toAccountId: toAccountId
             )
             applyPendingLocally(pending)
             sendPendingToPhone(pending)
@@ -142,7 +144,9 @@ final class WatchStore: NSObject, ObservableObject {
             // Optimistic totals only when the txn currency matches the field currency
             // (Watch has no FX table). Phone snapshot corrects everything after merge.
             let pendingCurrency = pending.currencyRaw
-            if pending.typeRaw == "income" {
+            if pending.typeRaw == "transfer" {
+                // Account moves stay out of month cashflow; phone snapshot corrects wallets.
+            } else if pending.typeRaw == "income" {
                 if pendingCurrency == snap.displayCurrencyRaw {
                     snap.monthIncome += pending.amount
                 }

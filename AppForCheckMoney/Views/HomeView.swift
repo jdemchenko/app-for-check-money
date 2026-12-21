@@ -30,6 +30,7 @@ struct HomeView: View {
     @State private var pendingRecurring: VoiceDraft?
     @State private var overrideCategoryId: String?
     @State private var overrideAccountId: String?
+    @State private var overrideToAccountId: String?
     @State private var statusMessage: String?
     @State private var showStatus = false
     @State private var showManualAdd = false
@@ -1165,6 +1166,12 @@ struct HomeView: View {
             // Keep keyword matches; empty string leaves confirm unselected (no housing / soft default).
             overrideCategoryId = first.categoryMatchedByKeyword ? first.categoryId : ""
             overrideAccountId = seededAccount
+            if first.isAccountTransfer {
+                overrideToAccountId = first.transferToAccountId
+                    ?? accounts.first(where: { $0.id != seededAccount && !$0.isArchived })?.id
+            } else {
+                overrideToAccountId = nil
+            }
             pendingDraft = first
         } else {
             flash(L10n.string("home.quickEntryNoAmount"))
@@ -1238,6 +1245,10 @@ struct HomeView: View {
             }
             return
         }
+        if draft.isAccountTransfer {
+            saveAccountTransfer(draft, fromAccountId: requested, toAccountId: draft.transferToAccountId)
+            return
+        }
         let resolvedAccount = resolvedAccountId(requested)
         let linkKind: TransactionLinkKind = draft.goalId == nil ? .none : .goal
         let linkId = draft.goalId ?? ""
@@ -1282,6 +1293,58 @@ struct HomeView: View {
             quietFeedback = nil
             maybeCelebrateBudgetUnderLimit(budgetSpent: makeSummary().budgetSpent)
         }
+    }
+
+    /// Voice transfer: debit source, credit destination. Spoken currency converts into the source wallet.
+    private func saveAccountTransfer(
+        _ draft: VoiceDraft,
+        fromAccountId: String?,
+        toAccountId: String?
+    ) {
+        guard let amount = draft.amount, amount > 0, amount.isFinite else { return }
+        let fromId = resolvedAccountId(fromAccountId)
+        let fallbackTo = accounts.first(where: { $0.id != fromId && !$0.isArchived })?.id
+        guard let toId = toAccountId ?? fallbackTo,
+              toId != fromId,
+              let fromAccount = accounts.first(where: { $0.id == fromId && !$0.isArchived }),
+              let toAccount = accounts.first(where: { $0.id == toId && !$0.isArchived })
+        else {
+            flash(L10n.string("store.saveFailed"), isError: true)
+            return
+        }
+        let spoken = draft.currency ?? currencySettings.entryCurrency
+        let fromAmount = CurrencyConverter.convert(amount, from: spoken, to: fromAccount.currency)
+        guard fromAmount > 0, fromAmount.isFinite else {
+            flash(L10n.string("store.saveFailed"), isError: true)
+            return
+        }
+        let pair = AccountLedger.makeAccountTransfer(
+            amount: fromAmount,
+            fromAccountId: fromAccount.id,
+            toAccountId: toAccount.id,
+            fromCurrency: fromAccount.currency,
+            toCurrency: toAccount.currency,
+            note: draft.note.isEmpty ? nil : draft.note,
+            source: .voice,
+            date: draft.resolvedDate()
+        )
+        modelContext.insert(pair.from)
+        modelContext.insert(pair.to)
+        guard persistOrFlash() else {
+            modelContext.delete(pair.from)
+            modelContext.delete(pair.to)
+            return
+        }
+        PhoneWatchSync.shared.pushSnapshot()
+        speech.clearTranscript()
+        pendingDraft = nil
+        overrideAccountId = nil
+        overrideToAccountId = nil
+        Haptics.saved()
+        markJustSaved(pair.from)
+        announceSaved(pair.from)
+        evaluateAccountLimit(for: fromAccount.id)
+        presentVoiceUndoToast(for: pair.from)
     }
 
     private func evaluateAccountLimit(for accountId: String) {
@@ -1712,7 +1775,16 @@ struct HomeView: View {
             }
             return
         }
-        modelContext.delete(tx)
+        if tx.linkKind == .transfer, !tx.linkId.isEmpty {
+            let linkId = tx.linkId
+            let legs = ((try? modelContext.fetch(FetchDescriptor<MoneyTransaction>())) ?? transactions)
+                .filter { $0.linkKind == .transfer && $0.linkId == linkId }
+            for leg in legs {
+                modelContext.delete(leg)
+            }
+        } else {
+            modelContext.delete(tx)
+        }
         guard persistOrFlash() else { return }
         PhoneWatchSync.shared.pushSnapshot()
         Haptics.tap()
@@ -2032,14 +2104,34 @@ struct HomeView: View {
                 },
                 set: { overrideAccountId = $0 }
             ),
+            toAccountId: Binding(
+                get: {
+                    overrideToAccountId
+                        ?? box.draft.transferToAccountId
+                        ?? accounts.first(where: {
+                            $0.id != (overrideAccountId ?? box.draft.accountId) && !$0.isArchived
+                        })?.id
+                        ?? ""
+                },
+                set: { overrideToAccountId = $0 }
+            ),
             sharedActive: sharedBudgetMutable,
             sharedAccounts: sharedVoiceAccounts,
             onCancel: {
                 pendingDraft = nil
                 overrideAccountId = nil
+                overrideToAccountId = nil
             },
             onSave: { categoryId, accountId in
-                save(box.draft, categoryId: categoryId, accountId: accountId)
+                if box.draft.isAccountTransfer {
+                    saveAccountTransfer(
+                        box.draft,
+                        fromAccountId: accountId,
+                        toAccountId: overrideToAccountId ?? box.draft.transferToAccountId
+                    )
+                } else {
+                    save(box.draft, categoryId: categoryId, accountId: accountId)
+                }
             }
         )
         .presentationDetents(categories.count > 6 ? [.large, .medium] : [.medium, .large])
@@ -2056,6 +2148,7 @@ struct ConfirmDraftSheet: View {
     let accounts: [MoneyAccount]
     @Binding var categoryId: String
     @Binding var accountId: String
+    var toAccountId: Binding<String> = .constant("")
     var sharedActive: Bool = false
     var sharedAccounts: [SharedBudgetAccount] = []
     var sharedOnly: Bool = false
@@ -2076,7 +2169,22 @@ struct ConfirmDraftSheet: View {
         return typedCats
     }
 
-    private var canSave: Bool { !categoryId.isEmpty && !cats.isEmpty && !accountId.isEmpty }
+    private var canSave: Bool {
+        if draft.isAccountTransfer {
+            return !accountId.isEmpty && !toAccountId.wrappedValue.isEmpty
+                && accountId != toAccountId.wrappedValue
+        }
+        return !categoryId.isEmpty && !cats.isEmpty && !accountId.isEmpty
+    }
+
+    private var confirmAmountLabel: String {
+        let code = draft.currency ?? CurrencySettings.shared.entryCurrency
+        let amount = draft.amount ?? 0
+        if draft.isAccountTransfer {
+            return MoneyFormat.currency(amount, code: code)
+        }
+        return MoneyFormat.signed(amount, type: draft.type ?? .expense, code: code)
+    }
 
     var body: some View {
         NavigationStack {
@@ -2085,11 +2193,9 @@ struct ConfirmDraftSheet: View {
                     Group {
                         VStack(alignment: .leading, spacing: 8) {
                             BynText(
-                                MoneyFormat.currency(
-                                    draft.amount ?? 0,
-                                    code: draft.currency ?? CurrencySettings.shared.entryCurrency
-                                )
-                            , style: .title, weight: .semibold, design: .rounded, monospacedDigit: true)
+                                confirmAmountLabel,
+                                style: .title, weight: .semibold, design: .rounded, monospacedDigit: true
+                            )
                             Text(draft.rawText)
                                 .font(AppTheme.TypeScale.footnote)
                                 .foregroundStyle(.secondary)
@@ -2107,10 +2213,24 @@ struct ConfirmDraftSheet: View {
                         sharedActive: sharedActive,
                         sharedAccounts: sharedAccounts,
                         selectedId: $accountId,
+                        label: draft.isAccountTransfer
+                            ? L10n.string("accounts.transferFrom")
+                            : L10n.string("field.account"),
                         sharedOnly: sharedOnly
                     )
                         .opacity(revealed || reduceMotion ? 1 : 0)
 
+                    if draft.isAccountTransfer {
+                        VoiceAccountPicker(
+                            personalAccounts: accounts.filter { $0.id != accountId },
+                            sharedActive: false,
+                            sharedAccounts: [],
+                            selectedId: toAccountId,
+                            label: L10n.string("accounts.transferTo"),
+                            remembersSelection: false
+                        )
+                        .opacity(revealed || reduceMotion ? 1 : 0)
+                    } else {
                     QuietSectionLabel(text: L10n.string("field.category"))
                         .opacity(revealed || reduceMotion ? 1 : 0)
 
@@ -2172,6 +2292,7 @@ struct ConfirmDraftSheet: View {
                             .font(.caption.weight(.semibold))
                             .frame(minHeight: AppTheme.touchMin)
                         }
+                    }
                     }
 
                     // Primary Save matches batch confirm (filled accent), toolbar keeps shortcut.

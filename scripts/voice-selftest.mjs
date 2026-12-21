@@ -419,7 +419,7 @@ const NOTE_SUPPRESS = new Set(
     "paycheck", "аванс",
     "фриланс", "freelance",
     "подарок", "подарки", "gift", "gifts",
-    "доход", "income", "перевод", "transfer", "возврат", "refund",
+    "доход", "income", "возврат", "refund",
     "рублей", "рубль", "рубля", "ruble", "rubles", "rub", "byn", "br",
     "копеек", "копейки", "копейка",
     "магазин", "покупк", "покупки",
@@ -880,7 +880,14 @@ function parseAmount(text) {
   return null;
 }
 
+function hasIncomePlusMarker(text) {
+  const trimmed = String(text).trim();
+  if (trimmed.startsWith("+") || trimmed.startsWith("＋")) return true;
+  return /^\s*(?:плюс|plus)(?:\s|$|[0-9$€£₽])/i.test(trimmed);
+}
+
 function inferType(text) {
+  if (hasIncomePlusMarker(text)) return "income";
   if (INCOME_CUES.test(text)) return "income";
   if (EXPENSE_CUES.test(text)) return "expense";
   return null;
@@ -888,7 +895,7 @@ function inferType(text) {
 
 function cleanNoteFragment(text) {
   let s = text.replace(/[«»""]/g, "");
-  s = s.replace(/^[,.!;?:\-\s]+/, "").replace(/[,.\s]+$/, "");
+  s = s.replace(/^[+＋,.!;?:\-\s]+/, "").replace(/[,.\s]+$/, "");
   s = s.replace(/\s{2,}/g, " ").trim();
   // Soft truncation — keep a short descriptive phrase, not the whole utterance.
   const maxChars = 42;
@@ -957,6 +964,7 @@ function stripFiller(text) {
 function finalizeNote(text, matched) {
   let s = stripAmountsAndCurrency(text);
   s = s.replace(INCOME_CUES, " ").replace(EXPENSE_CUES, " ");
+  s = s.replace(/^\s*[+＋]\s*/, " ").replace(/^\s*(?:плюс|plus)(?:\s+|$)/i, " ");
   s = stripFiller(s);
   if (matched) {
     s = stripKeyword(matched.nameRu, s);
@@ -1015,6 +1023,7 @@ function extractNote(rawText, matched) {
   for (const re of NOTE_COMMANDS) working = working.replace(re, " ");
   working = stripAmountsAndCurrency(working);
   working = working.replace(INCOME_CUES, " ").replace(EXPENSE_CUES, " ");
+  working = working.replace(/^\s*[+＋]\s*/, " ").replace(/^\s*(?:плюс|plus)(?:\s+|$)/i, " ");
   working = stripFiller(working);
   if (matched) {
     working = stripKeyword(matched.nameRu, working);
@@ -1545,19 +1554,30 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   const correctionSpeech = CORRECTION_CUE.test(rawText) || CORRECTION_CUE.test(working);
   CORRECTION_CUE.lastIndex = 0;
   let resolvedType = type;
+  let isAccountTransfer = false;
   if (transferSpeech) {
-    resolvedType = "expense";
-    if (resolvedCategoryId !== "savings") {
-      resolvedCategoryId = CATEGORIES.find((c) => c.id === "other-expense")?.id ?? categoryId;
+    if (resolvedType === "income") {
+      const matchedKind = CATEGORIES.find((c) => c.id === resolvedCategoryId)?.kind;
+      if (!resolvedCategoryId || matchedKind !== "income") {
+        resolvedCategoryId = CATEGORIES.find((c) => c.id === "other-income")?.id ?? resolvedCategoryId;
+        resolvedMatched = Boolean(resolvedCategoryId);
+      }
+    } else if (resolvedCategoryId !== "savings") {
+      isAccountTransfer = true;
+      resolvedCategoryId = null;
       resolvedMatched = false;
     }
+  }
+  if (resolvedType === "income" && !resolvedCategoryId) {
+    resolvedCategoryId = CATEGORIES.find((c) => c.id === "other-income")?.id ?? null;
+    resolvedMatched = Boolean(resolvedCategoryId);
   }
   if (budgetSpeech || correctionSpeech) {
     resolvedMatched = false;
   }
   const blocksAutosave = Boolean(
     negated || refundConfirm || debtSpeech || approxAmount || transferSpeech
-      || budgetSpeech || correctionSpeech
+      || budgetSpeech || correctionSpeech || isAccountTransfer
   );
   return {
     amount,
@@ -1570,9 +1590,10 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
     dayOffset: offset,
     dayPart: part,
     subscriptionBrand: brand?.id ?? null,
+    isAccountTransfer,
     blocksAutosave,
     isAutosaveReady: Boolean(
-      !blocksAutosave && !frequency && amount && amount > 0 && resolvedMatched && resolvedCategoryId
+      !blocksAutosave && !isAccountTransfer && !frequency && amount && amount > 0 && resolvedMatched && resolvedCategoryId
     ),
   };
 }
@@ -2038,8 +2059,7 @@ const cases = [
     input: "перевод 50",
     expect: {
       amount: 50,
-      type: "expense",
-      categoryId: "other-expense",
+      isAccountTransfer: true,
       autosave: false,
     },
   },
@@ -2341,6 +2361,77 @@ const cases = [
     input: "паўтара рубля кава",
     expect: { amount: 1.5, categoryId: "food" },
   },
+  {
+    name: "CM-190 добавь доход 150 $ перевод stays income",
+    input: "добавь доход 150 $ перевод",
+    expect: {
+      amount: 150,
+      type: "income",
+      categoryId: "other-income",
+      currency: "usd",
+      note: "перевод",
+      isAccountTransfer: false,
+      autosave: false,
+    },
+  },
+  {
+    name: "CM-190 + 150 $ перевод stays income",
+    input: "+ 150 $ перевод",
+    expect: {
+      amount: 150,
+      type: "income",
+      categoryId: "other-income",
+      currency: "usd",
+      note: "перевод",
+      isAccountTransfer: false,
+      autosave: false,
+    },
+  },
+  {
+    name: "CM-190 добавь доход 150 $ income",
+    input: "добавь доход 150 $",
+    expect: { amount: 150, type: "income", categoryId: "other-income", currency: "usd", autosave: true },
+  },
+  {
+    name: "CM-190 доход 150 перевод stays income",
+    input: "доход 150 перевод",
+    expect: { amount: 150, type: "income", categoryId: "other-income", note: "перевод", autosave: false },
+  },
+  {
+    name: "CM-190 получил перевод 150 $ stays income",
+    input: "получил перевод 150 $",
+    expect: { amount: 150, type: "income", currency: "usd", autosave: false },
+  },
+  {
+    name: "CM-190 плюс 150 перевод stays income",
+    input: "плюс 150 перевод",
+    expect: { amount: 150, type: "income", categoryId: "other-income", autosave: false },
+  },
+  {
+    name: "CM-190 + 150 is income not expense",
+    input: "+ 150",
+    expect: { amount: 150, type: "income", categoryId: "other-income" },
+  },
+  {
+    name: "CM-190 перевод 150 долларов is account transfer",
+    input: "перевод 150 долларов",
+    expect: { amount: 150, currency: "usd", isAccountTransfer: true, autosave: false },
+  },
+  {
+    name: "CM-190 перевод с карты на наличные 50 is transfer",
+    input: "перевод с карты на наличные 50",
+    expect: { amount: 50, isAccountTransfer: true, autosave: false },
+  },
+  {
+    name: "CM-190 transfer 20 dollars is account transfer",
+    input: "transfer 20 dollars",
+    expect: { amount: 20, currency: "usd", isAccountTransfer: true, autosave: false },
+  },
+  {
+    name: "CM-190 bare 150 $ stays BYN-default expense confirm",
+    input: "150 $",
+    expect: { amount: 150, type: "expense", currency: "usd", autosave: false },
+  },
 ];
 
 let failed = 0;
@@ -2395,6 +2486,9 @@ for (const c of cases) {
   }
   if (c.expect.autosave !== undefined && draft.isAutosaveReady !== c.expect.autosave) {
     bugs.push(`autosave: got ${draft.isAutosaveReady} expected ${c.expect.autosave}`);
+  }
+  if (c.expect.isAccountTransfer !== undefined && Boolean(draft.isAccountTransfer) !== c.expect.isAccountTransfer) {
+    bugs.push(`isAccountTransfer: got ${draft.isAccountTransfer} expected ${c.expect.isAccountTransfer}`);
   }
   if (Object.prototype.hasOwnProperty.call(c.expect, "currency") && draft.currency !== c.expect.currency) {
     bugs.push(`currency: got ${draft.currency} expected ${c.expect.currency}`);

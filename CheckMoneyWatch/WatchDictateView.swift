@@ -218,6 +218,10 @@ struct WatchDictateView: View {
             to: &drafts,
             accounts: store.snapshot.accounts
         )
+        SharedVoiceParser.applyTransferMention(
+            to: &drafts,
+            accounts: store.snapshot.accounts
+        )
         let usable = drafts.filter { draft in
             guard let amount = draft.amount else { return false }
             return amount > 0 && amount.isFinite

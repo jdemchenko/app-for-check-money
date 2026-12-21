@@ -10,6 +10,8 @@ struct VoiceAccountPicker: View {
     var label: String = L10n.string("field.account")
     /// When true, only shared options (Spaces mic — no personal choice).
     var sharedOnly: Bool = false
+    /// Destination picker on a transfer confirm must not overwrite the last voice wallet.
+    var remembersSelection: Bool = true
 
     private struct Option: Identifiable {
         let id: String
@@ -123,6 +125,7 @@ struct VoiceAccountPicker: View {
         .onAppear { ensureSelection() }
         .onChange(of: options.map(\.id)) { _, _ in ensureSelection() }
         .onChange(of: selectedId) { _, newValue in
+            guard remembersSelection else { return }
             VoiceLedgerDestination.remember(selectionId: newValue)
         }
     }

@@ -26,11 +26,16 @@ struct VoiceDraft: Equatable {
     var goalId: String?
     /// Negation / refund / collapsed-multi — never autosave.
     var blocksAutosave: Bool
+    /// Account↔account move from speech. Confirm as a transfer, never as a spend.
+    var isAccountTransfer: Bool
+    /// Destination wallet for a spoken transfer.
+    var transferToAccountId: String?
 
     /// Happy-path autosave: amount + keyword category, not a recurring rule.
     /// Shared-budget destination always confirms (H6/V6) — never silent autosave into CKShare.
     var isAutosaveReady: Bool {
         guard !blocksAutosave else { return false }
+        guard !isAccountTransfer else { return false }
         guard frequency == nil else { return false }
         guard let amount, amount > 0, amount.isFinite else { return false }
         if let accountId, accountId.contains("__cm_shared__") { return false }
@@ -53,7 +58,9 @@ struct VoiceDraft: Equatable {
         subscriptionBrand: String? = nil,
         accountId: String? = nil,
         goalId: String? = nil,
-        blocksAutosave: Bool = false
+        blocksAutosave: Bool = false,
+        isAccountTransfer: Bool = false,
+        transferToAccountId: String? = nil
     ) {
         self.amount = amount
         self.type = type
@@ -69,6 +76,8 @@ struct VoiceDraft: Equatable {
         self.accountId = accountId
         self.goalId = goalId
         self.blocksAutosave = blocksAutosave
+        self.isAccountTransfer = isAccountTransfer
+        self.transferToAccountId = transferToAccountId
     }
 
     init(from shared: SharedVoiceDraft) {
@@ -86,6 +95,8 @@ struct VoiceDraft: Equatable {
         accountId = shared.accountId
         goalId = shared.goalId
         blocksAutosave = shared.blocksAutosave
+        isAccountTransfer = shared.isAccountTransfer
+        transferToAccountId = shared.transferToAccountId
     }
 
     var subscriptionBrandTitle: String? {
@@ -180,6 +191,7 @@ enum VoiceParser {
         var draft = SharedVoiceParser.parse(rawText: rawText, categories: sharedCats)
         SharedVoiceParser.applySharedBudgetMention(&draft)
         SharedVoiceParser.applyAccountMention(&draft, accounts: accounts.map(\.asSharedDTO))
+        SharedVoiceParser.applyTransferMention(&draft, accounts: accounts.map(\.asSharedDTO))
         SharedVoiceParser.applyGoalTopUpMention(&draft, goals: goals.map(\.asSharedDTO))
         return VoiceDraft(from: draft)
     }
@@ -195,6 +207,7 @@ enum VoiceParser {
         var drafts = SharedVoiceParser.parseMany(rawText: rawText, categories: sharedCats)
         SharedVoiceParser.applySharedBudgetMention(to: &drafts)
         SharedVoiceParser.applyAccountMention(to: &drafts, accounts: accounts.map(\.asSharedDTO))
+        SharedVoiceParser.applyTransferMention(to: &drafts, accounts: accounts.map(\.asSharedDTO))
         SharedVoiceParser.applyGoalTopUpMention(to: &drafts, goals: goals.map(\.asSharedDTO))
         return drafts.map(VoiceDraft.init(from:))
     }

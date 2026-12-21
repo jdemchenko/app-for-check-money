@@ -331,6 +331,8 @@ struct WatchPendingAdd: Codable, Identifiable, Hashable {
     var createdAt: Date
     /// Empty → phone primary cash account on merge.
     var accountId: String
+    /// Destination wallet when `typeRaw == "transfer"`. Empty → phone picks the other account.
+    var toAccountId: String
 
     init(
         id: String = UUID().uuidString,
@@ -341,7 +343,8 @@ struct WatchPendingAdd: Codable, Identifiable, Hashable {
         typeRaw: String = "expense",
         date: Date = .now,
         createdAt: Date = .now,
-        accountId: String = ""
+        accountId: String = "",
+        toAccountId: String = ""
     ) {
         self.id = id
         self.amount = amount
@@ -352,10 +355,11 @@ struct WatchPendingAdd: Codable, Identifiable, Hashable {
         self.date = date
         self.createdAt = createdAt
         self.accountId = accountId
+        self.toAccountId = toAccountId
     }
 
     enum CodingKeys: String, CodingKey {
-        case id, amount, categoryId, note, currencyRaw, typeRaw, date, createdAt, accountId
+        case id, amount, categoryId, note, currencyRaw, typeRaw, date, createdAt, accountId, toAccountId
     }
 
     init(from decoder: Decoder) throws {
@@ -370,6 +374,7 @@ struct WatchPendingAdd: Codable, Identifiable, Hashable {
         // Legacy payloads used createdAt as the transaction date.
         date = try c.decodeIfPresent(Date.self, forKey: .date) ?? createdAt
         accountId = try c.decodeIfPresent(String.self, forKey: .accountId) ?? ""
+        toAccountId = try c.decodeIfPresent(String.self, forKey: .toAccountId) ?? ""
     }
 }
 
