@@ -322,7 +322,7 @@ check(
 );
 check("Onboarding has speech language page", onboarding.includes("speechLanguagePage"), true);
 check("pbx includes SpeechRecognitionLanguage", pbx.includes("SpeechRecognitionLanguage.swift in Sources"), true);
-check("build number is 219", /CURRENT_PROJECT_VERSION = 219;/.test(pbx), true);
+check("build number is 220", /CURRENT_PROJECT_VERSION = 220;/.test(pbx), true);
 check("select still sets confirmedKey", swift.includes("UserDefaults.standard.set(true, forKey: confirmedKey)"), true);
 check("shouldPromptOnHome remains !hasConfirmedChoice", swift.includes("!hasConfirmedChoice"), true);
 for (const key of [
