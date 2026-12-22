@@ -17,12 +17,15 @@ struct GoalsView: View {
     @State private var name = ""
     @State private var targetText = ""
     @State private var accountId: String = AccountIDs.cashBYN
-    @State private var topUpGoal: MoneyGoal?
+    /// Top-up / edit / delete by store identity — never hold a SwiftData model in `@State`
+    /// (CloudKit replace after save can delete the stale reference). Prefer `persistentModelID`
+    /// over the mutable business `id` string (CM-79 / CM-189 / CM-191).
+    @State private var topUpPersistentID: PersistentIdentifier?
     @State private var topUpText = ""
     @State private var contributeSharedGoal: SharedBudgetGoal?
     @State private var contributeText = ""
-    @State private var editingGoal: MoneyGoal?
-    @State private var pendingDelete: MoneyGoal?
+    @State private var editingPersistentID: PersistentIdentifier?
+    @State private var pendingDeletePersistentID: PersistentIdentifier?
     @State private var pendingDeleteShared: SharedBudgetGoal?
     @State private var saveError: String?
     @State private var showCreate = false
@@ -61,9 +64,53 @@ struct GoalsView: View {
                     } else {
                         ForEach(sharedGoals) { goal in
                             sharedGoalCard(goal)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) {
+                                        requestDeleteShared(goal)
+                                    } label: {
+                                        Label(L10n.string("common.delete"), systemImage: "trash")
+                                    }
+                                }
+                                .contextMenu {
+                                    Button {
+                                        beginContributeShared(goal)
+                                    } label: {
+                                        Label(L10n.string("share.goal.contribute"), systemImage: "plus.circle")
+                                    }
+                                    .disabled(goal.isCompleted)
+                                    Button(role: .destructive) {
+                                        requestDeleteShared(goal)
+                                    } label: {
+                                        Label(L10n.string("common.delete"), systemImage: "trash")
+                                    }
+                                }
                         }
                         ForEach(goals, id: \.persistentModelID) { goal in
                             goalCard(goal)
+                                .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                    Button(role: .destructive) {
+                                        requestDelete(goal)
+                                    } label: {
+                                        Label(L10n.string("common.delete"), systemImage: "trash")
+                                    }
+                                }
+                                .contextMenu {
+                                    Button {
+                                        beginTopUp(goal)
+                                    } label: {
+                                        Label(L10n.string("goals.topUp"), systemImage: "plus.circle")
+                                    }
+                                    Button {
+                                        beginEdit(goal)
+                                    } label: {
+                                        Label(L10n.string("common.edit"), systemImage: "pencil")
+                                    }
+                                    Button(role: .destructive) {
+                                        requestDelete(goal)
+                                    } label: {
+                                        Label(L10n.string("common.delete"), systemImage: "trash")
+                                    }
+                                }
                         }
                     }
                 }
@@ -117,17 +164,18 @@ struct GoalsView: View {
                 }
             }
             .overlay {
-                if let pendingDelete {
+                if let pendingDeletePersistentID,
+                   let goal = liveGoal(pendingDeletePersistentID) {
                     AppConfirmationDialog(
                         title: L10n.string("goals.deleteConfirm"),
                         message: L10n.string("common.deleteHint"),
                         confirmTitle: L10n.string("common.delete"),
                         confirmDestructive: true,
                         onConfirm: {
-                            deleteGoal(pendingDelete)
-                            self.pendingDelete = nil
+                            self.pendingDeletePersistentID = nil
+                            deleteGoal(goal)
                         },
-                        onCancel: { self.pendingDelete = nil }
+                        onCancel: { self.pendingDeletePersistentID = nil }
                     )
                 } else if let pendingDeleteShared {
                     AppConfirmationDialog(
@@ -147,7 +195,7 @@ struct GoalsView: View {
                     )
                 }
             }
-            .animation(.easeOut(duration: 0.2), value: pendingDelete?.id)
+            .animation(.easeOut(duration: 0.2), value: pendingDeletePersistentID)
             .animation(.easeOut(duration: 0.2), value: pendingDeleteShared?.id)
             .sheet(isPresented: $showCreate) {
                 goalCreateSheet
@@ -156,10 +204,11 @@ struct GoalsView: View {
                 sharedGoalCreateSheet
             }
             .sheet(isPresented: Binding(
-                get: { topUpGoal != nil },
-                set: { if !$0 { topUpGoal = nil; topUpText = "" } }
+                get: { topUpPersistentID != nil },
+                set: { if !$0 { topUpPersistentID = nil; topUpText = "" } }
             )) {
-                if let goal = topUpGoal {
+                if let topUpPersistentID,
+                   let goal = liveGoal(topUpPersistentID) {
                     topUpSheet(goal)
                 }
             }
@@ -167,10 +216,11 @@ struct GoalsView: View {
                 sharedContributeSheet(goal)
             }
             .sheet(isPresented: Binding(
-                get: { editingGoal != nil },
-                set: { if !$0 { editingGoal = nil } }
+                get: { editingPersistentID != nil },
+                set: { if !$0 { editingPersistentID = nil } }
             )) {
-                if let goal = editingGoal {
+                if let editingPersistentID,
+                   let goal = liveGoal(editingPersistentID) {
                     GoalEditSheet(goal: goal, accounts: accounts)
                 }
             }
@@ -311,11 +361,14 @@ struct GoalsView: View {
             }
             .foregroundStyle(.secondary)
 
+            // Contribute / mark-done only — never put Delete next to Contribute in a Form
+            // HStack (destructive role can steal taps / surface confirm too early).
+            // Delete is swipe, context menu, or VoiceOver action → QuietConfirm only.
             HStack(spacing: 12) {
                 Button(L10n.string("share.goal.contribute")) {
-                    contributeSharedGoal = goal
-                    contributeText = ""
+                    beginContributeShared(goal)
                 }
+                .buttonStyle(.borderless)
                 .font(.caption.weight(.semibold))
                 .disabled(goal.isCompleted)
                 Spacer()
@@ -323,12 +376,9 @@ struct GoalsView: View {
                     Button(L10n.string("share.goal.markDone")) {
                         Task { await shareService.markGoalCompleted(goal.id) }
                     }
+                    .buttonStyle(.borderless)
                     .font(.caption.weight(.semibold))
                 }
-                Button(L10n.string("common.delete"), role: .destructive) {
-                    pendingDeleteShared = goal
-                }
-                .font(.caption.weight(.semibold))
             }
         }
         .accessibilityElement(children: .contain)
@@ -342,8 +392,10 @@ struct GoalsView: View {
         )
         .accessibilityAction(named: L10n.string("share.goal.contribute")) {
             guard !goal.isCompleted else { return }
-            contributeSharedGoal = goal
-            contributeText = ""
+            beginContributeShared(goal)
+        }
+        .accessibilityAction(named: L10n.string("common.delete")) {
+            requestDeleteShared(goal)
         }
     }
 
@@ -390,36 +442,26 @@ struct GoalsView: View {
                 .font(.caption2)
                 .themeTertiary()
 
+                // Top-up / edit / mark-done only — never put Delete next to Top up in a Form
+                // HStack (destructive role can steal taps / surface confirm too early).
+                // Delete is swipe, context menu, or VoiceOver action → QuietConfirm only.
                 HStack(spacing: 12) {
                     Button(L10n.string("goals.topUp")) {
-                        topUpGoal = goal
-                        topUpText = ""
+                        beginTopUp(goal)
                     }
+                    .buttonStyle(.borderless)
                     .font(.caption.weight(.semibold))
-                    Button(L10n.string("common.edit")) { editingGoal = goal }
+                    Button(L10n.string("common.edit")) { beginEdit(goal) }
+                        .buttonStyle(.borderless)
                         .font(.caption.weight(.semibold))
                     Spacer()
                     if !goal.isCompleted, progress.ratio >= 1 {
                         Button(L10n.string("goals.markDone")) {
-                            goal.isCompleted = true
-                            do {
-                                try modelContext.save()
-                                saveError = nil
-                                QuietMilestoneService.noteGoalAchieved(
-                                    goalId: goal.id,
-                                    goalName: goal.name
-                                )
-                            } catch {
-                                goal.isCompleted = false
-                                saveError = L10n.string("store.saveFailed")
-                            }
+                            markGoalDone(goal)
                         }
+                        .buttonStyle(.borderless)
                         .font(.caption.weight(.semibold))
                     }
-                    Button(L10n.string("common.delete"), role: .destructive) {
-                        pendingDelete = goal
-                    }
-                    .font(.caption.weight(.semibold))
                 }
             }
             .accessibilityElement(children: .contain)
@@ -431,14 +473,13 @@ struct GoalsView: View {
                 L10n.string("a11y.voice.goal"),
             ])
             .accessibilityAction(named: L10n.string("goals.topUp")) {
-                topUpGoal = goal
-                topUpText = ""
+                beginTopUp(goal)
             }
             .accessibilityAction(named: L10n.string("common.edit")) {
-                editingGoal = goal
+                beginEdit(goal)
             }
             .accessibilityAction(named: L10n.string("common.delete")) {
-                pendingDelete = goal
+                requestDelete(goal)
             }
         }
     }
@@ -467,7 +508,7 @@ struct GoalsView: View {
             accountName: accounts.first { $0.id == goal.accountId }?.name ?? "",
             topUpText: $topUpText,
             onCancel: {
-                topUpGoal = nil
+                topUpPersistentID = nil
                 topUpText = ""
             },
             onSave: { confirmTopUp(goal) }
@@ -516,6 +557,60 @@ struct GoalsView: View {
         .presentationDetents([.medium])
     }
 
+    private func liveGoal(_ id: PersistentIdentifier) -> MoneyGoal? {
+        goals.first { $0.persistentModelID == id && !$0.isDeleted }
+    }
+
+    private func beginTopUp(_ goal: MoneyGoal) {
+        // Top-up and delete confirms must never overlap (CM-191).
+        pendingDeletePersistentID = nil
+        editingPersistentID = nil
+        topUpText = ""
+        topUpPersistentID = goal.persistentModelID
+    }
+
+    private func beginEdit(_ goal: MoneyGoal) {
+        pendingDeletePersistentID = nil
+        topUpPersistentID = nil
+        topUpText = ""
+        editingPersistentID = goal.persistentModelID
+    }
+
+    private func requestDelete(_ goal: MoneyGoal) {
+        topUpPersistentID = nil
+        topUpText = ""
+        editingPersistentID = nil
+        pendingDeletePersistentID = goal.persistentModelID
+    }
+
+    private func beginContributeShared(_ goal: SharedBudgetGoal) {
+        pendingDeleteShared = nil
+        contributeText = ""
+        contributeSharedGoal = goal
+    }
+
+    private func requestDeleteShared(_ goal: SharedBudgetGoal) {
+        contributeSharedGoal = nil
+        contributeText = ""
+        pendingDeleteShared = goal
+    }
+
+    private func markGoalDone(_ goal: MoneyGoal) {
+        guard !goal.isDeleted else { return }
+        goal.isCompleted = true
+        do {
+            try modelContext.save()
+            saveError = nil
+            QuietMilestoneService.noteGoalAchieved(
+                goalId: goal.id,
+                goalName: goal.name
+            )
+        } catch {
+            goal.isCompleted = false
+            saveError = L10n.string("store.saveFailed")
+        }
+    }
+
     private func createGoal() {
         let trimmed = name.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let target = Double(targetText.replacingOccurrences(of: ",", with: ".")), target > 0,
@@ -545,6 +640,8 @@ struct GoalsView: View {
     private func confirmTopUp(_ goal: MoneyGoal) {
         let amount = Double(topUpText.replacingOccurrences(of: ",", with: ".")) ?? 0
         guard amount > 0 else { return }
+        // Top-up only adds funds. Never delete, unlink, or recreate the goal (CM-191).
+        guard !goal.isDeleted else { return }
         let liveAccountId = accounts.first(where: { $0.id == goal.accountId && !$0.isArchived })?.id
             ?? AccountCatalog.primaryId(in: accounts)
         if goal.accountId != liveAccountId {
@@ -577,7 +674,7 @@ struct GoalsView: View {
         if progress.ratio >= 1 {
             QuietMilestoneService.noteGoalAchieved(goalId: goal.id, goalName: goal.name)
         }
-        topUpGoal = nil
+        topUpPersistentID = nil
         topUpText = ""
     }
 
@@ -599,6 +696,7 @@ struct GoalsView: View {
 
     private func deleteGoal(_ goal: MoneyGoal) {
         // Keep linkKind=.goal so top-ups stay out of ordinary cashflow / Stats after goal delete.
+        guard !goal.isDeleted else { return }
         modelContext.delete(goal)
         _ = persist()
         PhoneWatchSync.shared.pushSnapshot()
@@ -637,6 +735,8 @@ private struct GoalTopUpSheet: View {
                         .font(.footnote)
                         .themeTertiary()
                 }
+                // Top-up sheet is Save/Cancel only. Do not put Delete here —
+                // adding money must never offer to delete the goal (CM-191).
             }
             .metalListScreen()
             .checkMoneyDecimalKeyboardDismiss()
@@ -699,6 +799,8 @@ private struct GoalEditSheet: View {
                         label: L10n.string("goals.sourceAccount")
                     )
                 }
+                // Edit sheet is Save/Cancel only. Do not put Delete here —
+                // rename/edit must never offer delete (CM-191).
             }
             .metalListScreen()
             .checkMoneyFormKeyboard(focus: $focus, orderedFields: fields)
@@ -732,6 +834,11 @@ private struct GoalEditSheet: View {
         guard let target = Double(targetText.replacingOccurrences(of: ",", with: ".")), target > 0,
               !trimmed.isEmpty
         else { return }
+        guard !goal.isDeleted else { return }
+        // Capture identity before mutations — rename / save must never
+        // regenerate id, delete, or reinsert the model (CM-79 / CM-191).
+        let businessId = goal.id
+        let storeID = goal.persistentModelID
         goal.name = trimmed
         goal.targetAmount = target
         goal.accountId = accounts.contains(where: { $0.id == accountId && !$0.isArchived })
@@ -740,8 +847,16 @@ private struct GoalEditSheet: View {
         if let account = accounts.first(where: { $0.id == goal.accountId }) {
             goal.currency = account.currency
         }
+        if goal.id != businessId {
+            goal.id = businessId
+        }
         do {
             try modelContext.save()
+            let fetched = (try? modelContext.fetch(FetchDescriptor<MoneyGoal>())) ?? []
+            let stillThere = fetched.contains {
+                ($0.persistentModelID == storeID || $0.id == businessId) && !$0.isDeleted
+            }
+            guard stillThere else { return }
             PhoneWatchSync.shared.pushSnapshot()
             dismiss()
         } catch {

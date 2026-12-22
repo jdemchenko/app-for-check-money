@@ -114,6 +114,9 @@ jobs:
           path: xcodebuild-release.log
 
   debug-build-screens:
+    # One hosted macos-26 runner is often all this repo gets. A second macOS job
+    # that sits queued for 15m is cancelled before it starts, so run after Release.
+    needs: release-build
     runs-on: macos-26
     timeout-minutes: 45
     steps:
