@@ -231,10 +231,54 @@ enum SharedVoiceParser {
         options: []
     )
 
+    /// Month names the calendar-date parser knows (RU / EN / BE). Longest first in the regex.
+    private static let calendarMonthByName: [String: Int] = [
+        "января": 1, "январь": 1, "january": 1, "jan": 1, "студзеня": 1, "студзень": 1,
+        "февраля": 2, "февраль": 2, "february": 2, "feb": 2, "лютага": 2, "люты": 2,
+        "марта": 3, "март": 3, "march": 3, "mar": 3, "сакавіка": 3, "сакавік": 3,
+        "апреля": 4, "апрель": 4, "april": 4, "apr": 4, "красавіка": 4, "красавік": 4,
+        "мая": 5, "май": 5, "may": 5, "траўня": 5, "травень": 5,
+        "июня": 6, "июнь": 6, "june": 6, "jun": 6, "чэрвеня": 6, "чэрвень": 6,
+        "июля": 7, "июль": 7, "july": 7, "jul": 7, "ліпеня": 7, "ліпень": 7,
+        "августа": 8, "август": 8, "august": 8, "aug": 8, "жніўня": 8, "жнівень": 8,
+        "сентября": 9, "сентябрь": 9, "september": 9, "sep": 9, "sept": 9, "верасня": 9, "верасень": 9,
+        "октября": 10, "октябрь": 10, "october": 10, "oct": 10, "кастрычніка": 10, "кастрычнік": 10,
+        "ноября": 11, "ноябрь": 11, "november": 11, "nov": 11, "лістапада": 11, "лістапад": 11,
+        "декабря": 12, "декабрь": 12, "december": 12, "dec": 12, "снежня": 12, "снежань": 12,
+    ]
+
+    private static let calendarMonthAlt: String = calendarMonthByName.keys
+        .sorted { $0.count > $1.count }
+        .map { NSRegularExpression.escapedPattern(for: $0) }
+        .joined(separator: "|")
+
+    /// English month-then-day only — RU nominative «март 50» must stay an amount.
+    private static let calendarEnglishMonthAlt: String = [
+        "january", "february", "march", "april", "may", "june", "july", "august",
+        "september", "october", "november", "december",
+        "jan", "feb", "mar", "apr", "jun", "jul", "aug", "sep", "sept", "oct", "nov", "dec",
+    ].sorted { $0.count > $1.count }.joined(separator: "|")
+
+    /// «19 декабря» / «19 December» / «19-го декабря 2026».
+    private static let calendarDayMonth = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb
+            + #"(\d{1,2})(?:\s*-?\s*(?:го|ого|е|ье|th|st|nd|rd))?\s+("#
+            + calendarMonthAlt + #")"# + wa + #"(?:\s+(\d{4}))?"#,
+        options: []
+    )
+
+    /// «December 19» / «Dec 19, 2026».
+    private static let calendarMonthDay = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb + #"("# + calendarEnglishMonthAlt + #")\s+(\d{1,2})(?:st|nd|rd|th)?"#
+            + wa + #"(?:\s*,?\s*(\d{4}))?"#,
+        options: []
+    )
+
     /// Narrative clause boundaries: потом / затем / также / ещё / оплатил / заказал / date / weekday anchors.
     /// Use `wa` (not JS/`\b`) so Cyrillic tokens match.
+    /// Lookbehind is `\S` so «700 $ сегодня» still splits (currency symbols are not letters).
     private static let narrativeSplit = try! NSRegularExpression(
-        pattern: #"(?i)(?:\s+потом\s+|\s+затем\s+|\s+также\s+|\s+а\s+ещ[её]\s+|\s+ещ[её]\s+|\s+после\s+(?:этого|того)\s+|(?<=[\p{L}\d.])\s+(?=оплатил[аи]?"# + wa + #")|(?<=[\p{L}\d.])\s+(?=заказал[аи]?"# + wa + #")|(?<=[\p{L}\d.])\s+(?=утром"# + wa + #")|(?<=[\p{L}\d.])\s+(?=вечером"# + wa + #")|(?<=[\p{L}\d.])\s+(?=сегодня"# + wa + #")|(?<=[\p{L}\d.])\s+(?=вчера"# + wa + #")|(?<=[\p{L}\d.])\s+(?=позавчера"# + wa + #")|(?<=[\p{L}\d.])\s+(?=во?\s+(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю]|пн|вт|ср|чт|пт|сб|вс)"# + wa + #")|(?<=[\p{L}\d.])\s+(?=(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю])"# + wa + #"))"#,
+        pattern: #"(?i)(?:\s+потом\s+|\s+затем\s+|\s+также\s+|\s+а\s+ещ[её]\s+|\s+ещ[её]\s+|\s+после\s+(?:этого|того)\s+|(?<=\S)\s+(?=оплатил[аи]?"# + wa + #")|(?<=\S)\s+(?=заказал[аи]?"# + wa + #")|(?<=\S)\s+(?=утром"# + wa + #")|(?<=\S)\s+(?=вечером"# + wa + #")|(?<=\S)\s+(?=сегодня"# + wa + #")|(?<=\S)\s+(?=вчера"# + wa + #")|(?<=\S)\s+(?=позавчера"# + wa + #")|(?<=\S)\s+(?=во?\s+(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю]|пн|вт|ср|чт|пт|сб|вс)"# + wa + #")|(?<=\S)\s+(?=(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю])"# + wa + #")|(?<=\S)\s+(?=\d{1,2}(?:\s*-?\s*(?:го|ого|е))?\s+(?:"# + calendarMonthAlt + #")"# + wa + #")|(?<=\S)\s+(?=(?:"# + calendarEnglishMonthAlt + #")\s+\d{1,2}"# + wa + #"))"#,
         options: []
     )
 
@@ -466,13 +510,15 @@ enum SharedVoiceParser {
     ].map { TextNormalizer.normalize($0) })
 
     static func parseAmount(from text: String) -> Double? {
-        if let fromWords = AmountWords.parse(from: text) {
+        // «19 декабря» / «21 December» — the day number is a date, never the spend.
+        let dated = stripCalendarDates(from: text)
+        if let fromWords = AmountWords.parse(from: dated) {
             return fromWords
         }
-        if let slang = VoiceLexicon.slangAmount(in: text) {
+        if let slang = VoiceLexicon.slangAmount(in: dated) {
             return slang
         }
-        var cleaned = AmountWords.stripClockTimes(from: text)
+        var cleaned = AmountWords.stripClockTimes(from: dated)
         cleaned = cleaned.replacingOccurrences(
             of: #"(\d)\s+(\d{3})\b"#,
             with: "$1$2",
@@ -803,6 +849,8 @@ enum SharedVoiceParser {
         var working = frequency != nil ? stripRecurringCues(rawText) : rawText
         // Strip «три дня назад» before amount so spelled «три» is not the amount.
         working = VoiceLexicon.stripRelativeDayPhrases(working)
+        // Strip «19 декабря» so the day number never becomes the amount or the note.
+        working = stripCalendarDates(from: working)
 
         let amount = parseAmount(from: working)
         var type = inferType(from: working)
@@ -1163,6 +1211,89 @@ enum SharedVoiceParser {
         return beautySalonCue.firstMatch(in: text, options: [], range: range) != nil
     }
 
+    /// Drop «19 декабря» / «December 19» so the day number is never parsed as money.
+    static func stripCalendarDates(from text: String) -> String {
+        var working = text
+        for re in [calendarDayMonth, calendarMonthDay] {
+            let full = NSRange(working.startIndex..., in: working)
+            working = re.stringByReplacingMatches(
+                in: working, options: [], range: full, withTemplate: " "
+            )
+        }
+        return working.replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// First calendar date in `text` → day offset vs today. Future dates without a year
+    /// roll back one year (expense logging defaults to the past).
+    static func calendarDayOffset(in text: String, now: Date = .now, calendar: Calendar = .current) -> Int? {
+        struct Hit {
+            var location: Int
+            var day: Int
+            var month: Int
+            var year: Int?
+        }
+        var hits: [Hit] = []
+        let range = NSRange(text.startIndex..., in: text)
+        for match in calendarDayMonth.matches(in: text, options: [], range: range) {
+            guard match.numberOfRanges >= 3,
+                  let dayRange = Range(match.range(at: 1), in: text),
+                  let monthRange = Range(match.range(at: 2), in: text),
+                  let day = Int(text[dayRange]),
+                  let month = calendarMonthByName[String(text[monthRange]).lowercased()]
+            else { continue }
+            var year: Int?
+            if match.numberOfRanges >= 4, match.range(at: 3).location != NSNotFound,
+               let yearRange = Range(match.range(at: 3), in: text) {
+                year = Int(text[yearRange])
+            }
+            hits.append(Hit(location: match.range.location, day: day, month: month, year: year))
+        }
+        for match in calendarMonthDay.matches(in: text, options: [], range: range) {
+            guard match.numberOfRanges >= 3,
+                  let monthRange = Range(match.range(at: 1), in: text),
+                  let dayRange = Range(match.range(at: 2), in: text),
+                  let day = Int(text[dayRange]),
+                  let month = calendarMonthByName[String(text[monthRange]).lowercased()]
+            else { continue }
+            var year: Int?
+            if match.numberOfRanges >= 4, match.range(at: 3).location != NSNotFound,
+               let yearRange = Range(match.range(at: 3), in: text) {
+                year = Int(text[yearRange])
+            }
+            hits.append(Hit(location: match.range.location, day: day, month: month, year: year))
+        }
+        guard let first = hits.min(by: { $0.location < $1.location }) else { return nil }
+        return offsetToCalendarDay(day: first.day, month: first.month, year: first.year, now: now, calendar: calendar)
+    }
+
+    static func offsetToCalendarDay(
+        day: Int,
+        month: Int,
+        year: Int?,
+        now: Date = .now,
+        calendar: Calendar = .current
+    ) -> Int? {
+        guard (1...31).contains(day), (1...12).contains(month) else { return nil }
+        var comps = DateComponents()
+        comps.year = year ?? calendar.component(.year, from: now)
+        comps.month = month
+        comps.day = day
+        guard var date = calendar.date(from: comps),
+              calendar.component(.day, from: date) == day,
+              calendar.component(.month, from: date) == month
+        else { return nil }
+        let today = calendar.startOfDay(for: now)
+        if year == nil, calendar.startOfDay(for: date) > today {
+            comps.year = (comps.year ?? calendar.component(.year, from: now)) - 1
+            guard let previous = calendar.date(from: comps),
+                  calendar.component(.day, from: previous) == day
+            else { return nil }
+            date = previous
+        }
+        return calendar.dateComponents([.day], from: today, to: calendar.startOfDay(for: date)).day
+    }
+
     /// Days since the most recent `weekday` (1=Sun…7=Sat), including today → 0.
     /// Expenses default to past; «следующ*» / «next» → future occurrence.
     static func offsetToWeekday(_ targetWeekday: Int, from date: Date = .now, preferFuture: Bool = false) -> Int {
@@ -1198,6 +1329,11 @@ enum SharedVoiceParser {
 
         if let relative = VoiceLexicon.relativeDayOffset(in: text) {
             return DateAnchor(offset: relative, part: part, dayExplicit: true)
+        }
+
+        // «19 декабря» / «December 19» — calendar day, not a bare amount.
+        if let calendarOffset = calendarDayOffset(in: text) {
+            return DateAnchor(offset: calendarOffset, part: part, dayExplicit: true)
         }
 
         // «вечером вчерашнего дня» before bare «вчера» / «вечером».
@@ -1325,7 +1461,7 @@ enum SharedVoiceParser {
     /// Rough count of distinct amount mentions (digits or spelled) for recurring gating.
     /// A single «7 рублей 40 копеек» / «двадцать пять рублей» counts as **one** mention.
     static func countAmountMentions(in text: String) -> Int {
-        var working = AmountWords.stripClockTimes(from: text)
+        var working = stripCalendarDates(from: AmountWords.stripClockTimes(from: text))
 
         // Collapse compound digit amounts to one token each.
         let collapse: [(String, String)] = [
@@ -1638,7 +1774,7 @@ enum SharedVoiceParser {
     }
 
     private static func stripAmountsAndCurrency(_ text: String) -> String {
-        var working = text
+        var working = stripCalendarDates(from: text)
         // Strip only the currency token attached to the amount (keep «долларов» in notes).
         let unitPatterns = [
             #"(?i)"# + amountNumberPattern + #"\s*"# + currencyTokenPattern,
@@ -2338,6 +2474,30 @@ extension SharedVoiceParser {
             }
             for d in ivan where TextNormalizer.normalize(d.note).contains("ульян") {
                 failures.append("ivan note leaked companion: \(d.note)")
+            }
+        }
+
+        let ivanDates = parseMany(
+            rawText: "19 декабря я потратил 45 руб. на продукты также 21 декабря я купил себе мотоциклы и потратила 700 $ сегодня я оплатил подписку Яндекс музыка 3,5 доллара",
+            categories: categories,
+            bareRubleCurrency: "byn"
+        )
+        if ivanDates.count != 3 {
+            failures.append("ivan dates count: got \(ivanDates.count) expected 3")
+        } else {
+            let dec19 = offsetToCalendarDay(day: 19, month: 12, year: nil)
+            let dec21 = offsetToCalendarDay(day: 21, month: 12, year: nil)
+            if ivanDates[0].amount != 45 || ivanDates[0].currencyRaw != "byn" || ivanDates[0].categoryId != "food" || ivanDates[0].dayOffset != dec19 {
+                failures.append("ivan dates[0] food: \(ivanDates[0])")
+            }
+            if ivanDates[1].amount != 700 || ivanDates[1].currencyRaw != "usd" || ivanDates[1].categoryId != "transport" || ivanDates[1].dayOffset != dec21 {
+                failures.append("ivan dates[1] motorcycle: \(ivanDates[1])")
+            }
+            if ivanDates[2].amount != 3.5 || ivanDates[2].currencyRaw != "usd" || ivanDates[2].categoryId != "subscriptions" || ivanDates[2].frequencyRaw != "monthly" || ivanDates[2].dayOffset != 0 {
+                failures.append("ivan dates[2] yandex: \(ivanDates[2])")
+            }
+            if ivanDates.contains(where: { $0.amount == 19 || $0.amount == 21 }) {
+                failures.append("ivan dates stole a calendar day as amount")
             }
         }
 
