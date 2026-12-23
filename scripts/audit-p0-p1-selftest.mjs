@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Gates for full-audit P0/P1 money-trust fixes (build 220+ / audit v4).
+ * Gates for full-audit P0/P1 money-trust fixes (build 221+ / audit v4).
  * Mirrors: Spaces Bool leave/delete, sticky/TTL reset, symbolName degrade,
  * STRIP omit-key, unlock pushSnapshot, flashQuiet keeps undo IDs, etc.
  */
@@ -514,9 +514,9 @@ if (!pbx.includes("A72000000000000000000001") || !pbx.includes("A720000000000000
 } else ok("pbx Watch PrivacyInfo resources");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "220"))) {
-  fail(`build must be 220 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 220");
+if (!(versions.length >= 8 && versions.every((v) => v === "221"))) {
+  fail(`build must be 221 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 221");
 
 // Static membership: SharedWatchGlanceSnapshot only in Watch / WatchWidgets (not iOS / PhoneWidgets)
 function pbxTargetContains(fileName, targetName) {
