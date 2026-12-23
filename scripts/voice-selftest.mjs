@@ -1514,8 +1514,41 @@ function splitNarrative(text) {
     if (multi.length >= 2) expanded.push(...multi);
     else expanded.push(part);
   }
-  const withAmount = expanded.filter((p) => parseAmount(p) != null);
-  return withAmount.length >= 2 ? expanded : [text];
+  const stitched = stitchDateBoundSegments(expanded);
+  const withAmount = stitched.filter((p) => parseAmount(p) != null);
+  return withAmount.length >= 2 ? stitched : [text];
+}
+
+function dateClauseBelongsToPreviousAmount(parts, index) {
+  for (let j = index + 1; j < parts.length; j++) {
+    const next = parts[j];
+    if (detectDateAnchor(next)?.dayExplicit) return true;
+    if (parseAmount(next) != null) return false;
+  }
+  return true;
+}
+
+function stitchDateBoundSegments(parts) {
+  const out = [];
+  for (let i = 0; i < parts.length; i++) {
+    const part = parts[i];
+    const hasAmount = parseAmount(part) != null;
+    const hasDate = Boolean(detectDateAnchor(part)?.dayExplicit);
+    const prev = out[out.length - 1];
+    if (
+      !hasAmount &&
+      hasDate &&
+      prev != null &&
+      parseAmount(prev) != null &&
+      !detectDateAnchor(prev)?.dayExplicit &&
+      dateClauseBelongsToPreviousAmount(parts, i)
+    ) {
+      out[out.length - 1] = `${prev} ${part}`.trim();
+      continue;
+    }
+    out.push(part);
+  }
+  return out;
 }
 
 function countAmountMentions(text) {
@@ -3037,6 +3070,34 @@ const multiCases = [
     input: "December 19 coffee 8",
     expect: [
       { amount: 8, categoryId: "food", dayOffset: offsetToCalendarDay(19, 12) },
+    ],
+  },
+  {
+    name: "ivan 100 руб вчера такси — amount before date keeps taxi yesterday",
+    input: "100 руб. вчера такси позавчера 15 руб. магазин сегодня 20 $ подписка",
+    expect: [
+      {
+        amount: 100,
+        currency: "byn",
+        categoryId: "transport",
+        dayOffset: -1,
+        type: "expense",
+      },
+      {
+        amount: 15,
+        currency: "byn",
+        categoryId: "food",
+        dayOffset: -2,
+        type: "expense",
+      },
+      {
+        amount: 20,
+        currency: "usd",
+        categoryId: "subscriptions",
+        frequency: "monthly",
+        dayOffset: 0,
+        type: "expense",
+      },
     ],
   },
 ];

@@ -1454,8 +1454,51 @@ enum SharedVoiceParser {
         }
 
         // Keep date-only clauses («утром», «вчера я») so materialize can advance anchors.
-        let withAmount = expanded.filter { parseAmount(from: $0) != nil }
-        return withAmount.count >= 2 ? expanded : [text]
+        // Re-bind a trailing date/category («100 руб. вчера такси») to the amount it followed.
+        let stitched = stitchDateBoundSegments(expanded)
+        let withAmount = stitched.filter { parseAmount(from: $0) != nil }
+        return withAmount.count >= 2 ? stitched : [text]
+    }
+
+    /// Date words split off the previous amount must stay with that expense when the
+    /// date clause has no amount of its own («100 руб.» + «вчера такси»).
+    /// A date that introduces the next spend («25 руб сегодня вечером каршеринг 12») stays put
+    /// so materialize can advance the day on the following amount.
+    private static func stitchDateBoundSegments(_ parts: [String]) -> [String] {
+        var out: [String] = []
+        for (index, part) in parts.enumerated() {
+            let hasAmount = parseAmount(from: part) != nil
+            let hasDate = detectDateAnchor(in: part)?.dayExplicit == true
+            if !hasAmount,
+               hasDate,
+               let prev = out.last,
+               parseAmount(from: prev) != nil,
+               detectDateAnchor(in: prev)?.dayExplicit != true,
+               dateClauseBelongsToPreviousAmount(parts, index: index) {
+                out[out.count - 1] = (prev + " " + part)
+                    .trimmingCharacters(in: .whitespacesAndNewlines)
+                continue
+            }
+            out.append(part)
+        }
+        return out
+    }
+
+    /// True when a date-only clause trails the previous amount: the next explicit date
+    /// arrives before any later amount («вчера такси позавчера 15»), or nothing follows.
+    private static func dateClauseBelongsToPreviousAmount(_ parts: [String], index: Int) -> Bool {
+        var cursor = index + 1
+        while cursor < parts.count {
+            let next = parts[cursor]
+            if detectDateAnchor(in: next)?.dayExplicit == true {
+                return true
+            }
+            if parseAmount(from: next) != nil {
+                return false
+            }
+            cursor += 1
+        }
+        return true
     }
 
     /// Rough count of distinct amount mentions (digits or spelled) for recurring gating.
@@ -2498,6 +2541,25 @@ extension SharedVoiceParser {
             }
             if ivanDates.contains(where: { $0.amount == 19 || $0.amount == 21 }) {
                 failures.append("ivan dates stole a calendar day as amount")
+            }
+        }
+
+        let ivanRelative = parseMany(
+            rawText: "100 руб. вчера такси позавчера 15 руб. магазин сегодня 20 $ подписка",
+            categories: categories,
+            bareRubleCurrency: "byn"
+        )
+        if ivanRelative.count != 3 {
+            failures.append("ivan relative count: got \(ivanRelative.count) expected 3")
+        } else {
+            if ivanRelative[0].amount != 100 || ivanRelative[0].currencyRaw != "byn" || ivanRelative[0].categoryId != "transport" || ivanRelative[0].dayOffset != -1 {
+                failures.append("ivan relative[0] taxi: \(ivanRelative[0])")
+            }
+            if ivanRelative[1].amount != 15 || ivanRelative[1].currencyRaw != "byn" || ivanRelative[1].categoryId != "food" || ivanRelative[1].dayOffset != -2 {
+                failures.append("ivan relative[1] shop: \(ivanRelative[1])")
+            }
+            if ivanRelative[2].amount != 20 || ivanRelative[2].currencyRaw != "usd" || ivanRelative[2].categoryId != "subscriptions" || ivanRelative[2].frequencyRaw != "monthly" || ivanRelative[2].dayOffset != 0 {
+                failures.append("ivan relative[2] subscription: \(ivanRelative[2])")
             }
         }
 
