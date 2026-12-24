@@ -514,9 +514,9 @@ if (!pbx.includes("A72000000000000000000001") || !pbx.includes("A720000000000000
 } else ok("pbx Watch PrivacyInfo resources");
 
 const versions = [...pbx.matchAll(/CURRENT_PROJECT_VERSION = (\d+);/g)].map((m) => m[1]);
-if (!(versions.length >= 8 && versions.every((v) => v === "221"))) {
-  fail(`build must be 221 on all targets (got ${[...new Set(versions)].join(",")})`);
-} else ok("build 221");
+if (!(versions.length >= 8 && versions.every((v) => v === "222"))) {
+  fail(`build must be 222 on all targets (got ${[...new Set(versions)].join(",")})`);
+} else ok("build 222");
 
 // Static membership: SharedWatchGlanceSnapshot only in Watch / WatchWidgets (not iOS / PhoneWidgets)
 function pbxTargetContains(fileName, targetName) {

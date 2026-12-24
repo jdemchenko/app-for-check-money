@@ -170,7 +170,7 @@ const HUNDREDS = {
   девятьсот: 900, hundred: 100,
 };
 const THOUSAND_WORDS = new Set([
-  "тысяча", "тысячи", "тысяч", "тысячу", "тыща", "тыщи", "тыс",
+  "тысяча", "тысячи", "тысяч", "тысячу", "тыща", "тыщи", "тыщу", "тыс",
   "thousand", "thousands",
 ]);
 const HALF_WORDS = new Set([
@@ -263,6 +263,7 @@ const CATEGORIES = [
       "парковка", "parking", "поезд", "train",
       "трамвай", "tram", "самокат", "scooter", "каршеринг", "carshare", "carsharing",
       "проезд", "fare",
+      "билет", "билеты", "билета", "ticket", "tickets",
       "мотоцикл", "мотоциклы", "мотоцикла", "motorcycle", "motorbike",
     ],
   },
@@ -855,7 +856,7 @@ function slangAmount(text) {
 }
 
 function parseAmount(text) {
-  const dated = stripCalendarDates(text);
+  const dated = stripCalendarDates(stripRelativeDayPhrases(text));
   const normalized = stripClockTimes(normalize(dated));
   const withKopeks = parseRublesAndKopeks(normalized);
   if (withKopeks != null) return withKopeks;
@@ -1149,7 +1150,7 @@ const MONTHLY_RE =
   new RegExp(`${WB}(every\\s+month|each\\s+month|monthly|per\\s+month|раз\\s+в\\s+месяц|каждый\\s+месяц|каждую\\s+месяц|ежемесячно|раз\\s+в\\s+мес)${WA}`, "i");
 const WEEKLY_RE =
   new RegExp(`${WB}(every\\s+week|each\\s+week|weekly|per\\s+week|раз\\s+в\\s+недел[юи]|каждую\\s+неделю|каждый\\s+недел[юи]|еженедельно)${WA}`, "i");
-const SPELLED_AMOUNT_LOOKAHEAD = "(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тысячи|тысяч|тысячу|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand|pięć|piec|fünf|funf|dziesięć|dziesiec|zehn)";
+const SPELLED_AMOUNT_LOOKAHEAD = "(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тысячи|тысяч|тысячу|тыща|тыщу|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand|pięć|piec|fünf|funf|dziesięć|dziesiec|zehn)";
 // Clause comma needs whitespace after `,` so `3,5` stays one decimal;
 // `кофе 5, такси 12` / `30 продукты, 15 такси` still split.
 const MULTI_SPLIT = new RegExp(
@@ -1201,6 +1202,67 @@ function stripCalendarDates(text) {
     .trim();
 }
 
+const DAYS_AGO_SPELLED = {
+  один: 1, одна: 1, два: 2, две: 2, три: 3, четыре: 4, пять: 5,
+  шесть: 6, семь: 7, восемь: 8, девять: 9, десять: 10,
+  одиннадцать: 11, двенадцать: 12, тринадцать: 13, четырнадцать: 14,
+  пятнадцать: 15, шестнадцать: 16, семнадцать: 17, восемнадцать: 18,
+  девятнадцать: 19, двадцать: 20,
+};
+const DAYS_AGO_COUNT_ALT = ["\\d{1,2}", ...Object.keys(DAYS_AGO_SPELLED).sort((a, b) => b.length - a.length)].join("|");
+const DAYS_AGO_PATTERN = `(?:день\\s+назад|(?:${DAYS_AGO_COUNT_ALT})\\s+(?:день|дня|дней)\\s+назад)`;
+const DAYS_AGO_RE = new RegExp(`${WB}${DAYS_AGO_PATTERN}${WA}`, "giu");
+const RELATIVE_DAY_ALIASES = [
+  { offset: -3, aliases: ["три дня назад", "three days ago", "тры дні таму"] },
+  { offset: -7, aliases: ["неделю назад", "на прошлой неделе", "a week ago", "last week", "тыдзень таму"] },
+  { offset: -30, aliases: ["месяц назад", "a month ago", "месяц таму"] },
+];
+
+function daysAgoCount(match) {
+  const normalized = normalize(match);
+  if (normalized.startsWith("день назад")) return 1;
+  const first = normalized.split(" ")[0];
+  const digits = Number.parseInt(first, 10);
+  if (Number.isInteger(digits) && digits >= 1 && digits <= 31 && String(digits) === first) return digits;
+  return DAYS_AGO_SPELLED[first] ?? null;
+}
+
+function relativeDayOffset(text) {
+  const normalized = normalize(text);
+  let best = null;
+  for (const row of RELATIVE_DAY_ALIASES) {
+    for (const alias of row.aliases) {
+      const a = normalize(alias);
+      const idx = a ? normalized.indexOf(a) : -1;
+      if (idx < 0) continue;
+      if (!best || idx < best.location || (idx === best.location && a.length > best.len)) {
+        best = { offset: row.offset, len: a.length, location: idx };
+      }
+    }
+  }
+  DAYS_AGO_RE.lastIndex = 0;
+  const match = DAYS_AGO_RE.exec(String(text));
+  if (match) {
+    const count = daysAgoCount(match[0]);
+    if (count != null && (!best || match.index < best.location)) {
+      best = { offset: -count, len: match[0].length, location: match.index };
+    }
+  }
+  return best?.offset ?? null;
+}
+
+function stripRelativeDayPhrases(text) {
+  let working = String(text);
+  const phrases = RELATIVE_DAY_ALIASES.flatMap((row) => row.aliases).sort((a, b) => b.length - a.length);
+  for (const phrase of phrases) {
+    const escaped = phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    working = working.replace(new RegExp(`${WB}${escaped}${WA}`, "giu"), " ");
+  }
+  DAYS_AGO_RE.lastIndex = 0;
+  working = working.replace(DAYS_AGO_RE, " ");
+  return working.replace(/\s+/g, " ").trim();
+}
+
 function offsetToCalendarDay(day, month, year = null, now = new Date()) {
   if (!(day >= 1 && day <= 31 && month >= 1 && month <= 12)) return null;
   let y = year ?? now.getFullYear();
@@ -1238,7 +1300,7 @@ function calendarDayOffset(text, now = new Date()) {
 }
 
 const NARRATIVE_SPLIT = new RegExp(
-  `(?:\\s+потом\\s+|\\s+затем\\s+|\\s+также\\s+|\\s+а\\s+ещ[её]\\s+|\\s+ещ[её]\\s+|\\s+после\\s+(?:этого|того)\\s+|(?<=\\S)\\s+(?=оплатил[аи]?${WA})|(?<=\\S)\\s+(?=заказал[аи]?${WA})|(?<=\\S)\\s+(?=утром${WA})|(?<=\\S)\\s+(?=вечером${WA})|(?<=\\S)\\s+(?=сегодня${WA})|(?<=\\S)\\s+(?=вчера${WA})|(?<=\\S)\\s+(?=позавчера${WA})|(?<=\\S)\\s+(?=во?\\s+(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю]|пн|вт|ср|чт|пт|сб|вс)${WA})|(?<=\\S)\\s+(?=(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю])${WA})|(?<=\\S)\\s+(?=\\d{1,2}(?:\\s*-?\\s*(?:го|ого|е))?\\s+(?:${CALENDAR_MONTH_ALT})${WA})|(?<=\\S)\\s+(?=(?:${CALENDAR_EN_MONTH_ALT})\\s+\\d{1,2}${WA}))`,
+  `(?:\\s+потом\\s+|\\s+затем\\s+|\\s+также\\s+|\\s+а\\s+ещ[её]\\s+|\\s+ещ[её]\\s+|\\s+после\\s+(?:этого|того)\\s+|(?<=\\S)\\s+(?=оплатил[аи]?${WA})|(?<=\\S)\\s+(?=заказал[аи]?${WA})|(?<=\\S)\\s+(?=утром${WA})|(?<=\\S)\\s+(?=вечером${WA})|(?<=\\S)\\s+(?=сегодня${WA})|(?<=\\S)\\s+(?=вчера${WA})|(?<=\\S)\\s+(?=позавчера${WA})|(?<=\\S)\\s+(?=${DAYS_AGO_PATTERN}${WA})|(?<=\\S)\\s+(?=во?\\s+(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю]|пн|вт|ср|чт|пт|сб|вс)${WA})|(?<=\\S)\\s+(?=(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю])${WA})|(?<=\\S)\\s+(?=\\d{1,2}(?:\\s*-?\\s*(?:го|ого|е))?\\s+(?:${CALENDAR_MONTH_ALT})${WA})|(?<=\\S)\\s+(?=(?:${CALENDAR_EN_MONTH_ALT})\\s+\\d{1,2}${WA}))`,
   "giu"
 );
 const SESSION_EUR = new RegExp(
@@ -1352,6 +1414,10 @@ function detectDateAnchor(text) {
   }
   if (new RegExp(`${WB}(?:позавчера|day\\s+before\\s+yesterday)${WA}`, "i").test(text)) {
     return { offset: -2, part, dayExplicit: true };
+  }
+  const relative = relativeDayOffset(text);
+  if (relative != null) {
+    return { offset: relative, part, dayExplicit: true };
   }
   if (new RegExp(`${WB}(?:вчера|yesterday)${WA}`, "i").test(text)) {
     return { offset: -1, part, dayExplicit: true };
@@ -1552,7 +1618,7 @@ function stitchDateBoundSegments(parts) {
 }
 
 function countAmountMentions(text) {
-  let working = stripCalendarDates(stripClockTimes(text));
+  let working = stripCalendarDates(stripRelativeDayPhrases(stripClockTimes(text)));
   const collapse = [
     [/\d+\s*(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)\s+\d{1,2}\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?)/gi, " AMT "],
     [/(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто)(?:\s+(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять))?\s+(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br)\s+(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|\d{1,2})\s*(?:копе(?:ек|йки|йка)|коп\.?|cents?|капеек)/gi, " AMT "],
@@ -1562,7 +1628,7 @@ function countAmountMentions(text) {
   ];
   for (const [re, repl] of collapse) working = working.replace(re, repl);
   const spelledWord =
-    "(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот|тысяча|тысячи|тысяч|тысячу|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|hundred|thousand|pięć|piec|fünf|funf|dziesięć|dziesiec|zehn)";
+    "(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот|тысяча|тысячи|тысяч|тысячу|тыща|тыщу|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|hundred|thousand|pięć|piec|fünf|funf|dziesięć|dziesiec|zehn)";
   const spelledPhrase = new RegExp(
     `${WB}${spelledWord}(?:\\s+(?:и|and)\\s+${spelledWord}|\\s+${spelledWord})*(?:\\s+(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br|копе(?:ек|йки|йка)|dollars?|доллар(?:ов|а|ы)?))?${WA}`,
     "gi"
@@ -1593,6 +1659,22 @@ function isBeautySalon(text) {
   return BEAUTY_SALON_CUE.test(text);
 }
 
+const TICKET_CUE = new RegExp(`${WB}(?:билет${LETTER}*|tickets?)${WA}`, "i");
+const TICKET_ENTERTAINMENT_CUE = new RegExp(
+  `${WB}(?:кино${LETTER}*|кинотеатр${LETTER}*|концерт${LETTER}*|театр${LETTER}*|cinema|movie|concert|theat(?:er|re))${WA}`,
+  "i"
+);
+
+function isTicketExpense(text) {
+  TICKET_CUE.lastIndex = 0;
+  return TICKET_CUE.test(text);
+}
+
+function isTicketEntertainment(text) {
+  TICKET_ENTERTAINMENT_CUE.lastIndex = 0;
+  return TICKET_ENTERTAINMENT_CUE.test(text);
+}
+
 function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null, bare = bareRubleSetting) {
   rawText = foldBelarusianSpeech(rawText);
   const session = sessionCurrency ?? detectSessionCurrency(rawText);
@@ -1602,13 +1684,17 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   const brand = detectSubscriptionBrand(rawText);
   const subscription = detectSubscription(rawText) ?? (brand ? "monthly" : null);
   const frequency = detectFrequency(rawText) ?? subscription;
-  const working = stripCalendarDates(frequency ? stripRecurringCues(rawText) : rawText);
+  const working = stripCalendarDates(
+    stripRelativeDayPhrases(frequency ? stripRecurringCues(rawText) : rawText)
+  );
   const amount = parseAmount(working);
   let type = inferType(working);
   const delivery = isFoodDelivery(working) || isFoodDelivery(rawText);
   const meal = isFoodMeal(working) || isFoodMeal(rawText);
   const fuel = isFuelExpense(working) || isFuelExpense(rawText);
   const salon = isBeautySalon(working) || isBeautySalon(rawText);
+  const tickets = isTicketExpense(working) || isTicketExpense(rawText);
+  const ticketEntertainment = tickets && (isTicketEntertainment(working) || isTicketEntertainment(rawText));
   const hasSubCue = Boolean(subscription || brand);
   if (delivery || meal || subscription) type = "expense";
   // Drop «покупка долларов» commodity spans so «покупк» does not steal Еда.
@@ -1625,6 +1711,10 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   } else if (delivery || meal) {
     matched = CATEGORIES.find((c) => c.id === "food") ?? matched;
   } else if (fuel) {
+    matched = CATEGORIES.find((c) => c.id === "transport") ?? matched;
+  } else if (ticketEntertainment) {
+    matched = CATEGORIES.find((c) => c.id === "entertainment") ?? matched;
+  } else if (tickets) {
     matched = CATEGORIES.find((c) => c.id === "transport") ?? matched;
   } else if (
     matched?.id === "housing" &&
@@ -1645,6 +1735,10 @@ function parse(rawText, sessionCurrency = null, dayOffset = null, dayPart = null
   if (delivery || meal) {
     categoryId = matched?.id ?? CATEGORIES.find((c) => c.id === "food")?.id;
   } else if (fuel) {
+    categoryId = matched?.id ?? CATEGORIES.find((c) => c.id === "transport")?.id;
+  } else if (ticketEntertainment) {
+    categoryId = matched?.id ?? CATEGORIES.find((c) => c.id === "entertainment")?.id;
+  } else if (tickets) {
     categoryId = matched?.id ?? CATEGORIES.find((c) => c.id === "transport")?.id;
   } else if (salon) {
     categoryId = matched?.id ?? CATEGORIES.find((c) => c.id === "beauty")?.id;
@@ -3100,6 +3194,62 @@ const multiCases = [
       },
     ],
   },
+  {
+    name: "ivan два дня назад shop + today gift + тыщу tickets",
+    input:
+      "Два дня назад потратила в магазине 100 руб. сегодня купила подарок на 500 руб. и купила ещё сегодня билеты на тыщу долларов",
+    expect: [
+      {
+        amount: 100,
+        currency: "byn",
+        categoryId: "food",
+        dayOffset: -2,
+        type: "expense",
+      },
+      {
+        amount: 500,
+        currency: "byn",
+        categoryId: "gifts",
+        dayOffset: 0,
+        type: "expense",
+      },
+      {
+        amount: 1000,
+        currency: "usd",
+        categoryId: "transport",
+        dayOffset: 0,
+        type: "expense",
+      },
+    ],
+    forbidNoteIncludes: ["назад", "два"],
+  },
+  {
+    name: "день назад такси 10 — day count is not the amount",
+    input: "день назад такси 10",
+    expect: [
+      { amount: 10, categoryId: "transport", dayOffset: -1, type: "expense" },
+    ],
+  },
+  {
+    name: "3 дня назад магазин 15 — digit day count is not the amount",
+    input: "3 дня назад магазин 15 руб",
+    expect: [
+      {
+        amount: 15,
+        currency: "byn",
+        categoryId: "food",
+        dayOffset: -3,
+        type: "expense",
+      },
+    ],
+  },
+  {
+    name: "три дня назад такси 12 — spelled day count is not the amount",
+    input: "три дня назад такси 12",
+    expect: [
+      { amount: 12, categoryId: "transport", dayOffset: -3, type: "expense" },
+    ],
+  },
 ];
 
 // Delivery cue + filler unit checks (Cyrillic endings; note strip).
@@ -3142,6 +3292,21 @@ const multiCases = [
   }
   if (parseAmount("19 декабря") != null) {
     bugs.push(`19 декабря must not be an amount (got ${parseAmount("19 декабря")})`);
+  }
+  if (parseAmount("два дня назад") != null) {
+    bugs.push(`два дня назад must not be an amount (got ${parseAmount("два дня назад")})`);
+  }
+  if (parseAmount("3 дня назад") != null) {
+    bugs.push(`3 дня назад must not be an amount (got ${parseAmount("3 дня назад")})`);
+  }
+  if (parseAmount("тыщу долларов") !== 1000) {
+    bugs.push(`тыщу долларов must be 1000 (got ${parseAmount("тыщу долларов")})`);
+  }
+  if (relativeDayOffset("два дня назад магазин 100") !== -2) {
+    bugs.push(`два дня назад offset ${relativeDayOffset("два дня назад магазин 100")}`);
+  }
+  if (relativeDayOffset("день назад такси 10") !== -1) {
+    bugs.push(`день назад offset ${relativeDayOffset("день назад такси 10")}`);
   }
   if (parseAmount("5 января") != null) {
     bugs.push(`5 января must not be an amount (got ${parseAmount("5 января")})`);
