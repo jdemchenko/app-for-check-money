@@ -213,7 +213,7 @@ enum SharedVoiceParser {
 
     /// Spelled amount lookahead for multi-split (ones through teens + common tens).
     private static let spelledAmountLookahead =
-        #"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тысячи|тысяч|тысячу|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand|pięć|piec|fünf|funf|dziesięć|dziesiec|zehn)"#
+        #"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|сто|двести|тысяча|тысячи|тысяч|тысячу|тыща|тыщу|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|hundred|thousand|pięć|piec|fünf|funf|dziesięć|dziesiec|zehn)"#
 
     /// Category / merchant anchors that often start the next expense without «и»/comma.
     private static let juxtaCategoryAnchors: [String] = [
@@ -278,7 +278,7 @@ enum SharedVoiceParser {
     /// Use `wa` (not JS/`\b`) so Cyrillic tokens match.
     /// Lookbehind is `\S` so «700 $ сегодня» still splits (currency symbols are not letters).
     private static let narrativeSplit = try! NSRegularExpression(
-        pattern: #"(?i)(?:\s+потом\s+|\s+затем\s+|\s+также\s+|\s+а\s+ещ[её]\s+|\s+ещ[её]\s+|\s+после\s+(?:этого|того)\s+|(?<=\S)\s+(?=оплатил[аи]?"# + wa + #")|(?<=\S)\s+(?=заказал[аи]?"# + wa + #")|(?<=\S)\s+(?=утром"# + wa + #")|(?<=\S)\s+(?=вечером"# + wa + #")|(?<=\S)\s+(?=сегодня"# + wa + #")|(?<=\S)\s+(?=вчера"# + wa + #")|(?<=\S)\s+(?=позавчера"# + wa + #")|(?<=\S)\s+(?=во?\s+(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю]|пн|вт|ср|чт|пт|сб|вс)"# + wa + #")|(?<=\S)\s+(?=(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю])"# + wa + #")|(?<=\S)\s+(?=\d{1,2}(?:\s*-?\s*(?:го|ого|е))?\s+(?:"# + calendarMonthAlt + #")"# + wa + #")|(?<=\S)\s+(?=(?:"# + calendarEnglishMonthAlt + #")\s+\d{1,2}"# + wa + #"))"#,
+        pattern: #"(?i)(?:\s+потом\s+|\s+затем\s+|\s+также\s+|\s+а\s+ещ[её]\s+|\s+ещ[её]\s+|\s+после\s+(?:этого|того)\s+|(?<=\S)\s+(?=оплатил[аи]?"# + wa + #")|(?<=\S)\s+(?=заказал[аи]?"# + wa + #")|(?<=\S)\s+(?=утром"# + wa + #")|(?<=\S)\s+(?=вечером"# + wa + #")|(?<=\S)\s+(?=сегодня"# + wa + #")|(?<=\S)\s+(?=вчера"# + wa + #")|(?<=\S)\s+(?=позавчера"# + wa + #")|(?<=\S)\s+(?="# + VoiceLexicon.daysAgoPattern + wa + #")|(?<=\S)\s+(?=во?\s+(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю]|пн|вт|ср|чт|пт|сб|вс)"# + wa + #")|(?<=\S)\s+(?=(?:понедельник|вторник|сред[ауеы]|четверг|пятниц[уыае]|суббот[уыае]|воскресень[еяю])"# + wa + #")|(?<=\S)\s+(?=\d{1,2}(?:\s*-?\s*(?:го|ого|е))?\s+(?:"# + calendarMonthAlt + #")"# + wa + #")|(?<=\S)\s+(?=(?:"# + calendarEnglishMonthAlt + #")\s+\d{1,2}"# + wa + #"))"#,
         options: []
     )
 
@@ -314,6 +314,18 @@ enum SharedVoiceParser {
     private static let beautySalonCue = try! NSRegularExpression(
         pattern: #"(?i)"# + wb
             + #"(?:салон\#(letter)*|salon|маникюр\#(letter)*|педикюр\#(letter)*|парикмахер\#(letter)*|стрижк\#(letter)*|beauty\s*salon)"#
+            + wa,
+        options: []
+    )
+
+    /// Generic tickets — Транспорт unless cinema/concert/theatre words are also spoken.
+    private static let ticketCue = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb + #"(?:билет\#(letter)*|tickets?)"# + wa,
+        options: []
+    )
+    private static let ticketEntertainmentCue = try! NSRegularExpression(
+        pattern: #"(?i)"# + wb
+            + #"(?:кино\#(letter)*|кинотеатр\#(letter)*|концерт\#(letter)*|театр\#(letter)*|cinema|movie|concert|theat(?:er|re))"#
             + wa,
         options: []
     )
@@ -510,8 +522,8 @@ enum SharedVoiceParser {
     ].map { TextNormalizer.normalize($0) })
 
     static func parseAmount(from text: String) -> Double? {
-        // «19 декабря» / «21 December» — the day number is a date, never the spend.
-        let dated = stripCalendarDates(from: text)
+        // «два дня назад» / «19 декабря» — day counts and calendar days are dates, never the spend.
+        let dated = stripCalendarDates(from: VoiceLexicon.stripRelativeDayPhrases(text))
         if let fromWords = AmountWords.parse(from: dated) {
             return fromWords
         }
@@ -847,7 +859,7 @@ enum SharedVoiceParser {
         let subscription = detectSubscription(in: rawText) ?? (brand != nil ? "monthly" : nil)
         let frequency = detectFrequency(in: rawText) ?? subscription
         var working = frequency != nil ? stripRecurringCues(rawText) : rawText
-        // Strip «три дня назад» before amount so spelled «три» is not the amount.
+        // Strip «два дня назад» / «три дня назад» before amount so N is not the amount.
         working = VoiceLexicon.stripRelativeDayPhrases(working)
         // Strip «19 декабря» so the day number never becomes the amount or the note.
         working = stripCalendarDates(from: working)
@@ -880,6 +892,10 @@ enum SharedVoiceParser {
         let meal = isFoodMeal(in: working) || isFoodMeal(in: rawText)
         let fuel = isFuelExpense(in: working) || isFuelExpense(in: rawText)
         let salon = isBeautySalon(in: working) || isBeautySalon(in: rawText)
+        let tickets = isTicketExpense(in: working) || isTicketExpense(in: rawText)
+        let ticketEntertainment = tickets && (
+            isTicketEntertainment(in: working) || isTicketEntertainment(in: rawText)
+        )
         let hasSubCue = subscription != nil || brand != nil
 
         if delivery || subscription != nil {
@@ -938,6 +954,10 @@ enum SharedVoiceParser {
                 matched = food
             } else if fuel, let transport = categories.first(where: { $0.id == "transport" }) {
                 matched = transport
+            } else if ticketEntertainment, let entertainment = categories.first(where: { $0.id == "entertainment" }) {
+                matched = entertainment
+            } else if tickets, let transport = categories.first(where: { $0.id == "transport" }) {
+                matched = transport
             } else if matched?.id == "housing",
                       (delivery || meal || working.range(
                         of: #"доставк|еды|еду|заказ|поесть|поел"#,
@@ -972,6 +992,12 @@ enum SharedVoiceParser {
                 return matched?.id ?? categories.first(where: { $0.id == "food" })?.id
             }
             if fuel {
+                return matched?.id ?? categories.first(where: { $0.id == "transport" })?.id
+            }
+            if ticketEntertainment {
+                return matched?.id ?? categories.first(where: { $0.id == "entertainment" })?.id
+            }
+            if tickets {
                 return matched?.id ?? categories.first(where: { $0.id == "transport" })?.id
             }
             if salon {
@@ -1209,6 +1235,17 @@ enum SharedVoiceParser {
     static func isBeautySalon(in text: String) -> Bool {
         let range = NSRange(text.startIndex..., in: text)
         return beautySalonCue.firstMatch(in: text, options: [], range: range) != nil
+    }
+
+    /// «билеты» / tickets — expense, never dropped for a missing category keyword.
+    static func isTicketExpense(in text: String) -> Bool {
+        let range = NSRange(text.startIndex..., in: text)
+        return ticketCue.firstMatch(in: text, options: [], range: range) != nil
+    }
+
+    static func isTicketEntertainment(in text: String) -> Bool {
+        let range = NSRange(text.startIndex..., in: text)
+        return ticketEntertainmentCue.firstMatch(in: text, options: [], range: range) != nil
     }
 
     /// Drop «19 декабря» / «December 19» so the day number is never parsed as money.
@@ -1504,7 +1541,9 @@ enum SharedVoiceParser {
     /// Rough count of distinct amount mentions (digits or spelled) for recurring gating.
     /// A single «7 рублей 40 копеек» / «двадцать пять рублей» counts as **one** mention.
     static func countAmountMentions(in text: String) -> Int {
-        var working = stripCalendarDates(from: AmountWords.stripClockTimes(from: text))
+        var working = stripCalendarDates(
+            from: VoiceLexicon.stripRelativeDayPhrases(AmountWords.stripClockTimes(from: text))
+        )
 
         // Collapse compound digit amounts to one token each.
         let collapse: [(String, String)] = [
@@ -1520,7 +1559,7 @@ enum SharedVoiceParser {
 
         // Contiguous spelled number phrase (+ optional ruble/kopeck unit) → one AMT.
         let spelledWord =
-            #"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот|тысяча|тысячи|тысяч|тысячу|тыща|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|hundred|thousand|pięć|piec|fünf|funf|dziesięć|dziesiec|zehn)"#
+            #"(?:один|одна|два|две|три|четыре|пять|шесть|семь|восемь|девять|десять|одиннадцать|двенадцать|тринадцать|четырнадцать|пятнадцать|шестнадцать|семнадцать|восемнадцать|девятнадцать|двадцать|тридцать|сорок|пятьдесят|шестьдесят|семьдесят|восемьдесят|девяносто|сто|двести|триста|четыреста|пятьсот|шестьсот|семьсот|восемьсот|девятьсот|тысяча|тысячи|тысяч|тысячу|тыща|тыщу|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|twenty|thirty|forty|fifty|hundred|thousand|pięć|piec|fünf|funf|dziesięć|dziesiec|zehn)"#
         let spelledPhrase = #"(?i)"# + wb + spelledWord + #"(?:\s+(?:и|and)\s+"# + spelledWord
             + #"|\s+"# + spelledWord + #")*(?:\s+(?:руб(?:л(?:ей|я|ь|и)?)?|rubles?|byn|br|копе(?:ек|йки|йка)|dollars?|доллар(?:ов|а|ы)?))?"# + wa
         working = working.replacingOccurrences(of: spelledPhrase, with: " AMT ", options: .regularExpression)
@@ -2561,6 +2600,36 @@ extension SharedVoiceParser {
             if ivanRelative[2].amount != 20 || ivanRelative[2].currencyRaw != "usd" || ivanRelative[2].categoryId != "subscriptions" || ivanRelative[2].frequencyRaw != "monthly" || ivanRelative[2].dayOffset != 0 {
                 failures.append("ivan relative[2] subscription: \(ivanRelative[2])")
             }
+        }
+
+        let ivanDaysAgo = parseMany(
+            rawText: "Два дня назад потратила в магазине 100 руб. сегодня купила подарок на 500 руб. и купила ещё сегодня билеты на тыщу долларов",
+            categories: categories,
+            bareRubleCurrency: "byn"
+        )
+        if ivanDaysAgo.count != 3 {
+            failures.append("ivan days-ago count: got \(ivanDaysAgo.count) expected 3")
+        } else {
+            if ivanDaysAgo[0].amount != 100 || ivanDaysAgo[0].currencyRaw != "byn" || ivanDaysAgo[0].categoryId != "food" || ivanDaysAgo[0].dayOffset != -2 {
+                failures.append("ivan days-ago[0] shop: \(ivanDaysAgo[0])")
+            }
+            if ivanDaysAgo[1].amount != 500 || ivanDaysAgo[1].currencyRaw != "byn" || ivanDaysAgo[1].categoryId != "gifts" || ivanDaysAgo[1].dayOffset != 0 {
+                failures.append("ivan days-ago[1] gift: \(ivanDaysAgo[1])")
+            }
+            if ivanDaysAgo[2].amount != 1000 || ivanDaysAgo[2].currencyRaw != "usd" || ivanDaysAgo[2].categoryId != "transport" || ivanDaysAgo[2].dayOffset != 0 {
+                failures.append("ivan days-ago[2] tickets: \(ivanDaysAgo[2])")
+            }
+            if ivanDaysAgo.contains(where: { $0.amount == 2 }) {
+                failures.append("ivan days-ago stole «два» as amount")
+            }
+        }
+        let dayAgo = parseMany(rawText: "день назад такси 10", categories: categories, bareRubleCurrency: "byn")
+        if dayAgo.count != 1 || dayAgo[0].amount != 10 || dayAgo[0].categoryId != "transport" || dayAgo[0].dayOffset != -1 {
+            failures.append("день назад: \(dayAgo)")
+        }
+        let threeDaysAgo = parseMany(rawText: "3 дня назад магазин 15 руб", categories: categories, bareRubleCurrency: "byn")
+        if threeDaysAgo.count != 1 || threeDaysAgo[0].amount != 15 || threeDaysAgo[0].categoryId != "food" || threeDaysAgo[0].dayOffset != -3 {
+            failures.append("3 дня назад: \(threeDaysAgo)")
         }
 
         // P0 launch blockers — debt / negation synonyms / approx hedges.

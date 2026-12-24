@@ -37,7 +37,7 @@ enum AmountWords {
 
     /// «тысяча» and speech shortenings («тыща», «тыс») + accusative «тысячу».
     private static let thousandWords: Set<String> = [
-        "тысяча", "тысячи", "тысяч", "тысячу", "тыща", "тыщи", "тыс",
+        "тысяча", "тысячи", "тысяч", "тысячу", "тыща", "тыщи", "тыщу", "тыс",
         "thousand", "thousands",
     ]
 

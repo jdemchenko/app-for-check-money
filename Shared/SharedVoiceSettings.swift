@@ -241,18 +241,63 @@ enum VoiceLexicon {
         return best?.id
     }
 
+    /// «день назад» / «два дня назад» / «3 дней назад» — N is a day count, never money.
+    private static let daysAgoSpelled: [String: Int] = [
+        "один": 1, "одна": 1, "два": 2, "две": 2, "три": 3, "четыре": 4,
+        "пять": 5, "шесть": 6, "семь": 7, "восемь": 8, "девять": 9, "десять": 10,
+        "одиннадцать": 11, "двенадцать": 12, "тринадцать": 13, "четырнадцать": 14,
+        "пятнадцать": 15, "шестнадцать": 16, "семнадцать": 17, "восемнадцать": 18,
+        "девятнадцать": 19, "двадцать": 20,
+    ]
+
+    static let daysAgoCountAlt: String = (
+        ["\\d{1,2}"] + daysAgoSpelled.keys.sorted { $0.count > $1.count }
+    ).joined(separator: "|")
+
+    /// Shared «N дня/дней назад» / «день назад» pattern (parser split + amount strip).
+    static let daysAgoPattern =
+        #"(?:день\s+назад|(?:"# + daysAgoCountAlt + #")\s+(?:день|дня|дней)\s+назад)"#
+
+    private static let daysAgoRegex = try! NSRegularExpression(
+        pattern: #"(?i)(?<![0-9A-Za-zА-Яа-яЁёіў])"# + daysAgoPattern
+            + #"(?![0-9A-Za-zА-Яа-яЁёіў])"#,
+        options: []
+    )
+
+    private static func daysAgoCount(from match: String) -> Int? {
+        let normalized = TextNormalizer.normalize(match)
+        if normalized.hasPrefix("день назад") { return 1 }
+        let tokens = normalized.split(separator: " ").map(String.init)
+        guard let first = tokens.first else { return nil }
+        if let digits = Int(first), (1...31).contains(digits) { return digits }
+        if let spelled = daysAgoSpelled[first] { return spelled }
+        return nil
+    }
+
     static func relativeDayOffset(in text: String) -> Int? {
         let normalized = TextNormalizer.normalize(text)
-        var best: (offset: Int, len: Int)?
+        var best: (offset: Int, len: Int, location: Int)?
         for row in shared.relativeDays {
             for aliases in row.aliases.values {
                 for alias in aliases {
                     let a = TextNormalizer.normalize(alias)
-                    guard !a.isEmpty, normalized.contains(a) else { continue }
-                    if best == nil || a.count > best!.len {
-                        best = (row.offset, a.count)
+                    guard !a.isEmpty, let range = normalized.range(of: a) else { continue }
+                    let location = normalized.distance(from: normalized.startIndex, to: range.lowerBound)
+                    if best == nil
+                        || location < best!.location
+                        || (location == best!.location && a.count > best!.len) {
+                        best = (row.offset, a.count, location)
                     }
                 }
+            }
+        }
+        let range = NSRange(text.startIndex..., in: text)
+        if let match = daysAgoRegex.firstMatch(in: text, options: [], range: range),
+           let swift = Range(match.range, in: text),
+           let count = daysAgoCount(from: String(text[swift])) {
+            let location = text.distance(from: text.startIndex, to: swift.lowerBound)
+            if best == nil || location < best!.location {
+                best = (-count, match.range.length, location)
             }
         }
         return best?.offset
@@ -304,7 +349,7 @@ enum VoiceLexicon {
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }
 
-    /// Remove «три дня назад» / «three days ago» before amount parse so «три» is not stolen as 3.
+    /// Remove «три дня назад» / «два дня назад» / «3 дня назад» before amount parse.
     static func stripRelativeDayPhrases(_ text: String) -> String {
         var working = text
         var phrases: [String] = []
@@ -321,6 +366,10 @@ enum VoiceLexicon {
                 options: .regularExpression
             )
         }
+        let full = NSRange(working.startIndex..., in: working)
+        working = daysAgoRegex.stringByReplacingMatches(
+            in: working, options: [], range: full, withTemplate: " "
+        )
         return working.replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespacesAndNewlines)
     }

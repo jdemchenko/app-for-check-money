@@ -393,7 +393,7 @@ enum SharedSeed {
                 "магазин", "покупк", "покупки", "пятерочка", "магнит", "евроопт", "соседи", "green", "простор",
               ]),
         .init(id: "transport", nameRu: "Транспорт", nameEn: "Transport", kindRaw: "expense", symbolName: "car.fill", colorHex: "8E8E93", sortOrder: 1,
-              keywords: ["транспорт", "transport", "азс", "azs", "заправка", "бензин", "топливо", "gas", "fuel", "taxi", "такси", "метро", "metro", "автобус", "bus", "парковка", "parking", "проезд", "uber", "каршеринг", "carshare", "carsharing", "яндекс го", "yandex go", "мотоцикл", "мотоциклы", "мотоцикла", "motorcycle", "motorbike"]),
+              keywords: ["транспорт", "transport", "азс", "azs", "заправка", "бензин", "топливо", "gas", "fuel", "taxi", "такси", "метро", "metro", "автобус", "bus", "парковка", "parking", "проезд", "билет", "билеты", "ticket", "tickets", "uber", "каршеринг", "carshare", "carsharing", "яндекс го", "yandex go", "мотоцикл", "мотоциклы", "мотоцикла", "motorcycle", "motorbike"]),
         .init(id: "housing", nameRu: "Жилье", nameEn: "Housing", kindRaw: "expense", symbolName: "house.fill", colorHex: "8E8E93", sortOrder: 2,
               keywords: ["жилье", "housing", "аренда", "rent", "квартира", "apartment", "коммуналка", "utilities", "жкх"]),
         .init(id: "shopping", nameRu: "Одежда", nameEn: "Clothing", kindRaw: "expense", symbolName: "tshirt.fill", colorHex: "8E8E93", sortOrder: 3,

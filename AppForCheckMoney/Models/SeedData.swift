@@ -342,6 +342,7 @@ enum SeedData {
                 "парковка", "parking", "поезд", "train",
                 "трамвай", "tram", "самокат", "scooter", "каршеринг", "carshare", "carsharing",
                 "проезд", "fare",
+                "билет", "билеты", "билета", "ticket", "tickets",
                 "мотоцикл", "мотоциклы", "мотоцикла", "motorcycle", "motorbike",
             ],
             colorHex: "8E8E93",
